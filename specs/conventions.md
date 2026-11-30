@@ -119,7 +119,7 @@ Settings renders the shared `AuthControls` from `AuthProvider` and `AuthReposito
 - Frontend configuration exposes only public origins.
 - Keep development, test and production databases separate. Provide synthetic `.env.example` files.
 - Prisma exposes generate, validate, dev-migrate, deploy-migrate and status commands.
-- Use the [README setup](../README.md#postgresql-and-migrations-macos). Do not duplicate scripts.
+- Use the [database setup](development.md#database-macos). Do not duplicate scripts.
 
 ## Verification
 

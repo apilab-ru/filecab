@@ -108,7 +108,7 @@ Check counts are from the delivery date. CI execution on GitHub is not yet confi
 - Configuration validation: [environment](../apps/api/src/config/environment.ts), [tests](../tests/unit/environment.test.ts). Invalid values are not printed.
 - Test targets: [Vitest](../vitest.config.ts), [Playwright](../playwright.config.ts).
 - Database: [Prisma schema](../apps/api/prisma/schema.prisma), [readiness test](../apps/api/src/health/readiness.integration.test.ts).
-- Setup: [README](../README.md), [Brewfile](../Brewfile).
+- Setup: [Development](../specs/development.md), [Brewfile](../Brewfile).
 
 ### Step 3: shared contracts
 

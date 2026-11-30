@@ -1,0 +1,167 @@
+# Development
+
+## Purpose
+
+This document gives the local setup, the configuration, the database commands and the test
+commands. [Backend](backend.md) owns API behavior. [Contributing](contributing.md) owns the
+workflow and the [local checks](contributing.md#local-checks). The
+[extension README](../apps/extension/README.md) tells how to load and debug the extension.
+
+## Requirements
+
+| Tool       | Version                          |
+| ---------- | -------------------------------- |
+| Node.js    | 22.12 or later. CI uses Node 24. |
+| pnpm       | 12.16.1                          |
+| PostgreSQL | 17, for database commands        |
+
+## Setup
+
+Run these commands from the repository root:
+
+```sh
+npm install -g pnpm@12.16.1
+pnpm install
+cp -n apps/api/.env.example apps/api/.env
+```
+
+`pnpm install` also installs the Husky pre-commit hook. Run `pnpm prepare` to install it again.
+
+## Development servers
+
+```sh
+pnpm dev:web        # React + Vite, http://127.0.0.1:5173
+pnpm dev:extension  # WXT + React (Chrome)
+pnpm dev:api        # NestJS, http://127.0.0.1:3001
+pnpm dev            # Website, API and extension
+pnpm storybook      # Component stories, port 6006
+```
+
+The API binds to `127.0.0.1:3001`. Set `PORT` in `apps/api/.env` to change the port.
+Outside production, the OpenAPI UI is at `/api/docs` and the JSON is at `/api/docs-json`.
+
+## Build and format
+
+```sh
+pnpm build
+pnpm typecheck
+pnpm format        # Fix formatting and lint
+pnpm format:check  # Check formatting and lint
+```
+
+Nx also runs individual targets, for example `pnpm exec nx build web`,
+`pnpm exec nx build extension`, `pnpm exec nx build api` and `pnpm exec nx typecheck library`.
+
+## Configuration
+
+### API
+
+- Edit `apps/api/.env` before you start the API. The API reads this file from any working directory.
+- Existing environment variables have priority over the file.
+- When the configuration is not valid, startup fails and names only the invalid fields.
+- Integrations are disabled by default. A disabled integration needs no credentials.
+- `SENTRY_DSN` is optional. Leave it empty to disable Sentry.
+- To keep the file outside the repository, use `~/.config/filecab/api.env` with permissions `600`. Link `apps/api/.env` to it.
+
+### Production secrets
+
+- Production requires HTTPS website and callback origins.
+- Production requires independent base64-encoded 32-byte session and encryption keys. Generate each key with `openssl rand -base64 32`.
+- Never reuse example credentials. Use deployment secrets in production, not local credentials.
+
+### Clients
+
+- Optional examples are in `apps/web/.env.example` and `apps/extension/.env.example`.
+- Put only public API origins in these files.
+- Never put server credentials in `VITE_` or `WXT_PUBLIC_` variables.
+- Use the same local host for the website and the API. Use `127.0.0.1` for both.
+
+## Database (macOS)
+
+Install PostgreSQL 17 and create the development and test databases:
+
+```sh
+brew install postgresql@17
+export PATH="/opt/homebrew/opt/postgresql@17/bin:$PATH" # Intel Macs: /usr/local/opt/...
+pnpm db:start
+createuser --pwprompt filecab_dev
+createdb --owner=filecab_dev filecab_dev
+createuser --pwprompt filecab_test
+createdb --owner=filecab_test filecab_test
+```
+
+- Database names for development end in `_dev`. Database names for tests end in `_test`. Production uses neither suffix.
+- Set `DATABASE_URL` in `apps/api/.env` to the development database. URL-encode special characters in credentials.
+- A shell `DATABASE_URL` has priority over the file.
+- `pnpm db:service-status` shows the PostgreSQL 17 service. `pnpm db:stop` stops it and keeps the databases. `pnpm db:start` does not enable startup at login.
+
+```sh
+pnpm db:generate  # Generate the Prisma client. No database is necessary.
+pnpm db:validate  # Validate the schema and configuration
+pnpm db:deploy    # Apply committed migrations. Use this for a new database.
+pnpm db:status
+pnpm db:migrate   # Create a development migration. Never use it on production.
+```
+
+Git ignores the generated Prisma source. The API build and typecheck generate it.
+
+## Google login
+
+1. Create a Google **Web application** OAuth client.
+2. Add this authorized redirect URI for local development:
+
+   ```text
+   http://127.0.0.1:3001/api/v1/auth/google/callback
+   ```
+
+3. Set `GOOGLE_ENABLED=true`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `GOOGLE_CALLBACK_URL` in `apps/api/.env`.
+4. Run `pnpm db:deploy`, then `pnpm dev`.
+5. Open `http://127.0.0.1:5173/` and select **Sign in with Google**.
+
+- Use a different callback URL for production. Register it exactly in Google Cloud.
+- Never copy the Google client secret to a client environment file.
+- For extension login, add the exact `chrome-extension://<32-character-id>` origin to `EXTENSION_ORIGINS`.
+- Automated tests use synthetic Google identities. Do a manual check of live Google consent and of the Chrome identity window. A visible Google sign-in screen does not prove a completed code exchange.
+- For extension login failures, see [debugging sign-in](../apps/extension/README.md#debugging-sign-in).
+
+## Tests
+
+| Suite                    | Command                 | Needs                                                      |
+| ------------------------ | ----------------------- | ---------------------------------------------------------- |
+| Unit                     | `pnpm test`             | Nothing                                                    |
+| Workspace contracts      | `pnpm test:contracts`   | Nothing                                                    |
+| Package boundaries       | `pnpm check:boundaries` | Nothing                                                    |
+| Database integration     | `pnpm test:integration` | Test database                                              |
+| Browser                  | `pnpm test:e2e`         | Chromium                                                   |
+| Extension replication    | `pnpm test:replication` | Disposable test database and Chromium                      |
+| Live page rules (manual) | `pnpm test:page-rules`  | Network. See [local checks](contributing.md#local-checks). |
+
+Install Chromium once with `pnpm exec playwright install chromium`.
+
+### Database tests
+
+Database tests do not read `apps/api/.env`. In the shell, set `DATABASE_URL` to the
+`filecab_test` database and set `NODE_ENV=test`. Then run:
+
+```sh
+pnpm db:deploy
+pnpm db:status
+pnpm test:integration
+```
+
+A missing or unreachable database fails the suite. The suite does not skip.
+
+`pnpm test:replication` builds the extension. It tests real Chrome messaging and native
+RxDB replication against the API and PostgreSQL.
+
+### CI
+
+CI runs all suites, builds, typechecks and the formatting check. It uses a PostgreSQL 17
+service with synthetic credentials. It does not need live provider or Google credentials.
+
+### Package boundaries
+
+The boundary checker reads manifests, imports, re-exports, dynamic imports and TypeScript
+path aliases. It rejects non-literal module loading. [Conventions](conventions.md#repository-structure)
+define the allowed dependencies. When you change the architecture, update the specs and the
+boundary rules together.

@@ -1,6 +1,6 @@
 # Filecab Chrome extension
 
-Chrome extension built with WXT and React. Complete the [repository setup](../../README.md#setup) first. Run the commands below from the repository root.
+Chrome extension built with WXT and React. Complete the [repository setup](../../specs/development.md#setup) first. Run the commands below from the repository root.
 
 ## Development
 

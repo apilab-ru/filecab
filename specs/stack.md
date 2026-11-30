@@ -27,4 +27,4 @@ Core technologies used by the website, browser extension, backend and shared pac
 
 Implementation rules are in [Conventions](conventions.md) and
 [Contributing](contributing.md). Setup and commands are in the
-[README](../README.md).
+[Development](development.md).

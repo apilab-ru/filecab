@@ -11,6 +11,7 @@ describe target behavior, not implementation status.
 | [Stack](stack.md)                     | Technology choices                                                     |
 | [Conventions](conventions.md)         | Architecture, package boundaries and implementation patterns           |
 | [Contributing](contributing.md)       | Workflow, code rules, formatting and spec format                       |
+| [Development](development.md)         | Local setup, configuration, database and test commands                 |
 | [Domain contract](domain-contract.md) | Shared models, identities, normalization, clearing and serialization   |
 
 ## Feature specifications
