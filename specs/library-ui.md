@@ -1,0 +1,318 @@
+# Library and catalog UI
+
+## Purpose
+
+This document defines the shared library and catalog screens on the website and the
+extension full page, Settings and the popup. [Functionality](functionality.md) owns the product requirement IDs.
+[Catalog](catalog-spec.md) owns the server contract.
+
+## Full-page layout
+
+The [dark mockup](screens/dark.png) defines the layout. The [light mockup](screens/light.png)
+defines colors only. Use the supplied [Filecab logo](../apps/extension/public/wish-list-icon.png)
+and [SVG icons](../apps/extension/public/icons). Keep their data. Do not redraw them.
+
+| Area         | Required behavior                                                                                                                                                                      |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Full page    | Fixed sidebar, flat navigation, language control at the bottom, clear library header.                                                                                                  |
+| Results      | Poster cards with status, year, progress and rating. Search and filter toolbar, status tabs, grid and list switch, pagination.                                                         |
+| Scrolling    | At a height of 732 CSS px or more, the page fits the viewport and only results scroll. Category and filter controls stay above. Sort by, Order and pagination stay below. No overlays. |
+| Cards        | At 732 px, four columns show two complete rows with metadata. Titles keep two lines. Badges leave space for the menu.                                                                  |
+| Data         | Show actual saved data. Never show bundled mockup samples. A poster failure keeps the actions.                                                                                         |
+| Availability | Keep extension edit, delete, Undo and recovery available. The website reads the complete owner library and shows signed-out, empty and unavailable states separately.                  |
+
+## Settings
+
+Follow the [Settings mockup](screens/settings.png): Account, Sync and Appearance cards on
+the full page, compact sections in the popup. Account and sign-in controls appear only
+in Settings. Keep logout, session controls and diagnostics available. Do not clear drafts.
+
+| Section      | Required behavior                                                                                                                                                                                                            |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Account      | Show real account state only. Do not invent name, email or avatar fields.                                                                                                                                                    |
+| Sync         | Enable Sync now for the active account after its device library is available. Show the status during linking, download and recovery. Show the last success only after an observed replication, with localized date and time. |
+| Website sync | Refresh the online library. Label the time as a refresh, not as offline replication.                                                                                                                                         |
+| Appearance   | Accessible Light and Dark segmented buttons and explicit language selection.                                                                                                                                                 |
+| Icons        | Use the supplied navigation, theme, sync, rating and pagination SVGs. Shared copies keep the original data.                                                                                                                  |
+
+## Popup routes
+
+- Offer Page, Search and Settings only. Show compact branding, header actions and Page and Search tabs.
+- In Settings, replace the tabs with Back, the Settings title and the logo.
+- Default, invalid and legacy routes, including Library, go to Page.
+- Settings Back always goes to Page, not to the previous route.
+- Back has the 34 px logo height, 12 px horizontal padding and a pointer cursor.
+- The external-link action opens `full-page.html` in a new tab.
+- Do not show library browsing or a Library tab in the popup.
+- Popup navigation does not change full-page category and mode preferences.
+- Background sync can stay mounted without a browsing interface.
+
+## Catalog search
+
+- Read provider capabilities before a search.
+- Permit a blank query only when the provider sets `browse` to true.
+- Show only the filters and orders of the selected operation.
+- Wait 300 ms after a query change.
+- Cancel the previous request when any search input changes. Ignore its result.
+- Reset the page when category, locale, provider, query, filter or order changes.
+- Use `hasMore` for Next. Show Last only with an exact total.
+- Keep website search options in the route query. Do not put private notes or page URLs in it.
+- Use the deployment default provider. Do not show provider, release season, MyAnimeList ID or provider rating controls.
+- Do not send removed filter values from saved route parameters.
+- Show Release year and Format as compact library-style filters with placeholders, not labels. Use the shared select for Format.
+- Show manual entry creation only in library mode.
+- The rules of this section apply to full-page and website catalog search. [Popup search](#popup-search) has its own interface.
+
+## Popup layout
+
+Use the [popup mockup](screens/popup.png).
+
+- The header shows the brand, a Page and Search switch, the full-page link and Settings.
+- Page and Search show category tabs with Anime, Films and TV series, then one title field, then popup cards.
+- A popup card shows the poster, the title, the year and, for a saved entry, a status menu, the personal rating, episode progress with − and + buttons and a progress bar.
+- A status choice, a rating, −, + and a click on the progress bar save at once with the current entry version. A typed progress value saves on Enter or when the field loses focus. A negative or noninteger value is rejected and the saved value returns. A failed save shows an error on the card.
+- A card for an unsaved catalog result has no personal controls. Its Add title button opens the editor.
+- The title and the poster open the editor. On the Page tab, they link the page to a saved entry that does not hold the page URL. The save removes the link from the entry that held it. See [EDIT-04](functionality.md#5-catalog-search-editing-and-saving). A search-only page has no link, so its cards open the editor.
+- On the Page tab, a link mark shows the entry that holds the page URL. The mark has no action.
+- Page and Search share the title text and the category. The route keeps them in the path and in the `q` parameter. The Page tab fills the title from the page only when the text is empty.
+- The Page tab always searches the catalog by the title text. The entry that holds the page URL comes first, then matching library entries, then catalog results. Each title appears once. The empty result message is hidden when a card is shown.
+- Add manual entry is at the bottom of the Page tab.
+
+## Status control
+
+Every control that edits a status uses one status dropdown: the popup cards, the library and catalog cards on the full page and the website, and the editor.
+
+- It shows the status as a colored label. The list opens below or above the control and stays inside the window.
+- Its width fits the longest status label of the current language. A status change or an open list does not change the width.
+- An open list does not lock the page scroll.
+- On a card, a status choice saves at once with the current entry version. In the editor, it changes the draft.
+- A full-page card shows the dropdown on the poster. A list row shows it in the status column.
+- In the editor, put the Status label above the dropdown.
+- The editor and the full-page cards offer No status, which clears the status. Library filters are not status edits and keep their own select.
+
+## Progress control
+
+The popup cards, the library and catalog cards and the editor use one progress control.
+
+- It shows −, a number field, the episode total and +, then a progress bar. In the editor, put the episode total after +.
+- A click on the bar sets the progress to the episode at the click position, rounded to a whole episode. Without a known total, the bar has no action.
+- The number field accepts digits only. A blank or invalid value returns the current value.
+- On a card, each change saves at once with the current entry version. In the editor, each change updates the draft, and Save persists it.
+- A list row shows only the number field and the total.
+
+## Popup search
+
+The popup Search tab uses the same catalog search contract, debounce and cancellation as the full page.
+
+- Do not show other filters, provider controls or ordering.
+- Show popup cards. Do not use the full-page grid or list layout.
+- Show Previous and Next. Enable Next only when `hasMore` is true.
+- Show loading, empty, offline and error states separately.
+- Add title on a result opens the popup editor. See [SEARCH-03](functionality.md#5-catalog-search-editing-and-saving).
+- A search save has no viewing link.
+
+## Matching results to the library
+
+- Keep the complete owner library separate from catalog results.
+- Match a result by internal identity or a verified reference.
+- Show personal fields only from the matched entry.
+- A title match is a suggestion. It needs user confirmation.
+- A category conflict or a contradictory identity stops the operation.
+
+## Add and rating
+
+Add title saves the result directly:
+
+- status `planned`, personal rating 0 and progress 0;
+- title from the requested locale;
+- no editor.
+
+Keep the result in place. After the save, hide Add and show the saved state and a personal
+rating control. Prevent duplicate submissions. A failed write shows an error and permits a retry.
+Edit opens the saved entry. Manual creation does not need a provider response.
+
+## Entry editor layout
+
+Use the [entry editor mockup](screens/media-edit-dialog.png).
+
+- Set the dialog width to 460 px. Keep at least 16 px on each side of the dialog.
+- Keep at least 16 px above and below the dialog. Scroll the fields when they do not fit. Keep the heading and action buttons visible.
+- If the window height is 220 px or less, scroll the full dialog.
+- Put Category and Status in one row. Put Rating and Progress in the next row. Use one column when two columns do not fit.
+- Give Title and Comment the full width. Put the viewing link next to its label.
+- Put Cancel and Save at the bottom right. Use the primary button style for Save.
+
+## Association and merge
+
+- Catalog association uses the entry version. It keeps the entry UUID, added date and user fields.
+- If a second entry has the catalog identity, show both entries and the chosen user fields before the merge.
+- The manual entry survives. It keeps the link of the entry with the latest modified time. If that entry has no link, it keeps the link of the other entry. The preview shows the kept link.
+- An association without a merge applies at Save. It still checks the entry version, and a stale version shows a conflict.
+- A merge shows the preview. The owner confirms it before apply. Check both versions again before apply.
+- On the website, association and merge use one server transaction.
+- In the extension, a local merge uses a durable journal. Complete journal recovery before reads, writes or replication.
+- If a newer row conflicts with recovery, stop. Keep the journal for raw recovery export.
+- A failed preview or a stale version keeps the draft. It does not release a source claim.
+
+## Toolbar and views
+
+- Library and catalog use one configurable filter toolbar.
+- Follow the [light mockup](screens/light.png) for the search field, filters and Add title button.
+- Put one view switch at the right end of the category bar. It applies to the active page.
+- Offer card and list views. Keep the selected view when the query or page changes.
+- Use one result collection component and one result component for both views.
+
+## Cards
+
+Library entries and catalog results use the same card component. Follow the
+[light mockup](screens/light.png) for the layout and use the current theme colors.
+
+- Put the poster above the title and year. Hide an unknown year.
+- Show the saved status over the poster.
+- Put a trash button at the top right of each saved card that permits deletion. Show it in the library and catalog. Use the same delete and Undo action as the list.
+- Open Edit when the user clicks the surface of an editable card or list row. Make the title a button for keyboard access. Keep the other controls independent.
+- Put the rating on the year row. Show personal values only for saved entries.
+- Put episode controls below the year row. Put the progress bar across the card body.
+- Put Add at the bottom of an unsaved catalog card. Open a draft when the user clicks the card surface.
+- Start catalog association with Find catalog title in the manual entry editor. Show an association button on each result during association.
+- Use the same poster height, text sizes, status badge, rating row and progress track in both modes.
+
+For unsaved results, show an approximate provider rating on a 10-point scale:
+
+1. Convert each positive score with a valid scale to the 10-point scale.
+2. Calculate the arithmetic mean.
+3. Round to one decimal place and mark the value as approximate.
+
+If no score is available, show Unrated. Never save a provider score as a personal rating.
+
+### Poster preview
+
+Use the [poster preview mockup](screens/card-cover-hover.png) for shared library and catalog cards, including the link dialog.
+
+- When the pointer stays on a poster, show the full image next to the poster. Keep the image proportions. Show a frame and an arrow that points to the poster.
+- Prefer the right side. Change the position when there is not enough space. Keep the preview inside the window.
+- Keep the card size and its controls. Close the preview when the pointer leaves the poster or the user presses Escape.
+- Show the poster placeholder when its image is missing or fails to load. Do not show a preview for the placeholder.
+
+### Genres and details
+
+- Show genre icons in a row at the bottom of the poster. Use the genre icon font. Show an icon only for a genre key that has a glyph.
+- Give each icon the localized genre name as its accessible name and tooltip.
+- In library mode, a click on a genre applies the genre filter.
+- Put a Details button at the bottom right of the poster. It opens an overlay across the card. The card size does not change.
+- Fill the open card with the poster. Crop the poster to fill the card. Clip the poster to the rounded card corners.
+- Put a dark overlay over the poster. Use `rgb(11 18 32 / 82%)` for the overlay. Use solid `#0B1220` if the poster is missing or cannot load.
+- Show the title, metadata, genres and description in white above the overlay.
+- Use 28 px controls for genre icons, Details and the trash button.
+- Show the title and available year and episode count at the top of the overlay.
+- Keep the Details button above the overlay with equal right and bottom insets. Keep the button in place when the content scrolls. Close the overlay with the button or Escape.
+- The overlay shows the description. If there is no description, it shows the comment, marked as a personal note. If there is no comment, it shows a localized empty text.
+- The overlay also shows all genre names and the viewing link. Open a link in a new tab with `noopener noreferrer`. Show a link only for HTTP and HTTPS.
+- List mode does not show genre icons or the Details button.
+
+### Grid dimensions
+
+Use the light grid mockup as the size reference.
+
+| Item            | Value                                                 |
+| --------------- | ----------------------------------------------------- |
+| Desktop columns | Four, with equal gaps                                 |
+| Card            | 326 × approximately 327 CSS px; column maximum 326 px |
+| Gap             | 20 px                                                 |
+| Cover           | 25:16 landscape ratio; crop the image to fill         |
+| Card body       | 118 px                                                |
+| List thumbnail  | 40 × 40 px                                            |
+
+Library and catalog cards use the same sizes, also for unsaved results with Add.
+On small screens, covers scale with the card width. Do not stretch narrow covers to a
+fixed height. Error text can increase the card height. List mode uses one column.
+
+### List rows
+
+Use the [light list mockup](screens/light-list.png). A compact row shows a small poster,
+title, year, saved status, episode progress, rating and actions. Align rows with a sticky
+column header. Permit horizontal scrolling on small screens. Keep Add and the personal
+rating control in list mode. Grid mode does not change.
+
+## Ordering
+
+Library column headers sort the complete filtered library before pagination.
+
+- A header click selects its field and toggles its direction.
+- Header, Sort by and Order controls use the same order value.
+- An order change resets the page.
+
+In catalog mode:
+
+- Enable a header only for orders that the current provider and operation advertise.
+- Show arrows only for supported directions. A header without support has no sort action.
+- Send the order to the server. Never sort one result page locally.
+- Show Sort by and Order as separate controls.
+- Offer the provider default order and supported fields only. Label the default Default in English and По умолчанию in Russian.
+- Offer only supported directions for the selected field. When the field changes, keep the direction if it is supported. Otherwise select the first supported direction.
+
+## Personal rating picker
+
+Use the rating popup from the light card mockup for saved cards and list rows.
+
+- Open it from the star and the current score.
+- Show Your rating, Clear and scores 1 to 10 in two rows of five buttons.
+- Highlight the saved score. Mark the active grid card with an accent outline.
+- A selected score saves immediately with the current entry version. Clear saves 0.
+- After a successful save, close the popup and return focus to the trigger.
+- After a failed save, keep the popup open with an error.
+- Escape and an outside click close the popup without a write.
+
+Library mode and saved catalog results use the same picker. Provider scores are display only.
+Use the same picker in the entry editor. Highlight the score in the draft.
+Select a score or clear it to update the draft and close the picker. Save the score when the user selects Save in the editor.
+
+## Pagination and loading
+
+Use the library pagination panel style for catalog results. Put Order in this panel.
+Do not show an exact page count when the total is unknown.
+
+- Keep the panel visible at the bottom of the result region during first loads and replacement requests.
+- Disable navigation and sort controls while loading.
+- Do not use old continuation flags for a new request.
+- Show skeleton cards or rows that match the selected layout and result dimensions.
+- Hide skeleton shapes from assistive technology. Keep the loading status announcement.
+- Disable skeleton animation when the user requests reduced motion.
+- Remove skeletons on success, failure or offline state.
+
+## Toast messages
+
+- Show a maximum of three toast messages at one time. Include error messages in this limit.
+- When a new message exceeds the limit, remove the oldest message.
+- A message closes after 6 seconds. An error message closes after 10 seconds. Each message has a close button.
+- Deletions with Undo, delete and Undo failures, and the External lists results (connection result, failed request, busy connection) use the toast stack. Settings does not keep these messages in the page.
+- A list job that has not read the remote list yet shows "in progress", not a count of zero.
+
+## Backup settings
+
+Settings shows a Backup section on the website and in the extension.
+
+- Export downloads `backup.json` of the active library.
+- Restore opens a file picker. An empty selection does nothing. The client does not limit the file size. The API body limit applies to the website.
+- The platform adapter validates the file. The website sends the file to the server. The extension validates it on the device.
+- Validation errors show the entry index and field path of up to 20 issues, and the total count. The library does not change.
+- The preview dialog shows the counts and conflicts. It offers a download of the current library before replacement, then Restore and Cancel.
+- A backup without entries shows a second confirmation before it can clear the library.
+- A changed library after the preview shows a conflict message. The owner must preview again.
+- In the popup, Restore opens the full-page settings.
+
+## Public library settings
+
+Show the Public library section in Settings only after the user signs in.
+
+- The section has one username field and Save. It shows the public address `/u/:username` on the website origin when the username is not empty.
+- Before the first save, the section tells the owner that anyone with the username can see the library, except hidden entries, notes and links.
+- An empty username turns public access off.
+- A username of another account shows a "username taken" message. The field keeps the input.
+- If the username request fails, show a Retry action. Show the error code, HTTP status and request ID when available.
+- In the extension, show the section for the signed-in account even when device synchronization is paused or the device has no link.
+- When a different account signs in, Settings shows the download status until the device library is ready.
+- The website routes `/u/:username` and `/u/:username/:category` show the public page. The default category is anime. An unknown or empty username shows Not found.
+- The public page uses the full-page layout. The navigation hides Catalog. Library shows the public library. Settings opens the visitor's own settings.
+- Put the public library title before the category tabs in the top bar. On narrow screens, put the title above the tabs.
+- The public page uses the library browser in read-only mode: no Add, Edit, Delete or rating and status controls.

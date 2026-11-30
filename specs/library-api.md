@@ -1,0 +1,253 @@
+# Library API
+
+## Purpose
+
+This document defines owner library data, library operations, the public library and
+server backup and restore. [Domain contract](domain-contract.md) owns shared models.
+[Backend](backend.md) owns the shared API rules. [Accounts and sessions](auth.md) owns
+authentication.
+
+## Library data
+
+### Entry identity
+
+CRUD addresses immutable entry UUIDs. A client can generate the UUID. Keep owner,
+category, optional internal `catalogId` and namespaced provider references separate.
+Equal provider numbers do not prove identity. Entry IDs stay reserved after deletion.
+
+### Ownership
+
+Get the owner from the authenticated credential. Never use a submitted owner ID or entry ID
+to select the owner.
+
+Website library requests include `X-Filecab-Owner` as an account precondition.
+Authenticate the session first. If the header differs from the session owner, reject the
+request before any read or write. The header does not select an owner or give access.
+
+An owner can have only one active entry for each internal catalog item.
+
+### Viewing sources
+
+Keep viewing sources separate from catalog links. Normalize them with
+[Source normalization](domain-contract.md#viewing-source-normalization).
+An entry has at most one link. One normalized link can belong to only one active entry
+for each owner. A create, a replicated create, a PATCH and a replicated update can add,
+replace or remove the link. If another active entry of the owner has the same normalized
+link, remove the link from that entry in the same transaction. Give that entry a new
+version and a change record. Do not delete it.
+
+### Transactional persistence
+
+- Each library write locks the owner `UserLibrary` row until commit.
+- The same transaction increments a bigint owner revision for each changed document.
+- The transaction stores the complete server document in the change history.
+- Versions and revisions cross the service boundary as decimal strings.
+- No-op edits keep the timestamps and the revision.
+- Any failure rolls back documents, claims, history and revisions together.
+
+Database uniqueness constraints, scoped to the owner, protect active catalog associations
+and normalized source claims. The source claim index uses the SHA-256 digest of the
+normalized URL. PostgreSQL checks the digest against the stored URL. URLs up to 8192
+characters therefore fit the index key.
+
+A deleted entry keeps its complete document but releases its active claims. Restore fails
+atomically if another entry now claims the same catalog identity or source.
+
+Catalog references are unique by namespace, entity and exact string ID. Catalog
+translations and genre mappings keep their language and provenance.
+
+`User` owns account identity and sessions. A separate one-to-one `UserLibrary`, keyed by
+owner UUID, owns the revision, entries and change history. Account creation creates the
+library in the same transaction. Account deletion cascades through the library to entries,
+sources and history.
+
+The Prisma schema documents each model, JSON payload shape, ownership relation and
+ordering rule. Describe SQL-only constraints next to their Prisma field or model and
+refer to their migration. Comments must show which guarantee the database enforces and
+which guarantee the mutation service enforces.
+
+## Library operations
+
+All `/api/v1/library` routes require authentication. All mutations use the common owner
+transaction and change feed. Manual and stored-library operations must work when catalog
+providers are unavailable.
+
+### Read the library
+
+`GET /library` returns `{ schemaVersion: 1, revision, entries }` from one RepeatableRead
+transaction. The revision and the entries are from the same committed snapshot.
+
+- Include hidden entries. Exclude tombstones.
+- Sort by entry UUID for a stable transport order. This order is not a display order.
+- Reject request bodies and all query parameters, including filters, order and pagination.
+
+`GET /library/entries/:entryId` returns an active owned entry. Otherwise it returns a
+404 that does not show if the entry exists.
+
+Clients filter, sort and paginate the complete library. See [Library browsing](functionality.md#6-library-browsing).
+
+### Create
+
+`POST /library/entries` accepts editable fields, a required category, an optional entry
+UUID and an optional internal catalog UUID.
+
+- The server generates a UUID when the request has none.
+- The server copies metadata only from its catalog store.
+- Reject a submitted owner, snapshot, timestamp, version or deletion state.
+- A manual entry requires a nonblank user title. Keep the exact input.
+- A catalog entry can have an empty title. Its catalog item must exist and have the same category.
+
+### Update, delete and restore
+
+`PATCH /library/entries/:entryId` requires a canonical positive decimal-string
+`expectedVersion` and accepts editable fields.
+
+- A PATCH cannot change the catalog identity or the snapshot.
+- A manual title must stay nonblank after an edit or a merge.
+- Clearing rules are in [Mutation semantics](domain-contract.md#mutation-and-clearing-semantics).
+
+`DELETE /library/entries/:entryId` and `POST /library/entries/:entryId/restore` accept
+only `expectedVersion`. They return the complete resulting document, including the tombstone.
+
+Delete writes a tombstone. Undo follows [LIB-07](functionality.md#6-library-browsing). Restore checks ownership,
+version and the current catalog and source claims. It restores the exact entry.
+
+Semantic edits update the modification time. No-ops and catalog refresh do not.
+Client timestamps never set the replication order.
+
+### Merge
+
+| Operation | Preview                        | Apply                        | Input                                                         |
+| --------- | ------------------------------ | ---------------------------- | ------------------------------------------------------------- |
+| Merge     | `POST /library/merges/preview` | `POST /library/merges/apply` | Survivor and removed UUIDs, both versions, chosen user fields |
+
+Preview rules:
+
+- Check ownership, active state, category and catalog compatibility.
+- Do not change entries, revisions or history.
+- Keep the link of the entry with the latest modified time. If that entry has no link, keep the link of the other entry.
+- Category changes and source replacement are separate operations.
+- Return the before and proposed documents. Proposed documents have a null `serverVersion`.
+- Return a token that expires after five minutes. The token is an HMAC bound to the owner, operation, both versions and documents, and the chosen fields.
+
+Apply rules:
+
+- Accept the same input and the preview token.
+- Check the signature, expiry, owner, choices and current versions inside the library transaction that applies the change.
+- Fail atomically on changed choices, stale versions, conflicting identities or new source claims.
+- A merge keeps the survivor UUID and publishes the removed entry as a tombstone.
+
+Preview tokens appear only in request and response bodies. Never log them.
+
+### Catalog association
+
+`POST /library/catalog/preview` accepts an entry ID, its expected version, an internal
+catalog ID and optional chosen user fields. It can also accept a merge entry ID and its version.
+
+- Load catalog metadata on the server. Never accept a client catalog snapshot.
+- Reject a category conflict or a different existing catalog ID.
+- Return the before and proposed entries with an expiring confirmation token.
+
+`POST /library/catalog/apply` checks the same input, token and entry versions again.
+It applies the association or merge in one owner transaction. It publishes the donor
+tombstone before the survivor. The survivor keeps its UUID and creation time.
+
+## Public library
+
+### Username
+
+An owner can set a username in Settings. The username is the address of a public
+read-only copy of the owner's server library. The website route is `/u/:username`, for
+example `/u/anna`. There are no share tokens or share links to
+manage.
+
+- A username has 3 to 32 characters: lowercase Latin letters, digits, `-` and `_`. It starts with a letter or a digit.
+- Store the username in lowercase. Compare usernames without case. A username belongs to one account only.
+- A username that another account uses gets a `CONFLICT` error.
+- An empty username turns public access off. This is the default.
+- A changed username stops the old address at once. The new address works at once.
+- Account deletion removes the username.
+
+| Operation      | Route                              | Access                                |
+| -------------- | ---------------------------------- | ------------------------------------- |
+| Read username  | `GET /account/username`            | Owner session                         |
+| Set or clear   | `PUT /account/username`            | Owner session, `{ username: string }` |
+| Public library | `GET /public/libraries/{username}` | Anonymous                             |
+
+The extension uses the signed-in account for username requests. The public page shows
+the server library of that account. A device link controls synchronization only.
+The extension sends username requests through the worker with the `read-username`
+and `save-username` operations. `WXT_PUBLIC_WEBSITE_ORIGIN` gives the extension the
+website origin for the public address.
+
+### Shared data
+
+| Include                                                   | Exclude                                                |
+| --------------------------------------------------------- | ------------------------------------------------------ |
+| User title, category                                      | Hidden and deleted entries                             |
+| Catalog snapshot: titles, poster, year, format, genres    | Notes and viewing URLs                                 |
+| Catalog descriptions, episode totals, ratings, references | Entry UUIDs, catalog IDs and server versions           |
+| Status, rating, progress, creation and modification times | Account and email data, sessions, replication metadata |
+
+The response is `PublicLibrary`: `{ schemaVersion: 1, username, entries: PublicEntry[] }`.
+The account routes return `AccountUsername`: `{ schemaVersion: 1, username: string | null }`.
+
+Apply filters, order and counts only to the shared projection. The public route gives no
+write, owner lookup or sync access. Public pages have no persistent offline library.
+
+### Freshness and privacy
+
+- Anyone who knows or guesses a username can see that public library. Settings tells the owner this before they save a username.
+- Serve committed data with `Cache-Control: no-store`, `noindex` and a restrictive referrer policy.
+- Exclude public libraries from discovery and sitemaps.
+- An unknown username and an empty username get the same not-found response.
+- Limit the rate of public library requests from one client to 60 for each minute. More requests get `RATE_LIMITED` with `Retry-After`.
+- Invalid username formats get the same not-found response.
+
+A cleared or changed username blocks later requests. It cannot remove content that a
+viewer already saw or copied.
+
+## Backup and restore
+
+Use the [backup rules](functionality.md#8-backup-and-restore) and the
+[v1 format](domain-contract.md#backup-format).
+
+- Reject backup bodies larger than 10 MiB before parsing.
+- Bind restore confirmation to the owner, payload digest and library revision.
+- An empty replacement needs a separate confirmation.
+- Apply the replacement atomically and publish tombstones. A failure keeps the library unchanged.
+- Set server versions again through the common mutation service. Never trust versions from a backup.
+- Ordinary synchronization never replaces the complete library.
+
+| Operation | Route                          | Body                                                   | Result                     |
+| --------- | ------------------------------ | ------------------------------------------------------ | -------------------------- |
+| Export    | `GET /library/backup`          | None                                                   | `Backup` of active entries |
+| Preview   | `POST /library/backup/preview` | `Backup`                                               | `BackupPreview`            |
+| Restore   | `POST /library/backup/restore` | `backup`, `confirmationToken`, optional `confirmEmpty` | `OwnerSnapshot`            |
+
+Validation:
+
+- DTO validation rejects unknown fields, wrong types, bounds and enums. Issue paths start with `entries` and the entry index.
+- Each link is an absolute HTTP or HTTPS URL without credentials. `normalizedUrl` must equal the `generic-v1` result.
+- Reject duplicate entry UUIDs, catalog IDs and normalized links in the file.
+- A manual entry needs a title. A catalog ID must exist in the server catalog with the same category.
+- An entry UUID that belongs to another owner is not available.
+
+Preview:
+
+- The preview compares the backup with the active library. It reports the counts of current, incoming, added, updated, unchanged and removed entries.
+- A conflict is an updated entry whose current `updatedAt` is later than the backup copy.
+- The confirmation token is signed and expires after 5 minutes. It binds the owner, the SHA-256 digest of the canonical backup and the library revision.
+
+Restore:
+
+- Restore checks the token, the digest and the revision again under the owner lock. A change after the preview returns `CONFLICT`.
+- A backup without entries needs `confirmEmpty: true`.
+- One transaction publishes tombstones for removed entries first, then the added and updated entries. Unchanged entries keep their versions.
+- Each published entry gets a new server version and a change record. The server stores its catalog snapshot. A manual entry gets an empty snapshot. Timestamps come from the backup.
+
+## Verification
+
+Test ownership, identity collisions, concurrent duplicates, stale versions, atomic source
+moves, merges and restores, delete and Undo, public library privacy and revocation,
+database migrations and backup recovery.

@@ -1,0 +1,38 @@
+@use '../../styles/popup-shared.scss' as popup;
+
+.page-capture {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+
+  &__input {
+    @include popup.title-field;
+  }
+
+  &__message {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+  }
+
+  &__text {
+    margin: 0;
+  }
+
+  &__status {
+    margin: 0;
+    color: var(--fc-muted);
+  }
+
+  &__results {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+  }
+
+  &__manual {
+    justify-self: start;
+    gap: 8px;
+  }
+}

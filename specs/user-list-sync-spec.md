@@ -1,101 +1,186 @@
-# User List Synchronization Specification
+# External list synchronization
 
 ## Purpose
 
-Provide a common backend capability for bidirectional synchronization between a Filecab account's library and a connected external account's personal media list. Shikimori SHALL be the first implementation. This capability SHALL remain separate from catalog search providers and from RxDB extension-to-Filecab replication.
+Manual one-way transfers between a Filecab library and an external account that the owner
+connects. The owner starts each transfer with one of two separate actions:
+
+| Action | Direction                 | Rule for different values                    |
+| ------ | ------------------------- | -------------------------------------------- |
+| Export | Filecab to remote account | Filecab values replace remote values         |
+| Import | Remote account to Filecab | The owner selects changes in a preview first |
+
+Shikimori is the first adapter. This is separate from catalog providers and from
+extension replication. There is no automatic or two-way synchronization.
 
 ## Requirements
 
-### Requirement: Provider abstraction
+### Provider abstraction
 
-External list synchronization SHALL use provider adapters behind one common application service. Each adapter SHALL define connection/refresh/disconnection behavior, verified remote account lookup, complete-list reading, per-item reading, creation, partial update, and supported deletion behavior.
+Use adapters behind one backend service. Each adapter declares:
 
-Capabilities SHALL describe supported categories, fields, statuses, pagination, rate limits, revision information, mutation semantics, and known limitations. Unsupported behavior SHALL return an explicit capability result rather than simulate success. Provider-specific fields and HTTP DTOs SHALL remain backend-only.
+- connect, refresh and disconnect;
+- verified account lookup;
+- complete-list and item reads;
+- create and partial update support;
+- limits of categories, fields, statuses, pagination, rate and mutations.
 
-### Requirement: Separation from catalog providers
+Unsupported behavior returns a capability result. Provider HTTP DTOs stay on the backend.
 
-Catalog providers SHALL supply discovery/metadata; list-sync providers SHALL read and update an explicitly connected user's external list. A provider MAY implement one role without implementing the other.
+### Separation from catalog providers
 
-Connecting a list provider SHALL NOT make it a catalog search provider, change Filecab login, or grant another external service access. Minimal title metadata supplied with list records MAY support import and identity reconciliation without enabling general catalog search.
+A list connection reads and writes personal lists. It does not provide catalog discovery.
+Connecting a provider does not change Filecab login or give another service access.
+Embedded title metadata can support import and identity. It does not enable catalog search.
 
-### Requirement: Account connection
+### Account connection
 
-Only an authenticated Filecab owner SHALL connect, inspect, synchronize, pause, or disconnect their external account. Connection SHALL use the provider's supported authorization flow with state validation and least required scopes. Verify remote account identity through the authorized provider API rather than trust a submitted username or user ID.
+- Only the authenticated owner can connect, inspect, export, import, pause or disconnect.
+- Use provider authorization, state validation and minimum scopes.
+- Verify the remote identity through the authorized API. Never trust a submitted name or ID.
+- Google stays the Filecab login.
+- Encrypt provider credentials with a server key. They must be recoverable for upstream refresh, so a hash is not sufficient.
+- Exclude credentials from client responses, logs, backups, the public library, replication and content scripts.
+- One connection for each provider and Filecab account. One Filecab owner for each remote account.
+- Linking a different remote account needs confirmation, a new generation and new mappings.
 
-Google remains Filecab authentication. Provider authorization SHALL be a separate optional account connection. Access/refresh credentials SHALL be encrypted at rest with a server-held encryption key, excluded from logs/responses/backups/shared projections, and never sent to extension content scripts. Unlike opaque Filecab refresh-session credentials, provider refresh tokens must be recoverable for upstream refresh and therefore cannot merely be hashed.
+### Sync records
 
-A Filecab account SHALL have at most one active connection per list provider initially. The same remote provider account SHALL not be connected to multiple Filecab accounts concurrently. Reconnecting a different remote account SHALL create a new connection generation, require confirmation, and never reuse old mappings or pending jobs.
+For each connection, store the account ID, scopes and capabilities, expiry, generation,
+field policy, state, last successful export and last successful import.
 
-### Requirement: Common sync records
+For each item, store the Filecab UUID, the provider media reference, the separate remote
+record ID, the last acknowledged remote values and the provider-only metadata.
 
-For each connection, persist verified remote account ID, granted capabilities/scopes, authorization expiry, connection generation, selected field policy, sync state, and last successful synchronization time.
+Common fields are status, score and episode progress. Keep provider-only statuses and
+rewatch data in namespaced metadata. Do not change unrelated fields.
 
-For each linked item, persist Filecab entry ID, verified remote media reference, remote list-record ID, last common synchronized values, remote revision/time when supplied, and last acknowledged operation. Remote media ID and remote list-record ID SHALL be distinct.
+### Identity resolution
 
-Supported common fields SHALL include viewing status, personal score, and episode progress. Provider-only statuses/rewatch metadata SHALL be preserved in namespaced synchronization metadata without changing unrelated Filecab fields.
+An entry links to a remote record through a saved mapping or through a provider ID.
+A provider ID is a reference in the namespace and entity of the provider, in the entry
+snapshot or in its catalog item. The source of the ID can be the provider itself or a link
+on another catalog page, for example a Shikimori link on a Smotret page. The verified flag
+of the reference does not change the match.
 
-### Requirement: Identity resolution
+- Compare IDs only in the provider namespace. IDs of other providers, equal numbers and titles never link.
+- An entry with two different IDs in the provider namespace is ambiguous. It gets no link.
+- Unresolved entries stay usable. Export skips them and reports them as items that need identification.
+- Imports keep stable UUIDs, provider references and usable snapshots without duplicates. Optional catalog enrichment must not block a valid import.
 
-Items SHALL be linked only by verified media references or explicit confirmed mappings. Title similarity or numerical equality across namespaces SHALL not authorize remote writes. An unresolved local entry SHALL remain locally usable and SHALL be shown as requiring identification before export.
+### Export
 
-Imported remote entries SHALL retain a stable Filecab UUID, verified provider reference, and a usable minimal snapshot. Catalog enrichment SHALL be optional; a catalog outage SHALL not discard an otherwise valid list record. Repeated imports SHALL not duplicate linked entries.
+1. The owner selects Export and confirms that Filecab values replace remote values.
+2. Read the complete remote list. If the scan is not complete, stop and write nothing.
+3. For each identified Filecab entry, compare the enabled fields with the remote record.
+4. Create a remote record when it is missing and the entry has a supported status.
+5. Update only the fields that differ. The Filecab value replaces the remote value.
+6. Show the result: created, updated, unchanged, skipped and failed counts, with the skipped and failed items.
 
-### Requirement: Initial synchronization
+Export does not show a field preview. Export never deletes a remote record. A remote record
+without a Filecab entry stays unchanged. Export uses the committed server library. Offline
+edits that are not replicated yet are not exported.
 
-First synchronization SHALL read the remote list and the server-committed Filecab library, then present an initial reconciliation preview. Non-conflicting additions from either side MAY be proposed; overlapping entries with different synchronized values SHALL require explicit resolution before overwriting.
+### Import
 
-Users SHALL be able to confirm selected changes, retain unresolved entries, or cancel without external writes. A successful initial import SHALL pass through ordinary Filecab ownership/version validation and publish RxDB replication changes.
+1. The owner selects Import.
+2. Read the complete remote list. If the scan is not complete, stop and change nothing.
+3. Show a preview of additions and changed fields. An addition is a remote record without a Filecab entry. A change is an enabled field with a different value on each side.
+4. The owner selects the additions and field changes to apply, or cancels. Cancel changes nothing.
+5. Apply only the selected changes. The remote value replaces the Filecab value.
+6. Show the result: added, updated, unchanged and failed counts.
 
-### Requirement: Field policy and privacy
+Import never deletes a Filecab entry. A Filecab entry without a remote record stays unchanged.
+Imports use the ordinary ownership and version checks and publish replication changes.
+If a Filecab entry changes after the preview, skip that change and report it.
 
-Status, score, and episode progress SHALL synchronize bidirectionally where representable. Private Filecab notes, viewing URLs, hidden-state semantics, and local-only fields SHALL NOT be exported by default. An adapter SHALL update only explicitly enabled fields and SHALL preserve unowned remote fields.
+### Field policy and privacy
 
-Unrepresentable statuses, values, or progress SHALL produce a recoverable item issue rather than silent conversion, clamping, clearing, or deletion. Lossy display projections SHALL retain the original remote value and SHALL not be exported back solely because their representation differs.
+- Transfer only enabled, representable status, score and progress fields.
+- By default, do not export notes, viewing URLs, hidden-state meaning or local-only fields.
+- Keep remote fields that Filecab does not own.
+- An unsupported value becomes a recoverable item issue. Never convert, clamp, clear or delete it silently.
+- Keep the original value behind a lossy projection. A display difference alone must not change the remote value on export or appear as a change in the import preview.
 
-### Requirement: Three-way reconciliation
+### Jobs
 
-The service SHALL compare current Filecab values and current remote values against the last acknowledged common baseline, per field. One-sided changes SHALL propagate; identical changes SHALL converge; independent changes to different fields MAY combine. Conflicting changes to the same field SHALL pause that field and require a user decision.
+- Export and import start only by an owner action. There is no periodic or debounced transfer.
+- CRUD never waits for a provider.
+- Durable PostgreSQL jobs run the reads and writes and continue after restart. They are separate from RxDB metadata.
+- Run one job at a time for each connection. Disable Export and Import while a job runs.
+- Jobs carry the connection generation. Check the generation and permissions before each write.
+- An import preview stays valid until the owner applies or cancels it, or a new job starts.
 
-Cross-system wall-clock timestamps SHALL NOT decide winners by themselves. Explicit conflict resolution SHALL revalidate both sides before applying. A provider with no conditional-write API SHALL use a fresh read before write and post-write verification, but the system SHALL NOT claim atomic protection from simultaneous edits on that provider.
+### Retry safety
 
-### Requirement: Scheduling and asynchronous writes
+- Use provider idempotency, or read the remote record again before you retry an uncertain write.
+- Write absolute progress. Never write increments.
+- Record the acknowledged remote value after each verified write.
+- Repeated exports without changes write nothing.
 
-Manual synchronization and debounced scheduling after relevant server-committed Filecab edits SHALL be supported. Periodic remote checks SHALL run at a configurable interval, initially 15 minutes while connected and enabled, subject to provider quotas and fair scheduling. This is eventual synchronization, not a realtime guarantee.
+### Complete scans
 
-Only changes already committed to the Filecab backend SHALL be eligible for export. Offline extension changes SHALL first pass through RxDB replication. Filecab CRUD success SHALL not wait for the external provider to become available.
+Read all statuses and pages. Partial, interrupted, filtered, private or throttled reads
+are not complete. Remove duplicates from changing pagination across bounded passes. Do not
+claim a point-in-time view without provider support.
 
-A durable PostgreSQL job/outbox SHALL coordinate external side effects and retries after server restart. This backend job mechanism SHALL NOT duplicate or replace RxDB's client replication metadata. Jobs SHALL reference connection generation and relevant entry version, coalesce superseded work, and re-evaluate state before execution.
+### Deletion policy
 
-### Requirement: Retry safety and feedback-loop prevention
+Export and import never delete data on either side. The absence of a record on one side
+changes nothing on the other side. A local delete or Undo never starts a remote deletion.
 
-Serialize reconciliation/mutations for the same connection and remote target. Use idempotency where supported; otherwise read/reconcile before retrying an uncertain create/update. Progress writes SHALL use absolute values rather than non-idempotent increments.
+### Pause, disconnect and authorization loss
 
-Store acknowledged remote values and operation provenance. A change imported from the provider SHALL update its synchronization baseline and SHALL not be exported immediately as a fresh user edit. Repeated scans SHALL converge without unnecessary writes.
+- Pause blocks new jobs and keeps connection data.
+- Disconnect changes the generation, cancels jobs, removes credentials and keeps Filecab entries. Revoke upstream tokens if the provider supports it.
+- Work in progress can finish. Do not promise to undo it.
+- Invalid authorization pauses the connection until reconnection.
+- A provider failure never erases a library.
 
-### Requirement: Complete scans and missing records
+### Owner API
 
-List acquisition SHALL account for all supported statuses and pages. Partial, interrupted, filtered, private, or throttled responses SHALL NOT establish a complete snapshot. Mutable remote pagination SHALL be deduplicated and reconciled across bounded passes where necessary; the service SHALL not claim point-in-time snapshot isolation without provider support.
+All routes are under `/api/v1/list-sync` and need the Filecab session, except the consent callback.
 
-Remote absence SHALL only be recognized after a successful complete scan, and SHALL create a deletion/removal issue rather than silently delete Filecab data. Newly imported identities SHALL not repeatedly recreate items deliberately removed on one side while their removal remains unresolved.
+| Route                                                | Result                                                       |
+| ---------------------------------------------------- | ------------------------------------------------------------ |
+| `GET /list-sync`                                     | Registered providers, connections and the latest job of each |
+| `POST /list-sync/{provider}/authorize`               | Provider consent address with a single-use state             |
+| `GET /list-sync/{provider}/callback`                 | Redirect to website Settings with `listSyncResult`           |
+| `POST /list-sync/{provider}/pause`, `/resume`        | Connection state                                             |
+| `DELETE /list-sync/{provider}`                       | Disconnect                                                   |
+| `POST /list-sync/{provider}/export`                  | Queued export job                                            |
+| `POST /list-sync/{provider}/import`                  | Queued import preview job                                    |
+| `GET`, `DELETE /list-sync/{provider}/import/preview` | Open import preview, or cancel it                            |
+| `POST /list-sync/{provider}/import/apply`            | Queued apply job for the selected additions and fields       |
 
-### Requirement: Explicit deletion policy
+- Connect only when the provider has no connection, or when the connection needs authorization again. To link another remote account, disconnect first.
+- Reconnection after authorization loss must use the same remote account.
+- The consent state expires after 10 minutes and works once. Store only its hash.
+- A job that starts closes an open import preview.
+- Store credentials with AES-256-GCM and `PROVIDER_ENCRYPTION_KEY`. The connection ID is the associated data.
 
-Automatic destructive deletion propagation SHALL be disabled by default. Deleting an entry in Filecab SHALL NOT immediately delete its remote list record. Removing a remote item SHALL NOT automatically delete its Filecab entry.
+### Job execution
 
-The user SHALL be able to resolve a detected removal by restoring/recreating the missing side, retaining one side with a durable suppression/unlink decision, or explicitly confirming deletion on the other side. Confirmed remote deletion SHALL address the verified owner's mapped list record and revalidate it before sending. Local delete/undo SHALL not trigger an irreversible remote operation without that decision.
+- A `ListSyncJob` table holds the jobs. A partial unique index permits one queued or running job for each connection.
+- Each API instance polls every 2 seconds and claims a job with `FOR UPDATE SKIP LOCKED`. A claim locks the job for 2 minutes. Progress updates extend the lock. A job with an expired lock runs again after a restart.
+- A retryable provider failure requeues the job. The first retry waits 5 seconds or the provider delay, and each next retry waits twice as long. After 5 attempts the job fails.
+- A rejected token causes one refresh. If the refresh fails, the connection needs authorization again.
+- Export reads each record again before a write and after it. Only a confirmed value becomes the acknowledged value.
+- Import uses the entry version from the preview. A retried apply that finds its own earlier write counts the item as updated.
+- Without a registered adapter, the API does not poll and Settings does not show the External lists card.
 
-### Requirement: Pause, disconnect, and authorization loss
+### Visible state and API documentation
 
-Pause SHALL prevent new provider side effects while retaining connection data. Disconnect SHALL invalidate the connection generation, cancel pending jobs, remove stored provider credentials, and retain Filecab entries. Token revocation SHALL be attempted only if supported by the provider.
+Show account and connection state, enabled fields, last successful export and import,
+running job and its progress, unresolved mappings and retryable failures. Show Export and
+Import as two separate buttons. Owners can connect, pause, resume, disconnect, export,
+import, review the import preview and resolve item issues.
 
-Before every external mutation, recheck connection generation and permission. Already in-flight remote operations may complete; disconnect SHALL not claim to undo them. Invalid authorization SHALL pause synchronization and request reconnection. Provider failures SHALL never erase local/server libraries.
+Swagger covers Filecab authentication, provider consent, field mappings and asynchronous
+job status. Client operations never require provider tokens.
 
-### Requirement: User-visible state and API documentation
+## Verification
 
-Expose connection status, remote account identity, enabled fields, last successful scan, pending/in-progress counts, per-item conflicts/unresolved mappings, and retryable failures through authenticated API operations. Users SHALL be able to connect, pause/resume, disconnect, request a sync, inspect preview/results, and resolve conflicts/removals.
-
-Swagger SHALL describe these operations, application authentication, provider-consent redirects, asynchronous job status, and field mappings. Provider access tokens SHALL not be needed in client-facing Swagger requests.
-
-### Requirement: Reliability verification
-
-Verification SHALL cover initial reconciliation, duplicate prevention, independent/same-field edits, remote race limitations, suppressed removals, delete/undo, account relinking, token refresh, process restart, ambiguous request outcomes, rate limiting, interrupted scans, and feedback-loop prevention. No scenarios are required in this specification file.
+Test export creates and updates, export of unresolved and hidden entries, import preview,
+selection and cancel, entries changed after the preview, duplicates, relinking, refresh,
+restart, uncertain responses, throttling, interrupted scans and repeated exports without writes.

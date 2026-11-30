@@ -1,0 +1,35 @@
+@use '../../styles/popup-shared.scss' as popup;
+
+.popup-search {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+
+  &__input {
+    @include popup.title-field;
+  }
+
+  &__loading {
+    margin: 0;
+    color: var(--fc-muted);
+  }
+
+  &__results {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+  }
+
+  &__pages {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  &__page {
+    color: var(--fc-muted);
+    font-size: 12px;
+  }
+}

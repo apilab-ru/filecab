@@ -1,0 +1,26 @@
+.library-browser {
+  &__empty {
+    display: grid;
+    justify-items: center;
+    padding: 60px 24px;
+    text-align: center;
+    color: var(--fc-muted);
+
+    .fc-icon {
+      width: 36px;
+      height: 36px;
+    }
+  }
+}
+
+.full-page .library-browser {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  width: 100%;
+}
+
+.full-page .library-page > .library-browser {
+  flex: 1;
+}

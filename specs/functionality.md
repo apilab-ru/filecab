@@ -1,55 +1,60 @@
-# Filecab — Product Requirements
+# Product requirements
 
-Version: 1.0 · 2 November 2026 · Status: agreed implementation baseline
+Release behavior for the extension and the website. All requirements are mandatory
+unless marked optional. Stable IDs connect requirements to the
+[acceptance scenarios](#12-release-acceptance) and the
+[known gaps](roadmap.md#known-gaps).
 
-### 1.1 Release scope
+## 1. Scope
 
-- Chrome Manifest V3 extension: toolbar popup, full-page library, and settings.
-- A standalone website with catalog search, add, edit, delete, filtering, and backup/restore using the same domain rules as the extension.
-- Anime, films, and TV series.
-- English and Russian application interfaces, with available localized catalog metadata.
-- Extension offline persistence, online website access, JSON import/export, and legacy migration.
-- Catalog-backed entries and manual entries that do not require a catalog match.
+- A Chrome Manifest V3 extension with a toolbar popup, a full-page library and settings.
+- A standalone website with catalog search, add, edit, delete, filters and backup. It uses the same domain rules as the extension.
+- Anime, films and TV series.
+- English and Russian interfaces, with localized catalog metadata when available.
+- Offline persistence in the extension. Online access on the website.
+- Catalog entries and manual entries. A manual entry does not need a catalog match.
+- Current-format JSON backup and restore. Migration of old data is not in scope.
 
-Google accounts, extension replication, unlisted sharing, server-managed parser configuration, metadata caches, and owner-connected external list synchronization are required delivery capabilities defined in the adjacent specifications. Guests need not sign in or connect an external account.
+These capabilities are also required. Other specs define them:
 
-### 1.2 Explicit product defaults
+| Capability                          | Spec                                                                            |
+| ----------------------------------- | ------------------------------------------------------------------------------- |
+| Google accounts and sessions        | [Accounts and sessions](auth.md)                                                |
+| Extension replication               | [Replication server](replication.md), [Extension storage](extension-storage.md) |
+| Public library by username          | [Library API](library-api.md#public-library)                                    |
+| Server-managed parser configuration | [Backend](backend.md#server-managed-parser-configuration)                       |
+| Catalog and metadata cache          | [Catalog](catalog-spec.md)                                                      |
+| External list synchronization       | [External list sync](user-list-sync-spec.md)                                    |
+| Library import from CSV             | [Library import](library-import.md)                                             |
 
-The following choices resolve ambiguities in the supplied description and are implementation defaults, rather than claims about existing behavior:
+A guest does not need to sign in or connect an external account. Extension guest data
+stays in RxDB. Google login gives server access. The first device link requires confirmation.
+A later sign-in to a different account downloads that account's library and starts synchronization.
+Optional ideas are in the [Roadmap](roadmap.md#ideas). They are not in the release scope.
 
-| Topic                        | Release decision                                                                                                                                   |
-|------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Data                         | Extension guest data stays in RxDB; authenticated libraries replicate with PostgreSQL. Website library access is online through TanStack Query.                                                                                        |
-| Accounts and synchronization | Extension guests can work offline without server storage. Google sign-in enables account persistence and extension replication. |
-| Unsupported pages            | Offer editable extracted metadata and manual entry creation; never require a catalog match.                                                        |
-| Uncertain media category     | Ask for a category rather than silently assuming films.                                                                                            |
-| Hidden titles                | Excluded from ordinary library results; an explicit Hidden filter reveals them.                                                                    |
-| Progress and completion      | No automatic status changes; preserve progress when statuses change.                                                                               |
-| Rating and progress fields   | Consistent across popup, cabinet, and website; rating is always editable, progress applies to episodic media.                                      |
-| Page URL ownership           | Multiple viewing sources per entry; one active entry per owner and normalized source URL, with explicit atomic reassignment.                                                 |
-| Delete                       | Immediate deletion with Undo for 10 seconds.                                                                                                       |
-| Backup format                | Continue exporting a legacy-compatible flat array; adapt the internal model at the boundary.                                                       |
+## 2. Surfaces and navigation
 
-## 2. Users, surfaces, and navigation
+[Library UI](library-ui.md) defines the full-page layout, Settings and the popup routes.
 
-**NAV-01.** The popup shall offer Page and Search modes, plus links to Library and Settings. Page shall be the initial mode when a usable HTTP(S) tab exists. Search shall remain available regardless of page parsing success.
+**NAV-01.** The popup has Page, Search and Settings, and an external link that opens the full page in a new tab. The popup starts on Page. Search must work when page parsing fails.
 
-**NAV-02.** The full-page library and website shall provide anime, films, and TV routes, each with Library and Catalog Search modes. Library shall be the initial mode. Unknown routes shall redirect to anime without modifying data.
+**NAV-02.** The full page and the website have Library and Catalog routes for anime, films and TV. They start on Library. Unknown and legacy paths go to the Anime Library. Popup Back follows [Popup routes](library-ui.md#popup-routes).
 
-**NAV-03.** The website shall support every core library operation without extension APIs. Reading the current browser tab shall be an extension-only enhancement; the website shall offer manual entry and optional URL entry instead.
+**NAV-03.** The website supports the core library operations without extension APIs. Only the extension reads the active tab. The website offers manual entry without a URL field.
 
-**NAV-04.** Unavailable active-tab access, restricted URLs, and parser failures shall display a localized explanation and actions to retry, search, or create a manual entry. They shall not masquerade as a successful search with no results.
+**NAV-04.** Explain unavailable tabs, restricted URLs and parser failures. Offer Retry or manual entry. The Search tab stays available. Never show these failures as an empty search result.
 
-**NAV-05.** Navigation away from an unsaved editor shall offer Save, Discard, and Continue editing where navigation is controllable. The product shall not imply unsaved popup edits survive closing the popup unless draft recovery is implemented.
+**NAV-05.** Navigation does not close an open editor and does not ask about unsaved changes. Cancel and Escape close the editor and discard its changes without a prompt. Reload and close do not warn. Do not promise popup draft recovery.
 
-## 3. Domain, identity, and validation
+## 3. Domain, identity and validation
 
 ### 3.1 Categories and statuses
 
-Category shall be `anime`, `films`, or `tv`. Catalog subtype is separate: an anime may have subtype `movie`, `tv`, `special`, `ova`, `ona`, or `music` without leaving the anime library category.
+Category is `anime`, `films` or `tv`. Catalog format is separate. For example, an anime
+can have format `movie`, `tv`, `special`, `ova`, `ona` or `music` and stay in the anime category.
 
 | Stored status | English  | Russian       |
-|---------------|----------|---------------|
+| ------------- | -------- | ------------- |
 | `planned`     | Planned  | Запланировано |
 | `process`     | Watching | Смотрю        |
 | `complete`    | Watched  | Просмотрено   |
@@ -57,240 +62,179 @@ Category shall be `anime`, `films`, or `tv`. Catalog subtype is separate: an ani
 | `hide`        | Hidden   | Скрыто        |
 | `null`        | None     | Нет           |
 
-**MODEL-01.** Each saved library entry shall have an immutable entryId for editing and deletion. Cross-source matching shall use a canonical catalogId and verified, namespaced provider references. Multiple source pages may refer to the same catalog item. Manual entries may initially lack a catalog identity and shall retain their entryId when subsequently matched.
+**MODEL-01.** CRUD uses the immutable `entryId`. Matching uses a separate internal `catalogId` and verified namespaced references. Many source pages can identify one item. A later catalog association keeps the UUID of a manual entry.
 
-**MODEL-02.** Provider references shall be namespaced values, for example `{ provider: "imdb", id: "tt1234567" }`. IMDb strings, TMDB IDs, MyAnimeList IDs, Shikimori IDs, Kinopoisk IDs, and internal catalog IDs shall never be interchangeable. Preserve identifiers as strings, including prefixes and significant leading zeros.
+**MODEL-02.** Keep provider namespaces and string IDs separate. Keep prefixes and leading zeros, for example IMDb `tt1234567`. IMDb, TMDB, MAL, Shikimori, Kinopoisk and internal IDs are not interchangeable.
 
-**MODEL-03.** An entry shall contain category, display metadata snapshot, user name, zero or more viewing-source associations, status, rating, progress, comment, added and modified timestamps, and provider references when known. The metadata snapshot shall support original title, available translations, poster, description, year, genre IDs, subtype, and optional episode count. Tags and unresolved legacy fields shall be preserved on import even though tag editing is outside release scope.
+**MODEL-03.** An entry keeps category, user title, at most one viewing link, status, rating, progress, comment, added and modified times, references and a snapshot. The snapshot has original and localized titles, poster, description, year, genre IDs, format and an optional episode total.
 
-**MODEL-04.** A valid manual entry shall require category and a nonblank user title. A catalog entry shall have a displayable title after fallback. Missing descriptions, posters, original titles, genres, years, and episode totals shall be supported without rendering failures.
+**MODEL-04.** A manual entry requires a category and a nonblank user title. A catalog entry needs a fallback title for display. Missing descriptions, posters, original titles, genres, years and totals must display safely.
 
-**MODEL-05.** Rating shall be an integer from 0 to 10; 0 means unrated and shall have a Clear rating action. Progress shall be a nonnegative safe integer. Progress above a known positive episode total shall be allowed with a visible warning; historical excess progress shall also be preserved and flagged rather than silently truncated. Unknown or zero provider totals shall be treated as unknown.
+**MODEL-05.** Rating is an integer 0–10. Rating 0 means unrated, with a Clear action. Progress is a nonnegative safe integer. Progress above a known total is valid. Do not warn and do not truncate it. An unknown or zero total means unknown.
 
-**MODEL-06.** User-entered name and comment shall be preserved exactly after validation; trimming for blank checks shall not rewrite their contents. Catalog refresh, locale changes, and provider failures shall not overwrite user fields.
+**MODEL-06.** Keep the exact validated user title and comment. Trimming for the blank check must not change them. Refresh, locale changes and provider failures never overwrite user fields.
 
-**MODEL-07.** New timestamps shall be UTC ISO 8601 values. Every successful semantic user edit shall refresh `updatedAt`; `createdAt` shall remain unchanged. A no-op save, locale switch, or metadata display refresh shall not alter those timestamps. Imported missing dates shall use one recorded import timestamp and be marked as inferred; invalid original date values shall remain available in legacy data.
+**MODEL-07.** Use UTC ISO timestamps. A semantic edit changes `updatedAt` and keeps `createdAt`. No-ops, locale changes and display refreshes change neither. Backups require valid timestamps. Do not infer them.
 
-**MODEL-08.** Repeated addition of an already resolved catalog identity shall open the existing entry. Manual entries may share a title; equal titles alone shall not trigger merging. Category disagreement for an existing catalog identity shall require explicit resolution rather than creating a silent duplicate or changing category automatically.
+**MODEL-08.** Adding the same catalog item again opens the existing entry. Equal manual titles do not merge. A category disagreement on one catalog identity needs explicit resolution. Do not duplicate silently or change the category.
 
 ## 4. Page extraction and matching
 
-**PAGE-01.** After the user opens the popup, Page mode shall obtain the active tab URL and extract metadata only from the selected tab. Only HTTP(S) pages shall be eligible. Restricted browser pages and the explicitly excluded `mail.yandex.ru` host shall not be parsed. Host exclusions shall use parsed hostnames, not substring matching against the full URL.
+**PAGE-01.** After a user action, read only the selected active HTTP or HTTPS tab. Exclude restricted pages and `mail.yandex.ru`. Check parsed host names, never URL substrings.
 
-**PAGE-02.** Site-specific rules shall be selected by normalized hostname, ignoring an initial `www.`. A rule shall return typed metadata: title, optional category, provider references, and optional episode information. A generic `{ id, idField }` shall not be accepted as an internal catalog identity.
+**PAGE-02.** Select site rules by the normalized host name without a leading `www.`. Return a typed title and optional category, references and episode data. A generic `{ id, idField }` does not establish internal identity.
 
-**PAGE-03.** The initial supported-rule set shall cover the following hosts. Extraction behavior shall be checked against representative fixtures before a host is advertised as supported; the source description does not prove live compatibility.
+**PAGE-03.** The supported hosts and their rules are in [page-rules.json](../packages/contracts/src/domain/page-rules.json). Add a host only after live checks of representative pages. A search-only rule gives a search seed. A save from that page has no link.
 
-| Hosts                                                                                                 | Expected seed                                                                                            |
-|-------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------|
-| `animego.org`,  `animesss.com`, `smotret-anime.online`, `shikimori.io`, `dreamerscast.com`, `jut.su`  | Anime title; heading/selector or cleaned document title, with safe fallback.                             |
-| `kino.mail.ru`, `afisha.mail.ru`                                                                      | Film title; allow user category correction.                                                              |
-| `ivi.ru`                                                                                              | Film or TV title, using available page evidence.                                                         |
-| `kinopoisk.ru`, `hd.kinopoisk.ru`                                                                     | Title, film/TV evidence, and a namespaced Kinopoisk reference when extractable.                          |
-| `mirf.ru`                                                                                             | Nonblank selected text as an anime search seed; Search mode shall not attach the page URL automatically. |
+**PAGE-04.** An unknown or broken rule falls back to a heading or the document title. The user can correct the title and category, search the catalog or save manually. Without category evidence, require a category selection. Do not assume films. A catalog outage never blocks manual creation.
 
-**PAGE-04.** Unknown hosts and broken site rules shall fall back to a usable heading or document title. Users shall be able to correct the name and category, search the catalog, or save a manual entry. Missing category evidence shall require selection. A catalog outage shall not prevent manual creation.
+**MATCH-01.** Prefer verified catalog or provider identity, then conservatively normalized saved URLs. Case-insensitive title candidates need confirmation. A substring never proves identity. Conflicting identifiers give a conflict. The first match does not win.
 
-**MATCH-01.** Existing-entry matching shall prefer verified catalog/provider identity, then conservatively normalized saved source URL. Name matches shall be case-insensitive suggestions requiring confirmation; a substring shall never silently establish identity. Conflicting identifiers shall produce a conflict state instead of accepting whichever match is found first.
+**MATCH-02.** Search mode never uses the active URL for matching or saving. A saved result shows its stored metadata and an Edit action.
 
-**MATCH-02.** Search mode shall not use the active page URL for matching or persistence. Selecting a result already in the library shall show its saved metadata and offer editing.
+**MATCH-03.** A later catalog association keeps the UUID, user fields, sources and added date. If the item is already saved, preview both entries and the kept fields before an explicit merge.
 
-**MATCH-03.** Converting a manual entry into a catalog-backed entry shall preserve its entry ID, user metadata, URL, and added date. If the catalog title already has an entry, show both records and require an explicit merge decision with a preview of retained fields.
+## 5. Catalog search, editing and saving
 
-## 5. Catalog search, editing, and saving
+**SEARCH-01.** Support category and text search on all surfaces with a 300 ms debounce. Reset the page when the query, category or locale changes. A blank search needs an advertised browse capability. Keep non-sensitive website filters in URL parameters.
 
-**SEARCH-01.** Popup, cabinet, and website shall allow category selection and text search. Name input shall debounce requests by 300 ms. New search/category/locale changes shall reset pagination. Blank queries shall not issue arbitrary search requests unless a documented browse capability is enabled.
-The website shall keep non-sensitive browsing filters in URL parameters.
+**SEARCH-02.** Show loading, results, empty, offline and service error states separately. Retry keeps the query and the editor. An old response cannot replace newer results.
 
-**SEARCH-02.** Results shall distinguish loading, success, empty, offline, and service-error states. Errors shall provide Retry and preserve the query and editor. Stale responses shall not replace results for newer search inputs.
+**SEARCH-03.** Selecting a new result prepares an unsaved editor. It sets a missing status to `planned` and fills an empty user title. Persist only after Save or an explicit Add. In the popup, select the result automatically when a search for a typed title returns exactly one result. Do this one time for each query. The user can go back to the results. Automatic selection does not save the entry and does not prove identity.
 
-**SEARCH-03.** Selecting a new catalog result shall prepare an editor, initialize absent status to `planned`, and fill an empty user name from the selected title. It shall not persist until Save or explicit Add is invoked.
+**SEARCH-04.** Full-page and website Add persist the entry. A saved result shows status, progress, rating and Edit instead of Add.
 
-**SEARCH-04.** Cabinet and website Add actions shall be connected and persist successfully. Already-saved results shall show their status/progress/rating and an Edit action instead of a duplicate Add action.
+**EDIT-01.** Show status, a clearable rating, comment and episode progress. Rating and progress work the same in the popup, the full page and the website. Localize unknown totals. Hidden controls and status changes keep values. Reaching the total never marks the entry as watched, because the total of a series that is not complete can change.
 
-**EDIT-01.** All editors shall expose status, rating including clear, comment, and progress for episodic titles. Unknown episode total shall display a localized “unknown” indicator. Hiding a control or changing status shall not erase saved values. The product shall not automatically mark a title watched when progress reaches its total.
+**EDIT-02.** Enable Save only for a valid new or changed entry. Keep popup Save at the bottom without covering content. Block duplicate submissions. Clear the dirty state only after confirmed persistence. An error keeps the input and offers Retry.
 
-**EDIT-02.** Save shall be available only for a valid new entry or changed valid entry. Popup Save shall remain accessible at the bottom without covering content. While saving, repeated submissions shall be prevented. Dirty state shall clear only after confirmed persistence; errors shall retain values and permit retry.
+**EDIT-03.** Only three operations add the viewing link: a save from the popup Page tab, a click on a saved card in the popup Page tab and an import. A Page tab save always adds the page URL to a new entry or to an existing entry. It replaces a different link of that entry. The Page tab editor does not show the page URL. A search save and a manual entry have no link. The editor shows the link as read-only and offers only Remove. Accept only HTTP and HTTPS links. Never run a URL as code.
 
-**EDIT-03.** Page-mode saves shall include the page URL only when the user has accepted that association. Search-mode saves shall omit it unless entered explicitly. URLs shall be validated as HTTP(S) viewing links; no URL shall execute as script.
-
-**EDIT-04.** If a normalized viewing-source URL belongs to another entry, show the current owner and request confirmation before reassignment. Confirming shall clear the old association and save the new one in one persistence operation, retaining both entries and updating timestamps for both changed records. Cancel shall change neither entry.
+**EDIT-04.** If the page URL already belongs to an entry, the Page tab shows that entry first with a link mark. It does not open the editor by itself. A click on the card opens the editor. The Page tab opens the editor by itself only for a title that is not in the library yet: the referenced record or the only search result. See [MATCH-01](#4-page-extraction-and-matching). If the user saves the page URL to a different entry from the Page tab, or clicks the card of a different saved entry there, the link moves to that entry. Before Save, the editor shows the title of the entry that loses the link. The save removes the link from that entry and adds it to the saved entry in one operation.
 
 ## 6. Library browsing
 
-**LIB-01.** The library shall show entries in the selected category and apply filters, then stable sorting, then pagination. Cards shall show title, poster/fallback, year when known, episode total when relevant, status, rating, progress, viewing link when present, genres, and description. Description fallback shall be comment, then a localized empty-description message. Comments shall remain distinguishable from catalog descriptions.
+**LIB-01.** For the selected category, filter, then sort stably, then paginate. Cards show title, poster fallback, known year, episodes, status, rating, progress, the viewing link, genres and description. If the description is missing, show the comment, then a localized empty text. Keep notes visually different.
 
-**LIB-02.** Local text search shall be case-insensitive and match user name, original title, all available localized titles and descriptions, and comments. Filtering shall operate locally on saved data and work offline.
+**LIB-02.** Local search is case-insensitive. It covers user, original and localized titles, descriptions and comments. Filtering of saved data works offline.
 
-**LIB-03.** Expose text, status, rating, genre, and year filters. Positive statuses, ratings, and years shall use OR within each group. Positive genres shall require all selected genres. Exclusions shall require every excluded value to be absent. Different groups shall combine with AND; rating bounds shall be inclusive. An empty selection shall impose no restriction. Genre clicks shall apply a working genre filter.
+**LIB-03.** Provide text, status, rating, genre and year filters. Use OR inside positive statuses, ratings and years. Use AND for positive genres, exclusions and different fields. Rating bounds are inclusive. An empty group has no effect. A click on a genre applies a filter.
 
-**LIB-04.** Hidden entries shall be excluded by default, including from ordinary result counts. Selecting Hidden shall include hidden entries according to the selected status filter; explicit status inclusion shall replace the implicit hidden exclusion. The interface shall provide a clear way to view hidden entries.
+**LIB-04.** Hide hidden entries and their counts by default. An explicit status selection replaces the default hidden exclusion. Provide an accessible Hidden filter.
 
-**LIB-05.** Sorting shall support date added, date modified, displayed title, year, rating, and status, ascending or descending. Default: date added descending, page size 20. Allowed sizes: 12, 20, 50, 100. Title comparison shall follow the application locale. Unknown sort values shall appear last in both directions; equal values shall use entry ID as a stable tie-breaker.
+**LIB-05.** Sort by added date, modified date, displayed title, year, rating, status or episode count, in each direction. The default is added date, descending, with 20 entries. Page sizes are 12, 20, 50 and 100. Title order follows the locale. Unknown values sort last in both directions. Ties use the entry ID. Totals count all matches, not only the page.
 
-**LIB-06.** Filter, sort, and page-size settings shall persist separately by category and Library/Catalog mode. Filter, search, sort, category, or page-size changes shall reset to page one. Deletion shall clamp the page to the last valid page. Previous, Next, and Last shall be available only when the available pagination data supports them.
+**LIB-06.** Store filters, sort and page size for each category and for Library and Catalog mode. A change of query, filter, sort, category or size resets to page one. A deletion clamps the page. Show Previous, Next and Last only when the pagination data supports them.
 
-**LIB-07.** Deleting shall remove the selected entry by entry ID and offer Undo for 10 seconds. Undo shall restore its data and timestamps. Cancellation or failure shall not delete unrelated entries. Bulk deletion is not required.
+**LIB-07.** Delete by entry UUID with a 10-second Undo. Undo restores the data and timestamps. Cancel or failure affects no other entries. Bulk deletion is optional.
 
-## 7. Persistence, offline behavior, and concurrency
+## 7. Persistence, offline behavior and concurrency
 
-**DATA-01.** The extension shall persist library data and settings through an MV3-compatible persistent adapter; no service-worker workflow shall depend on `window.localStorage`. The website shall use TanStack Query in-memory server state with the same validated domain model; library reads and writes require connectivity. It shall not persist its library or a mutation queue in RxDB, IndexedDB, or localStorage.
+**DATA-01.** Store extension data and settings in an MV3-compatible adapter. Workers must not use `window.localStorage`. The website keeps the library in online API state in memory. It never keeps a persistent library or mutation queue in RxDB, IndexedDB or localStorage.
 
-**DATA-02.** Popup and cabinet operations shall acknowledge success only after durable RxDB writes; website operations shall acknowledge success only after the backend transaction commits. Each persisted library mutation shall increment a monotonic library revision and record a millisecond last-update value. Open extension surfaces shall receive updates.
+**DATA-02.** Acknowledge an extension save after a durable RxDB write. Acknowledge a website save after the transaction commits. Store monotonic revisions and millisecond update times. Notify open extension surfaces.
 
-**DATA-03.** Writes shall be serialized or use revision checks to prevent stale whole-library replacement. Editing different entries concurrently shall retain both edits. Conflicting edits to the same entry shall offer reload or deliberate overwrite with a preview. Import and migration replacement shall abort or request a renewed preview if the library revision changed.
+**DATA-03.** Serialize writes or use revisions. Concurrent edits of different entries both survive. A conflict on one entry offers a reload or a deliberate overwrite preview. A stale backup preview must stop or ask for confirmation again.
 
-**DATA-04.** A missing store shall initialize an empty library. A failed read or corrupt store shall show a recovery state and preserve the existing bytes; it shall not initialize and overwrite them as an empty library. Recovery shall allow retry and export of recoverable raw data.
+**DATA-04.** Create empty storage only when storage is missing. A failed or damaged read keeps the bytes and shows Retry and a raw-data export. Never overwrite it with an empty library. Storage schema rules are in [Extension storage](extension-storage.md#schemas-and-recovery).
 
-**DATA-05.** Offline extension users shall be able to browse, search, edit, delete, export, import, and create manual entries using saved snapshots. Website network failures shall preserve unsaved input and offer retry without claiming persistence. Remote catalog operations shall show an offline state. Failed requests shall never clear existing entries or metadata.
+**DATA-05.** Offline extension workflows support browse, search, edit, delete, export, import and manual creation of saved data. Website failures keep input and offer Retry. They never claim a save. Catalog operations show offline. Failed requests never clear entries or metadata.
 
-**DATA-06.** Closing an interface or suspending/restarting the service worker after an acknowledged save shall not lose the saved mutation. Cached genres and metadata shall remain readable when remote refresh fails.
+**DATA-06.** Acknowledged changes survive interface closure and worker suspension or restart. Cached genres and metadata stay readable after a failed refresh.
 
-## 8. Backup, restore, and migration
+## 8. Backup and restore
 
-**BACKUP-01.** Export shall create `backup.json` as a flat entry array, retaining category, embedded metadata, user fields, dates, URL, and preserved legacy/support fields. Export/import adapters shall map `createdAt` to legacy `dateAd` and `updatedAt` to `dateChange`. Catalog-backed `item.id` shall retain its established internal catalog meaning; a local entry ID or provider ID shall never be substituted into it.
+**BACKUP-01.** Export `backup.json` in the [v1 format](domain-contract.md#backup-format). Include active UUIDs, optional catalog IDs, user fields, the viewing link, snapshots with provenance and timestamps. Exclude tombstones, per-entry `schemaVersion`, server versions, deletion state, credentials, account data and settings.
 
-**BACKUP-02.** A per-entry `_filecab` extension object with `schemaVersion: 1` shall carry entry IDs, manual-entry markers, all viewing sources, translation provenance, and unresolved identifiers without overloading legacy fields. New exports shall include it; imports shall accept legacy entries without it. The target importer shall round-trip these fields. Existing clients are not guaranteed to understand manual entries or new fields; the interface shall disclose that limitation instead of claiming universal backward compatibility. A future versioned envelope is optional.
+**BACKUP-02.** Round-trip only the current versioned format. Reject old arrays, grouped `data`, `_filecab` and unsupported versions. Do not convert old data or infer timestamps.
 
-**BACKUP-03.** Import shall validate JSON syntax, supported root shape, categories, field types, enums, numbers, dates, URLs, duplicate entry IDs, conflicting catalog identities, and URL ownership before applying changes. The importer shall report item-indexed errors and inferred legacy values. Invalid or ambiguous entries shall not be silently discarded or merged.
+**BACKUP-03.** Validate the shape, categories, enums, types, bounds, dates, HTTP and HTTPS URLs, at most one link for each entry, and entry, catalog and link conflicts. Report errors with their index. Never discard or merge invalid entries silently.
 
-**BACKUP-04.** Before replacement, show valid/invalid counts, conflicts, and the resulting entry count, provide a downloadable pre-import backup, and require explicit confirmation. A file with validation errors shall not replace the library; the user may explicitly download/correct a report and retry. An empty valid array shall require an explicit “replace with empty library” confirmation.
+**BACKUP-04.** Before replacement, show counts and conflicts and offer a pre-restore backup. Require confirmation bound to the owner, payload digest and revision. Invalid data cannot replace the library. An empty replacement needs a separate confirmation.
 
-**BACKUP-05.** Confirmed replacement shall be atomic: either the complete validated result is saved, or existing data remains. Empty file selection shall do nothing. Import shall not reset locale or browsing preferences. Oversized files shall be rejected before parsing using a documented 10 MiB initial limit with an actionable error.
-
-**MIG-01.** Settings shall accept legacy grouped JSON under `data`, validate it safely, flatten category groups, and stage migration separately from the active library. Local shape conversion shall not require network access; resolving provider identities may require the backend.
-
-**MIG-02.** Batch size shall default to 20 and accept integers 1–50. Remaining, matched, ambiguous, skipped, and failed entries shall be stored durably using the platform adapter. Failed batches shall remain retryable; successful earlier work shall survive cancellation, browser restart, and service-worker restart.
-
-**MIG-03.** Users shall be able to search, correct category/name/metadata, select a match, retain an unresolved manual entry, or skip. Skipped entries shall remain recoverable. Closing a matching dialog shall pause processing without consuming its entry. Repeated processing shall not duplicate completed results.
-
-**MIG-04.** Legacy internal and provider IDs shall be classified by trustworthy provenance, never guessed from numeric equality. Unclear `imdbId` and `shikimoriId` mappings shall remain unresolved legacy references until verified. Missing dates shall be normalized before submission to contracts requiring timestamps.
-
-**MIG-05.** Recheck shall validate completed results without deleting user metadata. Save to library shall use the same validation, revision guard, backup, preview, confirmation, and atomic replacement rules as import. Completion shall account for every input as matched, manual, skipped, or failed.
+**BACKUP-05.** Replace atomically and publish replication tombstones. Cancel and failure keep the data. Settings and the public username stay separate. An empty file selection does nothing. The API rejects backup bodies over 10 MiB before parsing. Extension validation and restore work offline.
 
 ## 9. Backend and shared contracts
 
-**API-01.** New client/backend boundaries shall use a versioned shared contract with runtime validation. Canonical search responses shall be `{ page, results, hasMore, total? }`, where page is one-based, `hasMore` is boolean, and total, when known, is a nonnegative exact count of matching unique records. Page size shall be bounded to 1–50 for provider-backed operations; larger UI pages may aggregate multiple requests without misrepresenting page numbers.
+**API-01.** Use versioned shared models and server DTO validation. Catalog search returns `{ page, results, hasMore, total? }`: a one-based page, a boolean continuation and an optional exact count of unique matches. Provider limits are 1–50. Larger UI pages can combine provider pages without misrepresenting them.
 
-**API-02.** Without total, show Previous/Next using actual `hasMore`; omit Last and exact page counts. An adapter shall translate older `total_results`/`total_pages` responses if required. `hasMore` shall reflect deliverable normalized results after grouping/deduplication; uncertain provider continuation shall be handled explicitly, not derived from an unrelated intermediate count.
+**API-02.** Without an exact total, use Previous and Next from actual continuation. Do not show Last or page counts. `hasMore` describes deliverable normalized results after deduplication. Report uncertain continuation explicitly.
 
-**API-03.** Film and TV searches shall apply distinct provider category filters. Unsupported filters/sorts shall be disabled or explained in Catalog mode; controls shall not suggest that a setting was applied when the backend ignored it. User-library statuses shall not be submitted as provider catalog filters.
+**API-03.** Enforce separate film and TV constraints. Disable and explain unsupported catalog filters and sorts. Personal statuses are not provider filters.
 
-**API-04.** Detail lookup shall distinguish internal catalog lookup from provider lookup in the route or typed parameters. Existing `anime/v2/:id` shall be treated as a Smotret provider lookup by its legacy adapter, not as an internal-ID endpoint.
+**API-04.** Keep internal catalog detail lookup separate from provider-reference resolution, in routes or typed parameters.
 
-**API-05.** Backend catalog upsert shall use verified namespaced references, return stable internal identities across categories/locales, and refresh available catalog fields without overwriting populated fields with absent provider values. User metadata shall remain outside catalog refresh operations.
+**API-05.** Upsert verified namespaced references into stable internal identities across categories and locales. Refresh catalog metadata without erasing known values or overwriting user fields.
 
-**API-06.** Catalog, genre, migration, and verification endpoints shall return structured validation and service errors. Shared models shall allow actual nullable/absent provider fields. Transport errors, invalid responses, and valid empty results shall be distinguishable.
+**API-06.** Return structured validation and service errors for catalog, genres, backup and verification. Support nullable metadata. Keep transport failure, malformed response and empty result separate.
 
-**API-07.** Existing route mappings are compatibility inputs, not guarantees of deployment: `anime/v2/search`, `anime/v2/:id`, `films/v2/movie`, `films/v2/tv`, `genres/list`, `library/migrate/v3`, and `library/check/v3`. Legacy grouped authenticated `user-library/list` endpoints shall not be reused as flat-array synchronization. Required account replication shall use the Backend specification’s versioned RxDB pull/push contracts.
+**API-07.** Support current versioned endpoints only. Do not keep legacy routes. Account sync uses the [backend replication contract](replication.md).
 
 ## 10. English and Russian
 
-**LANG-01.** First use shall choose the first supported browser language by base language (`ru-RU` → `ru`); fallback shall be English. Settings shall allow an explicit English/Russian selection. Persist that selection and update all open interfaces without losing unsaved edits. Browser language changes shall not override an explicit selection. Website and extension interface preferences remain independent; library replication does not synchronize these preferences.
+**LANG-01.** Select the first supported browser base language. Fall back to English. Store an explicit selection and do not let the browser language override it later. Update open surfaces without losing drafts. Interface preferences are not replicated with the library. See [Interface preferences](conventions.md#interface-preferences).
 
-**LANG-02.** All application-owned labels, accessible names, messages, validation, dialogs, notifications, and browser-supported extension metadata shall have complete English/Russian translations. Stored categories/statuses shall remain stable keys. Missing UI translations shall fall back to English, never raw keys or provider errors. Counts shall use correct plural forms; dates/numbers shall use locale-aware presentation.
+**LANG-02.** Translate owned labels, accessible names, validation, messages, dialogs, notifications and extension metadata into English and Russian. Keep domain keys stable. Missing owned text falls back to English. Never show raw provider failures. Localize plurals, dates and numbers.
 
-**LANG-03.** Catalog title, description, and genre shall prefer the requested locale. Title fallback: original title, another available translation, localized unavailable-title label. Description fallback: another available translation, comment when rendering a library card, localized empty label. Genre fallback: another available label, then stable genre key. Original title shall remain separate and shall not be assumed to be English.
+**LANG-03.** Use the requested locale for titles, descriptions and genres.
 
-**LANG-04.** Search/detail/genre requests shall send `locale: en | ru`. Legacy callers omitting locale shall retain Russian behavior; unsupported nonempty locale values shall produce a structured validation error. Responses shall identify requested locale and actual language per localized field, including `unknown` for unverified legacy text. Machine translation is not required.
+| Field       | Fallback order                                          |
+| ----------- | ------------------------------------------------------- |
+| Title       | Original, another translation, localized "unavailable"  |
+| Description | Another translation, card comment, localized empty text |
+| Genre       | Another label, stable key                               |
 
-**LANG-05.** Backend storage and cache shall retain multiple translations or key localized projections by locale while preserving stable media/genre IDs. Fetching Russian text shall not overwrite English text. Local snapshots shall preserve available translations and provenance. Legacy imports shall not label unknown text using the current UI language.
+The original title is not automatically English.
 
-**LANG-06.** Remote query text shall be passed unchanged, with locale controlling presentation; universal cross-language provider search coverage is not guaranteed. Local search shall inspect available translations. Changing language shall preserve identity, user fields, timestamps, associations, and stable filter values. Offline switching shall use cached translations/fallbacks without erasing data.
+**LANG-04.** Catalog search, details and genres require `locale: en | ru`. Reject a missing or unsupported value. Return the requested locale and the actual field language, including unknown. Machine translation is optional.
 
-## 11. Platform, privacy, and usability
+**LANG-05.** Keep several translations or locale-keyed projections under stable media and genre IDs. A Russian refresh must not overwrite English. Snapshots keep provenance. An unknown language is not the current UI locale.
 
-**PLAT-01.** The extension shall use Manifest V3 and request only permissions required by implemented workflows. `activeTab`, `scripting`, and `storage` are candidates; unused bookmarks permission shall be removed. Required backend origins shall be explicit; broad page-host access shall not be introduced merely for on-demand parsing.
+**LANG-06.** Send query text unchanged. Cross-language remote search is not guaranteed. Local search reads all available translations. A locale switch keeps identities, user fields, timestamps, sources and filter keys. Offline fallbacks never erase data.
 
-**PLAT-02.** Page extraction shall run only following user interaction and shall not inject persistent page behavior. Do not collect browsing history or transmit full page contents. Catalog requests shall send only necessary query, locale, and verified references; viewing URLs/comments shall not be sent unless required by a clearly disclosed operation.
+## 11. Platform, privacy and usability
 
-**PLAT-03.** Provider text, page text, and imported data shall be treated as untrusted. Render text safely, sanitize any intentionally supported rich content, validate link schemes, and avoid evaluating imported rules or content as code.
+**PLAT-01.** Use Manifest V3 and only the permissions that implemented workflows need. Consider `activeTab`, `scripting` and `storage`. Remove bookmarks access. List backend origins explicitly. Do not add broad host access for on-demand parsing.
 
-**UX-01.** Popup, full-page library, dialogs, and website shall support keyboard operation, visible focus, semantic labels, screen-reader announcements for errors/results, and usable layouts at 200% zoom. Loading and error states shall preserve context. Posters shall have failure fallbacks and appropriate alternative text.
+**PLAT-02.** Extract only after a user action. Do not add persistent page behavior, history collection or full-page transmission. Send only the query, locale and references that the operation needs. Sending URLs or comments needs a disclosed operation.
 
-## 12. Release acceptance and defect resolution
+**PLAT-03.** Treat provider, page and import text as untrusted. Render it safely. Sanitize supported rich content. Validate link schemes. Never evaluate content or rules as code.
 
-Each scenario shall pass on the extension; website-applicable cases shall also pass on the website. Page extraction cases require extension checks. Provider integrations shall have contract/fixture checks in addition to live smoke checks when available.
+**UX-01.** Support keyboard operation, visible focus, semantic labels, error and result announcements and 200% zoom on all surfaces and dialogs. Keep context during loading and errors. Handle poster failures and give suitable alt text.
 
-| ID | Scenario and expected outcome | Requirements |
-| --- | --- | --- |
-| AC01 | Open a supported page: extract editable title/category and namespaced references; parser failure offers generic fallback. | PAGE-01–04 |
-| AC02 | On an unknown host or offline, create a manual entry and reopen it with all user fields intact. | MODEL-04, PAGE-04, DATA-05 |
-| AC03 | Catalog/provider identity and URL suggest different entries: display the conflict; no silent edit or merge. | MATCH-01 |
-| AC04 | Equal numeric IDs from IMDb/TMDB/Kinopoisk/internal namespaces do not identify or delete one another. | MODEL-01–02, MIG-04 |
-| AC05 | Add from popup, cabinet, and website; repeated catalog addition opens one existing entry. | MODEL-08, SEARCH-03–04 |
-| AC06 | Failed save retains dirty values and retry; successful edits update modified date only. | MODEL-07, EDIT-02 |
-| AC07 | Change status or locale with an unsaved editor: retain rating/progress/comment and dirty state. | EDIT-01, LANG-01 |
-| AC08 | Invalid ratings/noninteger or negative progress are blocked; excess progress warns without truncation; rating clears to 0; reaching known total does not change status. | MODEL-05, EDIT-01 |
-| AC09 | Reassign a URL: cancellation changes nothing; confirmation atomically retains both entries with one URL owner. | EDIT-04 |
-| AC10 | Search titles/descriptions/comments across available languages; verify OR/AND/exclusion rules and hidden default. | LIB-02–04 |
-| AC11 | Change filters/sort/page size, delete last item on a page, reopen and switch categories: pagination and preferences remain valid. | LIB-05–06 |
-| AC12 | Delete and Undo within 10 seconds restores exactly the selected record. | LIB-07 |
-| AC13 | Export/import round-trip retains semantic entry data, manual entries, user fields, and unresolved legacy references. | BACKUP-01–03 |
-| AC14 | Malformed JSON, wrong schema, conflicting identities, or oversized file leaves the library unchanged with actionable errors. | BACKUP-03–05 |
-| AC15 | Cancel replacement or simulate a persistence failure: existing library remains. Empty-array deletion needs explicit confirmation. | BACKUP-04–05 |
-| AC16 | Two interfaces edit different entries: both persist. Same-entry conflict and stale import require deliberate resolution. | DATA-03 |
-| AC17 | Storage read fails: recovery state appears; existing bytes are not overwritten by an empty store. | DATA-04 |
-| AC18 | Restart the MV3 worker during migration; recover staged, skipped, ambiguous, and failed entries without duplicates. | MIG-01–05 |
-| AC19 | Search returns no total: Next works from hasMore; Last/exact page count is absent. TV results obey TV filtering. | API-01–03 |
-| AC20 | Search fails or older response arrives late: error is distinct from empty results and newest query retains control. | SEARCH-02, API-06 |
-| AC21 | Fresh browser languages choose ru/en correctly; explicit selection persists; plurals for 1/2/5/11/21 are correct. | LANG-01–02 |
-| AC22 | Switch en/ru for the same title online/offline: identity/user data stay stable; field fallback/provenance remain truthful. | LANG-03–06 |
-| AC23 | Load a legacy backup with provider-namespace collisions, nullable fields, and missing dates: retain data and flag unresolved values. | MODEL-03–07, MIG-04 |
-| AC24 | On the authenticated online website without extension APIs, search/add/edit/delete/export/import work against the account library; network failure preserves unsaved input and offers retry. | NAV-03, DATA-01 |
-| AC25 | Keyboard-only editing, 200% zoom, poster failure, and malicious imported text do not block core workflows or execute content. | PLAT-03, UX-01 |
+## 12. Release acceptance
 
-### 12.1 Problems in the source and required resolutions
+Each scenario must pass in the extension. Scenarios that apply to the website must also
+pass on the website. Page extraction needs extension checks. Provider integrations need
+contract or fixture checks, and live checks when available.
 
-| Source problem | Target resolution |
-| --- | --- |
-| Cabinet Add event unconnected; no saved-state decoration | SEARCH-04 |
-| Generic-page Search lacks initialized context | NAV-04, PAGE-04, SEARCH-01 |
-| Kinopoisk parser ID mapped as internal ID | PAGE-02, MODEL-02 |
-| Internal/provider IDs collide during import/update/delete | MODEL-01–02, MIG-04 |
-| Cabinet edits skip timestamp updates | MODEL-07 |
-| Hidden status does not hide entries | LIB-04 |
-| Pending save flag cleared before persistence | EDIT-02 |
-| Unguarded import and legacy parsing; immediate replacement | BACKUP-03–05, MIG-01 |
-| Failed/cancelled migration loses context; skipped records lack recovery | MIG-02–05 |
-| Background migration depends on unavailable localStorage | DATA-01, MIG-02 |
-| Genres and genre-click filters not wired | LIB-03 |
-| Errors shown as empty results; stale requests can win | SEARCH-02, API-06 |
-| No rating reset or coherent progress rules | MODEL-05, EDIT-01 |
-| Backend pagination mismatches frontend | API-01–02 |
-| TV route does not enforce TV-only selection | API-03 |
-| Provider identity namespaces overloaded | MODEL-02, MIG-04, API-05 |
-| Catalog refresh leaves stale descriptive fields | API-05 |
-| Single-language metadata/cache contradicts multilingual goal | LANG-03–06 |
-| Website parity and storage relationship unspecified | NAV-03, section 1.2 |
+| ID   | Scenario and expected result                                                                                                                                                                           | Requirements               |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
+| AC01 | Open a supported page. Extract an editable title, category and namespaced references. A parser failure offers the generic fallback.                                                                    | PAGE-01–04                 |
+| AC02 | On an unknown host or offline, create a manual entry. Open it again with all user fields unchanged.                                                                                                    | MODEL-04, PAGE-04, DATA-05 |
+| AC03 | Catalog identity and URL suggest different entries. Show the conflict. Do not edit or merge silently.                                                                                                  | MATCH-01                   |
+| AC04 | Equal numeric IDs from IMDb, TMDB, Kinopoisk and internal namespaces do not identify or delete each other.                                                                                             | MODEL-01–02                |
+| AC05 | Add from the popup, the full-page library and the website. Adding the same catalog item again opens the one existing entry.                                                                            | MODEL-08, SEARCH-03–04     |
+| AC06 | A failed save keeps the changed values and Retry. A successful edit changes only the modified date.                                                                                                    | MODEL-07, EDIT-02          |
+| AC07 | Change the status or locale with an unsaved editor. Rating, progress, comment and dirty state stay.                                                                                                    | EDIT-01, LANG-01           |
+| AC08 | Invalid ratings and noninteger or negative progress are blocked. Progress above the total is saved without a warning or truncation. Rating clears to 0. Reaching the total does not change the status. | MODEL-05, EDIT-01          |
+| AC09 | Remove a link in the editor. Save keeps the entry without a link. A popup Page tab save adds or replaces the page link and removes it from another entry. Other edits cannot add a link.               | EDIT-03, EDIT-04           |
+| AC10 | Search titles, descriptions and comments in all available languages. Check the OR, AND and exclusion rules and the hidden default.                                                                     | LIB-02–04                  |
+| AC11 | Change filters, sort and page size, delete the last item on a page, reopen and switch categories. Pagination and preferences stay valid.                                                               | LIB-05–06                  |
+| AC12 | Delete and Undo within 10 seconds restores exactly the selected record.                                                                                                                                | LIB-07                     |
+| AC13 | A backup round-trip keeps manual and catalog entries, user fields, links, metadata, provenance and timestamps.                                                                                         | BACKUP-01–03               |
+| AC14 | Malformed JSON, a wrong schema, conflicting identities or an oversized file leave the library unchanged with actionable errors.                                                                        | BACKUP-03–05               |
+| AC15 | Cancel replacement or simulate a persistence failure. The library stays. An empty entries array needs explicit confirmation.                                                                           | BACKUP-04–05               |
+| AC16 | Two interfaces edit different entries. Both persist. A same-entry conflict and a stale import need deliberate resolution.                                                                              | DATA-03                    |
+| AC17 | A storage read fails. Recovery state appears. An empty store does not overwrite existing bytes.                                                                                                        | DATA-04                    |
+| AC18 | Restore a backup and restart the MV3 worker. Acknowledged data stays without duplicates.                                                                                                               | BACKUP-05, DATA-06         |
+| AC19 | A search returns no total. Next works from `hasMore`. Last and the page count are absent. TV results obey TV filtering.                                                                                | API-01–03                  |
+| AC20 | A search fails or an older response arrives late. The error is different from an empty result. The newest query keeps control.                                                                         | SEARCH-02, API-06          |
+| AC21 | New browser languages select Russian or English correctly. An explicit selection persists. Plurals for 1, 2, 5, 11 and 21 are correct.                                                                 | LANG-01–02                 |
+| AC22 | Switch between English and Russian for the same title online and offline. Identity and user data stay. Field fallback and provenance stay true.                                                        | LANG-03–06                 |
+| AC23 | Restore nullable metadata and separate provider namespaces. Reject missing or invalid timestamps and old backup formats without library changes.                                                       | MODEL-02–07, BACKUP-02–03  |
+| AC24 | On the signed-in website without extension APIs, search, add, edit, delete, export and import work. A network failure keeps unsaved input and offers Retry.                                            | NAV-03, DATA-01            |
+| AC25 | Keyboard-only editing, 200% zoom, poster failure and malicious imported text do not block core workflows or run content.                                                                               | PLAT-03, UX-01             |
 
-### 12.2 Delivery order
-
-1. Identity/model adapters, validation, safe storage, timestamps, backup recovery, and versioned API contracts.
-2. Manual/catalog add flows, functional cabinet Add, page fallback/matching, consistent editing, and error handling.
-3. Library filters/pagination, migration recovery, bilingual UI and metadata, and standalone website parity.
-4. Execute AC01–AC25; document any provider-specific exclusions before release. Incomplete core requirements shall not be described as working features.
-
-## 13. Suggested improvements after the baseline
-
-These are recommendations, not implied requirements or existing features.
-
-| Priority | Suggestion | Benefit and boundary |
-| --- | --- | --- |
-| High | Import merge mode with per-field conflict preview | Avoid replacing the whole library for incremental transfers; retain replacement as a distinct action. |
-| High | Viewing-source usability enhancements | Multiple links are already required by Backend; optional enhancements may improve their presentation. |
-| High | Popup draft recovery | Recover edits after accidental popup closure; drafts must be visibly distinct from saved entries. |
-| Medium | Versioned backup envelope | Include settings, translations, and explicit schema versions while retaining legacy array import. |
-| Medium | Additional declarative parser coverage | Versioned configuration, validation, caching, and rollback are required by Backend; additional hosts are optional beyond PAGE-03. |
-| Medium | Season/edition relationships and rewatch history | Avoid conflating a series, season, special, or remake; define identity and progress units before adding automation. |
-| Medium | User-triggered metadata refresh UI | Provider caching and freshness are required by Catalog and Backend; an additional manual refresh interface is optional. |
-| Medium | Optional local duplicate-review tool | Suggest ambiguous/manual matches with an explicit merge preview; never auto-merge by title. |
-| Low | Tags, release schedules, notifications, keyboard search shortcut | Add after core reliability; notifications need their own permission and scheduling design. |
-
-## 14. Evidence and implementation traceability
-
-The supplied description cites frontend areas under `apps/filecab`: extension manifest; popup/cabinet routes; popup page/parser/edit services; background library reducers and APIs; shared file-cab service; cabinet library/settings services; shared parser, models, filters, and UI components under `libs/filecab`.
-
-Its model/backend review cites model commit `63d2e26fe5ede855664d3a6d7e916beb2fdb9b8f` and backend HEAD `d354219a97223b5c379bc09f9fad6fce6846055e`. Referenced backend areas include anime/film controllers and provider adapters, catalog service/entities, genres, migration, and legacy user-library endpoints. These identifiers identify the inherited review snapshot and do not establish current deployment behavior.
-
-Implementation shall map affected code and verification results to the requirement IDs above. Provider support, live endpoint availability, exact DTO/database changes, performance budgets, and the new backup extension name remain implementation-validation tasks; none shall be inferred from an old route name or type annotation alone.
+Incomplete core requirements must not be described as working features. Record provider
+exclusions before release.

@@ -1,87 +1,155 @@
-# Catalog Specification
+# Catalog
 
 ## Purpose
 
-Provide a provider-independent catalog for anime, films, and TV series. This specification owns shared catalog behavior. Provider-specific requirements are defined in the adjacent integration specifications. Library ownership, CRUD, replication, sharing, and entry identity remain defined in the backend specification.
+This document defines provider-independent discovery and metadata for anime, films and TV.
+Integration specs add provider-specific rules. [Library UI](library-ui.md) defines the
+catalog screens. [Library API](library-api.md) owns private library access.
 
 ## Requirements
 
-### Requirement: Provider adapters and capabilities
+### Provider adapters and capabilities
 
-The backend SHALL implement independently configurable Smotret Anime and Kinopoisk Dev catalog adapters. It SHALL expose enabled providers and their supported categories, operations, filters, ordering, lookup namespaces, and language capabilities. Unsupported operations SHALL return a structured capability error rather than silently ignore inputs.
+- Configure Smotret and Kinopoisk Dev independently.
+- Expose the enabled categories, operations, filters, ordering, reference namespaces and language support of each provider.
+- Report only operations of a verified, wired adapter.
+- Reject an unsupported capability explicitly. Never ignore input or simulate success.
+- Enable a provider only after you verify its API, credentials, quotas and usage conditions.
+- Manual and stored-library CRUD must work when a provider fails.
+- Shikimori is a [personal-list sync](integration-shikimori-spec.md) provider. It is not a catalog, search or genre provider.
 
-Shikimori SHALL be a personal-list synchronization provider only, as defined in its integration specification; it SHALL NOT be advertised for catalog search, browsing, or genre refresh.
+### Routing
 
-An adapter SHALL be enabled only after its configured API contract, credentials, quotas, and usage conditions are verified. Provider availability SHALL NOT be required for manual entry creation or stored-library CRUD.
+Use the requested enabled provider. Otherwise use the deployment default:
 
-### Requirement: Routing and selection
+| Category | Default provider |
+| -------- | ---------------- |
+| Anime    | `smotret`        |
+| Films    | `kinopoisk`      |
+| TV       | `kinopoisk`      |
 
-Catalog requests SHALL accept an optional explicit provider and otherwise use the configured default for the category. Defaults SHALL be explicit deployment configuration: `anime=smotret`, `films=kinopoisk-dev`, and `tv=kinopoisk-dev`. Disabled defaults SHALL return an unavailable-provider result; they SHALL NOT silently switch providers. Search SHALL use one selected provider; automatic aggregation and silent provider switching are not required. Clients SHALL be able to select another enabled provider after a failure.
+A disabled default returns an unavailable error. Never switch providers silently.
+One search uses one provider. After a failure, the user can choose another provider.
+Automatic aggregation is optional. Provider selection never changes login, ownership or replication.
 
-Provider routing SHALL NOT alter Google authentication, entry ownership, or extension replication.
+### Search contract
 
-### Requirement: Search contract
+Input: unchanged query text, category, explicit `en` or `ru` locale, one-based page,
+limit 1–50 and advertised filters.
 
-Search SHALL accept text, category, locale, one-based page, page size 1–50, and supported catalog filters. User viewing status and personal rating SHALL NOT be interpreted as catalog fields. Input text SHALL remain unchanged except for documented provider-required encoding/normalization.
+- Reject a missing or unsupported locale.
+- Normalize query text only as the provider spec documents.
+- Personal status and rating are not catalog filters.
 
-Responses SHALL use `{ page, results, hasMore, total? }`. Each result SHALL contain an internal catalog identity and namespaced provider references. Exact total SHALL be omitted when unknown or invalidated by normalization. Valid empty results SHALL be distinguishable from upstream failures.
+Output: `{ page, results, hasMore, total? }` with internal catalog IDs and namespaced
+references. Omit an unknown or inexact total. An empty result and an upstream failure are different results.
 
-### Requirement: Pagination integrity
+### Pagination integrity
 
-Pagination SHALL preserve deterministic provider ordering and deduplicate verified repeated references without merging different installments. `hasMore` SHALL indicate another deliverable normalized result, using provider continuation evidence or bounded lookahead.
+- Keep a deterministic order.
+- Remove duplicate verified records. Do not merge installments.
+- `hasMore` means another deliverable normalized result exists. Get it from continuation data or a bounded lookahead.
+- When filtering, track the consumed upstream position separately from display pages. Bounded cached cursor-to-page maps are permitted.
+- Invalidate these maps when the query, category, filter, order, provider or locale changes.
+- Never skip eligible results. Never show unfiltered totals.
+- An unsupported mode or exhausted lookahead returns an explicit limitation. Never return a false end.
 
-If records are excluded, the adapter SHALL track consumed upstream position independently from the displayed page, using a bounded cached cursor/page mapping when necessary. Changing query, category, filters, ordering, provider, or locale SHALL invalidate that mapping. It SHALL NOT silently skip eligible results or report provider-wide totals for a filtered subset.
+### Identity and cross-provider references
 
-A provider mode SHALL not be advertised as supported if it cannot satisfy the contract. Lookahead exhaustion SHALL return a structured limitation, not a fabricated definitive end.
+- The backend owns `catalogId`. Provider references are unique `{ namespace, entity, id }` string tuples.
+- Internal details use `catalogId`. Provider resolution uses the complete tuple. Never accept a provider ID as an internal ID.
+- Keep one internal identity across locales and repeated searches.
+- A cross-provider link needs a trusted explicit reference or a verified crosswalk with attribution.
+- Numeric equality, one candidate, similar titles and franchise relations are not proof.
+- Conflicting references stay as resolution conflicts.
 
-### Requirement: Identity and cross-provider references
+### Installment boundaries
 
-Internal `catalogId` SHALL be backend-owned and independent of raw provider IDs. References SHALL preserve `{ provider, entityType, id }`, with string IDs. Uniqueness SHALL cover the full namespace/entity scope.
+A series, season, film, special, remake and edition with their own provider identity
+stay separate catalog records. Format is separate from category: an anime movie stays
+anime. A complete series from one provider is not equal to a season from another provider.
+Relations describe links. They never merge records. Cross-provider equivalence also needs
+compatible granularity. Unknown granularity stays unresolved. Rewatch history and
+automatic installment grouping are not in scope.
 
-The same verified provider record SHALL retain one internal identity across language changes and repeated searches. Cross-provider association SHALL require a trusted explicit reference or verified crosswalk. Numerical equality, one returned candidate, similar titles, or franchise relations SHALL NOT prove equivalence.
+### Details and safe enrichment
 
-When existing references disagree, the backend SHALL return a resolution conflict rather than silently combine records. Source attribution SHALL remain available for every verified mapping. Legacy ambiguous IDs SHALL be retained unresolved.
+- Upserts must be safe under concurrency.
+- A missing field keeps the known value. Removal of a value needs an explicit refresh policy.
+- Refresh never changes entry UUIDs or user titles, notes, status, rating, progress or links.
+- Refresh never deletes saved entries or snapshots.
+- A catalog refresh enriches the snapshot of each library entry that links to the catalog item. This is a metadata refresh, not a user edit. See [Domain contract](domain-contract.md).
+- An entry that changes gets a new server version and a change record. Its `updatedAt` does not change. An entry without a change keeps its version. Deleted entries do not change.
 
-### Requirement: Details and safe enrichment
+### Normalized media metadata
 
-Internal catalog detail and provider reference resolution SHALL be separate operations. A detail lookup SHALL never query an internal primary key using a raw provider ID.
+- Keep category, format, localized titles, aliases, descriptions, poster, year, genres, provider scores and provenance separate.
+- Unknown numbers are null.
+- Provider scores are attributed. They are never personal ratings or unlabeled popularity.
+- Keep declared and available episode counts separate.
 
-Upserts SHALL be concurrency-safe. Provider absence SHALL not erase known values; genuine removals SHALL require an explicit refresh policy. Catalog changes SHALL NOT overwrite user titles, notes, status, rating, progress, viewing links, or entry UUIDs. Unavailable provider/catalog rows SHALL NOT remove saved entries or snapshots.
+### Localization
 
-### Requirement: Normalized media metadata
+- Return the requested locale and the actual language and source of each field, including unknown.
+- Title fallback: requested translation, then original, then another translation, then a localized "unavailable" label.
+- Descriptions and genres use their own fallbacks. See [LANG-03](functionality.md#10-english-and-russian).
+- The original title is not automatically English.
+- Keep translations under stable IDs or locale-specific projections. Refreshing one locale never overwrites another locale or user text.
+- Machine translation and cross-language search are optional.
 
-Normalized records SHALL distinguish library category, format, titles/aliases, descriptions, poster, release year, episode total, genres, provider scores, and provenance. Unknown numeric values SHALL be null rather than invented zeros. Provider scores SHALL NOT become personal ratings or an unlabeled popularity metric.
+### Genres
 
-Episode totals SHALL distinguish declared total from released/available episodes where available. Season, special, movie, remake, and edition identities SHALL be retained. Relationships SHALL not automatically collapse installments.
+- Use stable internal IDs, localized labels and explicit provider mappings. Equal labels are not enough.
+- An unknown genre does not reject the record.
+- Library filters use internal IDs.
+- Before you store a catalog snapshot, replace each provider genre with its internal genre from `GenreMapping`. Use verified and unverified mappings. Operator review can correct a mapping.
+- A provider can ignore genre IDs that do not describe a genre. A provider can also convert a subgenre ID to a main genre ID. Keep these rules in the server code.
+- Remove an unmapped provider genre from the snapshot. Report it to Sentry one time for each process. The event names the provider and lists the external IDs and labels of all its new unmapped genres.
+- An unknown provider genre gets a provider-scoped internal candidate and an unverified mapping.
+- A trusted adapter can supply a canonical key only from its curated server-side crosswalk. Never take it from provider text.
+- Keep contradictory canonical keys as review conflicts. Do not replace the existing mapping.
+- Mark a mapping as verified only after two checks. First, find the external ID in the live provider dictionary or in complete bounded pagination. Second, review the meaning of the provider genre and of the internal genre.
+- Keep a mapping unverified when the provider does not return its external ID.
+- Refresh and conflict review require an account in `CATALOG_OPERATOR_ACCOUNT_IDS`. The default list is empty. When `NODE_ENV` is `development`, catalog administration routes do not require sign-in.
+- Public genre reads are read-only. They can return genres whose mappings still need review.
+- Limit response size, item count, elapsed time, concurrency, retries and Retry-After waits by configuration. Return a structured error when a budget is exhausted.
 
-### Requirement: Localization
+### Provider resilience
 
-Search/detail/genre requests SHALL accept `en` or `ru`; new clients SHALL send a locale. Unsupported nonempty locales SHALL fail validation. Responses SHALL identify requested locale, actual field language, and source, including unknown when not established.
+- Validate responses. Limit timeouts, sizes, retries and concurrency.
+- Obey throttling and Retry-After. Never rotate keys to avoid limits.
+- Keep secrets on the server.
+- Keep these errors separate: unavailable, credentials, quota, capability, missing record, malformed response, timeout and mapping conflict. Do not show secrets or upstream payloads.
 
-Title fallback SHALL use requested translation, original title, another available title, then let the client display a localized unavailable-title label. Description and genre fallback SHALL be field-specific. Original title SHALL NOT be assumed to be English. Machine translation and universal cross-language search are not required.
+### Metadata cache
 
-Storage SHALL retain translations under stable identities or locale-specific projections. Refreshing one locale SHALL not overwrite another. User-owned text SHALL remain unchanged.
+The cache key includes provider, reference or query, category, locale, filters, order,
+page size, page and adapter schema version. Any change of input gives a separate cache page.
 
-### Requirement: Genres
+| Setting                     | Value                                                                            |
+| --------------------------- | -------------------------------------------------------------------------------- |
+| Search freshness            | `CATALOG_SEARCH_CACHE_TTL_SECONDS`, default 86400 (24 h), maximum 2592000 (30 d) |
+| Stale fallback after expiry | 24 hours                                                                         |
+| Search pages                | 5,000 total, 20 for each request identity                                        |
+| Locale metadata snapshots   | 10,000 rows, 24-hour freshness                                                   |
 
-Genres SHALL have stable internal IDs, localized labels, and provider-scoped references. Matching translated labels alone SHALL not establish equivalence. Unknown genres SHALL preserve source data for later mapping without failing the complete media record.
+- A successful empty page replaces the cached page.
+- A failed refresh can return an expired page only with a stale marker and the cache time.
+- Never use stale data to hide an empty result or an explicit removal.
+- Exclude private fields.
+- Store the provider with each search page and metadata row.
+- `DELETE /api/v1/catalog/admin/cache` removes the search pages and metadata of all providers. The optional `provider` query (`smotret` or `kinopoisk`) removes only that provider. An unknown provider gives a validation error.
+- Only an account in `CATALOG_OPERATOR_ACCOUNT_IDS` can clear the cache. A clear does not change catalog identities or owner libraries.
 
-Owner-library filters SHALL use stable internal genre IDs. Provider adapters SHALL translate those IDs only through verified mappings. Genre refresh SHALL be protected operator functionality; public GET requests SHALL not trigger refresh writes.
+### API boundaries
 
-### Requirement: Provider resilience and metadata cache
+Catalog pagination is driven by the provider and server. Library filters, sort and
+pagination run on the client over the complete owner library. Document both in Swagger,
+including capabilities, provenance, nullable fields and lookup identity. Provider DTOs and
+credentials stay on the backend.
 
-Adapters SHALL validate upstream responses and impose configurable timeouts, retry budgets, concurrency and response-size limits. They SHALL respect throttling and Retry-After, keep credentials server-side, and never rotate credentials to evade quotas.
+## Verification
 
-Caches SHALL be keyed by provider, namespace/ID or query, category, locale, filters, ordering, pagination state, and adapter/schema version where applicable. They SHALL not contain owner notes or other private fields. Stale fallback SHALL be identified explicitly and SHALL not mask a valid empty result or explicit removal.
-
-Errors SHALL distinguish unavailable provider, invalid credentials, throttling, unsupported capability, missing record, malformed response, timeout, and mapping conflict. Upstream secrets/payloads SHALL not leak into client errors.
-
-### Requirement: Client and API boundaries
-
-Catalog search pagination SHALL remain server/provider-driven. Owner-library search, sorting, filters, and display pagination SHALL run client-side over the complete owner dataset. These contracts SHALL not be conflated.
-
-Swagger SHALL document normalized catalog contracts, capability failures, locale provenance, internal/provider lookup differences, and nullable metadata. Provider DTOs and credentials SHALL remain backend-only.
-
-### Requirement: Verification
-
-Adapters SHALL have deterministic request/response fixture tests, identity/upsert tests, category and pagination tests, locale tests, and failure tests. Live smoke tests MAY supplement fixtures when authorized credentials and service availability permit. Fixtures SHALL not be described as proof of live availability.
+Use deterministic request and response fixtures. Test identity and upserts, category,
+pagination, locale and failures. Authorized live checks add to fixtures. Report them
+separately. Fixtures do not prove live availability.

@@ -1,0 +1,11 @@
+.catalog-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  gap: 8px;
+
+  .library-browser__pagination {
+    padding-top: 0;
+  }
+}

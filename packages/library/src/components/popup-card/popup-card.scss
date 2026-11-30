@@ -1,0 +1,122 @@
+.popup-card {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 12px;
+  padding: 10px;
+  border: 1px solid var(--fc-border);
+  border-radius: 12px;
+  background: var(--fc-surface);
+  list-style: none;
+
+  &__poster-button {
+    align-self: start;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    cursor: pointer;
+
+    &:disabled {
+      cursor: default;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--fc-accent);
+      outline-offset: 2px;
+    }
+  }
+
+  &__poster {
+    display: block;
+    width: 96px;
+    height: 136px;
+    border-radius: 8px;
+    object-fit: cover;
+
+    &--empty {
+      display: grid;
+      place-items: center;
+      background: var(--fc-input);
+      color: var(--fc-muted);
+    }
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  &__heading {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+
+  &__title {
+    display: -webkit-box;
+    overflow: hidden;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--fc-text);
+    font: inherit;
+    font-size: 17px;
+    font-weight: 750;
+    line-height: 1.2;
+    text-align: start;
+    cursor: pointer;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+
+    &:disabled {
+      cursor: default;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--fc-accent);
+      outline-offset: 2px;
+    }
+  }
+
+  &__linked {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: var(--fc-selected);
+    color: var(--fc-accent);
+  }
+
+  &__year {
+    color: var(--fc-muted);
+    font-size: 14px;
+  }
+
+  &__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+
+  &__rating {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  &__add {
+    align-self: start;
+    gap: 6px;
+  }
+
+  &__alert {
+    color: var(--fc-danger);
+    font-size: 12px;
+  }
+}

@@ -1,83 +1,160 @@
-# Kinopoisk Dev Integration Specification
+# Kinopoisk Dev integration
 
 ## Purpose
 
-Provide film and TV catalog search, detail lookup, external-reference resolution, and metadata through the Kinopoisk Dev API. The adapter SHALL conform to [Catalog Specification](catalog-spec.md).
+Film and TV search, reference resolution and metadata through Kinopoisk Dev.
+All [Catalog rules](catalog-spec.md) apply. This file defines the adapter differences.
+Streaming, provider accounts and watchlist synchronization are not in scope. To add personal
+Kinopoisk data, use the [library import from CSV](library-import.md).
 
 ## Requirements
 
-### Requirement: Configuration and scope
+### Configuration and scope
 
-The adapter SHALL use provider key `kinopoisk-dev`; catalog references SHALL use the Kinopoisk title namespace rather than treat a transport/vendor name as a different film identity. The provider-key-to-reference-namespace distinction SHALL be explicit in contracts.
+- Provider key `kinopoisk`. References use the Kinopoisk title namespace.
+- The default origin is `https://api.poiskkino.dev`. The old origin `https://api.kinopoisk.dev` redirects there with HTTP 301.
+- A replacement origin must keep existing identity mappings. Do not use `kinopoiskapiunofficial.tech`.
+- Follow HTTP redirects within the Fetch redirect limit and the request timeout.
+- Authenticate with the `X-API-KEY` header. Keep the key on the server.
+- The adapter is opt-in: `KINOPOISK_ENABLED` and `KINOPOISK_API_KEY`.
+- Google login needs no Kinopoisk account.
+- The demo plan permits development and home use only: 200 requests a day and pages up to 10. Production use needs a suitable plan.
 
-The API origin/version SHALL be configurable, with `https://api.kinopoisk.dev` as the requested integration origin. Server credentials SHALL be sent through the provider's documented authentication mechanism and never exposed to clients. Documented replacement origins MAY be configured after verification without rewriting existing verified Kinopoisk title references.
+### Simplified scope
 
-This integration SHALL not be conflated with `kinopoiskapiunofficial.tech`. Google login SHALL not require a Kinopoisk account. Streaming, account access, and watchlist synchronization with Kinopoisk are excluded.
+These exceptions override the shared catalog rules for this adapter:
 
-### Requirement: Text search and filtered discovery
+- Each upstream request has a fixed 30-second timeout and a fixed payload limit. Configurable budgets and Retry-After handling are not in scope.
+- Additional TMDB verification, filter-value validation and nested provider DTO validation are not in scope.
 
-The adapter SHALL distinguish title text search from structured filtered discovery. It SHALL map query text to a documented text-search operation and filters to operations that actually support them. It SHALL not assume that every filter supported by discovery is available on text search.
+### Operations
 
-Filecab category constraints SHALL apply to every returned result, including text-search results. If upstream text search cannot combine filters, the adapter SHALL implement bounded continuation-aware filtering or report the combination unsupported. It SHALL not return mixed categories as if the category filter worked.
+| Operation         | Route                                                      | Notes                                                     |
+| ----------------- | ---------------------------------------------------------- | --------------------------------------------------------- |
+| Text search       | `GET /v1.4/movie/search`                                   | `query`, `page`, `limit`. Rejects all filters and orders. |
+| Discovery         | `GET /v1.4/movie`                                          | Page and limit, repeated `type`, `selectFields`, filters  |
+| Ordered discovery | v1.5 cursor endpoint                                       | Opaque `next` cursor and `hasNext`                        |
+| Details           | `GET /v1.4/movie/{id}`                                     | Documents 401, 403 and 404                                |
+| Genre dictionary  | `GET /v1/movie/possible-values-by-field?field=genres.name` | Names only                                                |
 
-### Requirement: Film and TV classification
+Text search and discovery are separate capabilities. Use only the filters of each
+operation. Enforce the category on every result. Never label mixed results as filtered.
+Do not send a locale parameter upstream.
 
-Default films selection SHALL include provider `movie` and `cartoon` records; default TV selection SHALL include `tv-series` and `animated-series`. Provider `anime` records SHALL not be silently assigned to films; anime-category use requires an explicit supported classification policy. Unknown provider types SHALL remain diagnosable and SHALL not be guessed.
+### Film and TV classification
 
-Category and media format SHALL be normalized independently. Provider `isSeries`, where verified, SHALL be used for consistency checks rather than ignored. A boolean named `isTv` in backend code SHALL not substitute for an actual enforced upstream/result constraint.
+| Category | Provider types                               |
+| -------- | -------------------------------------------- |
+| Films    | `movie`, `cartoon`                           |
+| TV       | `tv-series`, `animated-series`               |
+| Anime    | Not supported. Never treat `anime` as films. |
 
-### Requirement: Detail and external-reference lookup
+Keep category and format separate. Report unknown types. Check that `isSeries` agrees
+with the type. Exclude anime and unknown types.
 
-The adapter SHALL support detail retrieval by Kinopoisk title ID. Verified IMDb/TMDB lookup SHALL use the exact documented reference field. An IMDb reference SHALL retain its `tt` prefix and leading zeros. TMDB references SHALL retain their movie/TV entity scope; ambiguous scope SHALL not produce an invented mapping.
+### Details and external references
 
-Kinopoisk HD IDs SHALL be separate from numeric Kinopoisk title IDs. Neither provider IDs nor a Kinopoisk HD playback URL SHALL be used as the internal catalog primary key. Empty/invalid references SHALL not produce unrestricted search.
+- Resolve Kinopoisk title IDs and the exact IMDb and TMDB fields.
+- Keep the IMDb `tt` prefix and leading zeros.
+- TMDB references have a `movie` or `tv` scope. An ambiguous scope stays unresolved.
+- Kinopoisk HD IDs and playback URLs are not title IDs or internal keys.
+- An empty or invalid reference must not become an unrestricted search.
+- Check the returned title ID on every detail request. Check an external reference again after its detail read. Reject a mismatch before persistence.
 
-### Requirement: Metadata normalization
+### Metadata normalization
 
-The adapter SHALL normalize available Russian name, alternative/international names, aliases, description, poster, release year, media format, genres, episode metadata, provider ratings, catalog URL, and external references.
+- Normalize Russian and international names, aliases, description, poster, year, format, genres, ratings, catalog URL and references.
+- Catalog URLs use `/film/{id}/` for films and `/series/{id}/` for TV.
+- Map only verified EN and RU name tags to `en` and `ru`. Other tags can be countries. They become `und`.
+- Do not assume that `alternativeName` is original or English.
+- A missing poster stays null. Do not use a placeholder.
+- Scores must be positive finite values up to 10. Zero means no score.
+- IMDb and TMDB scores need a valid matching identifier before you make a link.
+- Keep personal ratings, provider scores and popularity separate.
+- Watch-provider and HD links are optional metadata. They never replace saved sources.
 
-`alternativeName` SHALL not automatically be labeled original title or English without evidence. Missing posters SHALL return nullable metadata rather than store a frontend placeholder as authoritative content. IMDb/Kinopoisk scores SHALL remain attributed provider ratings, separate from personal rating and generic popularity.
+### Year
 
-The canonical catalog link SHALL identify the correct title and film/series path when established. Watch-provider links and Kinopoisk HD links SHALL remain distinct optional metadata and SHALL not overwrite saved viewing sources.
+- A present year must be a positive integer. Missing and null years are permitted.
+- Year 0 means unknown. Store null.
+- Reject negative and noninteger years. Do not coerce text.
+- An invalid year in one result must not reject the complete search.
 
-### Requirement: Episode totals
+### Episode totals
 
-Season episode counts SHALL be fetched only when required and supported. Summing season counts SHALL produce a total only when coverage is known complete and the counting policy handles specials/season zero and duplicates explicitly. Missing season data SHALL mean unknown rather than zero.
+The adapter reports unknown episode counts. Missing, partial or duplicate season data
+never gives a total. A provider series is not automatically an anime season from another catalog.
 
-Provider-wide series entries SHALL not be automatically equated to anime season-level entries from another provider. Cross-provider reconciliation SHALL account for granularity.
+### Genres
 
-### Requirement: Genres, filters, and ordering
+- Genre names are case-normalized provider identities. Remove duplicates in each snapshot.
+- Map genres through `GenreMapping` with the namespace `kinopoisk` and the lowercase name as the external ID.
+- Ignore `церемония`. It is a broadcast format, not a genre.
+- Map `игра` to the internal `game-show` genre. It names TV game shows. It is not the anime `game` theme.
+- Delete numeric Kinopoisk mappings. Catalog records never contain numeric genre IDs.
+- Use Russian labels for verified dictionary names. New labels have an unknown language.
+- Dictionary slugs and detail slugs are different. Do not use them as a crosswalk.
+- Genre filtering stays unavailable until internal mappings are verified.
+- Translated labels do not create new genre identities.
 
-The adapter SHALL map stable internal genre IDs to verified provider genre values. Documented year, genre, format, reference, rating, and ordering filters SHALL be advertised per operation, not as a global unsupported promise. Provider rating filters SHALL be explicitly labeled and SHALL not use the owner's rating.
+### Filters and ordering
 
-Unknown genre labels SHALL be retained for mapping rather than silently dropped. Language differences in genre labels SHALL not create new internal genre identities.
+| Capability        | Value                                                |
+| ----------------- | ---------------------------------------------------- |
+| Discovery filters | `year`, `format`, `providerRating` (Kinopoisk score) |
+| Discovery orders  | `year-asc`, `year-desc`, `rating-desc`               |
+| Text search       | No filters, no orders                                |
 
-### Requirement: Pagination
+- Do not offer `rating-asc`. Continuation through missing scores times out upstream. Reject it before fetching. Do not drop unrated records or change the order.
+- Send only the selected sort field and direction. Keep the provider order for equal values.
+- Do not add an ID sort. Compound sorts can exceed the upstream timeout.
+- Never sort one returned page locally.
+- Reject filters and orders that are not advertised.
+- Provider rating filters never use personal ratings.
 
-The adapter SHALL map Filecab page/limit to verified upstream pagination and normalize provider documents, page count, and total. Returned total SHALL describe Filecab's eligible normalized result set; provider totals SHALL not be exposed unchanged after category post-filtering or deduplication that changes the result count.
+### Pagination
 
-A short filtered page SHALL not imply end-of-results if additional eligible records remain upstream. Any continuation mapping SHALL follow the shared catalog contract and reset when request identity changes.
+Unordered discovery and text search use bounded replay from upstream page 1 for each display page:
 
-### Requirement: Localization and enrichment
+1. Read fixed 50-record upstream pages.
+2. Classify the records and remove duplicate series by title ID.
+3. Slice the requested display page.
+4. Read at most 20 upstream pages. Stop when one more eligible result proves `hasMore`.
 
-Requested `en` or `ru` locale SHALL control presentation of available stored fields. The adapter SHALL not fabricate English descriptions or send an invented language parameter. Unknown language SHALL remain unknown. Missing requested-language metadata SHALL use shared fallback rules.
+No continuation state is shared between requests. When the limit prevents a decision,
+return `lookahead-exhausted` and omit the total. A short filtered page alone does not
+prove the end. Totals describe eligible Filecab results.
 
-Enrichment SHALL preserve existing translations and user fields. Missing external IDs or description SHALL not erase previously verified data automatically.
+Ordered discovery uses the v1.5 cursor endpoint:
 
-### Requirement: Authentication failures and quotas
+- Request the display page size plus one lookahead record, at most 50 records.
+- Keep this upstream size constant across display pages.
+- Follow the `next` cursor and `hasNext`. Do not request a total or use offset pages.
+- Reject a missing or repeated continuation cursor.
 
-The adapter SHALL distinguish absent/invalid API credentials, insufficient access, quota exhaustion, provider failure, missing title, and malformed response. It SHALL honor throttling and not randomly switch API keys to evade limits. URLs, headers, logs, and Swagger examples SHALL not expose secrets.
+### Localization
 
-### Requirement: Contract verification
+Use the requested `en` or `ru` for available fields with the shared fallbacks. Do not
+invent a language parameter, English descriptions or language provenance. Keep verified
+translations, references and user fields when incoming metadata is missing.
 
-The implementation SHALL select and verify a supported API version before activation. Operation capabilities SHALL be based on that version's actual documentation and fixtures. Text search, discovery, detail lookup, and any genre dictionary operation SHALL have separate contract checks.
+### Failures and quotas
 
-Tests SHALL cover TV filtering, text-search/filter combinations, IMDb string preservation, TMDB scope, missing episode totals, poster nullability, mapped/unmapped genres, post-filter pagination, credential errors, and locale fallback.
+Keep these errors separate: missing or invalid credentials, insufficient access, quota,
+provider failure, missing title and malformed response. Obey throttling. Never switch keys
+to avoid limits. Keep secrets out of URLs, visible headers, logs and Swagger examples.
+
+## Verification
+
+Verify the API version before activation. Check text search, discovery, details and the
+genre dictionary separately. Test TV and category enforcement, filter combinations, IMDb
+strings, TMDB scope, incomplete episodes, null posters, genre mapping, filtered
+pagination, authentication failures and locale fallback.
 
 ## Provider documentation
 
-- https://kinopoiskdev.readme.io/reference/moviecontroller_searchmoviev1_4
-- https://kinopoiskdev.readme.io/reference/moviecontroller_findmanybyqueryv1_4
-- https://kinopoiskdev.readme.io/reference/moviecontroller_findonev1_4
-
-Exact paths, headers, query serialization, and payload examples SHALL be maintained in implementation design for the selected supported version, not inferred from a previous adapter version.
+- [Current API documentation](https://api.poiskkino.dev/documentation)
+- [Text search](https://kinopoiskdev.readme.io/reference/moviecontroller_searchmoviev1_4)
+- [Filtered discovery](https://kinopoiskdev.readme.io/reference/moviecontroller_findmanybyqueryv1_4)
+- [Details](https://kinopoiskdev.readme.io/reference/moviecontroller_findonev1_4)
+- [Pricing and usage](https://poiskkino.dev/)

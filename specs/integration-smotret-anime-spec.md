@@ -1,69 +1,162 @@
-# Smotret Anime Integration Specification
+# Smotret Anime integration
 
 ## Purpose
 
-Provide anime discovery and metadata resolution through the Smotret Anime / Anime 365 series catalog, configured for an approved API origin such as `https://smotret-anime.online`. The adapter SHALL conform to [Catalog Specification](catalog-spec.md).
+Anime discovery and metadata through Smotret Anime (Anime 365).
+All [Catalog rules](catalog-spec.md) apply. This file defines the adapter differences.
 
 ## Requirements
 
-### Requirement: Configuration and provider identity
+### Configuration and identity
 
-The adapter SHALL use provider key `smotret` and entity type `series`. Public/API origins, credentials when required, limits, and timeouts SHALL be configurable server-side. Approved provider mirrors SHALL share the namespace only after verifying that their series IDs belong to the same catalog.
+- Provider `smotret`, entity `series`.
+- The origin is `SMOTRET_API_ORIGIN`. The default is `https://smotret-anime.online`.
+- Configure origins, optional credentials, limits and timeouts on the server.
+- A mirror shares identity only after you verify that it uses the same series IDs. Never switch mirrors to avoid restrictions.
+- Use HTTPS. Disable credential access without a validated secure endpoint.
+- Never fetch an origin that a user supplies.
+- Follow HTTP redirects within the Fetch redirect limit and the request timeout.
+- Send a descriptive `User-Agent` that identifies Filecab.
 
-The adapter SHALL use HTTPS when supported. If no validated secure provider endpoint is available, it SHALL be disabled rather than silently downgrade credential-bearing requests. It SHALL not fetch user-supplied arbitrary origins.
+### Operations
 
-### Requirement: Series search
+The public catalog routes need no credentials:
 
-The adapter SHALL support title search, pagination, detail by series ID, and verified external-reference lookup when supported by the selected API. Search SHALL return anime formats without treating format `movie` as the Filecab films category.
+| Route                  | Use               |
+| ---------------------- | ----------------- |
+| `GET /api/series`      | Search and lookup |
+| `GET /api/series/{id}` | Series details    |
 
-Page-based Filecab requests SHALL map to upstream pagination consistently; for an offset-based upstream contract, offset SHALL be `(page - 1) × limit` before any normalization/lookahead bookkeeping. Limits SHALL respect both Filecab and verified provider limits.
+User data, playback and embed APIs need a token and are not in scope. Catalog operations
+exclude playback, subtitles, translation media and provider accounts.
 
-Year/season, genre, and external-ID filters SHALL use documented provider parameters only. User-supplied arbitrary filter keys SHALL not be forwarded.
+Filecab exposes the provider through:
 
-### Requirement: External-reference separation
+- `GET /api/v1/catalog/search`
+- `GET /api/v1/catalog/provider-items/smotret/{id}?locale=en|ru`
+- `GET /api/v1/catalog/providers/{namespace}/{entity}/{id}?locale=en|ru`
 
-The provider series ID SHALL map to `{ provider: "smotret", entityType: "series", id }`. `myAnimeListId` SHALL map to the MyAnimeList anime namespace, never to Shikimori. `aniDbId` SHALL map to the AniDB anime namespace. A Shikimori reference SHALL be added only from a verified explicit mapping.
+Persist each accepted record through the shared identity service before you return its
+internal catalog ID.
 
-Search by a MyAnimeList reference SHALL use the verified MAL filter when available. A Shikimori ID SHALL NOT be passed as a MAL filter merely because the numbers look compatible. Unsupported reference lookup SHALL return a capability error or unresolved outcome.
+### Search, filters and ordering
 
-### Requirement: Titles and descriptions
+- Forward only the documented exact filters `myAnimeListId`, `type`, `year` and `season`. Never forward `chips` or other user keys.
+- The only verified order is `order=id`, ascending. Do not offer year, title or score order. Other values return HTTP 200 but have no effect.
+- The provider limit is 1000. Filecab requests at most 50 results.
+- Use offset `(page - 1) × limit` and one bounded lookahead row, before normalization.
+- Anime movies stay in the anime category.
 
-The adapter SHALL preserve available localized titles/aliases and their actual languages. It SHALL not assume `titles.en` is the original title. Original-title language SHALL remain unknown unless established.
+### Search details
 
-Descriptions SHALL preserve provider/source attribution. If several descriptions are available, selection SHALL use requested language first, then a documented deterministic source preference. The preference SHALL not mislabel an untranslated description as requested-language text. Empty description arrays SHALL return missing metadata safely.
+- Search reads the series details of each result that has no stored catalog identity. The catalog stores the identity when it has the `smotret/series` reference of the series.
+- A stored identity has no age limit. Search does not read the details of a stored series again. The [detail refresh job](#detail-refresh-job) updates stored series.
+- Search reads at most `CATALOG_PROVIDER_CONCURRENCY` details at the same time.
+- Use the detail only when it has the same series ID. Otherwise, use the search row.
+- A failed detail request does not fail the search. The result then contains only the search data.
+- A search result of a stored series contains the stored metadata, enriched with the search data.
 
-### Requirement: Media and episode metadata
+### Detail refresh job
 
-The adapter SHALL normalize available poster, catalog URL, release year, format, genres, declared episode total, available episode count, and provider scores. Score origin SHALL remain explicit; MAL and World Art ratings SHALL not be combined into an unlabeled popularity value.
+A durable server job reads the details of stored Smotret series again. It finds missing
+descriptions and changed episode counts.
 
-An episode-array length SHALL be treated as available-record count unless the verified provider contract establishes that the array is complete and represents the declared total. Missing/truncated arrays SHALL not set a false total or erase an existing known total. Translations/dubs SHALL not be counted as separate anime episodes.
+| Setting     | Value                                                                                   |
+| ----------- | --------------------------------------------------------------------------------------- |
+| Interval    | `CATALOG_REFRESH_INTERVAL_SECONDS`, default 86400 (24 h), minimum 3600, maximum 2592000 |
+| Active jobs | One queued or running job                                                               |
+| Pace        | 300 ms after each provider request                                                      |
+| Batch       | 25 series in each claim                                                                 |
 
-### Requirement: Genre normalization
+- The job selects a stored series when one of these conditions is true:
+  - The snapshot has no description.
+  - The declared episode total is unknown.
+  - The available episode count is unknown.
+  - The available episode count is less than the declared total.
+- The server starts a job when no job is active and the last job started before the interval.
+- `POST /api/v1/catalog/admin/refresh` with `{ "provider": "smotret" }` starts a job at once. When a job is active, the route returns the active job. A queued job starts at once, also when it waits for the provider. The pause count stays. A running job continues.
+- `GET /api/v1/catalog/admin/refresh?provider=smotret` returns the last job, or null.
+- Only an account in `CATALOG_OPERATOR_ACCOUNT_IDS` can use these routes. See [Genres](catalog-spec.md#genres) for the development exception.
+- The job continues after a server restart. A lock that expires lets another instance continue the job.
+- A rate limit, an outage or a timeout pauses the job. Use the waits of the catalog data job. After 40 pauses, the job fails.
+- A missing series, an invalid response or an identity conflict fails only that series. The job continues.
+- Report each failed series to Sentry as a warning. The report contains the job ID, the provider, the series ID, the catalog ID and the reason: the error code, the HTTP status, the safe message and the validation issues.
+- After each refreshed series, update the linked library entries. See [Details and safe enrichment](catalog-spec.md#details-and-safe-enrichment).
 
-Provider genre IDs and labels SHALL be preserved and associated with stable internal genre IDs using explicit mappings. Any semantic remapping or exclusion SHALL be documented and SHALL retain the original provider references. The adapter SHALL not silently equate unrelated genres to fit an existing list.
+### External references
 
-If genres must be discovered from series rather than a dedicated dictionary, collection SHALL use complete bounded pagination or a separately managed mapping. A single fixed sample SHALL not be described as the complete genre dictionary.
+| Source field    | Reference namespace                                 |
+| --------------- | --------------------------------------------------- |
+| Series ID       | `{ provider: "smotret", entityType: "series", id }` |
+| `myAnimeListId` | MyAnimeList anime. Never Shikimori.                 |
+| `aniDbId`       | AniDB anime                                         |
+| Shikimori ID    | Only from a Shikimori link of the series            |
 
-### Requirement: Persistence and pagination integrity
+- Never pass Shikimori IDs as MAL IDs because the numbers are equal.
+- `myAnimeListId: 0` means no MAL match. Do not create a MAL reference or a MAL score for it.
+- `aniDbId: 0` means no AniDB match. Accept the value. Do not create an AniDB reference for it.
+- Reject negative and noninteger MAL IDs. Keep the series ID and the other results usable.
+- Ordinary search keeps MAL IDs as unverified references. An exact MAL lookup verifies a reference only when the returned record has that exact ID.
+- IDs parsed from provider links stay unverified for catalog identity. List synchronization compares the Shikimori ID from these links. See [Identity resolution](user-list-sync-spec.md#identity-resolution).
+- An unsupported lookup returns a capability or unresolved state.
 
-Results SHALL be normalized before a reliable page/continuation response is formed. Deduplication SHALL use verified provider identity, not name. Results without optional cross-provider references SHALL remain usable when they have a valid Smotret series identity.
+### Titles and descriptions
 
-`hasMore` SHALL be determined from actual eligible continuation and SHALL not compare requested limit with grouped observables or the number of provider-ID buckets. Empty lists SHALL complete normally. Detail resolution SHALL await required catalog persistence before returning a stable internal identity.
+- Keep localized titles, aliases and their actual languages. `titles.en` is not necessarily the original title.
+- An unknown original language stays unknown.
+- Keep description attribution. Select the requested language, then a documented fixed source order. Do not mislabel the language.
+- An empty array means missing metadata.
 
-### Requirement: Failure handling
+### Media and episodes
 
-The adapter SHALL distinguish missing series, invalid response, unsupported filter, provider denial, throttling, and transport failure. No failure SHALL clear the owner library. Metadata cache and genre refresh failures SHALL not prevent manual entry storage.
+- Normalize poster, catalog URL, year, format, genres, declared total, available episodes and attributed scores.
+- Do not combine MAL and World Art scores into an unlabeled popularity value.
+- A poster URL with no path other than `/` is missing. Use a valid small poster instead. If neither exists, return null.
+- `numberOfEpisodes` is the declared total.
+- The available count includes only listed narrative episode types. The episode array is not a complete total unless verified.
+- Missing or truncated arrays never invent or erase totals.
+- Dubs and translations are not separate episodes.
+- `descriptions`, `genres` and `episodes` are not in the OpenAPI schema. Accept them only as optional validated fields. Request `genres` in search. Use `descriptions` and `episodes` only in detail.
 
-Private owner notes, watch status, personal ratings, and viewing progress SHALL not be sent to the provider. The integration SHALL not retrieve playback streams, subtitles, translation media, or provider account data for catalog operations.
+### Genres
 
-### Requirement: Verification and documentation
+- Map genres through `GenreMapping` by the Smotret genre ID.
+- Ignore IDs 46 (award winners) and 50 (adult cast). They do not describe a genre.
+- Convert subgenre IDs before the lookup: 54 to 17 (martial arts), 74 to 22 (romance), 77 to 30 (sports) and 79 to 11 (games).
+- Genre capability and genre filtering stay disabled.
+- Never treat unrelated genres as equal. Document any semantic remapping and keep the original reference.
+- Without a dictionary endpoint, use complete bounded pagination or a managed mapping. Never describe a sample as complete.
+- Delete the mappings of ignored and converted IDs. The resolver never reads them.
+- IDs 12, 26 and 28 do not occur in public series. Keep their mappings unverified.
 
-Activation SHALL verify the configured mirror's current API schema, detail lookup semantics, pagination, credential requirements, and usage conditions. Mirrors SHALL not be switched blindly to bypass access restrictions.
+### Persistence and pagination
 
-Tests SHALL cover MAL/Shikimori separation, offset arithmetic, empty arrays, missing localized titles, incomplete episode lists, source-language descriptions, genre mapping, records without cross-provider IDs, persistence completion, and correct continuation.
+- Normalize before you build the continuation.
+- Remove duplicates by verified identity, not by title.
+- A valid series ID is usable without cross-provider references.
+- Get `hasMore` from eligible continuation, not from grouped observables or ID bucket counts.
+- Empty lists complete normally.
+
+### Failures
+
+Keep these errors separate: missing series, malformed response, unsupported filter,
+denial, throttling and transport failure. Never clear libraries. Catalog, cache and genre
+failures cannot block manual saves. Do not send notes, status, personal ratings or
+progress upstream.
+
+The site terms prohibit unauthorized bulk collection and automation that bypasses the
+API or its limits. Use documented routes only. Apply Filecab timeout, payload, retry,
+concurrency and page-size limits.
+
+## Verification
+
+Verify the mirror schema, lookup, pagination, credentials and usage conditions before
+activation. Test namespace separation, offset arithmetic, empty titles, descriptions and
+episodes, incomplete totals, genre mapping, records without cross-provider IDs,
+persistence completion and continuation.
 
 ## Provider documentation
 
-- https://smotret-anime.org/api-docs
-
-Exact selected mirror, upstream request parameters, and payload examples SHALL be recorded in implementation design after API verification; credentials SHALL not be included.
+- [API documentation](https://smotret-anime.org/api-docs)
+- [OpenAPI description](https://smotret-anime.org/api/openapi.yaml)
+- [Usage conditions](https://smotret-anime.org/docs/terms)

@@ -8,10 +8,434 @@ datasource db {
   provider = "postgresql"
 }
 
-// Infrastructure only. Domain tables are introduced in implementation step 4.
+/// Migration marker for the original workspace foundation; not application data.
 model WorkspaceState {
   id        String   @id
   createdAt DateTime @default(now()) @db.Timestamptz(3)
 
   @@map("workspace_state")
+}
+
+/// Account identity and authentication data, separate from library persistence.
+/// Deleting the account cascades through its library to entries, sources and history.
+model User {
+  id                     String                  @id @db.Uuid
+  /// Verified Google subject identifier; email is not the account identity.
+  googleSubject          String                  @unique
+  /// Public library address. Lowercase; null turns public access off.
+  /// User_username_format is a SQL CHECK in the public library migration.
+  username               String?                 @unique
+  sessions               Session[]
+  exchanges              LoginExchange[]
+  /// Created with the account in the same transaction; optional only on the Prisma parent side.
+  library                UserLibrary?
+  listSyncs              ListSyncConnection[]
+  listSyncAuthorizations ListSyncAuthorization[]
+  catalogMatchJobs       CatalogMatchJob[]
+}
+
+/// One library per account; entries are stored as individual LibraryEntry rows.
+/// The mutation service locks this row through commit to serialize library writes.
+model UserLibrary {
+  ownerId  String         @id @db.Uuid
+  owner    User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  /// Library change counter, serialized as a decimal string outside PostgreSQL.
+  /// UserLibrary_revision_nonnegative is a SQL CHECK in the separation migration.
+  revision BigInt         @default(0)
+  entries  LibraryEntry[]
+  changes  EntryChange[]
+}
+
+/// Account session storing only the hash of an opaque refresh credential.
+/// Authentication, rotation and replay-detection behavior are implemented separately.
+model Session {
+  id              String              @id @db.Uuid
+  ownerId         String              @db.Uuid
+  owner           User                @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  /// Hash only; plaintext refresh credentials must never be persisted here.
+  refreshHash     String              @unique
+  expiresAt       DateTime            @db.Timestamptz(3)
+  revokedAt       DateTime?           @db.Timestamptz(3)
+  /// Distinguishes website-cookie and privileged extension credentials.
+  client          String              @default("website")
+  /// Only the current short-lived access-token hash is retained.
+  accessHash      String?             @unique
+  accessExpiresAt DateTime            @default(now()) @db.Timestamptz(3)
+  idleExpiresAt   DateTime            @default(now()) @db.Timestamptz(3)
+  credentials     RefreshCredential[]
+}
+
+/// Shared catalog identity, independent of any owner library or provider ID.
+model CatalogItem {
+  id            String                 @id @db.Uuid
+  category      String
+  granularity   String                 @default("unknown")
+  /// Shared-contract Snapshot: localized metadata, references, genres and provider scores.
+  snapshot      Json
+  references    CatalogReference[]
+  translations  CatalogTranslation[]
+  metadataCache CatalogMetadataCache[]
+  entries       LibraryEntry[]
+}
+
+/// Bounded provider search pages, keyed by a canonical effective request hash.
+model CatalogSearchCache {
+  requestKey     String   @id
+  /// Catalog provider that produced the page; operators clear the cache by provider.
+  provider       String
+  identityKey    String
+  page           Int
+  response       Json
+  fetchedAt      DateTime @db.Timestamptz(3)
+  expiresAt      DateTime @db.Timestamptz(3)
+  staleUntil     DateTime @db.Timestamptz(3)
+  lastAccessedAt DateTime @db.Timestamptz(3)
+
+  @@index([identityKey, fetchedAt])
+  @@index([expiresAt])
+  @@index([provider])
+}
+
+/// Locale-specific normalized metadata cached independently of private library fields.
+model CatalogMetadataCache {
+  catalogId  String      @db.Uuid
+  catalog    CatalogItem @relation(fields: [catalogId], references: [id], onDelete: Cascade)
+  locale     String
+  schema     Int
+  /// Catalog provider of the search that stored this metadata.
+  provider   String
+  record     Json
+  provenance Json
+  fetchedAt  DateTime    @db.Timestamptz(3)
+  expiresAt  DateTime    @db.Timestamptz(3)
+
+  @@id([catalogId, locale, schema])
+  @@index([expiresAt])
+  @@index([provider])
+}
+
+/// Namespaced provider identity mapped to one internal catalog item.
+/// The composite key preserves entity scope and exact string IDs, including leading zeros.
+model CatalogReference {
+  namespace  String
+  entity     String
+  externalId String
+  catalogId  String      @db.Uuid
+  catalog    CatalogItem @relation(fields: [catalogId], references: [id], onDelete: Cascade)
+  /// Shared-contract Provenance: source, retrievedAt and verified.
+  provenance Json
+
+  @@id([namespace, entity, externalId])
+}
+
+/// Catalog text with its actual language, field name and source provenance.
+model CatalogTranslation {
+  id         String      @id @db.Uuid
+  catalogId  String      @db.Uuid
+  catalog    CatalogItem @relation(fields: [catalogId], references: [id], onDelete: Cascade)
+  /// Actual metadata language, including unknown; not the requested interface locale.
+  language   String
+  field      String
+  text       String
+  /// Shared-contract Provenance: source, retrievedAt and verified.
+  provenance Json
+}
+
+/// Stable internal genre identity with localized, attributed labels.
+model Genre {
+  id         String          @id @db.Uuid
+  key        String          @unique
+  /// Shared-contract LocalizedText[] with language and provenance per label.
+  labels     Json
+  categories GenreCategory[]
+  mappings   GenreMapping[]
+}
+
+/// Catalog categories in which an internal genre is known to apply.
+model GenreCategory {
+  genreId  String @db.Uuid
+  genre    Genre  @relation(fields: [genreId], references: [id], onDelete: Cascade)
+  category String
+
+  @@id([genreId, category])
+  @@index([category])
+}
+
+/// Provider genre identity mapped explicitly to an internal genre.
+/// Equal labels alone do not establish a mapping.
+model GenreMapping {
+  namespace  String
+  externalId String
+  genreId    String @db.Uuid
+  genre      Genre  @relation(fields: [genreId], references: [id], onDelete: Cascade)
+  /// Shared-contract Provenance: source, retrievedAt and verified.
+  provenance Json
+
+  @@id([namespace, externalId])
+}
+
+/// Retains unresolved or contradictory provider mapping proposals for operator review.
+model GenreMappingConflict {
+  id             String    @id @db.Uuid
+  namespace      String
+  externalId     String
+  proposedKey    String
+  currentGenreId String?   @db.Uuid
+  labels         Json
+  provenance     Json
+  reason         String
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+  reviewedAt     DateTime? @db.Timestamptz(3)
+
+  @@index([namespace, reviewedAt, createdAt])
+  @@index([externalId, namespace])
+}
+
+/// Owner library identity with its complete current server document, including tombstones.
+/// Active owner/catalog uniqueness is enforced by LibraryEntry_active_catalog_key
+/// in migration 20261104000000_library_transactions (a partial SQL index).
+model LibraryEntry {
+  id        String              @id @db.Uuid
+  ownerId   String              @db.Uuid
+  library   UserLibrary         @relation(fields: [ownerId], references: [ownerId], onDelete: Cascade)
+  catalogId String?             @db.Uuid
+  catalog   CatalogItem?        @relation(fields: [catalogId], references: [id])
+  /// Tombstones retain identity and full data while releasing active catalog/source claims.
+  deleted   Boolean             @default(false)
+  /// Complete shared-contract ServerEntry; the service keeps indexed columns in sync.
+  document  Json
+  sources   SourceAssociation[]
+
+  @@index([ownerId, deleted])
+}
+
+/// Ordered source claim for an active entry; deleted entries retain sources only in document JSON.
+/// The mutation service keeps ownerId aligned with the entry owner and releases claims on delete.
+/// The composite primary key prevents duplicate normalized source claims within one owner.
+model SourceAssociation {
+  /// Lowercase SHA-256 hex digest of normalizedUrl, keeping long URLs out of index keys.
+  /// SourceAssociation_hash_matches_url checks the digest in the step 4 SQL migration.
+  normalizedHash String
+  ownerId        String       @db.Uuid
+  normalizedUrl  String
+  entryId        String       @db.Uuid
+  entry          LibraryEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  /// Exact user input, preserved independently of URL normalization.
+  originalUrl    String
+  /// Zero-based source order within the entry, maintained by the mutation service.
+  position       Int
+
+  @@id([ownerId, normalizedHash])
+  @@unique([entryId, position])
+}
+
+/// Full server-document history ordered by owner revision, including deletion tombstones.
+/// The mutation service publishes history and current state in the same owner-locked transaction.
+/// No entry foreign key: retained history is independent of the current entry row.
+model EntryChange {
+  ownerId     String      @db.Uuid
+  library     UserLibrary @relation(fields: [ownerId], references: [ownerId], onDelete: Cascade)
+  /// Commit-safe per-owner ordering; serialized as a decimal string by the service.
+  revision    BigInt
+  entryId     String      @db.Uuid
+  /// Complete ServerEntry at this revision, not a patch.
+  document    Json
+  /// PostgreSQL transaction timestamp for retention; never used as the replication order.
+  committedAt DateTime    @default(now()) @db.Timestamptz(3)
+
+  @@id([ownerId, revision])
+}
+
+/// Short-lived browser-bound Google login attempt; consumption precedes the Google exchange.
+model LoginAttempt {
+  stateHash      String    @id
+  bindingHash    String
+  nonce          String
+  googleVerifier String
+  client         String
+  returnTo       String
+  attempt        String?
+  challenge      String?
+  expiresAt      DateTime  @db.Timestamptz(3)
+  consumedAt     DateTime? @db.Timestamptz(3)
+}
+
+/// Extension-only code bound to its initiating S256 challenge and attempt.
+model LoginExchange {
+  codeHash   String    @id
+  ownerId    String    @db.Uuid
+  owner      User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  challenge  String
+  attempt    String
+  expiresAt  DateTime  @db.Timestamptz(3)
+  consumedAt DateTime? @db.Timestamptz(3)
+}
+
+/// Retains consumed refresh hashes until family expiry to detect replay after rotation.
+model RefreshCredential {
+  tokenHash  String    @id
+  sessionId  String    @db.Uuid
+  session    Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  consumedAt DateTime? @db.Timestamptz(3)
+
+  @@index([sessionId])
+}
+
+/// Connection of one Filecab account to one external list provider account.
+/// Disconnect deletes the row, so its mappings and jobs cascade.
+model ListSyncConnection {
+  id           String         @id @db.Uuid
+  ownerId      String         @db.Uuid
+  owner        User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  provider     String
+  /// Remote account ID verified through the authorized provider API.
+  accountId    String
+  accountName  String
+  /// ListSyncState value.
+  state        String
+  /// Increases on reconnection. Jobs stop when their generation is old.
+  generation   Int            @default(1)
+  /// AES-256-GCM ciphertext of the provider credentials. Null after authorization loss.
+  credentials  String?
+  scopes       Json
+  /// ListSyncField values that export and import transfer.
+  fields       Json
+  expiresAt    DateTime?      @db.Timestamptz(3)
+  lastExportAt DateTime?      @db.Timestamptz(3)
+  lastImportAt DateTime?      @db.Timestamptz(3)
+  createdAt    DateTime       @default(now()) @db.Timestamptz(3)
+  items        ListSyncItem[]
+  jobs         ListSyncJob[]
+
+  @@unique([ownerId, provider])
+  @@unique([provider, accountId])
+}
+
+/// Single-use provider consent request bound to its owner. Only the state hash is stored.
+model ListSyncAuthorization {
+  stateHash  String    @id
+  ownerId    String    @db.Uuid
+  owner      User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  provider   String
+  expiresAt  DateTime  @db.Timestamptz(3)
+  consumedAt DateTime? @db.Timestamptz(3)
+}
+
+/// Confirmed mapping of a Filecab entry to a remote list record, with acknowledged values.
+model ListSyncItem {
+  connectionId   String             @db.Uuid
+  connection     ListSyncConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  /// No entry foreign key: a deleted entry keeps its tombstone and the mapping stays inert.
+  entryId        String             @db.Uuid
+  namespace      String
+  entity         String
+  externalId     String
+  remoteRecordId String
+  /// Last ListSyncValues that the provider confirmed.
+  acknowledged   Json
+  /// Provider-only values, for example a remote status without a Filecab equivalent.
+  metadata       Json
+  updatedAt      DateTime           @db.Timestamptz(3)
+
+  @@id([connectionId, entryId])
+  @@unique([connectionId, remoteRecordId])
+  @@unique([connectionId, namespace, entity, externalId])
+}
+
+/// Durable export or import job. One queued or running job for each connection is enforced
+/// by ListSyncJob_active_connection_key, a partial SQL index.
+model ListSyncJob {
+  id           String             @id @db.Uuid
+  connectionId String             @db.Uuid
+  connection   ListSyncConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  generation   Int
+  /// ListSyncJobKind value.
+  kind         String
+  /// ListSyncJobState value.
+  state        String
+  /// Job input, for example the selected parts of an import preview.
+  input        Json
+  progress     Json
+  /// ListSyncJobResult, or the stored import preview of an import-preview job.
+  result       Json?
+  error        String?
+  /// True while an import-preview job waits for the owner to apply or cancel it.
+  previewOpen  Boolean            @default(false)
+  attempts     Int                @default(0)
+  runAfter     DateTime           @default(now()) @db.Timestamptz(3)
+  lockedUntil  DateTime?          @db.Timestamptz(3)
+  createdAt    DateTime           @default(now()) @db.Timestamptz(3)
+  finishedAt   DateTime?          @db.Timestamptz(3)
+
+  @@index([state, runAfter])
+  @@index([connectionId, createdAt])
+}
+
+/// One provider request in the last minute. All API instances share these rows, so the
+/// request rate limit of a provider applies across accounts and instances.
+model ProviderRequestSlot {
+  id       BigInt   @id @default(autoincrement())
+  provider String
+  takenAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([provider, takenAt])
+}
+
+/// Durable job that finds catalog data for entries without a catalog item. Each provider has
+/// its own job.
+model CatalogMatchJob {
+  id          String    @id @db.Uuid
+  ownerId     String    @db.Uuid
+  owner       User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  /// Catalog provider of the job. CatalogMatchJob_active_owner_provider_key (SQL) allows one
+  /// queued or running job for each account and provider.
+  provider    String
+  /// CatalogMatchJobState value.
+  state       String
+  /// Entry UUIDs in processing order. New entries of the provider join an active job.
+  entryIds    Json
+  /// When entries last joined. The wait for unsynced device entries counts from this time.
+  enqueuedAt  DateTime  @default(now()) @db.Timestamptz(3)
+  /// The index of the next entry.
+  cursor      Int       @default(0)
+  /// Partial record of CatalogMatchOutcome counts.
+  counts      Json
+  /// CatalogMatchItem list of entries that were not linked.
+  items       Json
+  /// CatalogMatchPause value of a waiting job.
+  pause       String?
+  /// How many times the job waited for a provider limit.
+  pauses      Int       @default(0)
+  runAfter    DateTime  @default(now()) @db.Timestamptz(3)
+  lockedUntil DateTime? @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  finishedAt  DateTime? @db.Timestamptz(3)
+
+  @@index([state, runAfter])
+  @@index([ownerId, createdAt])
+}
+
+/// Durable job that reads the provider details of stored catalog items again.
+model CatalogRefreshJob {
+  id          String    @id @db.Uuid
+  /// Catalog provider of the job. CatalogRefreshJob_active_provider_key (SQL) allows one
+  /// queued or running job for each provider.
+  provider    String
+  /// CatalogRefreshJobState value.
+  state       String
+  /// The last processed catalog item ID. Items are processed in ID order.
+  cursor      String?   @db.Uuid
+  /// Partial record of CatalogRefreshOutcome counts.
+  counts      Json
+  /// Library entries that received a new snapshot.
+  entries     Int       @default(0)
+  /// How many times the job waited for a provider limit.
+  pauses      Int       @default(0)
+  runAfter    DateTime  @default(now()) @db.Timestamptz(3)
+  lockedUntil DateTime? @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  finishedAt  DateTime? @db.Timestamptz(3)
+
+  @@index([state, runAfter])
+  @@index([provider, createdAt])
 }

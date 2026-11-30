@@ -1,12 +1,49 @@
-# Specs
+# Specifications
 
-- [Contributing](contributing.md)
-- [Functionality](functionality.md)
-- [Stack](stack.md)
-- [Backend](backend.md)
-- [Catalog](catalog-spec.md)
-- [User List Synchronization](user-list-sync-spec.md)
-- [Kinopoisk Dev Integration](integration-kinopoisk-spec.md)
-- [Shikimori User List Synchronization](integration-shikimori-spec.md)
-- [Smotret Anime Integration](integration-smotret-anime-spec.md)
-- [Plans](plans.md)
+Read the document that owns the topic. Linked details follow its rules. Requirements
+describe target behavior, not implementation status.
+
+## Start here
+
+| Document                              | Owns                                                                   |
+| ------------------------------------- | ---------------------------------------------------------------------- |
+| [Functionality](functionality.md)     | Release scope, user behavior, requirement IDs and acceptance scenarios |
+| [Stack](stack.md)                     | Technology choices                                                     |
+| [Conventions](conventions.md)         | Architecture, package boundaries and implementation patterns           |
+| [Contributing](contributing.md)       | Workflow, code rules, formatting and spec format                       |
+| [Development](development.md)         | Local setup, configuration, database and test commands                 |
+| [Domain contract](domain-contract.md) | Shared models, identities, normalization, clearing and serialization   |
+
+## Feature specifications
+
+| Document                                           | Owns                                                             |
+| -------------------------------------------------- | ---------------------------------------------------------------- |
+| [Backend](backend.md)                              | API foundation and server-managed parser configuration           |
+| [Accounts and sessions](auth.md)                   | Google login, sessions and credential storage                    |
+| [Library API](library-api.md)                      | Owner library data and operations, public library, server backup |
+| [Replication server](replication.md)               | Pull, push, change tracking and guest adoption                   |
+| [Extension storage](extension-storage.md)          | Device persistence, recovery and client replication              |
+| [Library UI](library-ui.md)                        | Layout, Settings, popup, library and catalog screens, cards      |
+| [Catalog](catalog-spec.md)                         | Provider-independent discovery, metadata, genres and cache       |
+| [Library import](library-import.md)                | CSV import of entries of any category, format and duplicates     |
+| [External list sync](user-list-sync-spec.md)       | Manual export and import, jobs, privacy and deletion rules       |
+| [Kinopoisk Dev](integration-kinopoisk-spec.md)     | Film and TV catalog adapter                                      |
+| [Smotret Anime](integration-smotret-anime-spec.md) | Anime catalog adapter                                            |
+| [Shikimori](integration-shikimori-spec.md)         | Personal-list adapter, OAuth and field mapping                   |
+
+## Roadmap
+
+[Roadmap](roadmap.md): known gaps, release readiness and optional ideas.
+
+## Screens
+
+[Dark layout](screens/dark.png) · [Light colors](screens/light.png) ·
+[Light list](screens/light-list.png) · [Popup](screens/popup.png) ·
+[Settings](screens/settings.png) · [Entry editor](screens/media-edit-dialog.png) ·
+[Poster preview](screens/card-cover-hover.png) ·
+[Catalog match dialog](screens/catalog-match-resolve-dialog.png)
+
+Figma: https://www.figma.com/design/jeP8zMiyIcu38cg9yhp2uD/Filecab?node-id=0-1&t=R5cz4jW1bEjVudbf-1
+
+Use the supplied [SVG icons](../apps/extension/public/icons) and the
+[Filecab logo](../apps/extension/public/wish-list-icon.png).
