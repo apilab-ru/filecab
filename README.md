@@ -6,7 +6,7 @@ Save a title from any page in one click, track status, progress and rating, and 
 library in sync between devices. The extension works fully offline; signing in with Google
 adds cloud sync and a website with the same library.
 
-![Filecab library](specs/mockup-dark.png)
+![Filecab library](specs/screens/dark.png)
 
 ## Highlights
 

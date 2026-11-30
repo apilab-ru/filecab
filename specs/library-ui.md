@@ -3,8 +3,49 @@
 ## Purpose
 
 This document defines the shared library and catalog screens on the website and the
-extension full page. [Functionality](functionality.md) owns the product requirement IDs.
+extension full page, Settings and the popup. [Functionality](functionality.md) owns the product requirement IDs.
 [Catalog](catalog-spec.md) owns the server contract.
+
+## Full-page layout
+
+The [dark mockup](screens/dark.png) defines the layout. The [light mockup](screens/light.png)
+defines colors only. Use the supplied [Filecab logo](../apps/extension/public/wish-list-icon.png)
+and [SVG icons](../apps/extension/public/icons). Keep their data. Do not redraw them.
+
+| Area         | Required behavior                                                                                                                                                                      |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Full page    | Fixed sidebar, flat navigation, language control at the bottom, clear library header.                                                                                                  |
+| Results      | Poster cards with status, year, progress and rating. Search and filter toolbar, status tabs, grid and list switch, pagination.                                                         |
+| Scrolling    | At a height of 732 CSS px or more, the page fits the viewport and only results scroll. Category and filter controls stay above. Sort by, Order and pagination stay below. No overlays. |
+| Cards        | At 732 px, four columns show two complete rows with metadata. Titles keep two lines. Badges leave space for the menu.                                                                  |
+| Data         | Show actual saved data. Never show bundled mockup samples. A poster failure keeps the actions.                                                                                         |
+| Availability | Keep extension edit, delete, Undo and recovery available. The website reads the complete owner library and shows signed-out, empty and unavailable states separately.                  |
+
+## Settings
+
+Follow the [Settings mockup](screens/settings.png): Account, Sync and Appearance cards on
+the full page, compact sections in the popup. Account and sign-in controls appear only
+in Settings. Keep logout, session controls and diagnostics available. Do not clear drafts.
+
+| Section      | Required behavior                                                                                                                                                                                                            |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Account      | Show real account state only. Do not invent name, email or avatar fields.                                                                                                                                                    |
+| Sync         | Enable Sync now for the active account after its device library is available. Show the status during linking, download and recovery. Show the last success only after an observed replication, with localized date and time. |
+| Website sync | Refresh the online library. Label the time as a refresh, not as offline replication.                                                                                                                                         |
+| Appearance   | Accessible Light and Dark segmented buttons and explicit language selection.                                                                                                                                                 |
+| Icons        | Use the supplied navigation, theme, sync, rating and pagination SVGs. Shared copies keep the original data.                                                                                                                  |
+
+## Popup routes
+
+- Offer Page, Search and Settings only. Show compact branding, header actions and Page and Search tabs.
+- In Settings, replace the tabs with Back, the Settings title and the logo.
+- Default, invalid and legacy routes, including Library, go to Page.
+- Settings Back always goes to Page, not to the previous route.
+- Back has the 34 px logo height, 12 px horizontal padding and a pointer cursor.
+- The external-link action opens `full-page.html` in a new tab.
+- Do not show library browsing or a Library tab in the popup.
+- Popup navigation does not change full-page category and mode preferences.
+- Background sync can stay mounted without a browsing interface.
 
 ## Catalog search
 
@@ -24,7 +65,7 @@ extension full page. [Functionality](functionality.md) owns the product requirem
 
 ## Popup layout
 
-Use the [popup mockup](mockup-popup.png).
+Use the [popup mockup](screens/popup.png).
 
 - The header shows the brand, a Page and Search switch, the full-page link and Settings.
 - Page and Search show category tabs with Anime, Films and TV series, then one title field, then popup cards.
@@ -92,7 +133,7 @@ Edit opens the saved entry. Manual creation does not need a provider response.
 
 ## Entry editor layout
 
-Use the [entry editor mockup](mockup-media-edit-dialog.png).
+Use the [entry editor mockup](screens/media-edit-dialog.png).
 
 - Set the dialog width to 460 px. Keep at least 16 px on each side of the dialog.
 - Keep at least 16 px above and below the dialog. Scroll the fields when they do not fit. Keep the heading and action buttons visible.
@@ -116,7 +157,7 @@ Use the [entry editor mockup](mockup-media-edit-dialog.png).
 ## Toolbar and views
 
 - Library and catalog use one configurable filter toolbar.
-- Follow the [light mockup](mockup-light.png) for the search field, filters and Add title button.
+- Follow the [light mockup](screens/light.png) for the search field, filters and Add title button.
 - Put one view switch at the right end of the category bar. It applies to the active page.
 - Offer card and list views. Keep the selected view when the query or page changes.
 - Use one result collection component and one result component for both views.
@@ -124,7 +165,7 @@ Use the [entry editor mockup](mockup-media-edit-dialog.png).
 ## Cards
 
 Library entries and catalog results use the same card component. Follow the
-[light mockup](mockup-light.png) for the layout and use the current theme colors.
+[light mockup](screens/light.png) for the layout and use the current theme colors.
 
 - Put the poster above the title and year. Hide an unknown year.
 - Show the saved status over the poster.
@@ -146,7 +187,7 @@ If no score is available, show Unrated. Never save a provider score as a persona
 
 ### Poster preview
 
-Use the [poster preview mockup](mockup-card-cover-hover.png) for shared library and catalog cards, including the link dialog.
+Use the [poster preview mockup](screens/card-cover-hover.png) for shared library and catalog cards, including the link dialog.
 
 - When the pointer stays on a poster, show the full image next to the poster. Keep the image proportions. Show a frame and an arrow that points to the poster.
 - Prefer the right side. Change the position when there is not enough space. Keep the preview inside the window.
@@ -188,7 +229,7 @@ fixed height. Error text can increase the card height. List mode uses one column
 
 ### List rows
 
-Use the [light list mockup](mockup-light-list.png). A compact row shows a small poster,
+Use the [light list mockup](screens/light-list.png). A compact row shows a small poster,
 title, year, saved status, episode progress, rating and actions. Align rows with a sticky
 column header. Permit horizontal scrolling on small screens. Keep Add and the personal
 rating control in list mode. Grid mode does not change.

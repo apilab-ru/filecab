@@ -3,7 +3,7 @@
 ## Purpose
 
 This document defines device persistence and replication in the extension.
-[Backend](backend.md#extension-replication) defines the server side of replication.
+[Replication server](replication.md) defines the server side of replication.
 
 ## Local database
 
@@ -37,7 +37,7 @@ the worker stops.
 
 ## Delete and Undo
 
-Deletion stores the previous entry and a 10-second Undo deadline with the tombstone.
+Deletion stores the previous entry and the Undo deadline of [LIB-07](functionality.md#6-library-browsing) with the tombstone.
 Undo checks that exact deletion revision and the deadline. It restores the previous data
 and timestamps and allocates a new local revision. A conflicting active source or catalog
 claim blocks the restore without data changes.

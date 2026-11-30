@@ -16,29 +16,34 @@ describe target behavior, not implementation status.
 
 ## Feature specifications
 
-| Document                                           | Owns                                                                                     |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| [Backend](backend.md)                              | Sessions, library API, replication server, public library, parser config, API foundation |
-| [Extension storage](extension-storage.md)          | Device persistence, recovery and client replication                                      |
-| [Library UI](library-ui.md)                        | Library and catalog screens, cards, ordering and loading                                 |
-| [Catalog](catalog-spec.md)                         | Provider-independent discovery, metadata, genres and cache                               |
-| [Library import](library-import.md)                | CSV import of entries of any category, format and duplicates                             |
-| [External list sync](user-list-sync-spec.md)       | Manual export and import, jobs, privacy and deletion rules                               |
-| [Kinopoisk Dev](integration-kinopoisk-spec.md)     | Film and TV catalog adapter                                                              |
-| [Smotret Anime](integration-smotret-anime-spec.md) | Anime catalog adapter                                                                    |
-| [Shikimori](integration-shikimori-spec.md)         | Personal-list adapter, OAuth and field mapping                                           |
+| Document                                           | Owns                                                             |
+| -------------------------------------------------- | ---------------------------------------------------------------- |
+| [Backend](backend.md)                              | API foundation and server-managed parser configuration           |
+| [Accounts and sessions](auth.md)                   | Google login, sessions and credential storage                    |
+| [Library API](library-api.md)                      | Owner library data and operations, public library, server backup |
+| [Replication server](replication.md)               | Pull, push, change tracking and guest adoption                   |
+| [Extension storage](extension-storage.md)          | Device persistence, recovery and client replication              |
+| [Library UI](library-ui.md)                        | Layout, Settings, popup, library and catalog screens, cards      |
+| [Catalog](catalog-spec.md)                         | Provider-independent discovery, metadata, genres and cache       |
+| [Library import](library-import.md)                | CSV import of entries of any category, format and duplicates     |
+| [External list sync](user-list-sync-spec.md)       | Manual export and import, jobs, privacy and deletion rules       |
+| [Kinopoisk Dev](integration-kinopoisk-spec.md)     | Film and TV catalog adapter                                      |
+| [Smotret Anime](integration-smotret-anime-spec.md) | Anime catalog adapter                                            |
+| [Shikimori](integration-shikimori-spec.md)         | Personal-list adapter, OAuth and field mapping                   |
 
-## Delivery and ideas
+## Roadmap
 
-- [Implementation plan](../implementation/implementation-plan.md): delivery order.
-- [Requirement checklist](../implementation/requirement-checklist.md): status and evidence.
-- [Plans](plans.md): optional improvements.
+[Roadmap](roadmap.md): known gaps, release readiness and optional ideas.
 
-## Mockups
+## Screens
 
-[Dark layout](mockup-dark.png) · [Light colors](mockup-light.png) ·
-[Light list](mockup-light-list.png) · [Settings](mockup-settings.png)
-https://www.figma.com/design/jeP8zMiyIcu38cg9yhp2uD/Filecab?node-id=0-1&t=R5cz4jW1bEjVudbf-1
+[Dark layout](screens/dark.png) · [Light colors](screens/light.png) ·
+[Light list](screens/light-list.png) · [Popup](screens/popup.png) ·
+[Settings](screens/settings.png) · [Entry editor](screens/media-edit-dialog.png) ·
+[Poster preview](screens/card-cover-hover.png) ·
+[Catalog match dialog](screens/catalog-match-resolve-dialog.png)
+
+Figma: https://www.figma.com/design/jeP8zMiyIcu38cg9yhp2uD/Filecab?node-id=0-1&t=R5cz4jW1bEjVudbf-1
 
 Use the supplied [SVG icons](../apps/extension/public/icons) and the
 [Filecab logo](../apps/extension/public/wish-list-icon.png).

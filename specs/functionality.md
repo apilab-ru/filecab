@@ -3,7 +3,7 @@
 Release behavior for the extension and the website. All requirements are mandatory
 unless marked optional. Stable IDs connect requirements to the
 [acceptance scenarios](#12-release-acceptance) and the
-[delivery checklist](../implementation/requirement-checklist.md).
+[known gaps](roadmap.md#known-gaps).
 
 ## 1. Scope
 
@@ -17,76 +17,34 @@ unless marked optional. Stable IDs connect requirements to the
 
 These capabilities are also required. Other specs define them:
 
-| Capability                          | Spec                                                                                   |
-| ----------------------------------- | -------------------------------------------------------------------------------------- |
-| Google accounts and sessions        | [Backend](backend.md#accounts-and-sessions)                                            |
-| Extension replication               | [Backend](backend.md#extension-replication), [Extension storage](extension-storage.md) |
-| Public library by username          | [Backend](backend.md#public-library)                                                   |
-| Server-managed parser configuration | [Backend](backend.md#server-managed-parser-configuration)                              |
-| Catalog and metadata cache          | [Catalog](catalog-spec.md)                                                             |
-| External list synchronization       | [External list sync](user-list-sync-spec.md)                                           |
-| Library import from CSV             | [Library import](library-import.md)                                                    |
+| Capability                          | Spec                                                                            |
+| ----------------------------------- | ------------------------------------------------------------------------------- |
+| Google accounts and sessions        | [Accounts and sessions](auth.md)                                                |
+| Extension replication               | [Replication server](replication.md), [Extension storage](extension-storage.md) |
+| Public library by username          | [Library API](library-api.md#public-library)                                    |
+| Server-managed parser configuration | [Backend](backend.md#server-managed-parser-configuration)                       |
+| Catalog and metadata cache          | [Catalog](catalog-spec.md)                                                      |
+| External list synchronization       | [External list sync](user-list-sync-spec.md)                                    |
+| Library import from CSV             | [Library import](library-import.md)                                             |
 
 A guest does not need to sign in or connect an external account. Extension guest data
 stays in RxDB. Google login gives server access. The first device link requires confirmation.
 A later sign-in to a different account downloads that account's library and starts synchronization.
-Optional ideas are in [Plans](plans.md). They are not in the release scope.
+Optional ideas are in the [Roadmap](roadmap.md#ideas). They are not in the release scope.
 
 ## 2. Surfaces and navigation
 
-The [dark mockup](mockup-dark.png) defines the layout. The [light mockup](mockup-light.png)
-defines colors only.
+[Library UI](library-ui.md) defines the full-page layout, Settings and the popup routes.
 
 **NAV-01.** The popup has Page, Search and Settings, and an external link that opens the full page in a new tab. The popup starts on Page. Search must work when page parsing fails.
 
-**NAV-02.** The full page and the website have Library and Catalog routes for anime, films and TV. They start on Library. Unknown and legacy paths go to the Anime Library. Popup Back follows [section 2.3](#23-popup-routes).
+**NAV-02.** The full page and the website have Library and Catalog routes for anime, films and TV. They start on Library. Unknown and legacy paths go to the Anime Library. Popup Back follows [Popup routes](library-ui.md#popup-routes).
 
 **NAV-03.** The website supports the core library operations without extension APIs. Only the extension reads the active tab. The website offers manual entry without a URL field.
 
 **NAV-04.** Explain unavailable tabs, restricted URLs and parser failures. Offer Retry or manual entry. The Search tab stays available. Never show these failures as an empty search result.
 
 **NAV-05.** Navigation does not close an open editor and does not ask about unsaved changes. Cancel and Escape close the editor and discard its changes without a prompt. Reload and close do not warn. Do not promise popup draft recovery.
-
-### 2.1 Library layout
-
-Use the supplied [Filecab logo](../apps/extension/public/wish-list-icon.png) and
-[SVG icons](../apps/extension/public/icons). Keep their data. Do not redraw them.
-[Library UI](library-ui.md) defines cards, lists, ordering and loading.
-
-| Area         | Required behavior                                                                                                                                                                      |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Full page    | Fixed sidebar, flat navigation, language control at the bottom, clear library header.                                                                                                  |
-| Results      | Poster cards with status, year, progress and rating. Search and filter toolbar, status tabs, grid and list switch, pagination.                                                         |
-| Scrolling    | At a height of 732 CSS px or more, the page fits the viewport and only results scroll. Category and filter controls stay above. Sort by, Order and pagination stay below. No overlays. |
-| Cards        | At 732 px, four columns show two complete rows with metadata. Titles keep two lines. Badges leave space for the menu.                                                                  |
-| Data         | Show actual saved data. Never show bundled mockup samples. A poster failure keeps the actions.                                                                                         |
-| Availability | Keep extension edit, delete, Undo and recovery available. The website reads the complete owner library and shows signed-out, empty and unavailable states separately.                  |
-
-### 2.2 Settings
-
-Follow the [Settings mockup](mockup-settings.png): Account, Sync and Appearance cards on
-the full page, compact sections in the popup. Account and sign-in controls appear only
-in Settings. Keep logout, session controls and diagnostics available. Do not clear drafts.
-
-| Section      | Required behavior                                                                                                                                                                                                            |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Account      | Show real account state only. Do not invent name, email or avatar fields.                                                                                                                                                    |
-| Sync         | Enable Sync now for the active account after its device library is available. Show the status during linking, download and recovery. Show the last success only after an observed replication, with localized date and time. |
-| Website sync | Refresh the online library. Label the time as a refresh, not as offline replication.                                                                                                                                         |
-| Appearance   | Accessible Light and Dark segmented buttons and explicit language selection.                                                                                                                                                 |
-| Icons        | Use the supplied navigation, theme, sync, rating and pagination SVGs. Shared copies keep the original data.                                                                                                                  |
-
-### 2.3 Popup routes
-
-- Offer Page, Search and Settings only. Show compact branding, header actions and Page and Search tabs.
-- In Settings, replace the tabs with Back, the Settings title and the logo.
-- Default, invalid and legacy routes, including Library, go to Page.
-- Settings Back always goes to Page, not to the previous route.
-- Back has the 34 px logo height, 12 px horizontal padding and a pointer cursor.
-- The external-link action opens `full-page.html` in a new tab.
-- Do not show library browsing or a Library tab in the popup.
-- Popup navigation does not change full-page category and mode preferences.
-- Background sync can stay mounted without a browsing interface.
 
 ## 3. Domain, identity and validation
 
@@ -210,7 +168,7 @@ can have format `movie`, `tv`, `special`, `ova`, `ona` or `music` and stay in th
 
 **API-06.** Return structured validation and service errors for catalog, genres, backup and verification. Support nullable metadata. Keep transport failure, malformed response and empty result separate.
 
-**API-07.** Support current versioned endpoints only. Do not keep legacy routes. Account sync uses the [backend replication contract](backend.md#extension-replication).
+**API-07.** Support current versioned endpoints only. Do not keep legacy routes. Account sync uses the [backend replication contract](replication.md).
 
 ## 10. English and Russian
 

@@ -4,24 +4,24 @@
 
 1. Update the affected spec before you change the implementation.
 2. Follow [Conventions](conventions.md) and the repository rules in [AGENTS.md](../AGENTS.md).
-3. Run the relevant checks. Record the actual results in the [checklist](../implementation/requirement-checklist.md).
+3. Run the relevant [local checks](#local-checks). Report the actual results in the pull request.
+4. Update [Roadmap](roadmap.md) when a known gap opens or closes.
 
 ### Change size
 
-- A bug fix, a refactor or a new test that keeps the documented behavior does not need a spec update or a checklist entry.
+- A bug fix, a refactor or a new test that keeps the documented behavior does not need a spec update.
 - Update the spec first when a change adds or changes behavior, a public API, a shared model or a database schema.
 - Update the spec first when a change touches three or more files and changes behavior.
 
-### Plan step workflow
+### Feature workflow
 
-Use these steps for any agent or person who delivers a step of the [implementation plan](../implementation/implementation-plan.md).
+Use these steps for any agent or person who delivers a feature.
 
-1. Read the step in the plan. Read the specs, code and tests that its context lists. Search other code only when the list is not sufficient.
+1. Read the specs, code and tests of the feature. Search other code only when they are not sufficient.
 2. Find conflicts between the specs and the open decisions. Ask the owner about each one. Do not resolve them silently.
-3. Update the specs. Then implement the open items of the step.
+3. Update the specs. Then implement the feature.
 4. Run the checks in [Local checks](#local-checks) that apply to the changed code.
-5. Mark the done items in the plan. Record the status and the actual results in the checklist.
-6. Update the context of the step when the specs, code or tests that it needs change.
+5. Update the [known gaps](roadmap.md#known-gaps) with the items that stay open.
 
 ### Local checks
 
@@ -90,8 +90,7 @@ style and test rules. These rules add to it:
 - Write short, testable rules. Requirements are mandatory unless marked optional.
 - Keep requirement IDs. Update links when headings move.
 - Use tables for mappings, limits and comparisons.
-- Technologies go in [Stack](stack.md). Engineering rules go in [Conventions](conventions.md). Product behavior goes in [Functionality](functionality.md). Provider differences go in integration specs. Optional ideas go in [Plans](plans.md).
+- Technologies go in [Stack](stack.md). Engineering rules go in [Conventions](conventions.md). Product behavior goes in [Functionality](functionality.md). Provider differences go in integration specs. Optional ideas and known gaps go in [Roadmap](roadmap.md).
 - `specs/` holds all normative rules, including protocol and design decisions.
-- `implementation/` holds only the delivery plan, the checklist with status and evidence, and check reports. Do not put rules there.
-- Do not keep dated investigation logs in specs. Keep only the resulting rule. Record evidence in the checklist.
+- Do not keep dated investigation logs in specs. Keep only the resulting rule. Put evidence in the pull request.
 - Label assumptions and open decisions. Do not resolve conflicts silently. Fixtures do not prove live provider availability.

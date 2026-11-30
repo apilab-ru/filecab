@@ -155,7 +155,7 @@ owner signs in and syncs.
 - A provider response that fails the provider schema fails only its entry. The job continues, and the response goes to Sentry as a warning. A reference that cannot be resolved falls back to the title search.
 - Entries that a device has not synced yet are awaited for 10 minutes after they last joined the job.
 - Settings shows the latest job of each provider: the progress, a pause with its end time, the counts and up to 20 entries that were not linked, with the reason. An entry that the owner linked or deleted after the job is not shown. Stop ends all active jobs. Linked entries stay linked.
-- An entry with several matches or no match opens the [link dialog](mockup-catalog-match-resolve-dialog.png). The dialog searches the catalog of the category for the entry title.
+- An entry with several matches or no match opens the [link dialog](screens/catalog-match-resolve-dialog.png). The dialog searches the catalog of the category for the entry title.
 - Put the search field, its Clear action, Delete library entry and Close in the dialog header. On narrow screens, put the search field below the title and buttons. Keep the header visible. Scroll the result area.
 - Make the Delete library entry button 32 by 32 CSS pixels. Use the same reduced scale for the dialog, its header and its result cards.
 - Show read-only catalog cards and loading placeholders in four columns when there is sufficient space. Use fewer columns on narrow screens. A card has a Link action and has no personal edit or delete controls.

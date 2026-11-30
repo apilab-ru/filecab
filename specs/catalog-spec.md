@@ -4,7 +4,7 @@
 
 This document defines provider-independent discovery and metadata for anime, films and TV.
 Integration specs add provider-specific rules. [Library UI](library-ui.md) defines the
-catalog screens. [Backend](backend.md) owns private library access.
+catalog screens. [Library API](library-api.md) owns private library access.
 
 ## Requirements
 
