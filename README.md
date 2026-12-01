@@ -48,6 +48,21 @@ Full list: [Stack](specs/stack.md).
 - **Secure by design.** HttpOnly session cookies, token rotation with replay detection, CSRF protection and privacy-safe logging.
 - **Enforced architecture.** An automated check keeps server code and secrets out of client packages.
 
+## Product design & AI-assisted development
+
+Filecab is an independently designed and developed product, with ownership of the entire development lifecycle — from defining requirements and exploring UX alternatives to implementation and testing.
+
+The development workflow combines:
+
+- **GPT** — exploring UX alternatives, generating visual concepts and refining product requirements.
+- **Figma MCP** — transferring selected UI concepts into Figma for further refinement and design documentation.
+- **Figma** — defining layouts, reusable components, interaction states and visual consistency.
+- **Codex/Claude** — implementing features through specification-driven development, with human review and validation.
+
+Product decisions, architectural trade-offs, usability, and implementation quality remain under human ownership.
+
+[Explore the Figma designs](https://www.figma.com/design/jeP8zMiyIcu38cg9yhp2uD/Filecab?node-id=0-1)
+
 ## Quick start
 
 Requires Node.js 22.12+, pnpm 12.16.1 and PostgreSQL 17.
