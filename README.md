@@ -7,8 +7,8 @@ library in sync between devices. The extension works fully offline; signing in w
 adds cloud sync and a website with the same library.
 
 <div style="display: flex">
-    <img src="specs/screens/light.png" height="350">
-    <img src="specs/screens/popup.png" height="350">
+    <img src="specs/screens/light.png" height="300">
+    <img src="specs/screens/popup.png" height="300">
 </div>
 
 ## Highlights
