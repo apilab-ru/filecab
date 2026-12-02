@@ -49,7 +49,7 @@ jobs:
           const fs = require('node:fs');
           const path = require('node:path');
           const { createRequire } = require('node:module');
-          const fromTsx = createRequire(path.resolve('apps/api/node_modules/tsx/package.json'));
+          const fromTsx = createRequire(fs.realpathSync('apps/api/node_modules/tsx/package.json'));
           const contracts = process.argv[2];
           fromTsx('esbuild').buildSync({
             entryPoints: ['packages/contracts/src/index.ts'],

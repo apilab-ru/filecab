@@ -77,7 +77,7 @@ Nx also runs individual targets, for example `pnpm exec nx build web`,
 - Send the release archive to the VPS over SSH.
 - Store production runtime configuration in `/etc/filecab-api/api.env` on the VPS.
 - Apply committed Prisma migrations before you start the release.
-- Check readiness at `https://api2.apilab.ru/api/v1/health/ready`.
+- Check readiness at `https://filecab-api.apilab.ru/api/v1/health/ready`.
 - Keep the legacy `/file-cab/` route on its existing service.
 
 ### Clients
