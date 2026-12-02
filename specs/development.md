@@ -74,7 +74,7 @@ Nx also runs individual targets, for example `pnpm exec nx build web`,
 - Push API and shared-contract changes to `master` to start the FileCab API workflow.
 - Run the workflow manually to deploy the current `master`.
 - Build the API and its runtime dependencies on a GitHub-hosted runner.
-- Send the release archive to the VPS over SSH.
+- Start deployment over SSH. Download the release archive to the VPS over HTTPS.
 - Store production runtime configuration in `/etc/filecab-api/api.env` on the VPS.
 - Apply committed Prisma migrations before you start the release.
 - Check readiness at `https://filecab-api.apilab.ru/api/v1/health/ready`.
