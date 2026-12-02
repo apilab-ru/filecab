@@ -69,6 +69,17 @@ Nx also runs individual targets, for example `pnpm exec nx build web`,
 - Production requires independent base64-encoded 32-byte session and encryption keys. Generate each key with `openssl rand -base64 32`.
 - Never reuse example credentials. Use deployment secrets in production, not local credentials.
 
+### Production deployment
+
+- Push API and shared-contract changes to `master` to start the FileCab API workflow.
+- Run the workflow manually to deploy the current `master`.
+- Build the API and its runtime dependencies on a GitHub-hosted runner.
+- Send the release archive to the VPS over SSH.
+- Store production runtime configuration in `/etc/filecab-api/api.env` on the VPS.
+- Apply committed Prisma migrations before you start the release.
+- Check readiness at `https://api2.apilab.ru/api/v1/health/ready`.
+- Keep the legacy `/file-cab/` route on its existing service.
+
 ### Clients
 
 - Optional examples are in `apps/web/.env.example` and `apps/extension/.env.example`.

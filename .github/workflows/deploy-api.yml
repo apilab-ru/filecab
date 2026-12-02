@@ -1,0 +1,100 @@
+name: Deploy FileCab API
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'apps/api/**'
+      - 'packages/contracts/**'
+      - '.github/workflows/deploy-api.yml'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'tsconfig.base.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: filecab-api-production
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.14.0'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build and package the production API
+        run: |
+          pnpm --filter @filecab/contracts build
+          pnpm --filter @filecab/api build
+          release="$RUNNER_TEMP/filecab-release"
+          pnpm --filter @filecab/api deploy --legacy "$release"
+
+          # The server runs CommonJS. Keep the workspace package's TypeScript
+          # exports for the Vite clients and compile a CommonJS copy for this release.
+          contracts=$(realpath "$release/node_modules/@filecab/contracts")
+          pnpm exec tsc -p packages/contracts/tsconfig.json --module commonjs \
+            --moduleResolution node --outDir "$contracts/dist"
+          node - "$contracts/package.json" <<'JS'
+          const fs = require('node:fs');
+          const manifest = process.argv[2];
+          const pkg = JSON.parse(fs.readFileSync(manifest, 'utf8'));
+          pkg.type = 'commonjs';
+          pkg.exports = { '.': './dist/index.js' };
+          fs.writeFileSync(manifest, JSON.stringify(pkg));
+          JS
+
+          cp -a apps/api/dist "$release/"
+          cp -a apps/api/prisma "$release/"
+          cp apps/api/prisma.config.ts "$release/"
+          (
+            cd "$release"
+            node -e "require('@filecab/contracts')"
+            node --check dist/main.js
+            node node_modules/prisma/build/index.js validate
+            tar -czf "$RUNNER_TEMP/filecab-api.tar.gz" dist node_modules package.json prisma prisma.config.ts
+          )
+      - uses: actions/upload-artifact@v6
+        with:
+          name: filecab-api-release
+          path: ${{ runner.temp }}/filecab-api.tar.gz
+          if-no-files-found: error
+          retention-days: 3
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: filecab-api-release
+      - name: Activate the release on the VPS
+        env:
+          DEPLOY_KEY: ${{ secrets.FILECAB_DEPLOY_KEY }}
+          KNOWN_HOSTS: ${{ vars.FILECAB_DEPLOY_KNOWN_HOSTS }}
+        run: |
+          test -n "$DEPLOY_KEY"
+          test -n "$KNOWN_HOSTS"
+          umask 077
+          printf '%s\n' "$DEPLOY_KEY" > "$RUNNER_TEMP/filecab-key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$RUNNER_TEMP/filecab-known-hosts"
+          checksum=$(sha256sum filecab-api.tar.gz | cut -d ' ' -f 1)
+          {
+            printf '%s %s\n' "$GITHUB_SHA" "$checksum"
+            cat filecab-api.tar.gz
+          } | ssh -T -i "$RUNNER_TEMP/filecab-key" -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$RUNNER_TEMP/filecab-known-hosts" \
+            filecab-deploy@92.53.119.95
