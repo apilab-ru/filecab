@@ -45,11 +45,21 @@ jobs:
           # The server runs CommonJS. Keep the workspace package's TypeScript
           # exports for the Vite clients and compile a CommonJS copy for this release.
           contracts=$(realpath "$release/node_modules/@filecab/contracts")
-          pnpm exec tsc -p packages/contracts/tsconfig.json --module commonjs \
-            --moduleResolution node --outDir "$contracts/dist"
-          node - "$contracts/package.json" <<'JS'
+          node - "$contracts" <<'JS'
           const fs = require('node:fs');
-          const manifest = process.argv[2];
+          const path = require('node:path');
+          const { createRequire } = require('node:module');
+          const fromTsx = createRequire(path.resolve('apps/api/node_modules/tsx/package.json'));
+          const contracts = process.argv[2];
+          fromTsx('esbuild').buildSync({
+            entryPoints: ['packages/contracts/src/index.ts'],
+            bundle: true,
+            platform: 'node',
+            format: 'cjs',
+            target: 'node24',
+            outfile: path.join(contracts, 'dist/index.js'),
+          });
+          const manifest = path.join(contracts, 'package.json');
           const pkg = JSON.parse(fs.readFileSync(manifest, 'utf8'));
           pkg.type = 'commonjs';
           pkg.exports = { '.': './dist/index.js' };
