@@ -1,4 +1,5 @@
 import { useId, useRef } from 'react';
+import { progressChange } from '../../domain/entry-form';
 import { useEntryUpdate } from '../../hooks/use-entry-update';
 import { ProgressControl } from '../progress-control/progress-control';
 import { StatusSelect } from '../status-select/status-select';
@@ -158,7 +159,7 @@ export function LibraryCard({
             value={entry.progress}
             total={total}
             disabled={changes.disabled || changes.busy}
-            onChange={(progress) => void changes.update({ progress })}
+            onChange={(progress) => void changes.update(progressChange(entry.status, progress))}
           />
         )}
         {(entry || showProviderRating) && (

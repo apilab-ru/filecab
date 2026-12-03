@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { isViewingUrl } from './entry-form';
+import { Status } from '@filecab/contracts';
+import { isViewingUrl, progressChange } from './entry-form';
 
 describe('entry form', () => {
   it('accepts only absolute HTTP and HTTPS viewing links', () => {
@@ -8,5 +9,15 @@ describe('entry form', () => {
     expect(isViewingUrl('javascript:alert(1)')).toBe(false);
     expect(isViewingUrl('ftp://example.test/file')).toBe(false);
     expect(isViewingUrl('example.test/watch')).toBe(false);
+  });
+
+  it('sets Watching when progress starts an unstarted title', () => {
+    expect(progressChange(null, 1)).toEqual({ progress: 1, status: Status.Process });
+    expect(progressChange(Status.Planned, 3)).toEqual({ progress: 3, status: Status.Process });
+    // Progress back to 0 and a started, finished or dropped title keep the status.
+    expect(progressChange(Status.Planned, 0)).toEqual({ progress: 0 });
+    expect(progressChange(Status.Complete, 5)).toEqual({ progress: 5 });
+    expect(progressChange(Status.Drop, 5)).toEqual({ progress: 5 });
+    expect(progressChange(Status.Hide, 5)).toEqual({ progress: 5 });
   });
 });

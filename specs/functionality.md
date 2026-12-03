@@ -105,7 +105,7 @@ can have format `movie`, `tv`, `special`, `ova`, `ona` or `music` and stay in th
 
 **SEARCH-04.** Full-page and website Add persist the entry. A saved result shows status, progress, rating and Edit instead of Add.
 
-**EDIT-01.** Show status, a clearable rating, comment and episode progress. Rating and progress work the same in the popup, the full page and the website. Localize unknown totals. Hidden controls and status changes keep values. Reaching the total never marks the entry as watched, because the total of a series that is not complete can change.
+**EDIT-01.** Show status, a clearable rating, comment and episode progress. Rating and progress work the same in the popup, the full page and the website. Localize unknown totals. Hidden controls and status changes keep values. Reaching the total never marks the entry as watched, because the total of a series that is not complete can change. A progress change to a value above 0 on an entry with no status or the `planned` status sets the status to `process` (Watching), on a card and in the editor. Other statuses stay.
 
 **EDIT-02.** Enable Save only for a valid new or changed entry. Keep popup Save at the bottom without covering content. Block duplicate submissions. Clear the dirty state only after confirmed persistence. An error keeps the input and offers Retry.
 

@@ -11,7 +11,7 @@ import { useInterfacePreferences } from '../../hooks/use-interface-preferences';
 import { useLocalStore } from '../../hooks/use-local-store';
 import { WorkspaceConflictError, type WorkspacePreview } from '../../models/workspace';
 import { retainedFields } from '../../domain/catalog-selection';
-import { isViewingUrl } from '../../domain/entry-form';
+import { isViewingUrl, progressChange } from '../../domain/entry-form';
 import { MERGE_FIELD_LABELS, type WorkspaceEditorProps } from './model-workspace-editor';
 
 /** Returns the host name of a link without `www.`, or null for an invalid link. */
@@ -309,7 +309,7 @@ export function WorkspaceEditor({ draft, fullScreen = false }: WorkspaceEditorPr
               value={values.fields.progress}
               total={total}
               describedBy={total === null ? progressHint : undefined}
-              onChange={(progress) => change({ progress })}
+              onChange={(progress) => change(progressChange(values.fields.status, progress))}
             />
             {total === null && (
               <p
