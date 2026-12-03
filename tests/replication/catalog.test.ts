@@ -24,7 +24,7 @@ import { LibraryMutationService } from '../../apps/api/src/library/mutation.serv
 
 /** Verifies confirmed local catalog merge convergence through native RxDB, worker credentials and real owner APIs. */
 test('catalog association and the latest link converge without replacing the manual UUID', async () => {
-  const extensionPath = resolve('apps/extension/.output/chrome-mv3');
+  const extensionPath = resolve('apps/extension/output/chrome-mv3');
   execFileSync(
     'pnpm',
     ['--filter', '@filecab/extension', 'exec', 'node', 'scripts/build-storage-test.mjs'],

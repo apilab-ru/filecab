@@ -61,7 +61,7 @@ test('shared website controls disable pending actions, report failures and recov
 });
 
 test('shared extension controls retain worker login diagnostics and react to account changes', async () => {
-  const extensionPath = resolve('apps/extension/.output/chrome-mv3');
+  const extensionPath = resolve('apps/extension/output/chrome-mv3');
   const context = await chromium.launchPersistentContext('', {
     channel: 'chromium',
     headless: true,

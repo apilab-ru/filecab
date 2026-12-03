@@ -325,6 +325,20 @@ test('imported entries link only on exact matches and report the rest', async ()
   const anon = library.entries.find((entry) => entry.catalogId === byReference.catalogId)!;
   expect(anon).toMatchObject({ userTitle: 'Anon', rating: 8 });
   expect(library.entries.some((entry) => entry.catalogId === yearless.catalogId)).toBe(true);
+
+  // A deleted entry leaves the report and its count, also in the stored job.
+  const twin = library.entries.find((entry) => entry.userTitle === 'Двойник')!;
+  const removed = await request(owner, `/library/entries/${twin.entryId}`, 'DELETE', {
+    expectedVersion: twin.serverVersion,
+  });
+  expect(removed.status).toBe(200);
+  const { kinopoisk: pruned } = await status(owner);
+  expect(pruned!.counts[CatalogMatchOutcome.Ambiguous]).toBeUndefined();
+  expect(pruned!.items.map((item) => item.title)).toEqual(['КУРСК', 'Нет такого']);
+  const stored = await auth.database.catalogMatchJob.findUniqueOrThrow({
+    where: { id: pruned!.jobId },
+  });
+  expect(stored.items).toEqual(pruned!.items);
 });
 
 test('a broken provider pauses or fails only its own job; anime still links', async () => {

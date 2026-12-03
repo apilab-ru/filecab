@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { cardAction } from './fixtures/library';
 
 test('extension worker reports preflight failures and completes a mocked login through real Chrome messaging', async () => {
-  const extensionPath = resolve('apps/extension/.output/chrome-mv3');
+  const extensionPath = resolve('apps/extension/output/chrome-mv3');
   const context = await chromium.launchPersistentContext('', {
     channel: 'chromium',
     headless: true,
@@ -99,7 +99,7 @@ test('extension worker reports preflight failures and completes a mocked login t
 
 test('link confirmation starts replication and a later sign-in replaces the device library', async () => {
   test.setTimeout(30000);
-  const extensionPath = resolve('apps/extension/.output/chrome-mv3');
+  const extensionPath = resolve('apps/extension/output/chrome-mv3');
   const context = await chromium.launchPersistentContext('', {
     channel: 'chromium',
     headless: true,

@@ -15,10 +15,10 @@ To load the development extension manually in Chrome:
 1. Open `chrome://extensions`.
 2. Enable **Developer mode** in the upper-right corner.
 3. Click **Load unpacked**.
-4. Select `apps/extension/.output/chrome-mv3-dev` inside this repository.
+4. Select `apps/extension/output/chrome-mv3-dev` inside this repository.
 5. Pin **Filecab** from Chrome's extensions menu, then click its icon to open the popup.
 
-The `.output` directory is created after starting development. On macOS, press **Cmd+Shift+G** in the folder picker and paste the full directory path to select this hidden directory.
+The `output` directory is created after starting development.
 
 WXT rebuilds when source files change. Refresh the target webpage when testing content script changes. If a change does not appear, click the extension's reload button in `chrome://extensions` and reopen its popup or refresh the webpage.
 
@@ -47,7 +47,7 @@ pnpm exec nx typecheck extension
 pnpm exec nx build extension
 ```
 
-To test the production build, follow the **Load unpacked** steps above and select `apps/extension/.output/chrome-mv3`. This build can run without the development server. Rebuild and reload the extension after making changes.
+To test the production build, follow the **Load unpacked** steps above and select `apps/extension/output/chrome-mv3`. This build can run without the development server. Rebuild and reload the extension after making changes.
 
 ## Documentation
 

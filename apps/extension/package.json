@@ -1,11 +1,12 @@
 {
   "name": "@filecab/extension",
-  "version": "0.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "pnpm storage:generate && wxt",
     "build": "pnpm storage:generate && wxt build",
+    "zip": "pnpm storage:generate && wxt zip",
     "prepare": "pnpm storage:generate && wxt prepare",
     "typecheck": "pnpm storage:generate && wxt prepare && tsc --noEmit",
     "storage:generate": "node scripts/build-storage-validators.mjs"

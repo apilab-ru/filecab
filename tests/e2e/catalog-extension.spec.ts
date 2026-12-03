@@ -9,7 +9,7 @@ import {
   type CatalogRecord,
 } from '../../packages/contracts/src/index';
 
-const extensionPath = resolve('apps/extension/.output/chrome-mv3');
+const extensionPath = resolve('apps/extension/output/chrome-mv3');
 const catalog: CatalogRecord = {
   schemaVersion: 1,
   catalogId: 'ab13b77a-a016-4fe7-a0d8-25c1119af301',

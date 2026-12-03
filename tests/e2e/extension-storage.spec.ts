@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { cardAction } from './fixtures/library';
 import { choose } from './fixtures/select';
 
-const extensionPath = resolve('apps/extension/.output/chrome-mv3');
+const extensionPath = resolve('apps/extension/output/chrome-mv3');
 
 /** Launches the real unpacked extension using a reusable isolated Chromium profile. */
 async function launch(profile: string): Promise<{ context: BrowserContext; origin: string }> {

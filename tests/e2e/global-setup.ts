@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-const storageBundle = resolve('apps/extension/.output/chrome-mv3/storage-test.js');
+const storageBundle = resolve('apps/extension/output/chrome-mv3/storage-test.js');
 
 /** Builds the storage test bundle once, so parallel spec files never delete it for each other. */
 export default function globalSetup() {

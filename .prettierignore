@@ -2,7 +2,7 @@ node_modules/
 dist/
 .nx/
 .wxt/
-.output/
+output/
 .idea/
 .husky/_/
 apps/api/src/generated/

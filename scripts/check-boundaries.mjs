@@ -8,7 +8,7 @@ const ignored = new Set([
   'node_modules',
   'dist',
   '.wxt',
-  '.output',
+  'output',
   'generated',
   'storybook-static',
 ]);

@@ -42,6 +42,32 @@ function tooManyEntries(): ApiException {
   return new ApiException(400, ApiErrorCode.ValidationError, 'Too many entries');
 }
 
+/**
+ * Removes the items of the given entries and their counts. Returns null when no item matches.
+ */
+function withoutEntries(
+  row: MatchJobRow,
+  entryIds: ReadonlySet<string>,
+): Pick<MatchJobRow, 'items' | 'counts'> | null {
+  const items = row.items as CatalogMatchItem[];
+  const kept = items.filter((item) => !entryIds.has(item.entryId.toLowerCase()));
+
+  if (kept.length === items.length) return null;
+
+  const counts = { ...(row.counts as CatalogMatchJob['counts']) };
+
+  for (const item of items) {
+    if (!entryIds.has(item.entryId.toLowerCase())) continue;
+
+    const count = (counts[item.outcome] ?? 0) - 1;
+
+    if (count > 0) counts[item.outcome] = count;
+    else delete counts[item.outcome];
+  }
+
+  return { items: kept, counts };
+}
+
 /** Converts a job row to its client form. */
 export function publicMatchJob(row: MatchJobRow): CatalogMatchJob {
   const waiting = row.state === CatalogMatchJobState.Queued && row.pause !== null;
@@ -72,7 +98,11 @@ export class CatalogMatchService {
     private readonly providerOf: (category: Category) => string | null,
   ) {}
 
-  /** Returns the latest job of each provider. */
+  /**
+   * Returns the latest job of each provider. The report of a job does not show entries that the
+   * owner deleted. A finished job also loses them in the database. The runner writes the items
+   * of an active job, so an active job keeps them until it ends.
+   */
   async status(ownerId: string): Promise<CatalogMatchStatus> {
     const rows = await this.database.$queryRaw<MatchJobRow[]>`
       SELECT DISTINCT ON ("provider") "id", "provider", "state", "entryIds", "cursor", "counts",
@@ -80,8 +110,22 @@ export class CatalogMatchService {
       FROM "CatalogMatchJob"
       WHERE "ownerId" = ${ownerId}::uuid
       ORDER BY "provider", "createdAt" DESC`;
+    const deleted = await this.deletedEntries(ownerId, rows);
+    const jobs: CatalogMatchJob[] = [];
 
-    return { schemaVersion: 1, jobs: rows.map(publicMatchJob) };
+    for (const row of rows) {
+      const pruned = withoutEntries(row, deleted);
+
+      if (pruned && !ACTIVE_STATES.includes(row.state as CatalogMatchJobState))
+        await this.database.catalogMatchJob.updateMany({
+          where: { id: row.id, state: { notIn: ACTIVE_STATES } },
+          data: { items: pruned.items as object[], counts: pruned.counts as object },
+        });
+
+      jobs.push(publicMatchJob(pruned ? { ...row, ...pruned } : row));
+    }
+
+    return { schemaVersion: 1, jobs };
   }
 
   /**
@@ -141,6 +185,26 @@ export class CatalogMatchService {
     });
 
     return this.status(ownerId);
+  }
+
+  /** Returns the lowercase IDs of the deleted entries that the job reports name. */
+  private async deletedEntries(ownerId: string, rows: MatchJobRow[]): Promise<Set<string>> {
+    const ids = [
+      ...new Set(
+        rows.flatMap((row) =>
+          (row.items as CatalogMatchItem[]).map((item) => item.entryId.toLowerCase()),
+        ),
+      ),
+    ];
+
+    if (!ids.length) return new Set();
+
+    const entries = await this.database.libraryEntry.findMany({
+      where: { ownerId, deleted: true, id: { in: ids } },
+      select: { id: true },
+    });
+
+    return new Set(entries.map((entry) => entry.id.toLowerCase()));
   }
 
   /**

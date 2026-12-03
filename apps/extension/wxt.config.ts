@@ -3,6 +3,7 @@ import { defineConfig } from 'wxt';
 const apiOrigin = process.env.WXT_PUBLIC_API_ORIGIN ?? 'http://127.0.0.1:3001';
 
 export default defineConfig({
+  outDir: 'output',
   modules: ['@wxt-dev/module-react'],
   manifest: {
     name: '__MSG_extensionName__',

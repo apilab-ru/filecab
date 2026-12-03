@@ -10,7 +10,7 @@ import {
   type PageExtraction,
 } from '../../packages/contracts/src/index';
 
-const extensionPath = resolve('apps/extension/.output/chrome-mv3');
+const extensionPath = resolve('apps/extension/output/chrome-mv3');
 const pageUrl = 'https://www.kinopoisk.ru/film/301/';
 const record: CatalogRecord = {
   schemaVersion: 1,

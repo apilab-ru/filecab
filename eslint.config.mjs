@@ -8,7 +8,7 @@ export default [
       '**/dist/**',
       '**/.nx/**',
       '**/.wxt/**',
-      '**/.output/**',
+      '**/output/**',
       '**/.idea/**',
       '**/.husky/**',
       'apps/api/src/generated/**',

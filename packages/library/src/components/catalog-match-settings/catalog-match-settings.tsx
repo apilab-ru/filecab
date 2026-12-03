@@ -46,6 +46,8 @@ export function CatalogMatchSettings({ ownerId, repository, imported }: CatalogM
   const [jobs, setJobs] = useState<CatalogMatchJob[]>([]);
   const [resolving, setResolving] = useState<WorkspaceRow | null>(null);
   const rows = new Map(workspace.rows.map((row) => [row.entry.entryId, row]));
+  // The workspace has a repository only after it has loaded the library.
+  const loaded = workspace.repository !== null;
   const [busy, setBusy] = useState(false);
   const [reload, setReload] = useState(0);
 
@@ -146,9 +148,12 @@ export function CatalogMatchSettings({ ownerId, repository, imported }: CatalogM
         const counts = COUNT_ORDER.filter((outcome) => job.counts[outcome]).map((outcome) =>
           t(COUNT_LABELS[outcome], { value: job.counts[outcome] ?? 0 }),
         );
-        // An entry that the owner linked or deleted since the job is no longer listed.
+        // An entry that the owner linked or deleted since the job is no longer listed. The
+        // workspace holds only active entries, so a missing row is a deleted entry.
         const items = job.items.filter((item) => {
           const row = rows.get(item.entryId);
+
+          if (loaded && !row) return false;
 
           return (
             item.outcome !== CatalogMatchOutcome.Linked &&

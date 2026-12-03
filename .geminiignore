@@ -2,7 +2,7 @@ node_modules/
 dist/
 .nx/
 .wxt/
-.output/
+output/
 .env
 .env.*
 !.env.example
