@@ -97,6 +97,8 @@ The popup cards, the library and catalog cards and the editor use one progress c
 - A click on the bar sets the progress to the episode at the click position, rounded to a whole episode. A drag on the bar shows the episode under the pointer in the bar and the number field, and sets it on release. A drag that leaves the bar continues. Without a known total, the bar has no action.
 - The bar has a larger invisible hit area above and below it. The last 16 CSS px of the bar and a 12 CSS px area after its end select the total. On a bar narrower than 64 CSS px, the last quarter of the bar selects the total.
 - On a card, a drag saves only the released value.
+- During a drag, show "Episode N of M" above the bar at the pointer. On a mobile card, after the save, show "· saved" after it for a short time.
+- When the total is known, the editor shows the progress percent at the right of the Progress label.
 - The number field accepts digits only. A blank or invalid value returns the current value.
 - On a card, each change saves at once with the current entry version. In the editor, each change updates the draft, and Save persists it.
 - A list row shows only the number field and the total.
@@ -167,10 +169,42 @@ Use the [entry editor mockup](screens/entry-editor.png). Add and Edit use the sa
 ## Toolbar and views
 
 - Library and catalog use one configurable filter toolbar.
-- Follow the [light mockup](screens/light.png) for the search field, filters and Add title button.
+- Follow the [light mockup](screens/light.png) for the search field and filters.
+- The library toolbar has the search field and a Filters button. It has no Add button: the owner adds titles from the catalog, the popup or an import. The Filters button shows the number of active filter groups. It opens the filter panel. See [Library filters](#library-filters).
 - Put one view switch at the right end of the category bar. It applies to the active page.
 - Offer card and list views. Keep the selected view when the query or page changes.
 - Use one result collection component and one result component for both views.
+
+## Library filters
+
+Use the [filter sheet mockup](screens/mobile-filters.png). The full page and the mobile layout use the same panel. On the full page, it is a dialog. In the mobile layout, it is a sheet at the bottom of the screen.
+
+- Status: one chip for each status, with its colored dot. A tap includes a status, a second tap excludes it, a third tap clears it, as for genres. Several statuses can be included or excluded. Below the chips, tell that hidden titles stay out unless Hidden is included.
+- Rating: From and To selects with the scores 1 to 10.
+- Year: From and To number fields.
+- Genres: one chip for each genre of the category. A tap includes a genre, a second tap excludes it, a third tap clears it. An excluded genre is struck through. Show the first 6 genres and a "+ N more" chip that shows the others.
+- Sort by: one chip for each sort field, then a segmented control for the order.
+- The panel edits a draft. Show N titles applies it and shows the number of matches of the draft. Reset clears the draft filters and keeps the sort.
+- Escape and a tap outside the panel close it without a change.
+- The catalog uses the same panel and the same Filters button. It shows one section for each provider filter: chips for a filter with options, where a second tap clears the chip, and a text field for the year. Sort by shows Default and the provider fields, and the order shows only the directions that the provider supports. Reset clears the filters and keeps the order. Show results applies the draft. The full-page catalog also keeps its sort controls next to the page buttons.
+
+## Mobile layout
+
+A window width of 600 CSS px or less uses the mobile layout on the website and the extension full page. Use the mockups: [cards](screens/mobile-library-cards.png), [list](screens/mobile-library-list.png), [filters](screens/mobile-filters.png), [editor](screens/mobile-editor.png) and [Settings](screens/mobile-settings.png).
+
+- Replace the sidebar with a bottom tab bar: Library, Catalog and Settings, each with its icon and label. The current tab uses the accent color.
+- At the top, show the logo icon without the Filecab name and the category segmented control in one row. In Settings, show the Settings title instead.
+- Below, show the search field, the view switch and the Filters button with the number of active filter groups. The view switch shows the icon of the other view.
+- Below the toolbar, show the number of matches and the included and excluded statuses and genres. Show an excluded value as "not" and its name. At the right, show the sort field and the order arrow. A tap on it opens the filter panel.
+- The toolbar and this line stay at the top of the list. A scroll down hides them. A scroll up, the top of the list or focus in them shows them again. Applying filters scrolls the list to the top.
+- A card puts the poster at the left. At the right, it shows the title in up to two lines, the year and the category, the status and the rating, and the progress control. Do not show genres, the details button or the trash button.
+- A list row shows a small poster, the title, a line with the year, the rating and the progress, and the status as a colored label. A tap on the row opens the editor.
+- Load 20 entries, then the next 20 when the end of the list becomes visible. Show "Loading more titles…" while more entries remain. Do not show the pagination panel.
+- A swipe to the left on a card or a row shows Edit and Delete. A tap on Edit opens the editor. A tap on Delete deletes with Undo. A tap outside closes the actions.
+- The Undo message is at the bottom, above the tab bar. On all surfaces, it shows the title, Undo with the remaining seconds and a Close button. Close removes the message. Undo stays possible until the period ends.
+- The editor fills the screen. Its header has the title and a Delete button instead of Close. Delete closes the editor and deletes with Undo. Show the section labels in capital letters, the status chips in three columns and the scores in two rows of five. Do not show the Enter and Esc hints. Cancel and Save fill the footer. The popup editor keeps its layout.
+- Settings groups its cards under captions: Account & sync, Appearance and Your data. Public library and external lists come after Your data. Appearance has the Light and Dark control and the Language select.
+- The catalog uses the same tab bar, header, toolbar, summary line, cards, rows and loading on scroll as the library. The summary shows the total when the provider gives it, the active filter values and the order. An unsaved result shows Add title instead of the personal controls. A swipe on a saved result shows Edit and Delete.
 
 ## Cards
 

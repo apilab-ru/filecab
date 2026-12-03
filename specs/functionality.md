@@ -41,7 +41,7 @@ Optional ideas are in the [Roadmap](roadmap.md#ideas). They are not in the relea
 
 **NAV-02.** The full page and the website have Library and Catalog routes for anime, films and TV. They start on Library. Unknown and legacy paths go to the Anime Library. Popup Back follows [Popup routes](library-ui.md#popup-routes).
 
-**NAV-03.** The website supports the core library operations without extension APIs. Only the extension reads the active tab. The website offers manual entry without a URL field.
+**NAV-03.** The website supports the core library operations without extension APIs. Only the extension reads the active tab. The website adds titles from the catalog and from imports. Only the popup offers manual entry.
 
 **NAV-04.** Explain unavailable tabs, restricted URLs and parser failures. Offer Retry or manual entry. The Search tab stays available. Never show these failures as an empty search result.
 
@@ -119,13 +119,13 @@ can have format `movie`, `tv`, `special`, `ova`, `ona` or `music` and stay in th
 
 **LIB-02.** Local search is case-insensitive. It covers user, original and localized titles, descriptions and comments. Filtering of saved data works offline.
 
-**LIB-03.** Provide text, status, rating, genre and year filters. Use OR inside positive statuses, ratings and years. Use AND for positive genres, exclusions and different fields. Rating bounds are inclusive. An empty group has no effect. A click on a genre applies a filter.
+**LIB-03.** Provide text, status, rating, genre and year filters. Use OR inside positive statuses. Rating and year are ranges with inclusive bounds. A bound excludes entries without a rating or a year. Use AND for positive genres, exclusions and different fields. A status or a genre is included, excluded or not used. An empty group has no effect. A click on a genre applies a filter.
 
-**LIB-04.** Hide hidden entries and their counts by default. An explicit status selection replaces the default hidden exclusion. Provide an accessible Hidden filter.
+**LIB-04.** Hide hidden entries and their counts by default. An included status replaces the default hidden exclusion. An excluded status does not. Provide an accessible Hidden filter.
 
 **LIB-05.** Sort by added date, modified date, displayed title, year, rating, status or episode count, in each direction. The default is added date, descending, with 20 entries. Page sizes are 12, 20, 50 and 100. Title order follows the locale. Unknown values sort last in both directions. Ties use the entry ID. Totals count all matches, not only the page.
 
-**LIB-06.** Store filters, sort and page size for each category and for Library and Catalog mode. A change of query, filter, sort, category or size resets to page one. A deletion clamps the page. Show Previous, Next and Last only when the pagination data supports them.
+**LIB-06.** Store filters, sort and page size for each category and for Library and Catalog mode. A change of query, filter, sort, category or size resets to page one. A deletion clamps the page. Show Previous, Next and Last only when the pagination data supports them. In the mobile layout, the library loads the next entries when the owner scrolls to the end, instead of pages.
 
 **LIB-07.** Delete by entry UUID with a 10-second Undo. Undo restores the data and timestamps. Cancel or failure affects no other entries. Bulk deletion is optional.
 
