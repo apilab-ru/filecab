@@ -23,7 +23,11 @@ import type { WorkspaceProviderProps } from './model-workspace-provider';
 const MAX_TOASTS = 3;
 
 /** Keeps catalog drafts and the editor mounted across all library and catalog routes. */
-export function WorkspaceProvider({ origin, children }: WorkspaceProviderProps) {
+export function WorkspaceProvider({
+  origin,
+  children,
+  fullScreenEditor = false,
+}: WorkspaceProviderProps) {
   const { t } = useTranslation();
   const { locale } = useInterfacePreferences();
   const [{ state, draft, reconciling, deletions, notice, toasts }, setters] = useLocalStore(() => ({
@@ -200,7 +204,7 @@ export function WorkspaceProvider({ origin, children }: WorkspaceProviderProps) 
   return (
     <WorkspaceContext.Provider value={value}>
       {children}
-      {draft && <WorkspaceEditor key={draft.id} draft={draft} />}
+      {draft && <WorkspaceEditor key={draft.id} draft={draft} fullScreen={fullScreenEditor} />}
       <UndoBar />
     </WorkspaceContext.Provider>
   );

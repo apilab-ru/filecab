@@ -39,7 +39,7 @@ describe target behavior, not implementation status.
 
 [Dark layout](screens/dark.png) · [Light colors](screens/light.png) ·
 [Light list](screens/light-list.png) · [Popup](screens/popup.png) ·
-[Settings](screens/settings.png) · [Entry editor](screens/media-edit-dialog.png) ·
+[Settings](screens/settings.png) · [Entry editor](screens/entry-editor.png) ·
 [Poster preview](screens/card-cover-hover.png) ·
 [Catalog match dialog](screens/catalog-match-resolve-dialog.png)
 

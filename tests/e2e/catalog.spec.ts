@@ -284,30 +284,24 @@ test('website editor keeps a conflicted draft, removes the link, deletes with Un
   const trash = card.getByRole('button', { name: 'Delete', exact: true });
   await expect(trash.locator('[data-icon="trash"]')).toBeVisible();
   await expect(trash).toHaveCSS('width', '28px');
-  const cardStatus = card.getByRole('combobox', { name: 'Status', exact: true });
-  const cardStatusSize = await cardStatus.evaluate((element) => {
-    const { width, height } = getComputedStyle(element);
-
-    return { width, height };
-  });
   await card.locator('.library-card__artwork').click();
-  const editorStatus = page
-    .getByRole('dialog')
-    .getByRole('combobox', { name: 'Status', exact: true });
-  await expect(editorStatus).toHaveCSS('width', cardStatusSize.width);
-  await expect(editorStatus).toHaveCSS('height', cardStatusSize.height);
+  const editor = page.getByRole('dialog', { name: 'Edit entry', exact: true });
+  await expect(
+    editor
+      .getByRole('group', { name: 'Status', exact: true })
+      .getByRole('button', { pressed: true }),
+  ).toHaveText('Watching');
   const save = page.getByRole('button', { name: 'Save', exact: true });
   await expect(save).toBeDisabled();
   await expect(page.getByText('Episode total unknown')).toBeVisible();
-  const editorRating = page
-    .getByRole('dialog', { name: 'Edit entry', exact: true })
-    .getByRole('button', { name: 'Rating', exact: true });
-  await editorRating.click();
-  const picker = page.getByRole('dialog', { name: 'Your rating', exact: true });
-  await expect(picker.getByRole('button', { name: '9', exact: true, pressed: true })).toBeVisible();
-  await picker.getByRole('button', { name: 'Clear', exact: true }).click();
-  await expect(picker).toHaveCount(0);
-  await expect(editorRating).toHaveText('Unrated');
+  // A click on the pressed score clears the rating.
+  const score = editor
+    .getByRole('group', { name: 'Rating', exact: true })
+    .getByRole('button', { name: '9', exact: true });
+  await expect(score).toHaveAttribute('aria-pressed', 'true');
+  await score.click();
+  await expect(score).toHaveAttribute('aria-pressed', 'false');
+  await expect(editor.getByText('Unrated', { exact: true })).toBeVisible();
   await expect(save).toBeEnabled();
   expect(state.entries[0].rating).toBe(9);
   await page.getByLabel('Comment', { exact: true }).fill('Changed on the website');
@@ -343,7 +337,7 @@ test('website editor keeps a conflicted draft, removes the link, deletes with Un
   expect(state.entries[0]).toMatchObject({ deleted: false, serverVersion: '6' });
 });
 
-test('entry editor pairs fields and keeps actions visible in a short viewport', async ({
+test('entry editor stacks its fields and keeps actions visible in a short viewport', async ({
   page,
   context,
 }) => {
@@ -352,18 +346,21 @@ test('entry editor pairs fields and keeps actions visible in a short viewport', 
   await page.goto('/library/films');
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Edit entry', exact: true });
-  const category = dialog.getByRole('combobox', { name: 'Category', exact: true });
-  const status = dialog.getByRole('combobox', { name: 'Status', exact: true });
-  const rating = dialog.getByRole('button', { name: 'Rating', exact: true });
+  const title = dialog.getByRole('textbox', { name: 'Title', exact: true });
+  const status = dialog.getByRole('group', { name: 'Status', exact: true });
+  const rating = dialog.getByRole('group', { name: 'Rating', exact: true });
   const progress = dialog.getByRole('textbox', { name: 'Progress', exact: true });
   await expect(dialog).toHaveCSS('width', '460px');
-  expect((await category.boundingBox())!.x).toBeLessThan((await status.boundingBox())!.x);
-  expect((await rating.boundingBox())!.x).toBeLessThan((await progress.boundingBox())!.x);
+  await expect(dialog.getByRole('combobox', { name: 'Category' })).toHaveCount(0);
+  await expect(dialog.getByText('Films', { exact: true })).toBeVisible();
+  const top = async (locator: typeof title) => (await locator.boundingBox())!.y;
+  expect(await top(title)).toBeLessThan(await top(status));
+  expect(await top(status)).toBeLessThan(await top(rating));
+  expect(await top(rating)).toBeLessThan(await top(progress));
 
   await page.setViewportSize({ width: 360, height: 320 });
   const bounds = (await dialog.boundingBox())!;
   expect(bounds).toMatchObject({ x: 16, y: 16, width: 328, height: 288 });
-  expect((await category.boundingBox())!.y).toBeLessThan((await status.boundingBox())!.y);
   const save = dialog.getByRole('button', { name: 'Save', exact: true });
   await expect(save).toBeInViewport({ ratio: 1 });
   const comment = dialog.getByRole('textbox', { name: 'Comment', exact: true });
@@ -420,25 +417,22 @@ test('selecting a result prepares an unsaved editor, changes the status and save
   await card.locator('.library-card__artwork').click();
   const editor = page.getByRole('dialog', { name: 'Add title' });
   await expect(editor.getByLabel('Title', { exact: true })).toHaveValue('Catalog title');
-  await expect(
-    editor.getByRole('combobox', { name: 'Status' }).locator('.fc-select__label'),
-  ).toHaveText('Planned');
+  // The editor shows each status as a chip, with No status to clear the status.
+  const status = editor.getByRole('group', { name: 'Status', exact: true });
+  await expect(status.getByRole('button', { pressed: true })).toHaveText('Planned');
   await expect(editor.getByText('Viewing link')).toHaveCount(0);
   expect(state.saves).toBe(0);
   await editor.getByLabel('Progress', { exact: true }).fill('3');
-  // The editor uses the shared status dropdown, with No status to clear the status.
-  const status = editor.getByRole('combobox', { name: 'Status' });
-  await status.click();
-  await expect(page.getByRole('listbox').getByRole('option')).toHaveText([
+  await expect(status.getByRole('button')).toHaveText([
     'No status',
-    'Planned✓',
+    'Planned',
     'Watching',
     'Watched',
     'Dropped',
     'Hidden',
   ]);
-  await page.getByRole('listbox').getByRole('option', { name: 'Watching' }).click();
-  await expect(status.locator('.fc-select__label')).toHaveText('Watching');
+  await status.getByRole('button', { name: 'Watching', exact: true }).click();
+  await expect(status.getByRole('button', { pressed: true })).toHaveText('Watching');
   await expect(editor).toBeVisible();
   await editor.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -763,6 +757,23 @@ test('library and catalog share card geometry and category view controls', async
   await track.click({ position: { x: trackBox!.width * 0.75, y: trackBox!.height / 2 } });
   await expect(page.locator('.progress-control__count:visible').first()).toHaveValue('21');
   await expect.poll(() => state.entries.find((entry) => entry.progress === 21)).toBeTruthy();
+  // A drag shows each episode under the pointer and saves once, on release.
+  const count = page.locator('.progress-control__count:visible').first();
+  const middle = trackBox!.y + trackBox!.height / 2;
+  await page.mouse.move(trackBox!.x + trackBox!.width * 0.25, middle);
+  await page.mouse.down();
+  await expect(count).toHaveValue('7');
+  await page.mouse.move(trackBox!.x + trackBox!.width * 0.5, middle, { steps: 4 });
+  await expect(count).toHaveValue('14');
+  expect(state.entries.some((entry) => entry.progress === 7 || entry.progress === 14)).toBe(false);
+  // The end of the bar and the area after it select the total.
+  await page.mouse.move(trackBox!.x + trackBox!.width - 4, middle, { steps: 4 });
+  await expect(count).toHaveValue('28');
+  await page.mouse.up();
+  await expect.poll(() => state.entries.find((entry) => entry.progress === 28)).toBeTruthy();
+  expect(state.entries.some((entry) => entry.progress === 7 || entry.progress === 14)).toBe(false);
+  await track.click({ position: { x: trackBox!.width * 0.75, y: trackBox!.height / 2 } });
+  await expect(count).toHaveValue('21');
   // The card status uses the shared status dropdown and saves at once.
   await choose(page, 'Status', 'Dropped', firstCard);
   await expect(

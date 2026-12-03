@@ -148,16 +148,26 @@ async function entries(page: Page) {
   });
 }
 
-test('the Page tab opens the referenced record, saves the page link, moves it on a card click and shares the title with Search', async () => {
+test('the Page tab shows the referenced record, opens it on a click, saves the page link, moves it on a card click and shares the title with Search', async () => {
   test.setTimeout(60000);
   const profile = await mkdtemp(join(tmpdir(), 'filecab-page-'));
   const { context, origin } = await launch(profile);
   try {
     const first = await popup(context, origin, pageUrl, extraction);
+    // The referenced record does not open by itself. A click on its card opens the editor.
+    const referenced = first
+      .getByRole('list', { name: 'Search results' })
+      .getByRole('listitem')
+      .filter({ hasText: 'The Matrix' })
+      .first();
+    await expect(referenced).toBeVisible();
+    await first.waitForTimeout(500);
+    await expect(first.getByRole('dialog')).toHaveCount(0);
+    await referenced.getByRole('button', { name: 'The Matrix' }).click();
     const editor = first.getByRole('dialog', { name: 'Add title' });
     await expect(editor.getByLabel('Title', { exact: true })).toHaveValue('The Matrix');
     await expect(
-      editor.getByRole('combobox', { name: 'Status' }).locator('.fc-select__label'),
+      editor.getByRole('group', { name: 'Status' }).getByRole('button', { pressed: true }),
     ).toHaveText('Planned');
     await expect(editor.getByText('Viewing link')).toHaveCount(0);
     await expect(editor.getByText(pageUrl)).toHaveCount(0);

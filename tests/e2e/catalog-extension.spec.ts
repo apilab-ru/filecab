@@ -66,7 +66,7 @@ async function launch(profile: string): Promise<{ context: BrowserContext; origi
   return { context, origin: `chrome-extension://${new URL(worker.url()).host}` };
 }
 
-test('popup search selects a single result once, saves after Save and edits the saved card directly', async () => {
+test('popup search opens the editor only after a click, saves after Save and edits the saved card directly', async () => {
   test.setTimeout(60000);
   const profile = await mkdtemp(join(tmpdir(), 'filecab-popup-search-'));
   const { context, origin } = await launch(profile);
@@ -81,18 +81,25 @@ test('popup search selects a single result once, saves after Save and edits the 
     await expect(popup.getByRole('list', { name: 'Search results' })).toBeVisible();
     await expect(popup.getByRole('dialog')).toHaveCount(0);
     await popup.getByRole('searchbox', { name: 'Title' }).fill('Catalog');
-    const editor = popup.getByRole('dialog', { name: 'Add title' });
-    await expect(editor.getByLabel('Title', { exact: true })).toHaveValue('Catalog title');
-    await expect(
-      editor.getByRole('combobox', { name: 'Status' }).locator('.fc-select__label'),
-    ).toHaveText('Planned');
-    await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
-    await expect(popup.getByRole('dialog')).toHaveCount(0);
     const card = popup.getByRole('list', { name: 'Search results' }).getByRole('listitem');
     const result = card.getByRole('button', { name: 'Catalog title' });
     await expect(result).toBeVisible();
+    // A single result does not open the editor by itself.
     await popup.waitForTimeout(500);
     await expect(popup.getByRole('dialog')).toHaveCount(0);
+    await result.click();
+    const editor = popup.getByRole('dialog', { name: 'Add title' });
+    await expect(editor.getByLabel('Title', { exact: true })).toHaveValue('Catalog title');
+    await expect(
+      editor.getByRole('group', { name: 'Status' }).getByRole('button', { pressed: true }),
+    ).toHaveText('Planned');
+    // The editor fills the popup and the page behind it does not scroll.
+    const rootOverflow = () =>
+      popup.evaluate(() => getComputedStyle(document.documentElement).overflow);
+    expect(await rootOverflow()).toBe('hidden');
+    await editor.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(popup.getByRole('dialog')).toHaveCount(0);
+    expect(await rootOverflow()).not.toBe('hidden');
     expect(
       await popup.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     ).toBe(true);
@@ -117,7 +124,7 @@ test('popup search selects a single result once, saves after Save and edits the 
     await result.click();
     const saved = popup.getByRole('dialog', { name: 'Edit' });
     await expect(
-      saved.getByRole('combobox', { name: 'Status' }).locator('.fc-select__label'),
+      saved.getByRole('group', { name: 'Status' }).getByRole('button', { pressed: true }),
     ).toHaveText('Watching');
     await expect(saved.getByLabel('Progress', { exact: true })).toHaveValue('5');
     await popup.getByRole('button', { name: 'Cancel', exact: true }).click();
@@ -160,6 +167,7 @@ test('full-page catalog Add/Edit share durable entries and preserve offline edit
       .locator('.library-card:visible')
       .getByRole('button', { name: 'Edit', exact: true })
       .click();
+    await full.getByRole('button', { name: 'Add comment', exact: true }).click();
     await full.getByLabel('Comment', { exact: true }).fill('First saved note');
     await full.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(full.getByRole('dialog')).toHaveCount(0);

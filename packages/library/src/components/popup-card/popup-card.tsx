@@ -16,7 +16,7 @@ import './popup-card.scss';
  * An unsaved catalog result offers Add, which opens the editor. On the Page tab, a click on a saved
  * card links the page to that entry.
  */
-export function PopupCard({ record, row: givenRow, link, onPick }: PopupCardProps) {
+export function PopupCard({ record, row: givenRow, link }: PopupCardProps) {
   const { t } = useTranslation();
   const { locale } = useInterfacePreferences();
   const { state, draft, open } = useWorkspace();
@@ -45,8 +45,6 @@ export function PopupCard({ record, row: givenRow, link, onPick }: PopupCardProp
   // it. The save removes the link from the entry that held it. Other clicks open the editor.
   const linksPage = Boolean(link && entry && !linked);
   const pick = () => {
-    onPick?.();
-
     if (linksPage && link) void changes.update({ sourceUrls: [link] });
     else if (record) select(record, link);
     else if (row) open(row.entry.category, row, undefined, undefined, link ? { link } : undefined);

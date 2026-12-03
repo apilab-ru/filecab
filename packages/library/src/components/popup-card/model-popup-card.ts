@@ -7,6 +7,4 @@ export interface PopupCardProps {
   row?: WorkspaceRow;
   /** The page URL that a Page tab save adds. The card marks the entry that holds it. */
   link?: string;
-  /** Called before a click links the page or opens the editor. */
-  onPick?: () => void;
 }

@@ -47,13 +47,22 @@
   }
 
   &__track {
+    position: relative;
     height: 8px;
-    overflow: hidden;
     border-radius: 4px;
     background: var(--fc-border);
 
     &[data-clickable] {
       cursor: pointer;
+      touch-action: none;
+
+      // A larger invisible hit area makes the thin bar easy to grab. After the end, it selects
+      // the total, see `END_SNAP_PX`.
+      &::before {
+        content: '';
+        position: absolute;
+        inset: -8px -12px -8px 0;
+      }
     }
   }
 

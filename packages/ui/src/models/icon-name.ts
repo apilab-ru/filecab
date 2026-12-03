@@ -23,4 +23,5 @@ export enum IconName {
   Swap = 'arrow-left-right',
   Down = 'chevron-down',
   Status = 'status-dot',
+  Close = 'x',
 }

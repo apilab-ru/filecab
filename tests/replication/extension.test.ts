@@ -118,6 +118,7 @@ test('silent linking, offline conflict recovery and delete/Undo converge through
     await context.setOffline(true);
     await page.getByRole('button', { name: 'Library', exact: true }).click();
     await cardAction(page, 'Edit');
+    await page.getByRole('button', { name: 'Add comment', exact: true }).click();
     await page.getByLabel('Comment').fill('offline rejected intent');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     const remote = await mutations.update(tokens.ownerId, entry.entryId, entry.serverVersion, {

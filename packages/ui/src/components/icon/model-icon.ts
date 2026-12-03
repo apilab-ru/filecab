@@ -29,4 +29,5 @@ export const ASSETS: Record<IconName, string> = {
   'arrow-left-right': new URL('../../assets/icons/arrow-left-right.svg', import.meta.url).href,
   'chevron-down': new URL('../../assets/icons/chevron-down.svg', import.meta.url).href,
   'status-dot': new URL('../../assets/icons/status-dot.svg', import.meta.url).href,
+  x: new URL('../../assets/icons/x.svg', import.meta.url).href,
 };

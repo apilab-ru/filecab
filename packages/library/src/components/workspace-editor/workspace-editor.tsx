@@ -1,15 +1,10 @@
-import { useCallback, useId, useLayoutEffect, useRef } from 'react';
+import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import {
-  Category,
-  Status,
-  normalizeSourceUrl,
-  titleFor,
-  type EntryPatch,
-} from '@filecab/contracts';
-import { Button, ConfirmDialog, RatingPicker } from '@filecab/ui';
+import { Status, normalizeSourceUrl, titleFor, type EntryPatch } from '@filecab/contracts';
+import { Button, ConfirmDialog, Icon, IconName } from '@filecab/ui';
 import { ProgressControl } from '../progress-control/progress-control';
-import { StatusSelect } from '../status-select/status-select';
+import { RatingScale } from '../rating-scale/rating-scale';
+import { StatusChips } from '../status-chips/status-chips';
 import { useTranslation } from 'react-i18next';
 import { useWorkspace } from '../../hooks/use-workspace';
 import { useInterfacePreferences } from '../../hooks/use-interface-preferences';
@@ -18,10 +13,19 @@ import { WorkspaceConflictError, type WorkspacePreview } from '../../models/work
 import { retainedFields } from '../../domain/catalog-selection';
 import { isViewingUrl } from '../../domain/entry-form';
 import { MERGE_FIELD_LABELS, type WorkspaceEditorProps } from './model-workspace-editor';
+
+/** Returns the host name of a link without `www.`, or null for an invalid link. */
+function sourceHost(link: string): string | null {
+  try {
+    return new URL(link).hostname.replace(/^www\./, '');
+  } catch {
+    return null;
+  }
+}
 import './workspace-editor.scss';
 
 /** Edits catalog and manual drafts with version-bound previews and recoverable failures. */
-export function WorkspaceEditor({ draft }: WorkspaceEditorProps) {
+export function WorkspaceEditor({ draft, fullScreen = false }: WorkspaceEditorProps) {
   const { t } = useTranslation();
   const { locale } = useInterfacePreferences();
   const { state, close: closeDraft, rebase, reconcile } = useWorkspace();
@@ -29,8 +33,10 @@ export function WorkspaceEditor({ draft }: WorkspaceEditorProps) {
   const route = useLocation();
   const navigate = useNavigate();
   const form = useRef<HTMLFormElement>(null);
-  const titleInput = useRef<HTMLInputElement>(null);
+  const titleInput = useRef<HTMLTextAreaElement>(null);
   const progressHint = useId();
+  const titleId = useId();
+  const commentId = useId();
   const locked = useRef(false);
   const entry = draft.row?.entry;
   const [values, setters] = useLocalStore(() => ({
@@ -135,7 +141,15 @@ export function WorkspaceEditor({ draft }: WorkspaceEditorProps) {
           row.entry.sources.some((source) => source.normalizedUrl === pageLink),
       )
     : undefined;
-  const total = (entry?.snapshot ?? draft.catalog?.snapshot)?.episodeCount || null;
+  const snapshot = entry?.snapshot ?? draft.catalog?.snapshot;
+  const total = snapshot?.episodeCount || null;
+  const [commentOpen, setCommentOpen] = useState(Boolean(values.fields.comment));
+  const [failedPoster, setFailedPoster] = useState<string | null>(null);
+  const posterUrl =
+    snapshot?.posterUrl && snapshot.posterUrl !== failedPoster ? snapshot.posterUrl : null;
+  const source = draft.link ?? values.link;
+  const host = source && isViewingUrl(source) ? sourceHost(source) : null;
+  const year = snapshot?.year ?? null;
   useLayoutEffect(() => {
     titleInput.current?.setCustomValidity(
       titleRequired && !values.fields.userTitle.trim() ? t('blankTitle') : '',
@@ -181,8 +195,20 @@ export function WorkspaceEditor({ draft }: WorkspaceEditorProps) {
       onOpenChange={(open) => {
         if (!open) cancel();
       }}
-      className="workspace-editor-dialog"
+      className={`workspace-editor-dialog${fullScreen ? ' workspace-editor-dialog--full' : ''}`}
       title={t(entry ? 'editEntry' : 'addTitle')}
+      headerActions={
+        <Button
+          type="button"
+          className="workspace-editor__close"
+          aria-label={t('close')}
+          title={t('close')}
+          disabled={values.busy}
+          onClick={cancel}
+        >
+          <Icon name={IconName.Close} />
+        </Button>
+      }
       description={association ? t('catalogAssociationDescription') : undefined}
     >
       <form
@@ -194,89 +220,129 @@ export function WorkspaceEditor({ draft }: WorkspaceEditorProps) {
         }}
       >
         <div className="workspace-editor__body">
-          <label className="workspace-editor__field">
-            {t('Title')}
-            <input
-              ref={titleInput}
-              className="workspace-editor__input"
-              name="title"
-              required={titleRequired}
-              maxLength={10000}
-              value={values.fields.userTitle}
-              onChange={(event) => change({ userTitle: event.target.value })}
-            />
-          </label>
-          <div className="workspace-editor__paired-fields">
-            <label className="workspace-editor__field">
-              {t('Category')}
-              <select
-                className="workspace-editor__input"
-                disabled={Boolean(draft.catalog || entry?.catalogId)}
-                value={values.category}
-                onChange={(event) => {
-                  setters.category(event.target.value as Category);
-                  setters.dirty(true);
-                }}
-              >
-                {Object.values(Category).map((category) => (
-                  <option key={category} value={category}>
-                    {t(category)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="workspace-editor__field">
-              <span aria-hidden="true">{t('Status')}</span>
-              <StatusSelect
-                allowNone
-                value={values.fields.status}
-                onChange={(status) => change({ status })}
-              />
-            </div>
-            <div className="workspace-editor__field">
-              <span aria-hidden="true">{t('Rating')}</span>
-              <RatingPicker
-                outlined
-                value={values.fields.rating}
-                label={t('Rating')}
-                title={t('yourRating')}
-                clearLabel={t('clearRating')}
-                unratedLabel={t('unrated')}
-                busy={values.busy}
-                onChange={async (rating) => {
-                  change({ rating });
-
-                  return true;
-                }}
-              />
-            </div>
-            <div className="workspace-editor__field">
-              <span aria-hidden="true">{t('Progress')}</span>
-              <ProgressControl
-                live
-                className="workspace-editor__progress"
-                value={values.fields.progress}
-                total={total}
-                describedBy={total === null ? progressHint : undefined}
-                onChange={(progress) => change({ progress })}
-              />
-              {total === null && (
-                <p id={progressHint} className="workspace-editor__hint">
-                  {t('episodeTotalUnknown')}
-                </p>
+          <div className="workspace-editor__heading">
+            <div className="workspace-editor__poster">
+              {posterUrl ? (
+                <img
+                  className="workspace-editor__poster-image"
+                  src={posterUrl}
+                  alt=""
+                  referrerPolicy="no-referrer"
+                  onError={() => setFailedPoster(posterUrl)}
+                />
+              ) : (
+                <span className="workspace-editor__poster-empty">
+                  <Icon name={IconName.Library} />
+                  {t('poster')}
+                </span>
               )}
             </div>
+            <div className="workspace-editor__identity">
+              {/* A textarea inside its label adds its text to the label, so the label points to it. */}
+              <div className="workspace-editor__field">
+                <label htmlFor={titleId}>{t('Title')}</label>
+                <textarea
+                  id={titleId}
+                  ref={titleInput}
+                  className="workspace-editor__input workspace-editor__title"
+                  name="title"
+                  rows={1}
+                  required={titleRequired}
+                  maxLength={10000}
+                  value={values.fields.userTitle}
+                  // A title has one line. Enter saves, as in the other fields.
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                      event.preventDefault();
+                      form.current?.requestSubmit();
+                    }
+                  }}
+                  onChange={(event) =>
+                    change({ userTitle: event.target.value.replace(/\s*[\r\n]+\s*/g, ' ') })
+                  }
+                />
+              </div>
+              <p className="workspace-editor__meta">
+                {host && (
+                  <>
+                    <Icon name={IconName.Link} />
+                    <span>
+                      {t('sourceFrom')}{' '}
+                      <a
+                        className="workspace-editor__source"
+                        href={source}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {host}
+                      </a>
+                    </span>
+                    <span aria-hidden="true">·</span>
+                  </>
+                )}
+                <span>{t(values.category)}</span>
+                {year !== null && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>{year}</span>
+                  </>
+                )}
+              </p>
+            </div>
           </div>
-          <label className="workspace-editor__field">
-            {t('Comment')}
-            <textarea
-              className="workspace-editor__input workspace-editor__comment"
-              aria-label={t('Comment')}
-              maxLength={100000}
-              value={values.fields.comment}
-              onChange={(event) => change({ comment: event.target.value })}
+          <div className="workspace-editor__field">
+            <span aria-hidden="true">{t('Status')}</span>
+            <StatusChips value={values.fields.status} onChange={(status) => change({ status })} />
+          </div>
+          <RatingScale
+            value={values.fields.rating}
+            disabled={values.busy}
+            onChange={(rating) => change({ rating })}
+          />
+          <div className="workspace-editor__progress-field">
+            <span className="workspace-editor__label" aria-hidden="true">
+              {t('Progress')}
+            </span>
+            <ProgressControl
+              live
+              className="workspace-editor__progress"
+              value={values.fields.progress}
+              total={total}
+              describedBy={total === null ? progressHint : undefined}
+              onChange={(progress) => change({ progress })}
             />
-          </label>
+            {total === null && (
+              <p
+                id={progressHint}
+                className="workspace-editor__hint workspace-editor__progress-hint"
+              >
+                {t('episodeTotalUnknown')}
+              </p>
+            )}
+          </div>
+          {commentOpen || values.fields.comment ? (
+            <div className="workspace-editor__field">
+              <label htmlFor={commentId}>{t('Comment')}</label>
+              <textarea
+                id={commentId}
+                className="workspace-editor__input workspace-editor__comment"
+                maxLength={100000}
+                // The owner opened the field to write, so it gets the focus.
+                autoFocus={!values.fields.comment}
+                value={values.fields.comment}
+                onChange={(event) => change({ comment: event.target.value })}
+              />
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="workspace-editor__add-comment"
+              onClick={() => setCommentOpen(true)}
+            >
+              <Icon name={IconName.Plus} />
+              {t('addComment')}
+            </button>
+          )}
           {linkOwner && (
             <p className="workspace-editor__hint workspace-editor__hint--warning" role="status">
               {t('linkMoves', {
@@ -410,10 +476,13 @@ export function WorkspaceEditor({ draft }: WorkspaceEditorProps) {
           )}
         </div>
         <div className="workspace-editor__footer">
+          <span className="workspace-editor__keys" aria-hidden="true">
+            <kbd className="workspace-editor__key">Enter</kbd> {t('keySave')}
+            <kbd className="workspace-editor__key">Esc</kbd> {t('keyCancel')}
+          </span>
           {canFindMatch && (
             <Button
               type="button"
-              className="workspace-editor__find-match"
               onClick={() => {
                 reconcile(draft.row!);
                 close();

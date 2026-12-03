@@ -17,7 +17,7 @@ createRoot(document.getElementById('root')!).render(
         routerMode={RouterMode.Hash}
         iconsBaseUrl={new URL('.', browser.runtime.getURL('/icons/library.svg')).href}
       >
-        <WorkspaceProvider origin={API_ORIGIN}>
+        <WorkspaceProvider origin={API_ORIGIN} fullScreenEditor>
           <Popup
             iconUrl={browser.runtime.getURL('/wish-list-icon.png')}
             fullPageUrl={browser.runtime.getURL('/full-page.html')}

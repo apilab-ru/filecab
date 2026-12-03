@@ -80,22 +80,23 @@ Use the [popup mockup](screens/popup.png).
 
 ## Status control
 
-Every control that edits a status uses one status dropdown: the popup cards, the library and catalog cards on the full page and the website, and the editor.
+Every card control that edits a status uses one status dropdown: the popup cards and the library and catalog cards on the full page and the website. The editor uses status chips, as specified in Entry editor layout.
 
 - It shows the status as a colored label. The list opens below or above the control and stays inside the window.
 - Its width fits the longest status label of the current language. A status change or an open list does not change the width.
 - An open list does not lock the page scroll.
 - On a card, a status choice saves at once with the current entry version. In the editor, it changes the draft.
 - A full-page card shows the dropdown on the poster. A list row shows it in the status column.
-- In the editor, put the Status label above the dropdown.
-- The editor and the full-page cards offer No status, which clears the status. Library filters are not status edits and keep their own select.
+- The full-page cards offer No status, which clears the status. Library filters are not status edits and keep their own select.
 
 ## Progress control
 
 The popup cards, the library and catalog cards and the editor use one progress control.
 
-- It shows −, a number field, the episode total and +, then a progress bar. In the editor, put the episode total after +.
-- A click on the bar sets the progress to the episode at the click position, rounded to a whole episode. Without a known total, the bar has no action.
+- It shows −, a number field, the episode total and +, then a progress bar. In the editor, put the episode total after + and the progress bar on the same row when it fits.
+- A click on the bar sets the progress to the episode at the click position, rounded to a whole episode. A drag on the bar shows the episode under the pointer in the bar and the number field, and sets it on release. A drag that leaves the bar continues. Without a known total, the bar has no action.
+- The bar has a larger invisible hit area above and below it. The last 16 CSS px of the bar and a 12 CSS px area after its end select the total. On a bar narrower than 64 CSS px, the last quarter of the bar selects the total.
+- On a card, a drag saves only the released value.
 - The number field accepts digits only. A blank or invalid value returns the current value.
 - On a card, each change saves at once with the current entry version. In the editor, each change updates the draft, and Save persists it.
 - A list row shows only the number field and the total.
@@ -133,14 +134,23 @@ Edit opens the saved entry. Manual creation does not need a provider response.
 
 ## Entry editor layout
 
-Use the [entry editor mockup](screens/media-edit-dialog.png).
+Use the [entry editor mockup](screens/entry-editor.png). Add and Edit use the same layout in the popup, the full page and the website.
 
 - Set the dialog width to 460 px. Keep at least 16 px on each side of the dialog.
 - Keep at least 16 px above and below the dialog. Scroll the fields when they do not fit. Keep the heading and action buttons visible.
 - If the window height is 220 px or less, scroll the full dialog.
-- Put Category and Status in one row. Put Rating and Progress in the next row. Use one column when two columns do not fit.
-- Give Title and Comment the full width. Put the viewing link next to its label.
-- Put Cancel and Save at the bottom right. Use the primary button style for Save.
+- In the extension popup, the editor fills the popup. The popup page behind it does not scroll.
+- Put a Close button with the close icon at the top right of the header. It closes the editor without a save, as Cancel does.
+- Put the poster at the top left. Without a poster, show a placeholder with the Poster label.
+- Put the Title field next to the poster. The title wraps to more lines. Enter in the title saves.
+- Below the title, show the host of the viewing link as a link after "from", the category and the year. Hide a missing part. Do not show a Category field.
+- Below, put Status, Rating, Progress and the comment, in this order.
+- Show each status as a chip with a colored dot, including No status, which clears the status. The pressed chip is the draft status.
+- Show the Rating label with the draft score or Unrated, and one button for each score from 1 to 10 in one row. A click selects a score. A click on the selected score clears the rating.
+- Put the Progress label and the progress control in one row.
+- Without a comment, show Add comment. A click shows the comment field and moves the focus to it. A saved comment shows the field at once.
+- Put the viewing link next to its label.
+- Put the Enter and Esc key hints at the bottom left. Put Cancel and Save at the bottom right. Use the primary button style for Save.
 
 ## Association and merge
 
@@ -264,8 +274,8 @@ Use the rating popup from the light card mockup for saved cards and list rows.
 - Escape and an outside click close the popup without a write.
 
 Library mode and saved catalog results use the same picker. Provider scores are display only.
-Use the same picker in the entry editor. Highlight the score in the draft.
-Select a score or clear it to update the draft and close the picker. Save the score when the user selects Save in the editor.
+The entry editor shows the scores in a row instead of the picker. A score change updates the draft.
+Save the score when the user selects Save in the editor.
 
 ## Pagination and loading
 

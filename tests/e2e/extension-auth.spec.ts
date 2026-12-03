@@ -84,6 +84,7 @@ test('extension worker reports preflight failures and completes a mocked login t
     await expect(settings.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible();
     await expect(page.locator('.local-library__entry-title')).toHaveText('Guest remains local');
     await cardAction(page, 'Edit');
+    await page.getByRole('button', { name: 'Add comment', exact: true }).click();
     await page.getByLabel('Comment').fill('Unsaved while signing out');
     await expect(page.locator('body')).not.toContainText('fixture-refresh-credential');
     await expect(page.locator('body')).not.toContainText('fixture-access-credential');
@@ -365,6 +366,7 @@ test('sign-in links the device silently and another account offers switch or mer
     );
     await page.getByRole('button', { name: 'Library', exact: true }).click();
     await cardAction(page, 'Edit');
+    await page.getByRole('button', { name: 'Add comment', exact: true }).click();
     await page.getByLabel('Comment').fill('Unsaved draft through account switch');
     await popup.goto(`${origin}/full-page.html#/settings`);
     await expect(popup.getByRole('textbox', { name: 'Username' })).toHaveValue('bound-library');

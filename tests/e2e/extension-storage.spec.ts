@@ -43,12 +43,13 @@ test('offline edits across full-page tabs validate input, resolve conflicts, und
       'Enter a title.',
     );
     await popup.getByLabel('Title', { exact: true }).fill('  Offline title  ');
+    await popup.getByRole('button', { name: 'Add comment', exact: true }).click();
     await popup.getByLabel('Comment').fill('  exact note\nsecond line  ');
     await expect(popup.getByText('Viewing link')).toHaveCount(0);
     await expect(popup.getByText('Episode total unknown')).toBeVisible();
-    await popup.getByRole('dialog').getByRole('button', { name: 'Rating', exact: true }).click();
     await popup
-      .getByRole('dialog', { name: 'Your rating', exact: true })
+      .getByRole('dialog')
+      .getByRole('group', { name: 'Rating', exact: true })
       .getByRole('button', { name: '7', exact: true })
       .click();
     await save.click();

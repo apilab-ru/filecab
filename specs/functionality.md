@@ -101,7 +101,7 @@ can have format `movie`, `tv`, `special`, `ova`, `ona` or `music` and stay in th
 
 **SEARCH-02.** Show loading, results, empty, offline and service error states separately. Retry keeps the query and the editor. An old response cannot replace newer results.
 
-**SEARCH-03.** Selecting a new result prepares an unsaved editor. It sets a missing status to `planned` and fills an empty user title. Persist only after Save or an explicit Add. In the popup, select the result automatically when a search for a typed title returns exactly one result. Do this one time for each query. The user can go back to the results. Automatic selection does not save the entry and does not prove identity.
+**SEARCH-03.** Selecting a new result prepares an unsaved editor. It sets a missing status to `planned` and fills an empty user title. Persist only after Save or an explicit Add. In the popup, the editor opens only after a click on a result. It never opens by itself.
 
 **SEARCH-04.** Full-page and website Add persist the entry. A saved result shows status, progress, rating and Edit instead of Add.
 
@@ -111,7 +111,7 @@ can have format `movie`, `tv`, `special`, `ova`, `ona` or `music` and stay in th
 
 **EDIT-03.** Only three operations add the viewing link: a save from the popup Page tab, a click on a saved card in the popup Page tab and an import. A Page tab save always adds the page URL to a new entry or to an existing entry. It replaces a different link of that entry. The Page tab editor does not show the page URL. A search save and a manual entry have no link. The editor shows the link as read-only and offers only Remove. Accept only HTTP and HTTPS links. Never run a URL as code.
 
-**EDIT-04.** If the page URL already belongs to an entry, the Page tab shows that entry first with a link mark. It does not open the editor by itself. A click on the card opens the editor. The Page tab opens the editor by itself only for a title that is not in the library yet: the referenced record or the only search result. See [MATCH-01](#4-page-extraction-and-matching). If the user saves the page URL to a different entry from the Page tab, or clicks the card of a different saved entry there, the link moves to that entry. Before Save, the editor shows the title of the entry that loses the link. The save removes the link from that entry and adds it to the saved entry in one operation.
+**EDIT-04.** If the page URL already belongs to an entry, the Page tab shows that entry first with a link mark. It does not open the editor by itself. A click on the card opens the editor. The Page tab never opens the editor by itself. A referenced record or a search result opens the editor after a click on its card. See [MATCH-01](#4-page-extraction-and-matching). If the user saves the page URL to a different entry from the Page tab, or clicks the card of a different saved entry there, the link moves to that entry. Before Save, the editor shows the title of the entry that loses the link. The save removes the link from that entry and adds it to the saved entry in one operation.
 
 ## 6. Library browsing
 

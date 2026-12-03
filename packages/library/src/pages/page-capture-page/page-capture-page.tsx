@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -15,7 +15,7 @@ import { PopupCard } from '../../components/popup-card/popup-card';
 import { catalogReference } from '../../domain/catalog-client';
 import { matchPage } from '../../domain/page-match';
 import { useCatalogSearch } from '../../hooks/use-catalog-search';
-import { catalogResultState, useCatalogSelect } from '../../hooks/use-catalog-select';
+import { catalogResultState } from '../../hooks/use-catalog-select';
 import { useInterfacePreferences } from '../../hooks/use-interface-preferences';
 import { useOnline } from '../../hooks/use-online';
 import { usePopupQuery } from '../../hooks/use-popup-query';
@@ -27,7 +27,7 @@ import './page-capture-page.scss';
 
 /**
  * Reads the active tab, then shows the entry that holds the page URL and the title search results.
- * A click on a saved card links the page to it. A save from this page adds the page URL, except for
+ * The editor opens only after a click on a card. A click on a saved card links the page to it. A save from this page adds the page URL, except for
  * a search-only page.
  */
 export function PageCapturePage({ read }: PageCapturePageProps) {
@@ -35,7 +35,6 @@ export function PageCapturePage({ read }: PageCapturePageProps) {
   const { origin, state, open } = useWorkspace();
   const { locale } = useInterfacePreferences();
   const online = useOnline();
-  const select = useCatalogSelect();
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<PageReadResult | null>(null);
   const [title, setTitle] = usePopupQuery();
@@ -45,7 +44,6 @@ export function PageCapturePage({ read }: PageCapturePageProps) {
   const [category, setCategory] = useState<Category | ''>('');
   const [resolved, setResolved] = useState<CatalogRecord | null>(null);
   const [retry, setRetry] = useState(0);
-  const opened = useRef(-1);
   const page = result?.status === PageReadStatus.Page ? result.page : null;
   const link = page && !page.searchOnly ? page.url : undefined;
 
@@ -128,11 +126,6 @@ export function PageCapturePage({ read }: PageCapturePageProps) {
     titleFor(row.entry.snapshot, locale, t('Untitled'), row.entry.userTitle).text;
   const edit = (row: WorkspaceRow) => open(row.entry.category, row, undefined, undefined, { link });
 
-  // A user pick ends the automatic editor opening for this read.
-  const picked = () => {
-    opened.current = attempt;
-  };
-
   // Saved entries first, then catalog records that are not one of them.
   const shown = new Set<string>();
   const rows = [match?.saved, ...(match?.candidates ?? [])].filter((row): row is WorkspaceRow => {
@@ -156,37 +149,9 @@ export function PageCapturePage({ read }: PageCapturePageProps) {
     },
   );
   const cards = [
-    ...rows.map((row) => (
-      <PopupCard key={row.entry.entryId} row={row} link={link} onPick={picked} />
-    )),
-    ...records.map((record) => (
-      <PopupCard key={record.catalogId} record={record} link={link} onPick={picked} />
-    )),
+    ...rows.map((row) => <PopupCard key={row.entry.entryId} row={row} link={link} />),
+    ...records.map((record) => <PopupCard key={record.catalogId} record={record} link={link} />),
   ];
-
-  // Open the editor one time for each page read for a title that is not in the library yet: the
-  // referenced record or the only search result. An entry that is already saved opens only after
-  // a click on its card. A conflict never opens an editor.
-  useEffect(() => {
-    if (!result || !state.repository || opened.current === attempt || match?.conflict.length)
-      return;
-
-    const target = resolved ?? (results.length === 1 ? results[0]! : null);
-
-    if (match?.saved || (target && catalogResultState(state.rows, target).saved)) {
-      opened.current = attempt;
-    } else if (target && select(target, link)) {
-      opened.current = attempt;
-    }
-  }, [
-    result,
-    match?.saved,
-    match?.conflict.length,
-    resolved,
-    search.result,
-    state.repository,
-    select,
-  ]);
 
   if (!result)
     return (

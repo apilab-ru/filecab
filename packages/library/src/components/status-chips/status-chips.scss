@@ -1,0 +1,57 @@
+.status-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  &__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding: 4px 12px;
+    border: 1px solid var(--fc-border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--fc-text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover:not(:disabled, [aria-pressed='true']) {
+      background: var(--fc-selected);
+    }
+
+    &[aria-pressed='true'] {
+      border-color: var(--fc-accent);
+      background: color-mix(in srgb, var(--fc-accent) 16%, transparent);
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.6;
+    }
+  }
+
+  &__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--fc-muted);
+
+    &--planned {
+      background: #8b9cff;
+    }
+
+    &--process {
+      background: #f0a33a;
+    }
+
+    &--complete {
+      background: #3fbf7f;
+    }
+
+    &--drop {
+      background: #f06a6a;
+    }
+  }
+}

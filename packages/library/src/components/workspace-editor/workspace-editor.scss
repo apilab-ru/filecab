@@ -1,3 +1,9 @@
+// The full-window editor covers the page, so the page behind it does not scroll. The root
+// element is outside the component, so an element selector is necessary here.
+html:has(.workspace-editor-dialog--full) {
+  overflow: hidden;
+}
+
 .fc-dialog.workspace-editor-dialog {
   display: flex;
   flex-direction: column;
@@ -9,9 +15,17 @@
     overflow: auto;
   }
 
-  > .fc-dialog__title {
-    margin: 0;
-    padding: 16px 24px 8px;
+  > .fc-dialog__header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 12px 8px 24px;
+
+    .fc-dialog__title {
+      margin: 0;
+    }
   }
 
   > .fc-dialog__description {
@@ -26,6 +40,29 @@
     flex-wrap: nowrap;
     min-height: 0;
   }
+
+  // The extension popup is too small for a centered dialog, so the editor fills it.
+  &.workspace-editor-dialog--full {
+    inset: 0;
+    width: 100%;
+    max-height: none;
+    transform: none;
+    border: 0;
+    border-radius: 0;
+
+    > .fc-dialog__actions {
+      flex: 1;
+    }
+
+    .workspace-editor {
+      flex: 1;
+    }
+
+    .workspace-editor__body {
+      flex: 1;
+      align-content: start;
+    }
+  }
 }
 
 .workspace-editor {
@@ -36,21 +73,84 @@
 
   &__body {
     display: grid;
-    gap: 10px;
+    gap: 18px;
     min-height: 0;
-    padding: 4px 24px 20px;
+    padding: 8px 24px 20px;
     overflow: auto;
   }
 
-  &__paired-fields {
+  &__heading {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px 18px;
+    grid-template-columns: 80px minmax(0, 1fr);
+    gap: 16px;
     align-items: start;
+  }
 
-    @media (max-width: 419px) {
-      grid-template-columns: minmax(0, 1fr);
+  &__poster {
+    width: 80px;
+    aspect-ratio: 2 / 3;
+    overflow: hidden;
+    border: 1px solid var(--fc-border);
+    border-radius: 8px;
+    background: repeating-linear-gradient(
+      135deg,
+      var(--fc-surface) 0 6px,
+      var(--fc-input) 6px 12px
+    );
+  }
+
+  &__poster-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  &__poster-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 100%;
+    color: var(--fc-muted);
+    font-size: 12px;
+  }
+
+  &__identity {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  &__title {
+    min-height: 40px;
+    padding: 8px 10px;
+    resize: none;
+    field-sizing: content;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+
+    &:focus {
+      border-color: var(--fc-accent);
+      outline: none;
     }
+  }
+
+  &__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    margin: 0;
+    color: var(--fc-muted);
+    font-size: 13px;
+  }
+
+  &__source {
+    color: var(--fc-accent);
   }
 
   &__field {
@@ -81,10 +181,23 @@
     resize: vertical;
   }
 
-  &__progress {
-    .progress-control__row {
-      flex-wrap: wrap;
-    }
+  &__progress-field {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: center;
+    gap: 6px 16px;
+  }
+
+  &__progress-hint {
+    grid-column: 2;
+  }
+
+  // The class pair outranks the base progress control grid.
+  &__progress.progress-control {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
 
     .progress-control__step--add.fc-button {
       margin-inline-start: 0;
@@ -97,6 +210,29 @@
     .progress-control__total {
       order: 1;
     }
+
+    .progress-control__track {
+      flex: 1 1 32px;
+      height: 4px;
+    }
+  }
+
+  &__add-comment {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    gap: 8px;
+    padding: 4px 0;
+    border: 0;
+    background: transparent;
+    color: var(--fc-accent);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
   }
 
   &__actions {
@@ -105,18 +241,59 @@
     gap: 8px;
   }
 
+  &__close.fc-button {
+    width: 32px;
+    min-height: 32px;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--fc-muted);
+
+    &:hover:not(:disabled) {
+      background: var(--fc-selected);
+      color: var(--fc-text);
+    }
+  }
+
   &__footer {
     display: flex;
     flex: none;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    align-items: center;
     justify-content: flex-end;
     gap: 8px;
     padding: 12px 16px;
     border-top: 1px solid var(--fc-border);
   }
 
-  &__find-match {
+  &__keys {
+    display: inline-flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
     margin-inline-end: auto;
+    overflow: hidden;
+    color: var(--fc-muted);
+    font-size: 12px;
+    white-space: nowrap;
+
+    @media (max-width: 339px) {
+      display: none;
+    }
+  }
+
+  &__key {
+    padding: 0 5px;
+    border: 1px solid var(--fc-border);
+    border-radius: 4px;
+    color: var(--fc-text);
+    font: inherit;
+
+    & + & {
+      margin-inline-start: 6px;
+    }
   }
 
   &__cancel.fc-button {

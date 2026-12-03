@@ -1,13 +1,16 @@
-import { useEffect, useState, type MouseEvent } from 'react';
+import { useEffect, useState, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Icon, IconName } from '@filecab/ui';
 import { useInterfacePreferences } from '../../hooks/use-interface-preferences';
-import type { ProgressControlProps } from './model-progress-control';
+import { END_SNAP_PX, type ProgressControlProps } from './model-progress-control';
 import './progress-control.scss';
 
-/** Converts a click on the progress bar to the episode at that position. */
-function progressAt(event: MouseEvent<HTMLElement>, total: number): number {
+/** Converts a pointer position on the progress bar to the episode at that position. */
+function progressAt(event: PointerEvent<HTMLElement>, total: number): number {
   const box = event.currentTarget.getBoundingClientRect();
+
+  if (event.clientX >= box.right - Math.min(END_SNAP_PX, box.width / 4)) return total;
+
   const ratio = box.width > 0 ? (event.clientX - box.left) / box.width : 0;
 
   return Math.round(Math.min(1, Math.max(0, ratio)) * total);
@@ -30,9 +33,12 @@ export function ProgressControl({
   const { t } = useTranslation();
   const { locale } = useInterfacePreferences();
   const [text, setText] = useState(String(value));
+  // The episode under the pointer while the owner drags the bar. The value is reported on release.
+  const [dragged, setDragged] = useState<number | null>(null);
   const number = new Intl.NumberFormat(locale);
   const known = total !== null && total > 0;
-  const filled = known ? Math.min(100, (value / total) * 100) : 0;
+  const shown = dragged ?? value;
+  const filled = known ? Math.min(100, (shown / total) * 100) : 0;
 
   useEffect(() => setText(String(value)), [value]);
 
@@ -65,7 +71,7 @@ export function ProgressControl({
           aria-label={t('Progress')}
           aria-describedby={describedBy}
           inputMode="numeric"
-          value={text}
+          value={dragged === null ? text : String(dragged)}
           disabled={disabled}
           onChange={(event) => {
             const digits = event.target.value.replace(/\D/g, '');
@@ -103,9 +109,27 @@ export function ProgressControl({
           className="progress-control__track"
           aria-hidden="true"
           data-clickable={known && !disabled ? '' : undefined}
-          onClick={(event) => {
-            if (known && !disabled) report(progressAt(event, total));
+          onPointerDown={(event) => {
+            if (!known || disabled || event.button !== 0) return;
+
+            event.preventDefault();
+            // Capture keeps the drag when the pointer leaves the bar, so a move past its end
+            // reaches the total.
+            event.currentTarget.setPointerCapture(event.pointerId);
+            setDragged(progressAt(event, total));
           }}
+          onPointerMove={(event) => {
+            if (dragged !== null && known) setDragged(progressAt(event, total));
+          }}
+          onPointerUp={(event) => {
+            if (dragged === null || !known) return;
+
+            const next = progressAt(event, total);
+
+            setDragged(null);
+            report(next);
+          }}
+          onPointerCancel={() => setDragged(null)}
         >
           <div className="progress-control__fill" style={{ width: `${filled}%` }} />
         </div>

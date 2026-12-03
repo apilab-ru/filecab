@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Category, type CatalogSearchRequest, type Locale } from '@filecab/contracts';
@@ -7,7 +7,6 @@ import { CatalogMessages } from '../../components/catalog-messages/catalog-messa
 import { CategoryTabs } from '../../components/category-tabs/category-tabs';
 import { PopupCard } from '../../components/popup-card/popup-card';
 import { useCatalogSearch } from '../../hooks/use-catalog-search';
-import { useCatalogSelect } from '../../hooks/use-catalog-select';
 import { useInterfacePreferences } from '../../hooks/use-interface-preferences';
 import { useOnline } from '../../hooks/use-online';
 import { usePopupQuery } from '../../hooks/use-popup-query';
@@ -15,7 +14,7 @@ import { useWorkspace } from '../../hooks/use-workspace';
 import { POPUP_PAGE_SIZE } from './model-popup-search-page';
 import './popup-search-page.scss';
 
-/** Searches the catalog by category and title in the popup and opens the editor for a result. */
+/** Searches the catalog by category and title in the popup. A click on a result opens the editor. */
 export function PopupSearchPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -24,11 +23,9 @@ export function PopupSearchPage() {
   const { origin } = useWorkspace();
   const { locale } = useInterfacePreferences();
   const online = useOnline();
-  const select = useCatalogSelect();
   const [query, setQuery] = usePopupQuery();
   const [page, setPage] = useState(1);
   const [retry, setRetry] = useState(0);
-  const autoSelected = useRef('');
   const valid = Object.values(Category).includes(category as Category);
   const request: CatalogSearchRequest = {
     category: valid ? (category as Category) : Category.Anime,
@@ -43,15 +40,6 @@ export function PopupSearchPage() {
 
   // A new category, title or locale starts again from the first page.
   useEffect(() => setPage(1), [queryKey]);
-
-  // A single result for a typed title opens the editor one time for each query.
-  // Closing the editor returns to the results.
-  useEffect(() => {
-    if (!query.trim() || page !== 1 || results.length !== 1 || autoSelected.current === queryKey)
-      return;
-
-    if (select(results[0]!)) autoSelected.current = queryKey;
-  }, [search.result, page, queryKey, select]);
 
   if (!valid) return <Navigate replace to="/search/anime" />;
 
