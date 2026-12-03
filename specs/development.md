@@ -38,7 +38,8 @@ pnpm storybook      # Component stories, port 6006
 ```
 
 The API binds to `127.0.0.1:3001`. Set `PORT` in `apps/api/.env` to change the port.
-Outside production, the OpenAPI UI is at `/api/docs` and the JSON is at `/api/docs-json`.
+The OpenAPI UI is at `/api/docs` and the JSON is at `/api/docs-json`. Set
+`SWAGGER_ENABLED=true` in the production environment file to enable both routes over HTTPS.
 
 ## Build and format
 
@@ -68,6 +69,26 @@ Nx also runs individual targets, for example `pnpm exec nx build web`,
 - Production requires HTTPS website and callback origins.
 - Production requires independent base64-encoded 32-byte session and encryption keys. Generate each key with `openssl rand -base64 32`.
 - Never reuse example credentials. Use deployment secrets in production, not local credentials.
+
+### Production deployment
+
+- Push API and shared-contract changes to `master` to start the FileCab API workflow.
+- Run the workflow manually to deploy the current `master`.
+- Build the API and its runtime dependencies on a GitHub-hosted runner.
+- Start deployment over SSH. Download the release archive to the VPS over HTTPS.
+- Store production runtime configuration in `/etc/filecab-api/api.env` on the VPS.
+- Apply committed Prisma migrations before you start the release.
+- Check readiness at `https://filecab-api.apilab.ru/api/v1/health/ready`.
+- Keep the legacy `/file-cab/` route on its existing service.
+
+### Website deployment
+
+- Push website or shared client changes to `master` to start the website workflow.
+- Run the workflow manually to deploy the current `master`.
+- Build `apps/web` with `VITE_API_ORIGIN=https://filecab-api.apilab.ru`.
+- Publish the static build at `https://filecab.apilab.ru`.
+- Allow `https://filecab.apilab.ru` as an exact browser origin in the production API.
+- Verify the website and a browser route after deployment.
 
 ### Clients
 

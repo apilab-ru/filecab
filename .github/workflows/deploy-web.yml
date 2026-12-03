@@ -1,0 +1,79 @@
+name: Deploy FileCab web
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'apps/web/**'
+      - 'packages/library/**'
+      - 'packages/ui/**'
+      - 'packages/contracts/**'
+      - '.github/workflows/deploy-web.yml'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'tsconfig.base.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: filecab-web-production
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.14.0'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build the production website
+        env:
+          VITE_API_ORIGIN: https://filecab-api.apilab.ru
+        run: |
+          pnpm --filter @filecab/web build
+          test -s apps/web/dist/index.html
+          tar -czf "$RUNNER_TEMP/filecab-web.tar.gz" -C apps/web/dist .
+      - uses: actions/upload-artifact@v6
+        with:
+          name: filecab-web-release
+          path: ${{ runner.temp }}/filecab-web.tar.gz
+          if-no-files-found: error
+          retention-days: 3
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: filecab-web-release
+      - name: Activate the website release on the VPS
+        shell: bash
+        env:
+          DEPLOY_KEY: ${{ secrets.FILECAB_WEB_DEPLOY_KEY }}
+          KNOWN_HOSTS: ${{ vars.FILECAB_DEPLOY_KNOWN_HOSTS }}
+        run: |
+          test -n "$DEPLOY_KEY"
+          test -n "$KNOWN_HOSTS"
+          umask 077
+          printf '%s\n' "$DEPLOY_KEY" > "$RUNNER_TEMP/filecab-web-key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$RUNNER_TEMP/filecab-web-known-hosts"
+          checksum=$(sha256sum filecab-web.tar.gz | cut -d ' ' -f 1)
+          {
+            printf '%s %s\n' "$GITHUB_SHA" "$checksum"
+            cat filecab-web.tar.gz
+          } | ssh -T -i "$RUNNER_TEMP/filecab-web-key" -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$RUNNER_TEMP/filecab-web-known-hosts" \
+            filecab-web@92.53.119.95

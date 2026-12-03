@@ -285,7 +285,7 @@ test('OpenAPI documents actual anonymous health routes and common errors', async
   expect((await fetch(`${base}/api/docs-yaml`)).status).toBe(404);
 });
 
-test('production disables all documentation and requires HTTPS from its loopback proxy', async () => {
+test('production disables documentation by default and requires HTTPS from its loopback proxy', async () => {
   expect((await fetch(`${productionBase}/api/v1/health/live`)).status).toBe(403);
   const secure = { 'X-Forwarded-Proto': 'https' };
   const live = await fetch(`${productionBase}/api/v1/health/live`, { headers: secure });
@@ -298,6 +298,38 @@ test('production disables all documentation and requires HTTPS from its loopback
     '/api/docs/swagger-ui-init.js',
   ]) {
     expect((await fetch(`${productionBase}${path}`, { headers: secure })).status).toBe(404);
+  }
+});
+
+test('production can serve Swagger and JSON with its HTTPS policy enabled', async () => {
+  const documentedEnvironment = validateEnvironment({
+    NODE_ENV: 'production',
+    DATABASE_URL: 'postgresql://synthetic:password@127.0.0.1:1/filecab',
+    WEBSITE_ORIGINS: 'https://filecab.example',
+    SESSION_SECRET: Buffer.alloc(32, 1).toString('base64'),
+    PROVIDER_ENCRYPTION_KEY: Buffer.alloc(32, 2).toString('base64'),
+    SWAGGER_ENABLED: 'true',
+  });
+  const documented = await createApiApplication(documentedEnvironment, {
+    readiness: { check },
+  });
+  await documented.listen(0, '127.0.0.1');
+  try {
+    const url = await documented.getUrl();
+    const headers = { 'X-Forwarded-Proto': 'https' };
+    expect((await fetch(`${url}/api/docs`)).status).toBe(403);
+    const ui = await fetch(`${url}/api/docs`, { headers });
+    expect(ui.status).toBe(200);
+    expect(await ui.text()).toContain('Swagger UI');
+    const schema = await fetch(`${url}/api/docs-json`, { headers });
+    expect(schema.status).toBe(200);
+    expect(await schema.json()).toMatchObject({
+      paths: { '/api/v1/health/live': { get: { security: [] } } },
+    });
+    expect((await fetch(`${url}/api/docs/swagger-ui-init.js`, { headers })).status).toBe(200);
+    expect((await fetch(`${url}/api/docs-yaml`, { headers })).status).toBe(404);
+  } finally {
+    await documented.close();
   }
 });
 

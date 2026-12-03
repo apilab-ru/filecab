@@ -1,0 +1,119 @@
+name: Deploy FileCab API
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'apps/api/**'
+      - 'packages/contracts/**'
+      - '.github/workflows/deploy-api.yml'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'tsconfig.base.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: filecab-api-production
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      artifact-id: ${{ steps.release.outputs.artifact-id }}
+      artifact-digest: ${{ steps.release.outputs.artifact-digest }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.14.0'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build and package the production API
+        run: |
+          pnpm --filter @filecab/contracts build
+          pnpm --filter @filecab/api build
+          release="$RUNNER_TEMP/filecab-release"
+          pnpm --filter @filecab/api deploy --legacy "$release"
+
+          # The server runs CommonJS. Keep the workspace package's TypeScript
+          # exports for the Vite clients and compile a CommonJS copy for this release.
+          contracts=$(realpath "$release/node_modules/@filecab/contracts")
+          node - "$contracts" <<'JS'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const { createRequire } = require('node:module');
+          const fromTsx = createRequire(fs.realpathSync('apps/api/node_modules/tsx/package.json'));
+          const contracts = process.argv[2];
+          fromTsx('esbuild').buildSync({
+            entryPoints: ['packages/contracts/src/index.ts'],
+            bundle: true,
+            platform: 'node',
+            format: 'cjs',
+            target: 'node24',
+            outfile: path.join(contracts, 'dist/index.js'),
+          });
+          const manifest = path.join(contracts, 'package.json');
+          const pkg = JSON.parse(fs.readFileSync(manifest, 'utf8'));
+          pkg.type = 'commonjs';
+          pkg.exports = { '.': './dist/index.js' };
+          fs.writeFileSync(manifest, JSON.stringify(pkg));
+          JS
+
+          cp -a apps/api/dist "$release/"
+          cp -a apps/api/prisma "$release/"
+          cp apps/api/prisma.config.ts "$release/"
+          (
+            cd "$release"
+            node -e "require('@filecab/contracts')"
+            node --check dist/main.js
+            node node_modules/prisma/build/index.js validate
+            tar -czf "$RUNNER_TEMP/filecab-api.tar.gz" dist node_modules package.json prisma prisma.config.ts
+          )
+      - uses: actions/upload-artifact@v6
+        id: release
+        with:
+          name: filecab-api-release
+          path: ${{ runner.temp }}/filecab-api.tar.gz
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Activate the release on the VPS
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ needs.build.outputs.artifact-id }}
+          ARTIFACT_DIGEST: ${{ needs.build.outputs.artifact-digest }}
+          DEPLOY_KEY: ${{ secrets.FILECAB_DEPLOY_KEY }}
+          KNOWN_HOSTS: ${{ vars.FILECAB_DEPLOY_KNOWN_HOSTS }}
+        run: |
+          test -n "$DEPLOY_KEY"
+          test -n "$KNOWN_HOSTS"
+          umask 077
+          printf '%s\n' "$DEPLOY_KEY" > "$RUNNER_TEMP/filecab-key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$RUNNER_TEMP/filecab-known-hosts"
+          [[ "$ARTIFACT_ID" =~ ^[0-9]+$ && "$ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ ]]
+          url=$(curl --fail --silent --show-error --max-time 15 -D - -o /dev/null \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" |
+            awk 'tolower($1) == "location:" { sub(/\r$/, "", $2); print $2 }')
+          test -n "$url"
+          printf '%s %s %s\n' "$GITHUB_SHA" "$ARTIFACT_DIGEST" "$url" |
+            ssh -T -i "$RUNNER_TEMP/filecab-key" -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$RUNNER_TEMP/filecab-known-hosts" \
+            filecab-deploy@92.53.119.95

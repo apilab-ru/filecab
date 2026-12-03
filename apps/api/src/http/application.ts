@@ -147,7 +147,7 @@ export function configureApiApplication(
     sendApiError(error, response);
   });
 
-  if (environment.mode !== 'production') {
+  if (environment.mode !== 'production' || environment.swaggerEnabled) {
     const config = new DocumentBuilder()
       .setTitle('Filecab API')
       .setVersion('1')
