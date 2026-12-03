@@ -97,7 +97,7 @@ test('extension worker reports preflight failures and completes a mocked login t
   }
 });
 
-test('link confirmation starts replication and a later sign-in replaces the device library', async () => {
+test('sign-in links the device silently and another account offers switch or merge', async () => {
   test.setTimeout(30000);
   const extensionPath = resolve('apps/extension/output/chrome-mv3');
   const context = await chromium.launchPersistentContext('', {
@@ -285,7 +285,6 @@ test('link confirmation starts replication and a later sign-in replaces the devi
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
-    await page.getByRole('button', { name: 'Preview account link' }).click();
     const usernameError = page
       .getByRole('alert')
       .filter({ hasText: 'The username could not be read.' });
@@ -294,15 +293,7 @@ test('link confirmation starts replication and a later sign-in replaces the devi
     await page.getByRole('button', { name: 'Retry', exact: true }).click();
     await expect(page.getByRole('textbox', { name: 'Username' })).toHaveValue('bound-library');
     await expect(usernameError).toHaveCount(0);
-    await expect(page.getByText('Confirming authorizes uploading', { exact: false })).toBeVisible();
-    expect(
-      await worker.evaluate(
-        () => (globalThis as unknown as { syncFixture: { pushes: number } }).syncFixture.pushes,
-      ),
-    ).toBe(0);
-    await page.getByRole('button', { name: 'Cancel link' }).click();
-    await page.getByRole('button', { name: 'Preview account link' }).click();
-    await page.getByRole('button', { name: 'Confirm link and synchronize' }).click();
+    // A device without a linked account links silently and uploads the guest entry.
     await expect
       .poll(() =>
         worker.evaluate(
@@ -428,16 +419,24 @@ test('link confirmation starts replication and a later sign-in replaces the devi
       'Bearer different-account',
     ]);
     await expect(page.getByLabel('Comment')).toHaveValue('Unsaved draft through account switch');
-    const retryDownload = popup.getByRole('button', { name: 'Retry account download' });
-    await expect(retryDownload).toBeVisible();
+    // The device library belongs to the previous account, so nothing changes until a choice.
+    await expect(
+      popup.getByText('This device library belongs to another account.', { exact: false }),
+    ).toBeVisible();
+    await expect(popup.getByRole('button', { name: 'Merge data', exact: true })).toBeVisible();
+    const switchLibrary = popup.getByRole('button', { name: 'Switch library', exact: true });
     await expect(popup.getByRole('button', { name: 'Sync now', exact: true })).toBeDisabled();
+    await expect(page.locator('.local-library__entry-title')).toHaveCount(2);
+    // A failed download keeps the device library and the choice.
+    await switchLibrary.click();
+    await expect(switchLibrary).toBeEnabled();
     await expect(page.locator('.local-library__entry-title')).toHaveCount(2);
     await worker.evaluate(() => {
       const other = (globalThis as unknown as { otherSyncFixture: { downloadBlocked: boolean } })
         .otherSyncFixture;
       other.downloadBlocked = false;
     });
-    await retryDownload.click();
+    await switchLibrary.click();
     await expect(popup.getByRole('button', { name: 'Sync now', exact: true })).toBeEnabled();
     await expect(popup.getByText('Account synchronization is up to date.')).toBeVisible();
     await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -469,7 +468,7 @@ test('link confirmation starts replication and a later sign-in replaces the devi
         ),
       )
       .toBe('Updated second library');
-    await expect(popup.getByRole('button', { name: 'Preview account link' })).toHaveCount(0);
+    await expect(popup.getByRole('button', { name: 'Switch library' })).toHaveCount(0);
     const blocked = await page.evaluate(async (ownerId) => {
       const api = (
         globalThis as unknown as {

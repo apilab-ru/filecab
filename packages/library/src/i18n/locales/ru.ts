@@ -74,10 +74,11 @@ export const RU = {
   lastSuccessfulSync: 'Последняя успешная синхронизация',
   lastRefresh: 'Последнее обновление библиотеки',
   syncSignIn: 'Войдите, чтобы синхронизировать библиотеку.',
-  syncLinkFirst: 'Подключите библиотеку устройства к аккаунту ниже, чтобы синхронизировать её.',
-  syncSwitching: 'Загрузка библиотеки текущего аккаунта…',
-  syncSwitchFailed: 'Не удалось загрузить библиотеку текущего аккаунта.',
-  retryAccountDownload: 'Повторить загрузку библиотеки',
+  syncLinking: 'Подключаем библиотеку устройства к аккаунту…',
+  syncAccountMismatch:
+    'Библиотека на устройстве принадлежит другому аккаунту. Переключитесь на библиотеку этого аккаунта или объедините с ней записи устройства.',
+  syncSwitchLibrary: 'Переключить библиотеку',
+  syncMergeLibrary: 'Объединить данные',
   onlineRefresh:
     'Библиотека сайта доступна онлайн. Кнопка синхронизации загружает последние сохранённые данные.',
   loadingLibrary: 'Загрузка библиотеки…',
@@ -117,8 +118,6 @@ export const RU = {
   signInLibrary: 'Войдите, чтобы открыть онлайн-библиотеку.',
   libraryLoadFailed: 'Не удалось загрузить библиотеку. Повторите попытку.',
   retry: 'Повторить',
-  linkSummary:
-    'Подключение: {{local}} на устройстве и {{remote}} в аккаунте. Совпадения: {{conflicts, number}}.',
   library: 'Библиотека',
   catalog: 'Каталог',
   settings: 'Настройки',
@@ -141,8 +140,6 @@ export const RU = {
     'Онлайн-библиотека пока недоступна. Библиотекой расширения можно пользоваться без интернета.',
   save: 'Сохранить',
   preferencesFailed: 'Не удалось сохранить настройки. Повторите попытку.',
-  'Server versions win conflicts; rejected local edits remain available for review. Confirming authorizes uploading device entries and downloading account entries.':
-    'При конфликте сохраняется версия сервера; отклонённые изменения остаются для проверки. Подтверждение разрешает загрузку записей устройства и скачивание записей аккаунта.',
   'Extension credential storage is unavailable. Check identity/storage permissions and reload the extension.':
     'Хранилище учётных данных недоступно. Проверьте разрешения identity/storage и перезагрузите расширение.',
   'Cannot reach the API. Check that it is running and that the extension has permission for the API origin.':
@@ -261,8 +258,6 @@ export const RU = {
   'Account synchronization is up to date.': 'Библиотека аккаунта синхронизирована.',
   'Synchronizing saved changes, or waiting for another open window…':
     'Синхронизация изменений или ожидание другого окна…',
-  'Saved on this device. Link explicitly to synchronize with your account.':
-    'Сохранено на устройстве. Подключите библиотеку для синхронизации с аккаунтом.',
   'Synchronization paused: sign in to the account linked to this device library.':
     'Синхронизация приостановлена: войдите в подключённый аккаунт.',
   'Synchronization paused: history reset requires recovery.':
@@ -275,14 +270,9 @@ export const RU = {
     'Операция не выполнена или запись изменилась. Обновите и проверьте данные перед повторной попыткой.',
   'Account synchronization': 'Синхронизация аккаунта',
   'Code:': 'Код:',
-  'Preview account link': 'Проверить подключение аккаунта',
   Link: 'Подключить',
   'active device entries with': 'активных записей устройства к',
   'account entries.': 'записям аккаунта.',
-  'device entries have overlapping identities or sources. Server versions win conflicts; rejected local edits remain available for review. Confirming authorizes uploading device entries and downloading account entries.':
-    'записей устройства имеют совпадающие идентификаторы или ссылки. При конфликте сохраняется версия сервера; локальные изменения остаются для проверки. Подтверждение разрешает загрузку записей устройства и скачивание записей аккаунта.',
-  'Confirm link and synchronize': 'Подтвердить и синхронизировать',
-  'Cancel link': 'Отменить подключение',
   'Recovery saves all current device entries for review, then loads the current account library. Entries absent from the server remain deleted until you deliberately reapply them.':
     'Восстановление сохраняет записи устройства для проверки и загружает библиотеку аккаунта. Отсутствующие на сервере записи останутся удалёнными, пока вы явно не восстановите их.',
   'Preserve local intent and recover': 'Сохранить изменения и восстановить',
@@ -314,10 +304,6 @@ export const RU = {
   planned: 'Запланировано',
   watched: 'Просмотрено',
   hidden: 'Скрыто',
-  titleCount_one: '{{count, number}} запись',
-  titleCount_few: '{{count, number}} записи',
-  titleCount_other: '{{count, number}} записей',
-  titleCount_many: '{{count, number}} записей',
   deletedTitle: 'Удалено: {{title}}',
   deleteFailed: 'Не удалось удалить. Запись не изменена.',
   undoFailed: 'Не удалось восстановить. Запись остаётся удалённой.',

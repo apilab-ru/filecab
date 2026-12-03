@@ -2,7 +2,7 @@ import { useTranslation, useInterfacePreferences } from '@filecab/library';
 import '../../styles/library-controls-shared.scss';
 import './sync-controls.scss';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocalStore, useSyncSettings } from '@filecab/library';
 import { ApiErrorCode, SyncErrorCode, type AccountInfo } from '@filecab/contracts';
@@ -18,8 +18,8 @@ import {
 import type { SyncBinding, SyncIssue } from '../../models/sync-models';
 import { startLibraryReplication } from '../../replication';
 import type { SyncStatus } from '../../models/sync-status';
-import { confirmLink, previewLink, reconcileReset, switchAccount } from '../../sync-session';
-import type { LinkPreview } from '../../models/link-preview';
+import { linkDevice, reconcileReset, switchAccount } from '../../sync-session';
+import type { AccountSwitch } from '../../models/account-switch';
 import { SYNC_RUN_LOCK } from '../../models/sync-run-lock';
 import { SyncError } from '../../sync-transport';
 import { Button, ConfirmDialog } from '@filecab/ui';
@@ -32,7 +32,7 @@ function synchronizationMessage(
   own: boolean,
   status: SyncStatus,
 ): string {
-  if (!binding) return 'Saved on this device. Link explicitly to synchronize with your account.';
+  if (!binding) return 'syncSignIn';
 
   if (!own) return 'Synchronization paused: sign in to the account linked to this device library.';
 
@@ -54,7 +54,7 @@ function requestSyncRefresh() {
   channel.close();
 }
 
-/** Shows explicit linking, network state and durable recovery without remounting the editor. */
+/** Shows account linking, network state and durable recovery without remounting the editor. */
 export function SyncControls({ repository, snapshot }: SyncControlsProps) {
   const { t } = useTranslation();
   const { locale } = useInterfacePreferences();
@@ -65,7 +65,7 @@ export function SyncControls({ repository, snapshot }: SyncControlsProps) {
       account,
       binding,
       issues,
-      preview,
+      loaded,
       status,
       lastSuccess,
       busy,
@@ -77,7 +77,7 @@ export function SyncControls({ repository, snapshot }: SyncControlsProps) {
       account: setAccount,
       binding: setBinding,
       issues: setIssues,
-      preview: setPreview,
+      loaded: setLoaded,
       status: setStatus,
       lastSuccess: setLastSuccess,
       busy: setBusy,
@@ -89,7 +89,8 @@ export function SyncControls({ repository, snapshot }: SyncControlsProps) {
     account: null as AccountInfo | null,
     binding: null as SyncBinding | null,
     issues: [] as SyncIssue[],
-    preview: null as LinkPreview | null,
+    /** The binding was read from storage, so a missing binding means an unlinked device. */
+    loaded: false,
     status: { phase: 'idle' } as SyncStatus,
     lastSuccess: null as number | null,
     busy: false,
@@ -98,9 +99,8 @@ export function SyncControls({ repository, snapshot }: SyncControlsProps) {
     resolutionChoices: {} as Record<string, 'device' | 'server'>,
   }));
   const seenValidationIds = useRef(new Set<string>());
-  const [switchFailed, setSwitchFailed] = useState(false);
-  const [switchAttempt, setSwitchAttempt] = useState(0);
-  const switching = !!account && !!binding && binding.ownerId !== account.ownerId;
+  // The device library belongs to another account until the owner chooses to switch or merge.
+  const mismatch = !!account && !!binding && binding.ownerId !== account.ownerId;
 
   useEffect(() => {
     let active = true;
@@ -146,6 +146,7 @@ export function SyncControls({ repository, snapshot }: SyncControlsProps) {
         if (active) {
           setBinding(bindings[0] ?? null);
           setIssues(saved);
+          setLoaded(true);
         }
       } catch {
         if (active)
@@ -167,21 +168,15 @@ export function SyncControls({ repository, snapshot }: SyncControlsProps) {
     };
   }, [database]);
   useEffect(() => {
-    setPreview(null);
     setLastSuccess(null);
   }, [account?.ownerId, binding?.generation]);
   useEffect(() => {
-    setSwitchFailed(false);
+    if (!loaded || binding || !account) return;
 
-    if (!switching || !account) return;
-
-    const controller = new AbortController();
-    void switchAccount(database, account.ownerId, controller.signal).catch(() => {
-      if (!controller.signal.aborted) setSwitchFailed(true);
-    });
-
-    return () => controller.abort();
-  }, [database, switching, binding?.ownerId, account?.ownerId, switchAttempt]);
+    void linkDevice(database, account.ownerId).catch(() =>
+      setMessage('The operation failed. Your local data is preserved.'),
+    );
+  }, [database, loaded, binding, account?.ownerId]);
 
   useEffect(() => {
     if (!binding || binding.phase !== 'linked' || binding.ownerId !== account?.ownerId) return;
@@ -265,8 +260,12 @@ export function SyncControls({ repository, snapshot }: SyncControlsProps) {
       setBusy(false);
     }
   };
+  const changeAccount = (mode: AccountSwitch) => {
+    if (account)
+      void run(() => switchAccount(database, account.ownerId, undefined, undefined, mode));
+  };
   const own = binding?.ownerId === account?.ownerId;
-  const visibleIssues = switching
+  const visibleIssues = mismatch
     ? []
     : issues.filter((issue) => issue.ownerId === binding?.ownerId);
   const validationIssues = visibleIssues.filter((issue) => issue.kind === 'validation');
@@ -295,14 +294,13 @@ export function SyncControls({ repository, snapshot }: SyncControlsProps) {
       defaultValue: synchronizationMessage(binding, own, status),
     });
 
-    // A linked device keeps its specific paused message; only an unlinked device needs a next step.
-    if (!binding) descriptionText = account ? t('syncLinkFirst') : t('syncSignIn');
+    if (!binding && account) descriptionText = t('syncLinking');
 
-    if (switching) descriptionText = t(switchFailed ? 'syncSwitchFailed' : 'syncSwitching');
+    if (mismatch) descriptionText = t('syncAccountMismatch');
 
     setSyncSettings({
       enabled: !!account && own && binding?.phase === 'linked',
-      working: busy || (switching && !switchFailed),
+      working: busy || (!binding && !!account),
       online: false,
       message: descriptionText,
       lastSuccess: own ? lastSuccess : null,
@@ -318,8 +316,7 @@ export function SyncControls({ repository, snapshot }: SyncControlsProps) {
     status.phase,
     status.error,
     own,
-    switching,
-    switchFailed,
+    mismatch,
     busy,
     lastSuccess,
     locale,
@@ -328,10 +325,16 @@ export function SyncControls({ repository, snapshot }: SyncControlsProps) {
 
   const section = (
     <section className="library-sync" aria-label={t('Account synchronization')}>
-      {switching && switchFailed && (
-        <Button type="button" onClick={() => setSwitchAttempt((attempt) => attempt + 1)}>
-          {t('retryAccountDownload')}
-        </Button>
+      {mismatch && (
+        // The status line above explains the choice.
+        <div className="library-sync__choices">
+          <Button disabled={busy} onClick={() => changeAccount('replace')}>
+            {t('syncSwitchLibrary')}
+          </Button>
+          <Button disabled={busy} onClick={() => changeAccount('merge')}>
+            {t('syncMergeLibrary')}
+          </Button>
+        </div>
       )}
       {binding && own && status.phase === 'failed' && status.diagnostic && (
         <p className="library-sync__diagnostic">
@@ -342,50 +345,6 @@ export function SyncControls({ repository, snapshot }: SyncControlsProps) {
             ` · ${t('Request')} ${status.diagnostic.correlationId}`}
           {status.diagnostic.rxdbCode && ` · RxDB ${status.diagnostic.rxdbCode}`}
         </p>
-      )}
-      {!binding && account && !preview && (
-        <button
-          className="local-library__button"
-          disabled={busy}
-          onClick={() => {
-            void run(async () => setPreview(await previewLink(database, account.ownerId)));
-          }}
-        >
-          {t('Preview account link')}
-        </button>
-      )}
-      {preview && account?.ownerId === preview.ownerId && (
-        <div className="library-sync__preview">
-          <p className="local-library__message">
-            {t('linkSummary', {
-              local: t('titleCount', { count: preview.localCount }),
-              remote: t('titleCount', { count: preview.remoteCount }),
-              conflicts: preview.conflicts,
-            })}{' '}
-            {t(
-              'Server versions win conflicts; rejected local edits remain available for review. Confirming authorizes uploading device entries and downloading account entries.',
-            )}
-          </p>
-          <button
-            className="local-library__button"
-            disabled={busy}
-            onClick={() => {
-              void run(async () => {
-                await confirmLink(database, preview);
-                setPreview(null);
-              });
-            }}
-          >
-            {t('Confirm link and synchronize')}
-          </button>
-          <button
-            className="local-library__button"
-            disabled={busy}
-            onClick={() => setPreview(null)}
-          >
-            {t('Cancel link')}
-          </button>
-        </div>
       )}
       {binding && own && binding.phase !== 'linked' && (
         <div className="library-sync__recovery">

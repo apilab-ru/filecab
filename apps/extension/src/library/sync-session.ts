@@ -14,18 +14,45 @@ import {
 import { retainIntent } from './sync-recovery';
 import { masterRow } from './replication';
 import { SyncError, syncRequest } from './sync-transport';
-import type { LinkPreview } from './models/link-preview';
+import type { AccountSwitch } from './models/account-switch';
 import { SYNC_RUN_LOCK } from './models/sync-run-lock';
 import { recoverLocalMerges } from './merge-recovery';
 export { SYNC_RUN_LOCK } from './models/sync-run-lock';
-export type { LinkPreview } from './models/link-preview';
+export type { AccountSwitch } from './models/account-switch';
 
-/** Downloads and installs the signed-in account after current replication stops. */
+/**
+ * Copies the active device entries as new entries of another account. The copies get new IDs,
+ * because an entry ID belongs to one account on the server. Replication uploads them.
+ */
+function mergedRows(rows: LocalEntry[], revision: number): LocalEntry[] {
+  const now = Date.now();
+
+  return rows
+    .filter((row) => !row.entry.deleted)
+    .map((row) => {
+      const entryId = crypto.randomUUID();
+
+      return {
+        entryId,
+        entry: { ...row.entry, entryId, serverVersion: null, deleted: false },
+        localRevision: revision,
+        localUpdatedAt: now,
+        undoBefore: null,
+        undoUntil: null,
+      };
+    });
+}
+
+/**
+ * Downloads and installs the signed-in account after current replication stops. With `merge`,
+ * the active device entries stay as new entries of the account.
+ */
 export async function switchAccount(
   database: LocalDatabase,
   ownerId: string,
   signal?: AbortSignal,
   request = syncRequest,
+  mode: AccountSwitch = 'replace',
 ): Promise<void> {
   await navigator.locks.request(SYNC_RUN_LOCK, { signal }, () =>
     navigator.locks.request(`${database.name}:write`, async () => {
@@ -44,7 +71,7 @@ export async function switchAccount(
         Date.now(),
       );
 
-      if (!Number.isSafeInteger(generation) || !Number.isSafeInteger(seedRevision))
+      if (!Number.isSafeInteger(generation) || !Number.isSafeInteger(seedRevision + 1))
         throw new SyncError(SyncErrorCode.StorageUnavailable);
 
       const rows = remote.entries.map((entry) => {
@@ -52,6 +79,9 @@ export async function switchAccount(
 
         return { ...row, localRevision: seedRevision };
       });
+
+      if (mode === 'merge') rows.push(...mergedRows(current, seedRevision + 1));
+
       signal?.throwIfAborted();
       await database.merges.insert({
         id: crypto.randomUUID(),
@@ -63,81 +93,20 @@ export async function switchAccount(
   );
 }
 
-/** Fingerprints local documents so confirmation cannot adopt data edited after the preview. */
-async function digest(rows: LocalEntry[]): Promise<string> {
-  const bytes = new TextEncoder().encode(
-    JSON.stringify(rows.sort((a, b) => a.entryId.localeCompare(b.entryId))),
-  );
-  const result = await crypto.subtle.digest('SHA-256', bytes);
-
-  return Array.from(new Uint8Array(result), (value) => value.toString(16).padStart(2, '0')).join(
-    '',
-  );
-}
-
-/** Counts local entries whose UUID, catalog identity or sources overlap the account snapshot. */
-function conflictsWith(local: LocalEntry[], remote: OwnerSnapshot): number {
-  return local.filter(
-    ({ entry }) =>
-      !entry.deleted &&
-      remote.entries.some(
-        (other) =>
-          entry.entryId === other.entryId ||
-          (entry.catalogId && entry.catalogId === other.catalogId) ||
-          entry.sources.some((source) =>
-            other.sources.some((candidate) => candidate.normalizedUrl === source.normalizedUrl),
-          ),
-      ),
-  ).length;
-}
-
-/** Reads the actual local/account contents without changing the account binding or uploading. */
-export async function previewLink(
-  database: LocalDatabase,
-  ownerId: string,
-  request = syncRequest,
-): Promise<LinkPreview> {
-  const remote = await request<OwnerSnapshot>(ownerId, SyncOperation.Snapshot);
-
-  return navigator.locks.request(`${LOCAL_DATABASE_NAME}:write`, async () => {
-    const binding = await database.binding.findOne('device').exec();
-
-    if (binding) throw new SyncError(SyncErrorCode.AlreadyLinked);
-
-    const local = await readCollection(database.entries);
-
-    return {
-      ownerId,
-      localDigest: await digest(local),
-      remoteRevision: remote.revision,
-      localCount: local.filter((row) => !row.entry.deleted).length,
-      remoteCount: remote.entries.length,
-      conflicts: conflictsWith(local, remote),
-    };
-  });
-}
-
-/** Revalidates both libraries before durably authorizing retry-safe adoption and replication. */
-export async function confirmLink(
-  database: LocalDatabase,
-  preview: LinkPreview,
-  request = syncRequest,
-): Promise<void> {
+/**
+ * Links an unlinked device library to the signed-in account. Replication then uploads the device
+ * entries and downloads the account entries. Server versions win conflicts, and rejected device
+ * edits stay for review.
+ */
+export async function linkDevice(database: LocalDatabase, ownerId: string): Promise<void> {
   await navigator.locks.request(`${LOCAL_DATABASE_NAME}:write`, async () => {
-    const remote = await request<OwnerSnapshot>(preview.ownerId, SyncOperation.Snapshot);
     const binding = await database.binding.findOne('device').exec();
 
-    if (binding) throw new SyncError(SyncErrorCode.AlreadyLinked);
-
-    if (
-      remote.revision !== preview.remoteRevision ||
-      (await digest(await readCollection(database.entries))) !== preview.localDigest
-    )
-      throw new SyncError(SyncErrorCode.PreviewChanged);
+    if (binding) return;
 
     await database.binding.insert({
       key: 'device',
-      ownerId: preview.ownerId,
+      ownerId,
       generation: 1,
       phase: 'linked',
       initialCheckpoint: null,

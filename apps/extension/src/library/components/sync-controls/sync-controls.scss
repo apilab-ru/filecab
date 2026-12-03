@@ -6,10 +6,16 @@
 
   margin-block: 0;
 
-  &__preview,
   &__recovery,
   &__issue {
     margin-block: 12px;
+  }
+
+  &__choices {
+    display: flex;
+    margin-block: 12px;
+    flex-wrap: wrap;
+    gap: 8px;
   }
 
   &__summary {

@@ -124,9 +124,8 @@ editor open rather than reporting success.
 
 The extension uses one fixed RxDB database named `filecab-local`. Signing in,
 signing out or changing accounts keeps the same local entries, preferences and
-open editor visible. Authentication does not select another database or upload
-local data. Account synchronization starts only after the explicit linking
-preview and confirmation described below.
+open editor visible. Authentication does not select another database. Account
+synchronization starts as described below.
 
 If storage cannot be opened or its records fail the storage schema check, the UI
 shows recovery instead of an empty library. Use **Retry local storage** or **Export
@@ -159,20 +158,24 @@ storage tests.
 
 ## Account synchronization
 
-Sign in, choose **Preview account link**, review the device/account counts and
-identity/source overlaps, then choose **Confirm link and synchronize**. Canceling
-uploads nothing. Confirmation rechecks both revisions; changes require a fresh
-preview. Account entries download and active device entries upload through the
-same server rules as manual edits. Conflicts keep the server version and retain
+The device stores the ID of its account in the account binding. When you sign in
+to a device without a binding, or to the account of the binding, Filecab links the
+device and merges the libraries without a prompt. Account entries download and
+active device entries upload through the same server rules as manual edits. Conflicts keep the server version and retain
 the local proposal in **saved edits need review**. Expand a saved edit to inspect
 its values, deliberately reapply it against the current version, or dismiss it.
 A later server change can require another review.
 
-Signing out pauses synchronization. Signing in to another account on a linked device
-downloads its library and starts synchronization. After the download, Filecab replaces
-the local entries and discards the previous account's pending edits and drafts.
-The previous account's server library is unaffected. If the download fails, use
-**Retry account download** in Settings.
+Signing out pauses synchronization. When you sign in to another account on a linked
+device, Settings shows a warning and pauses synchronization until you choose:
+
+- **Switch library** deletes the device entries, pending edits and saved edits of the
+  previous account, then loads the library of the new account.
+- **Merge data** loads the library of the new account and keeps the active device
+  entries. They upload to the new account as new entries.
+
+The previous account's server library is unaffected. If the download fails, the
+device entries stay and you can choose again.
 
 Keep a popup or full page open to synchronize. Local edits trigger native RxDB
 pushes; reconnect, opening, a 30-second open-surface timer and **Refresh account

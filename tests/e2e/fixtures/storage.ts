@@ -11,8 +11,7 @@ export {
 
 export { startLibraryReplication } from '../../../apps/extension/src/library/replication';
 export {
-  previewLink,
-  confirmLink,
+  linkDevice,
   reconcileReset,
   switchAccount,
 } from '../../../apps/extension/src/library/sync-session';

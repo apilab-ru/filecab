@@ -14,9 +14,9 @@ This document defines device persistence and replication in the extension.
 - Web Locks serialize repository reads and writes across surfaces.
 - When Web Locks are missing or storage access fails, enter recovery. Never use volatile storage instead.
 
-Sign-out keeps the device entries and the open editor. First sign-in keeps a guest
-library until the user confirms the first link. When a different account signs in
-on a linked device, replace the device library as specified in Account binding.
+Sign-out keeps the device entries and the open editor. Sign-in links and merges the
+device library as specified in Account binding. When a different account signs in
+on a linked device, the user chooses to switch or merge the library.
 Keep interface settings. Do not store credentials in library or settings collections.
 
 Support these operations offline: manual CRUD, browsing, filters, import and export, and
@@ -104,14 +104,16 @@ deletion intent in a separate issue collection.
 
 - Store one account binding and a reset generation in a separate collection.
 - Only the bound account can replicate this library.
-- When a different account signs in, download its server snapshot before changing device data.
-- Replace the device entries with that snapshot. Discard the previous account's local entries, pending edits, recovery issues, Undo state and open drafts.
-- Do not upload any data from the previous account. Do not change its server library.
-- Record the replacement before it starts. Complete an interrupted replacement before another device write.
+- The binding stores the account ID of the device library.
+- When an account signs in on a device without a binding, store the binding at once, without a prompt. Replication then downloads the account entries and uploads the device entries. Server versions win conflicts. Rejected device edits stay for review.
+- When the account of the binding signs in, continue replication without a prompt.
+- When a different account signs in, pause replication and show a warning in Settings with two actions:
+  - **Switch library**: replace the device entries with the account snapshot. Discard the local entries, pending edits, recovery issues and Undo state of the previous account. Do not upload data of the previous account.
+  - **Merge data**: install the account snapshot and keep each active device entry as a new entry of the account, with a new entry ID and no server version. Replication uploads these entries. Discard deleted entries, recovery issues and Undo state of the previous account.
+- Do not change the server library of the previous account.
+- Download the server snapshot before a switch or merge changes device data. If the download fails, keep the device entries and the warning.
+- Record the switch or merge before it starts. Complete an interrupted switch or merge before another device write.
 - Start a new replication generation from the downloaded snapshot. Do not upload the downloaded rows as local edits.
-- If the download fails, keep the device entries and show Retry.
-- First linking requires a preview of local and remote content, bound to the owner and both revisions, and explicit confirmation.
-- Confirmation checks both revisions again before it stores the binding.
 - After a restart, replication continues from RxDB metadata. Partial network results use retry-safe server writes.
 
 ### Worker bridge

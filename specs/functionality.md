@@ -28,8 +28,9 @@ These capabilities are also required. Other specs define them:
 | Library import from CSV             | [Library import](library-import.md)                                             |
 
 A guest does not need to sign in or connect an external account. Extension guest data
-stays in RxDB. Google login gives server access. The first device link requires confirmation.
-A later sign-in to a different account downloads that account's library and starts synchronization.
+stays in RxDB. Google login gives server access. Sign-in links the device library to the account
+and merges the libraries without a prompt. A later sign-in to a different account shows a warning:
+the user switches to the library of that account or merges the device entries into it.
 Optional ideas are in the [Roadmap](roadmap.md#ideas). They are not in the release scope.
 
 ## 2. Surfaces and navigation

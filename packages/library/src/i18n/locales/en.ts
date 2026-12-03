@@ -69,10 +69,11 @@ export const EN = {
   lastSuccessfulSync: 'Last successful sync',
   lastRefresh: 'Last library refresh',
   syncSignIn: 'Sign in to sync your library.',
-  syncLinkFirst: 'Link this device library to your account below before synchronizing.',
-  syncSwitching: 'Downloading the library for the signed-in account…',
-  syncSwitchFailed: 'Could not download the signed-in account’s library.',
-  retryAccountDownload: 'Retry account download',
+  syncLinking: 'Linking this device library to your account…',
+  syncAccountMismatch:
+    'This device library belongs to another account. Switch to the library of this account, or merge the device entries into it.',
+  syncSwitchLibrary: 'Switch library',
+  syncMergeLibrary: 'Merge data',
   onlineRefresh: 'Your website library is online. Sync now loads its latest saved data.',
   loadingLibrary: 'Loading your library…',
   addTitle: 'Add title',
@@ -111,8 +112,6 @@ export const EN = {
   signInLibrary: 'Sign in to view your online library.',
   libraryLoadFailed: 'Your library could not be loaded. Please retry.',
   retry: 'Retry',
-  linkSummary:
-    'Link {{local}} on this device with {{remote}} in your account. Overlapping entries: {{conflicts, number}}.',
   library: 'Library',
   catalog: 'Catalog',
   settings: 'Settings',
@@ -135,8 +134,6 @@ export const EN = {
     'Your online library is not available yet. You can use the extension library offline.',
   save: 'Save',
   preferencesFailed: 'Preferences could not be saved. Please retry.',
-  'Server versions win conflicts; rejected local edits remain available for review. Confirming authorizes uploading device entries and downloading account entries.':
-    'Server versions win conflicts; rejected local edits remain available for review. Confirming authorizes uploading device entries and downloading account entries.',
   'Extension credential storage is unavailable. Check identity/storage permissions and reload the extension.':
     'Extension credential storage is unavailable. Check identity/storage permissions and reload the extension.',
   'Cannot reach the API. Check that it is running and that the extension has permission for the API origin.':
@@ -256,8 +253,6 @@ export const EN = {
   'Account synchronization is up to date.': 'Account synchronization is up to date.',
   'Synchronizing saved changes, or waiting for another open window…':
     'Synchronizing saved changes, or waiting for another open window…',
-  'Saved on this device. Link explicitly to synchronize with your account.':
-    'Saved on this device. Link explicitly to synchronize with your account.',
   'Synchronization paused: sign in to the account linked to this device library.':
     'Synchronization paused: sign in to the account linked to this device library.',
   'Synchronization paused: history reset requires recovery.':
@@ -270,14 +265,9 @@ export const EN = {
     'The operation failed or the entry changed. Reload and review before trying again.',
   'Account synchronization': 'Account synchronization',
   'Code:': 'Code:',
-  'Preview account link': 'Preview account link',
   Link: 'Link',
   'active device entries with': 'active device entries with',
   'account entries.': 'account entries.',
-  'device entries have overlapping identities or sources. Server versions win conflicts; rejected local edits remain available for review. Confirming authorizes uploading device entries and downloading account entries.':
-    'device entries have overlapping identities or sources. Server versions win conflicts; rejected local edits remain available for review. Confirming authorizes uploading device entries and downloading account entries.',
-  'Confirm link and synchronize': 'Confirm link and synchronize',
-  'Cancel link': 'Cancel link',
   'Recovery saves all current device entries for review, then loads the current account library. Entries absent from the server remain deleted until you deliberately reapply them.':
     'Recovery saves all current device entries for review, then loads the current account library. Entries absent from the server remain deleted until you deliberately reapply them.',
   'Preserve local intent and recover': 'Preserve local intent and recover',
@@ -309,10 +299,6 @@ export const EN = {
   planned: 'Planned',
   watched: 'watched',
   hidden: 'hidden',
-  titleCount_one: '{{count, number}} title',
-  titleCount_few: '{{count, number}} titles',
-  titleCount_other: '{{count, number}} titles',
-  titleCount_many: '{{count, number}} titles',
   deletedTitle: 'Deleted: {{title}}',
   deleteFailed: 'Delete failed. The entry is unchanged.',
   undoFailed: 'Undo failed. The entry stays deleted.',

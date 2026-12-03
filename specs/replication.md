@@ -75,8 +75,11 @@ prevents resurrection of deleted entries.
 ## Guest adoption
 
 Keep one fixed device library visible across login, logout and account changes,
-including unsaved input. Linking and import require a revision-bound preview, explicit
-confirmation, identity and source conflict checks and retry-safe writes.
+including unsaved input. Linking merges the device library without a prompt. A different
+account requires an explicit choice to switch or merge, as specified in
+[Account binding](extension-storage.md#account-binding). Linking and import use identity
+and source conflict checks and retry-safe writes. Import requires a revision-bound preview
+and explicit confirmation.
 
 ## Verification
 

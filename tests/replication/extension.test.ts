@@ -15,7 +15,7 @@ import { LibraryMutationService } from '../../apps/api/src/library/mutation.serv
 import { cardAction } from '../e2e/fixtures/library';
 
 /** Verifies the production Chrome worker and native RxDB adapter against real authenticated PostgreSQL APIs. */
-test('explicit linking, offline conflict recovery and delete/Undo converge through the real API', async () => {
+test('silent linking, offline conflict recovery and delete/Undo converge through the real API', async () => {
   const extensionPath = resolve('apps/extension/output/chrome-mv3');
   const context = await chromium.launchPersistentContext('', {
     channel: 'chromium',
@@ -108,9 +108,6 @@ test('explicit linking, offline conflict recovery and delete/Undo converge throu
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
     const mutations = app.get(LibraryMutationService);
-    expect((await mutations.snapshot(tokens.ownerId)).entries).toEqual([]);
-    await page.getByRole('button', { name: 'Preview account link' }).click();
-    await page.getByRole('button', { name: 'Confirm link and synchronize' }).click();
     await expect
       .poll(async () => (await mutations.snapshot(tokens.ownerId)).entries.length)
       .toBe(1);

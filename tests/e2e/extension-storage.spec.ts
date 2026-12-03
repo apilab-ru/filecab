@@ -400,7 +400,7 @@ test('damaged local records enter recovery and export raw data without resetting
   }
 });
 
-test('native RxDB replication adopts explicitly, preserves stale intent and retries after restart', async () => {
+test('native RxDB replication adopts the guest library, preserves stale intent and retries after restart', async () => {
   test.setTimeout(60000);
   const profile = await mkdtemp(join(tmpdir(), 'filecab-replication-'));
   const server = {
@@ -550,20 +550,9 @@ test('native RxDB replication adopts explicitly, preserves stale intent and retr
           userTitle: 'Explicit guest adoption',
           comment: 'original',
         });
-        const preview = await module.previewLink(database, ownerId, request);
         await repository.update(guest.entryId, guest.localRevision, { progress: 1 });
-        let stalePreview = false;
-        try {
-          await module.confirmLink(database, preview, request);
-        } catch (error) {
-          stalePreview = error instanceof module.SyncError && error.code === 'PREVIEW_CHANGED';
-        }
         const before = await module.readCollection(database.binding);
-        await module.confirmLink(
-          database,
-          await module.previewLink(database, ownerId, request),
-          request,
-        );
+        await module.linkDevice(database, ownerId);
         let binding = (await module.readCollection(database.binding))[0];
         const errors: string[] = [];
         let state = module.startLibraryReplication(database, binding, () => {}, request);
@@ -620,8 +609,7 @@ test('native RxDB replication adopts explicitly, preserves stale intent and retr
         await repository.close();
 
         return {
-          stalePreview,
-          unlinkedBeforeConfirmation: before.length === 0,
+          unlinkedBeforeSignIn: before.length === 0,
           adopted: first.entry.serverVersion !== null,
           serverWon: conflict.entry.comment,
           retained: issues.map((issue) => issue.proposed.comment),
@@ -634,8 +622,7 @@ test('native RxDB replication adopts explicitly, preserves stale intent and retr
       { url, ownerId },
     );
     expect(result).toMatchObject({
-      stalePreview: true,
-      unlinkedBeforeConfirmation: true,
+      unlinkedBeforeSignIn: true,
       adopted: true,
       serverWon: 'server wins',
       retained: ['rejected offline intent'],
@@ -852,7 +839,7 @@ test('history reset blocks uploads and preserves intent before any replacement, 
   }
 });
 
-test('an interrupted account replacement resumes after restart and an empty account clears the device', async () => {
+test('an interrupted account replacement resumes after restart, merge keeps device entries and an empty account clears the device', async () => {
   const profile = await mkdtemp(join(tmpdir(), 'filecab-account-switch-'));
   let { context, origin } = await launch(profile);
   try {
@@ -906,6 +893,26 @@ test('an interrupted account replacement resumes after restart and an empty acco
       const snapshot = await repository.snapshot();
       const [binding] = await module.readCollection(database.binding);
       const journals = await module.readCollection(database.merges);
+      const [kept] = snapshot.rows;
+      // Merge keeps the device entry as a new entry of the other account.
+      await module.switchAccount(
+        database,
+        crypto.randomUUID(),
+        undefined,
+        async () => ({
+          schemaVersion: 1,
+          revision: '2',
+          entries: [{ ...kept.entry, entryId: crypto.randomUUID(), userTitle: 'Other account' }],
+        }),
+        'merge',
+      );
+      const merged = (await repository.snapshot()).rows.map(
+        (row: { entryId: string; entry: { userTitle: string; serverVersion: string | null } }) => ({
+          title: row.entry.userTitle,
+          uploaded: row.entry.serverVersion !== null,
+          newId: row.entryId !== kept.entryId,
+        }),
+      );
       await module.switchAccount(database, crypto.randomUUID(), undefined, async () => ({
         schemaVersion: 1,
         revision: '0',
@@ -920,6 +927,7 @@ test('an interrupted account replacement resumes after restart and an empty acco
         ),
         checkpoint: binding.initialCheckpoint,
         journals: journals.length,
+        merged,
         empty: empty.rows.length,
       };
     }, `${origin}/storage-test.js`);
@@ -927,6 +935,10 @@ test('an interrupted account replacement resumes after restart and an empty acco
       recovered: ['New account'],
       checkpoint: { cursor: '1', entryId: null },
       journals: 0,
+      merged: expect.arrayContaining([
+        { title: 'Other account', uploaded: true, newId: true },
+        { title: 'New account', uploaded: false, newId: true },
+      ]),
       empty: 0,
     });
   } finally {
@@ -998,11 +1010,7 @@ test('collapsed pull pages reach the latest master and missing-master conflicts 
 
         return { schemaVersion: 1, conflicts } as T;
       };
-      await module.confirmLink(
-        database,
-        await module.previewLink(database, ownerId, request),
-        request,
-      );
+      await module.linkDevice(database, ownerId);
       const binding = (await module.readCollection(database.binding))[0];
       const state = module.startLibraryReplication(database, binding, () => {}, request);
       await Promise.race([
