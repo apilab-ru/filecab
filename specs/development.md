@@ -81,6 +81,15 @@ Nx also runs individual targets, for example `pnpm exec nx build web`,
 - Check readiness at `https://filecab-api.apilab.ru/api/v1/health/ready`.
 - Keep the legacy `/file-cab/` route on its existing service.
 
+### Website deployment
+
+- Push website or shared client changes to `master` to start the website workflow.
+- Run the workflow manually to deploy the current `master`.
+- Build `apps/web` with `VITE_API_ORIGIN=https://filecab-api.apilab.ru`.
+- Publish the static build at `https://filecab.apilab.ru`.
+- Allow `https://filecab.apilab.ru` as an exact browser origin in the production API.
+- Verify the website and a browser route after deployment.
+
 ### Clients
 
 - Optional examples are in `apps/web/.env.example` and `apps/extension/.env.example`.
