@@ -88,7 +88,9 @@ configured project.
 ### Swagger
 
 Generate OpenAPI with `@nestjs/swagger`. Serve the UI at `/api/docs` and JSON at
-`/api/docs-json` outside production only. Disable YAML.
+`/api/docs-json`. Enable these routes outside production. In production, enable
+them only when `SWAGGER_ENABLED=true`. Require HTTPS through the trusted proxy.
+Disable YAML.
 
 Document actual parameters, bodies, responses, status codes, bounds and nullable fields.
 Document anonymous and authenticated access, the bearer and cookie security schemes and

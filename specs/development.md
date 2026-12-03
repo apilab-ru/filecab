@@ -38,7 +38,8 @@ pnpm storybook      # Component stories, port 6006
 ```
 
 The API binds to `127.0.0.1:3001`. Set `PORT` in `apps/api/.env` to change the port.
-Outside production, the OpenAPI UI is at `/api/docs` and the JSON is at `/api/docs-json`.
+The OpenAPI UI is at `/api/docs` and the JSON is at `/api/docs-json`. Set
+`SWAGGER_ENABLED=true` in the production environment file to enable both routes over HTTPS.
 
 ## Build and format
 

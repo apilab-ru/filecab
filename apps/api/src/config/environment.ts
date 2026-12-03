@@ -29,6 +29,7 @@ export function validateEnvironment(env: Environment) {
     return value === 'true';
   };
   const mode = env.NODE_ENV ?? 'development';
+  const swaggerEnabled = flag('SWAGGER_ENABLED');
 
   if (!['development', 'test', 'production'].includes(mode)) invalid.add('NODE_ENV');
 
@@ -276,6 +277,7 @@ export function validateEnvironment(env: Environment) {
 
   return {
     mode,
+    swaggerEnabled,
     port,
     databaseUrl,
     websiteOrigins,
