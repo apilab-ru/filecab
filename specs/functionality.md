@@ -137,7 +137,7 @@ can have format `movie`, `tv`, `special`, `ova`, `ona` or `music` and stay in th
 
 **DATA-03.** Serialize writes or use revisions. Concurrent edits of different entries both survive. A conflict on one entry offers a reload or a deliberate overwrite preview. A stale backup preview must stop or ask for confirmation again.
 
-**DATA-04.** Create empty storage only when storage is missing. A failed or damaged read keeps the bytes and shows Retry and a raw-data export. Never overwrite it with an empty library. Storage schema rules are in [Extension storage](extension-storage.md#schemas-and-recovery).
+**DATA-04.** Create empty storage only when storage is missing. A failed or damaged read keeps the bytes and shows the load failure state with Refresh. Never overwrite it with an empty library. Storage schema rules are in [Extension storage](extension-storage.md#schemas-and-recovery).
 
 **DATA-05.** Offline extension workflows support browse, search, edit, delete, export, import and manual creation of saved data. Website failures keep input and offer Retry. They never claim a save. Catalog operations show offline. Failed requests never clear entries or metadata.
 

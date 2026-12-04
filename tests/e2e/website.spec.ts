@@ -235,13 +235,34 @@ test('website snapshot errors remain distinct from an empty library and can be r
     await route.fulfill({ headers, json: { schemaVersion: 1, ownerId: 'retry-owner' } });
   });
   await page.goto('/');
-  await expect(page.getByRole('alert')).toContainText('Your library could not be loaded');
+  await expect(page.getByRole('alert')).toContainText('Can’t load data');
   await expect(page.getByText('Your library is empty.', { exact: false })).toHaveCount(0);
   await expect(page.getByRole('searchbox', { name: 'Search your library' })).toBeDisabled();
   available = true;
-  await page.getByRole('button', { name: 'Retry', exact: true }).click();
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
   await expect(page.locator('.library-browser__pagination')).toContainText('0 of 0');
   await expect(page.getByText('Your library is empty.', { exact: false })).toBeVisible();
+});
+
+test('a signed-out website library asks to sign in and opens Settings', async ({
+  page,
+  context,
+}) => {
+  await context.route('http://127.0.0.1:3001/api/v1/**', async (route) => {
+    await route.fulfill({
+      status: 401,
+      headers: {
+        'Access-Control-Allow-Origin': 'http://127.0.0.1:5173',
+        'Access-Control-Allow-Credentials': 'true',
+      },
+      json: { code: 'UNAUTHORIZED' },
+    });
+  });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'You’re not signed in' })).toBeVisible();
+  await expect(page.getByText('Your library is empty.', { exact: false })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Go to Settings', exact: true }).click();
+  await expect(page).toHaveURL(/\/settings$/);
 });
 
 test('a public library page is read-only and hides Catalog; Settings saves the username', async ({

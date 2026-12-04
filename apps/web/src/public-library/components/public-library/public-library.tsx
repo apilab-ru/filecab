@@ -3,8 +3,13 @@ import './public-library.scss';
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { Category, Entry, PublicLibrary as PublicLibraryData } from '@filecab/contracts';
-import { CatalogSkeleton, LibraryBrowser, LibraryLayout, useTranslation } from '@filecab/library';
-import { Button } from '@filecab/ui';
+import {
+  CatalogSkeleton,
+  LibraryBrowser,
+  LibraryLayout,
+  LibraryNoticeKind,
+  useTranslation,
+} from '@filecab/library';
 import { API_ORIGIN } from '../../../auth/session';
 import type { PublicLibraryProps } from './model-public-library';
 
@@ -51,6 +56,7 @@ export function PublicLibrary({ username, category }: PublicLibraryProps) {
       })) ?? [],
     [library.data],
   );
+  const notFound = library.error instanceof PublicLibraryNotFoundError;
 
   return (
     <section className="public-library" aria-labelledby="public-library-heading">
@@ -65,18 +71,27 @@ export function PublicLibrary({ username, category }: PublicLibraryProps) {
           />
         </div>
       )}
-      {library.error instanceof PublicLibraryNotFoundError && (
+      {notFound && (
         <p className="public-library__message" role="alert">
           {t('publicLibraryNotFound')}
         </p>
       )}
-      {library.isError && !(library.error instanceof PublicLibraryNotFoundError) && (
-        <div className="public-library__message" role="alert">
-          <p>{t('publicLibraryLoadFailed')}</p>
-          <Button onClick={() => void library.refetch()}>{t('retry')}</Button>
-        </div>
+      {(library.data || (library.isError && !notFound)) && (
+        <LibraryBrowser
+          category={category as Category}
+          readOnlyEntries={entries}
+          notice={
+            library.data
+              ? undefined
+              : {
+                  kind: LibraryNoticeKind.LoadFailed,
+                  onRetry: () => {
+                    void library.refetch();
+                  },
+                }
+          }
+        />
       )}
-      {library.data && <LibraryBrowser category={category as Category} readOnlyEntries={entries} />}
     </section>
   );
 }

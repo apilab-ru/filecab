@@ -324,6 +324,21 @@ Do not show an exact page count when the total is unknown.
 - Disable skeleton animation when the user requests reduced motion.
 - Remove skeletons on success, failure or offline state.
 
+## Load failure and sign-in states
+
+These states replace the results in the result region. The search and filter controls stay. Pagination and Load more do not show.
+
+| State        | Where                                                                                                                                         | Icon                         | Title                | Text                                                 | Action                                |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | -------------------- | ---------------------------------------------------- | ------------------------------------- |
+| Load failure | The website library, the public library, the extension device library and the catalog, when the data could not be read and no data shows yet. | Warning triangle, red circle | Can’t load data      | Something went wrong. Please try again.              | Refresh. It reads the data again.     |
+| Signed out   | The website library, when no account is signed in.                                                                                            | User, accent circle          | You’re not signed in | Sign in to see your data. You can do it in Settings. | Go to Settings. It opens `/settings`. |
+
+- Announce a load failure as an alert. Announce the signed-out state as a status.
+- A failed refresh of loaded data keeps the data. Settings shows the failure.
+- In the catalog, a failed next page on mobile keeps the loaded titles and shows the inline service error.
+- Offline, stale, limited and empty catalog results keep their inline messages.
+- An unknown public library shows Not found, not the load failure.
+
 ## Toast messages
 
 - Show a maximum of three toast messages at one time. Include error messages in this limit.

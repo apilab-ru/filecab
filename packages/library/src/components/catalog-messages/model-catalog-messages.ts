@@ -9,6 +9,8 @@ export interface CatalogMessagesProps {
   hideEmpty?: boolean;
   /** Hides the matching message when the caller already names the entry. */
   hideMatching?: boolean;
+  /** Hides the service error when the caller shows it in place of the results. */
+  hideError?: boolean;
 }
 
 /** Describes one catalog status message and its optional action. */

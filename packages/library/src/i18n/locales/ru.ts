@@ -154,7 +154,12 @@ export const RU = {
   pagination: 'Страницы библиотеки',
   previousPage: 'Предыдущая страница',
   nextPage: 'Следующая страница',
-  signInLibrary: 'Войдите, чтобы открыть онлайн-библиотеку.',
+  loadErrorTitle: 'Не удалось загрузить данные',
+  loadErrorText: 'Что-то пошло не так. Попробуйте ещё раз.',
+  refresh: 'Обновить',
+  signedOutTitle: 'Вы не вошли в аккаунт',
+  signedOutText: 'Войдите, чтобы увидеть свои данные. Это можно сделать в настройках.',
+  goToSettings: 'Перейти в настройки',
   libraryLoadFailed: 'Не удалось загрузить библиотеку. Повторите попытку.',
   retry: 'Повторить',
   library: 'Библиотека',
@@ -222,8 +227,6 @@ export const RU = {
   Untitled: 'Без названия',
   'Library on this device': 'Библиотека на этом устройстве',
   'Local library': 'Локальная библиотека',
-  'Retry local storage': 'Повторить чтение',
-  'Export recoverable raw data': 'Экспортировать данные для восстановления',
   'Loading local data…': 'Загрузка данных…',
   'Saved locally · revision': 'Сохранено на устройстве · версия',
   'Saved on this device.': 'Сохранено на этом устройстве.',
@@ -244,8 +247,6 @@ export const RU = {
     'Не удалось сохранить. Существующие данные сохранены.',
   'Raw data could not be read. Storage has not been changed.':
     'Не удалось прочитать данные. Хранилище не изменено.',
-  'Local data could not be read. Existing storage has been preserved.':
-    'Не удалось прочитать локальные данные. Хранилище сохранено.',
   '· Progress': '· Прогресс',
   'One of the libraries changed. Preview the link again before confirming.':
     'Одна из библиотек изменилась. Проверьте подключение заново перед подтверждением.',
@@ -498,7 +499,6 @@ export const RU = {
     'Перезагрузите Filecab на странице chrome://extensions и снова откройте настройки.',
   publicLibraryHeading: 'Библиотека {{username}}',
   publicLibraryNotFound: 'Эта публичная библиотека не существует или не публична.',
-  publicLibraryLoadFailed: 'Не удалось загрузить публичную библиотеку. Попробуйте позже.',
   publicLibraryLoading: 'Загрузка публичной библиотеки…',
   listSync: 'Внешние списки',
   listSyncDescription:

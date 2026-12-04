@@ -400,10 +400,10 @@ test('catalog debounce, late responses, errors and hasMore retain the latest sea
   await expect(page.getByRole('button', { name: 'Next page', exact: true })).toBeDisabled();
   state.failSearch = true;
   await query.fill('failure');
-  await expect(page.getByRole('alert')).toContainText('Catalog service failed');
+  await expect(page.getByRole('alert')).toContainText('Can’t load data');
   await expect(query).toHaveValue('failure');
   state.failSearch = false;
-  await page.getByRole('button', { name: 'Retry', exact: true }).click();
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
   await expect(page.locator('.library-card__title:visible')).toHaveText('failure');
 });
 
@@ -1379,10 +1379,10 @@ test('a failed mobile catalog search does not display titles from the previous q
 
   state.failSearch = true;
   await page.getByRole('searchbox', { name: 'Search catalog' }).fill('Different search');
-  await expect(page.getByRole('alert')).toContainText('Catalog service failed');
+  await expect(page.getByRole('alert')).toContainText('Can’t load data');
   await expect(titles).toHaveCount(0);
 
   state.failSearch = false;
-  await page.getByRole('button', { name: 'Retry', exact: true }).click();
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
   await expect(titles).toHaveText(['Different search']);
 });

@@ -337,7 +337,7 @@ test('repository commits revisions atomically across instances, shares one datab
   }
 });
 
-test('damaged local records enter recovery and export raw data without resetting storage', async () => {
+test('damaged local records show a load error and keep the stored bytes', async () => {
   const profile = await mkdtemp(join(tmpdir(), 'filecab-recovery-'));
   const { context, origin } = await launch(profile);
   try {
@@ -375,8 +375,7 @@ test('damaged local records enter recovery and export raw data without resetting
       }
     });
     await page.reload();
-    await expect(page.getByRole('alert')).toContainText('preserved');
-    await expect(page.getByRole('searchbox', { name: 'Search your library' })).toHaveCount(0);
+    await expect(page.getByRole('alert')).toContainText('Can’t load data');
     const raw = await page.evaluate(async (url) => {
       const { exportRawLibrary } = (await import(url)) as typeof import('./fixtures/storage');
 
@@ -388,11 +387,8 @@ test('damaged local records enter recovery and export raw data without resetting
     expect(
       rows.some((row) => (row as { entry?: { userTitle: unknown } }).entry?.userTitle === 123),
     ).toBe(true);
-    const download = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Export recoverable raw data' }).click();
-    expect((await download).suggestedFilename()).toBe('filecab-local-recovery.json');
-    await page.getByRole('button', { name: 'Retry local storage' }).click();
-    await expect(page.getByRole('alert')).toContainText('preserved');
+    await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+    await expect(page.getByRole('alert')).toContainText('Can’t load data');
   } finally {
     await context.close();
     await rm(profile, { recursive: true, force: true });

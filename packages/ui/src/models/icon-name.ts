@@ -26,4 +26,6 @@ export enum IconName {
   Close = 'x',
   Filters = 'sliders',
   Edit = 'pencil',
+  Alert = 'alert-triangle',
+  User = 'user',
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { IconName } from '@filecab/ui';
 import type { CatalogRecord } from '@filecab/contracts';
 import { CatalogSkeleton } from '../../components/catalog-skeleton/catalog-skeleton';
 import { BrowserFilters } from '../../components/browser-filters/browser-filters';
@@ -12,6 +13,8 @@ import { CatalogPagination } from '../../components/catalog-pagination/catalog-p
 import { FiltersButton } from '../../components/filters-button/filters-button';
 import { LoadMore } from '../../components/load-more/load-more';
 import { ResultsRegion } from '../../components/results-region/results-region';
+import { ResultsNotice } from '../../components/results-notice/results-notice';
+import { ResultsNoticeTone } from '../../components/results-notice/model-results-notice';
 import { ResultsSummary } from '../../components/results-summary/results-summary';
 import { LibraryLayout } from '../../models/library-layout';
 import { useWorkspace } from '../../hooks/use-workspace';
@@ -114,11 +117,21 @@ export function CatalogPage({ category }: CatalogPageProps) {
   }));
   const order = route.order ? parseOrder(route.order) : null;
   const records = activePages?.records ?? [];
+  const retrySearch = () => setRetry((current) => current + 1);
+  // A failure with no shown titles takes the place of the results. A failed next page stays inline.
+  const loadFailed =
+    online && (search.failed || search.capabilityError) && !records.length && !search.result;
   const messages = (
-    <CatalogMessages
-      search={search}
-      online={online}
-      onRetry={() => setRetry((current) => current + 1)}
+    <CatalogMessages search={search} online={online} onRetry={retrySearch} hideError={loadFailed} />
+  );
+  const failure = loadFailed && (
+    <ResultsNotice
+      role="alert"
+      icon={IconName.Alert}
+      tone={ResultsNoticeTone.Danger}
+      title={t('loadErrorTitle')}
+      text={t('loadErrorText')}
+      action={{ icon: IconName.Refresh, label: t('refresh'), onClick: retrySearch }}
     />
   );
   const controls = (
@@ -134,7 +147,7 @@ export function CatalogPage({ category }: CatalogPageProps) {
         }}
         actions={<FiltersButton active={active.length} onOpen={() => setPanel(true)} />}
       />
-      {mobile && (
+      {mobile && !loadFailed && (
         <ResultsSummary
           text={[
             total === undefined ? '' : t('titleTotal', { count: total }),
@@ -172,6 +185,7 @@ export function CatalogPage({ category }: CatalogPageProps) {
       {mobile ? (
         <ResultsRegion mobile controls={controls} regionRef={region}>
           {messages}
+          {failure}
           {records.length > 0 && <CatalogResults records={records} view={route.view} mobile />}
           {search.loading && online && !records.length && <CatalogSkeleton layout={layout} />}
           {activePages?.lastPage === route.page && search.result?.hasMore && (
@@ -191,11 +205,11 @@ export function CatalogPage({ category }: CatalogPageProps) {
           )}
           {search.loading && online && <CatalogSkeleton layout={layout} />}
           {!search.result && (!search.loading || !online) && (
-            <div className="title-results-region" />
+            <div className="title-results-region">{failure}</div>
           )}
         </>
       )}
-      {!mobile && (
+      {!mobile && !loadFailed && (
         <CatalogPagination
           page={route.page}
           lastPage={lastPage}

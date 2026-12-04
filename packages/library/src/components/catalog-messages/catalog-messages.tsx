@@ -11,6 +11,7 @@ export function CatalogMessages({
   onRetry,
   hideEmpty = false,
   hideMatching = false,
+  hideError = false,
 }: CatalogMessagesProps) {
   const { t } = useTranslation();
   const { reconciling, reconcile } = useWorkspace();
@@ -25,7 +26,7 @@ export function CatalogMessages({
     { key: 'offline', visible: !online, text: t('catalogOffline'), role: 'alert' },
     {
       key: 'error',
-      visible: search.failed || search.capabilityError,
+      visible: (search.failed || search.capabilityError) && !hideError,
       text: t('catalogServiceError'),
       role: 'alert',
       action: { label: t('retry'), onClick: onRetry },

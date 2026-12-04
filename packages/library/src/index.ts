@@ -7,6 +7,7 @@ export { SortDirection } from './models/sort-direction';
 export type { InterfacePreferences, PreferenceStorage } from './models/preferences';
 export { browserLocale } from './i18n/browser-locale';
 export { LibraryBrowser } from './components/library-browser/library-browser';
+export { LibraryNoticeKind, type LibraryNotice } from './models/library-notice';
 export { CatalogSkeleton } from './components/catalog-skeleton/catalog-skeleton';
 export { AccountCard } from './components/account-card/account-card';
 export type { SyncSettings } from './models/sync-settings';

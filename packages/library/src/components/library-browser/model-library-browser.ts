@@ -1,11 +1,14 @@
 import type { Category, Entry } from '@filecab/contracts';
 import { LibrarySort } from '../../models/library-sort';
+import type { LibraryNotice } from '../../models/library-notice';
 
 /** Selects the category that the shared library browser shows from the active workspace. */
 export interface LibraryBrowserProps {
   category: Category;
   /** Shows these entries read-only, without the workspace and its edit actions. */
   readOnlyEntries?: Entry[];
+  /** Replaces the results with a load failure or a sign-in prompt. The controls stay. */
+  notice?: LibraryNotice;
 }
 
 /** Supplies the saved entries that the browser filters, sorts and paginates. */

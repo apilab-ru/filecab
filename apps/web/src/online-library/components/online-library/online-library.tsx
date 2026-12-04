@@ -6,9 +6,8 @@ import { onlineWorkspaceRepository } from '../../workspace-repository';
 import { useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { OwnerSnapshot } from '@filecab/contracts';
-import { LibraryBrowser, useSyncSettings } from '@filecab/library';
-import type { LibraryContentProps } from '@filecab/library';
-import { Button } from '@filecab/ui';
+import { LibraryBrowser, LibraryNoticeKind, useSyncSettings } from '@filecab/library';
+import type { LibraryContentProps, LibraryNotice } from '@filecab/library';
 import { API_ORIGIN, currentAccount } from '../../../auth/session';
 
 /** Reads the complete owner snapshot online without creating a second local library. */
@@ -77,29 +76,31 @@ export function OnlineLibrary({ category }: LibraryContentProps) {
     t,
   ]);
 
+  let notice: LibraryNotice | undefined;
+
+  if (account.isSuccess && !account.data) notice = { kind: LibraryNoticeKind.SignedOut };
+
+  // A failed refresh keeps the loaded library. Settings shows that failure.
+  if ((account.isError && !account.data) || (library.isError && !library.data))
+    notice = {
+      kind: LibraryNoticeKind.LoadFailed,
+      onRetry: () => {
+        void (account.data ? library.refetch() : account.refetch());
+      },
+    };
+
   return (
     <>
-      <LibraryBrowser category={category} key={`${account.data?.ownerId ?? 'guest'}:${category}`} />
-      {!account.data && !account.isPending && (
-        <p className="online-library__message">{t('signInLibrary')}</p>
-      )}
+      <LibraryBrowser
+        category={category}
+        key={`${account.data?.ownerId ?? 'guest'}:${category}`}
+        notice={notice}
+      />
       {account.isPending || (account.data && library.isPending) ? (
         <p className="online-library__message" role="status">
           {t('loadingLibrary')}
         </p>
       ) : null}
-      {library.error && (
-        <div className="online-library__message" role="alert">
-          <p>{t('libraryLoadFailed')}</p>
-          <Button
-            onClick={() => {
-              void library.refetch();
-            }}
-          >
-            {t('retry')}
-          </Button>
-        </div>
-      )}
     </>
   );
 }

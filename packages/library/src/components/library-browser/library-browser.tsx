@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { LibraryLayout } from '../../models/library-layout';
 import { LibrarySort } from '../../models/library-sort';
+import { LibraryNoticeKind } from '../../models/library-notice';
 import { SORT_DIRECTIONS } from '../../models/sort-direction';
 import { activeFilterGroups } from '../../domain/library-filters';
 import { TitleResults } from '../title-results/title-results';
@@ -16,6 +18,8 @@ import { LibrarySummary } from '../library-summary/library-summary';
 import { LoadMore } from '../load-more/load-more';
 import { MobileResults } from '../mobile-results/mobile-results';
 import { ResultsRegion } from '../results-region/results-region';
+import { ResultsNotice } from '../results-notice/results-notice';
+import { ResultsNoticeTone } from '../results-notice/model-results-notice';
 import { useLibraryBrowserDatasource } from './library-browser-datasource';
 import { useMobileLayout } from '../../hooks/use-mobile-layout';
 import { useWorkspace } from '../../hooks/use-workspace';
@@ -25,8 +29,9 @@ import type { LibraryBrowserProps } from './model-library-browser';
  * Renders the active workspace library with shared add, edit and delete actions, or the given
  * read-only entries of a public library.
  */
-export function LibraryBrowser({ category, readOnlyEntries }: LibraryBrowserProps) {
+export function LibraryBrowser({ category, readOnlyEntries, notice }: LibraryBrowserProps) {
   const { state, open, remove } = useWorkspace();
+  const navigate = useNavigate();
   const mobile = useMobileLayout();
   const [panel, setPanel] = useState(false);
   const region = useRef<HTMLDivElement>(null);
@@ -73,7 +78,7 @@ export function LibraryBrowser({ category, readOnlyEntries }: LibraryBrowserProp
           setLayout(layout === LibraryLayout.List ? LibraryLayout.Grid : LibraryLayout.List)
         }
       />
-      {mobile && (
+      {mobile && !notice && (
         <LibrarySummary
           total={matches.length}
           filters={filters}
@@ -108,13 +113,37 @@ export function LibraryBrowser({ category, readOnlyEntries }: LibraryBrowserProp
         />
       )}
       <ResultsRegion mobile={mobile} controls={controls} regionRef={region}>
-        {(available || readOnly) && displayed.length === 0 && (
+        {notice?.kind === LibraryNoticeKind.LoadFailed && (
+          <ResultsNotice
+            role="alert"
+            icon={IconName.Alert}
+            tone={ResultsNoticeTone.Danger}
+            title={t('loadErrorTitle')}
+            text={t('loadErrorText')}
+            action={{ icon: IconName.Refresh, label: t('refresh'), onClick: notice.onRetry }}
+          />
+        )}
+        {notice?.kind === LibraryNoticeKind.SignedOut && (
+          <ResultsNotice
+            role="status"
+            icon={IconName.User}
+            tone={ResultsNoticeTone.Accent}
+            title={t('signedOutTitle')}
+            text={t('signedOutText')}
+            action={{
+              icon: IconName.Settings,
+              label: t('goToSettings'),
+              onClick: () => navigate('/settings'),
+            }}
+          />
+        )}
+        {!notice && (available || readOnly) && displayed.length === 0 && (
           <div className="library-browser__empty">
             <Icon name={IconName.Library} />
             <p>{rows.length ? t('noMatches') : t('emptyLibrary')}</p>
           </div>
         )}
-        {mobile ? (
+        {!notice && mobile && (
           <MobileResults layout={layout} label={t('library')}>
             {displayed.map((entry) => {
               const row = available ? rowFor(entry.entryId) : undefined;
@@ -132,7 +161,8 @@ export function LibraryBrowser({ category, readOnlyEntries }: LibraryBrowserProp
               );
             })}
           </MobileResults>
-        ) : (
+        )}
+        {!notice && !mobile && (
           <TitleResults
             layout={layout}
             columns={[
@@ -167,9 +197,9 @@ export function LibraryBrowser({ category, readOnlyEntries }: LibraryBrowserProp
             })}
           </TitleResults>
         )}
-        {mobile && hasMore && <LoadMore onLoad={loadMore} />}
+        {!notice && mobile && hasMore && <LoadMore onLoad={loadMore} />}
       </ResultsRegion>
-      {!mobile && (
+      {!mobile && !notice && (
         <LibraryBrowserPagination
           total={matches.length}
           start={start}

@@ -148,7 +148,12 @@ export const EN = {
   pagination: 'Library pages',
   previousPage: 'Previous page',
   nextPage: 'Next page',
-  signInLibrary: 'Sign in to view your online library.',
+  loadErrorTitle: 'Can’t load data',
+  loadErrorText: 'Something went wrong. Please try again.',
+  refresh: 'Refresh',
+  signedOutTitle: 'You’re not signed in',
+  signedOutText: 'Sign in to see your data. You can do it in Settings.',
+  goToSettings: 'Go to Settings',
   libraryLoadFailed: 'Your library could not be loaded. Please retry.',
   retry: 'Retry',
   library: 'Library',
@@ -216,8 +221,6 @@ export const EN = {
   Untitled: 'Untitled',
   'Library on this device': 'Library on this device',
   'Local library': 'Local library',
-  'Retry local storage': 'Retry local storage',
-  'Export recoverable raw data': 'Export recoverable raw data',
   'Loading local data…': 'Loading local data…',
   'Saved locally · revision': 'Saved locally · revision',
   'Saved on this device.': 'Saved on this device.',
@@ -238,8 +241,6 @@ export const EN = {
     'Local save failed. Existing data has been preserved.',
   'Raw data could not be read. Storage has not been changed.':
     'Raw data could not be read. Storage has not been changed.',
-  'Local data could not be read. Existing storage has been preserved.':
-    'Local data could not be read. Existing storage has been preserved.',
   '· Progress': '· Progress',
   'One of the libraries changed. Preview the link again before confirming.':
     'One of the libraries changed. Preview the link again before confirming.',
@@ -491,7 +492,6 @@ export const EN = {
   publicLibraryWorkerOutdated: 'Reload Filecab from chrome://extensions, then reopen Settings.',
   publicLibraryHeading: '{{username}}’s library',
   publicLibraryNotFound: 'This public library does not exist or is not public.',
-  publicLibraryLoadFailed: 'The public library could not be loaded. Try again later.',
   publicLibraryLoading: 'Loading the public library…',
   listSync: 'External lists',
   listSyncDescription:

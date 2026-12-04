@@ -62,8 +62,7 @@ Use expected revisions for settings writes.
 Create empty storage only when no storage exists. When a read fails:
 
 - keep all bytes;
-- show Retry;
-- allow a best-effort raw IndexedDB export, also when the store cannot be read;
+- show the [load failure state](library-ui.md#load-failure-and-sign-in-states) with Refresh;
 - never remove or recreate the database automatically.
 
 ## Backup and restore

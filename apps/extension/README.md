@@ -128,10 +128,8 @@ open editor visible. Authentication does not select another database. Account
 synchronization starts as described below.
 
 If storage cannot be opened or its records fail the storage schema check, the UI
-shows recovery instead of an empty library. Use **Retry local storage** or **Export
-recoverable raw data**. The recovery JSON includes readable raw IndexedDB records
-and store read failures; it is a diagnostic export, not a `backup.json` import
-format. The app never automatically resets a failed store. Keep the extension ID
+shows **Can’t load data** instead of an empty library. Use **Refresh** to read
+storage again. The app never automatically resets a failed store. Keep the extension ID
 and browser profile stable when testing persistence, because changing either
 selects a different Chrome storage origin.
 

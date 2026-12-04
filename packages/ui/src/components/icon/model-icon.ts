@@ -32,4 +32,6 @@ export const ASSETS: Record<IconName, string> = {
   x: new URL('../../assets/icons/x.svg', import.meta.url).href,
   pencil: new URL('../../assets/icons/pencil.svg', import.meta.url).href,
   sliders: new URL('../../assets/icons/sliders.svg', import.meta.url).href,
+  'alert-triangle': new URL('../../assets/icons/alert-triangle.svg', import.meta.url).href,
+  user: new URL('../../assets/icons/user.svg', import.meta.url).href,
 };
