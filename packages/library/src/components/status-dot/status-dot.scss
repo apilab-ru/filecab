@@ -1,0 +1,23 @@
+.status-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--fc-muted);
+
+  &--planned {
+    background: #8b9cff;
+  }
+
+  &--process {
+    background: #f0a33a;
+  }
+
+  &--complete {
+    background: #3fbf7f;
+  }
+
+  &--drop {
+    background: #f06a6a;
+  }
+}

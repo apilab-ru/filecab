@@ -358,9 +358,11 @@ test('entry editor stacks its fields and keeps actions visible in a short viewpo
   expect(await top(status)).toBeLessThan(await top(rating));
   expect(await top(rating)).toBeLessThan(await top(progress));
 
+  // The mobile layout shows the editor on the full screen.
   await page.setViewportSize({ width: 360, height: 320 });
-  const bounds = (await dialog.boundingBox())!;
-  expect(bounds).toMatchObject({ x: 16, y: 16, width: 328, height: 288 });
+  await expect
+    .poll(() => dialog.boundingBox())
+    .toMatchObject({ x: 0, y: 0, width: 360, height: 320 });
   const save = dialog.getByRole('button', { name: 'Save', exact: true });
   await expect(save).toBeInViewport({ ratio: 1 });
   const comment = dialog.getByRole('textbox', { name: 'Comment', exact: true });
@@ -1127,7 +1129,7 @@ test('unsaved catalog cards match the mockup size and covers scale on narrow scr
   expect(box!.width).toBeCloseTo(326, 0);
   expect(Math.abs(box!.height - 327)).toBeLessThan(2);
   expect(cover!.width / cover!.height).toBeCloseTo(25 / 16, 2);
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 700, height: 844 });
   const narrowCard = await card.boundingBox();
   const narrowCover = await card.locator('.library-card__artwork').boundingBox();
   expect(narrowCard!.width).toBeLessThan(box!.width);
@@ -1139,6 +1141,13 @@ test('unsaved catalog cards match the mockup size and covers scale on narrow scr
   await thumbnail.click();
   await expect(page.getByRole('dialog', { name: 'Add title', exact: true })).toBeVisible();
   await expect(preview).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  // The mobile layout shows the result as the same horizontal card as a library entry.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileCard = page.locator('.catalog-page .mobile-entry');
+  await expect(mobileCard).toContainText('2023 · Films');
+  await expect(mobileCard.getByRole('button', { name: 'Add title', exact: true })).toBeVisible();
 });
 
 test('catalog separates sort field and supported direction and can restore provider order', async ({
@@ -1198,4 +1207,182 @@ test('catalog loading skeletons match grid and list layouts and keep pagination 
     expect(footer.y - (results.y + results.height)).toBeCloseTo(8);
     await expect(pagination).toHaveCSS('padding-top', '0px');
   }
+});
+
+test('the mobile layout has a tab bar, loads on scroll, filters in a sheet and deletes by swipe and from the editor', async ({
+  page,
+  context,
+}) => {
+  const entries = Array.from({ length: 25 }, (_, index) => ({
+    ...saved(`ab13b77a-a016-4fe7-a0d8-${String(index).padStart(12, '0')}`),
+    userTitle: `Mobile title ${index + 1}`,
+    status: index < 5 ? Status.Process : Status.Planned,
+    createdAt: `2026-10-${String(index + 1).padStart(2, '0')}T00:00:00.000Z`,
+    snapshot: { ...emptySnapshot(), episodeCount: 24 },
+  }));
+  await backend(context, entries);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/library/films');
+  const tabs = page.getByRole('navigation', { name: 'Main navigation' });
+  const items = page.locator('.mobile-entry');
+  await expect(tabs.getByRole('button', { name: 'Library' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await expect(page.locator('.full-page__sidebar')).toHaveCount(0);
+  await expect(page.locator('.library-browser__pagination')).toHaveCount(0);
+
+  // The first 20 entries show, and the next ones load at the end of the list.
+  await expect(items).toHaveCount(20);
+  await expect(page.locator('.results-summary')).toContainText('25 titles');
+
+  // The toolbar and the summary hide on a scroll down and return on a scroll up.
+  const controls = page.locator('.results-region__controls');
+  const region = page.locator('.title-results-region');
+  await region.evaluate((element) => element.scrollBy(0, 600));
+  await expect(controls).toHaveAttribute('data-hidden', '');
+  await expect(page.getByRole('button', { name: 'Filters', exact: true })).not.toBeInViewport();
+  await region.evaluate((element) => element.scrollBy(0, -60));
+  await expect(controls).not.toHaveAttribute('data-hidden');
+  await expect(page.getByRole('button', { name: 'Filters', exact: true })).toBeInViewport();
+  await page.screenshot({ path: 'test-results/mobile-headroom.png' });
+  await region.evaluate((element) => element.scrollTo(0, 0));
+  await page.getByText('Loading more titles…').scrollIntoViewIfNeeded();
+  await expect(items).toHaveCount(25);
+  await expect(page.getByText('Loading more titles…')).toHaveCount(0);
+
+  // The filter sheet counts the matches of its draft and applies it on Show.
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'Filters & sort' });
+  await page.screenshot({ path: 'test-results/mobile-filters.png' });
+  await sheet
+    .getByRole('group', { name: 'Status' })
+    .getByRole('button', { name: 'Watching' })
+    .click();
+  await sheet.getByRole('button', { name: 'Show 5 titles', exact: true }).click();
+  await expect(items).toHaveCount(5);
+  await expect(page.locator('.results-summary')).toContainText('5 titles · Watching');
+  await expect(page.locator('.filters-button__badge')).toHaveText('1');
+
+  // A second tap on a status excludes it. A third tap clears it.
+  const watching = sheet.getByRole('group', { name: 'Status' }).getByRole('button', {
+    name: 'Watching',
+  });
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
+  await watching.click();
+  await expect(watching).toHaveAttribute('data-state', 'excluded');
+  await sheet.getByRole('button', { name: 'Show 20 titles', exact: true }).click();
+  await expect(page.locator('.results-summary')).toContainText('20 titles · not Watching');
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
+  await watching.click();
+  await watching.click();
+  await sheet.getByRole('button', { name: 'Show 5 titles', exact: true }).click();
+  await expect(items).toHaveCount(5);
+
+  // A swipe to the left shows Edit and Delete. Delete has Undo.
+  const first = items.first();
+  await expect(first).toContainText('Mobile title 5');
+  const box = (await first.boundingBox())!;
+  await page.mouse.move(box.x + box.width - 20, box.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width - 200, box.y + 22, { steps: 8 });
+  await page.mouse.up();
+  await first.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(items).toHaveCount(4);
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(items).toHaveCount(5);
+
+  // The editor fills the screen and deletes from its header.
+  await items.first().getByRole('button', { name: 'Mobile title 5' }).click();
+  const editor = page.getByRole('dialog', { name: 'Edit entry' });
+  await expect
+    .poll(() => editor.boundingBox())
+    .toMatchObject({ x: 0, y: 0, width: 390, height: 844 });
+  await expect(editor.getByRole('button', { name: 'Close', exact: true })).toHaveCount(0);
+  await page.screenshot({ path: 'test-results/mobile-editor.png' });
+  await editor.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(editor).toHaveCount(0);
+  await expect(items).toHaveCount(4);
+  await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeVisible();
+  await page.screenshot({ path: 'test-results/mobile-library.png' });
+
+  // Settings groups its cards and has the language in Appearance.
+  await tabs.getByRole('button', { name: 'Settings' }).click();
+  await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Account & sync' })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Language' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/mobile-settings.png' });
+
+  // The toolbar switches to the list view, which shows compact rows.
+  await tabs.getByRole('button', { name: 'Library' }).click();
+  await page.getByRole('button', { name: 'Films', exact: true }).click();
+  await page.getByRole('button', { name: 'List view', exact: true }).click();
+  await expect(page.locator('.mobile-entry--list')).toHaveCount(20);
+  await page.screenshot({ path: 'test-results/mobile-list.png' });
+});
+
+test('the catalog uses the shared filter sheet and, on mobile, the library cards with loading on scroll', async ({
+  page,
+  context,
+}) => {
+  const state = await backend(context);
+  state.ordering = ['year-asc', 'year-desc'];
+  state.records = Array.from({ length: 12 }, (_, index) => ({
+    ...record(`Catalog ${index + 1}`),
+    catalogId: `ab13b77a-a016-4fe7-a0d8-1000000000${String(index).padStart(2, '0')}`,
+  }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/catalog/films');
+  const items = page.locator('.catalog-page .mobile-entry');
+  const results = page.locator('.catalog-page .title-results-region');
+  await expect(items).toHaveCount(12);
+  await expect(page.locator('.catalog-page .library-browser__pagination')).toHaveCount(0);
+  await expect(page.locator('.catalog-page .results-summary')).toContainText('Default');
+
+  // The sheet applies the filters and the order together.
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'Filters & sort' });
+  await sheet.getByRole('textbox', { name: 'Release year' }).fill('2020');
+  await sheet.getByRole('group', { name: 'Sort by' }).getByRole('button', { name: 'Year' }).click();
+  await sheet.getByRole('button', { name: 'Newest first', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Show results', exact: true }).click();
+  await expect.poll(() => state.searches.at(-1)?.searchParams.get('order')).toBe('year-desc');
+  await expect(items).toHaveCount(12);
+  expect(JSON.parse(state.searches.at(-1)!.searchParams.get('filters')!)).toEqual({ year: 2020 });
+  await expect(page.locator('.filters-button__badge')).toHaveText('1');
+  await expect(page.locator('.catalog-page .results-summary')).toContainText('2020');
+  await expect(page.locator('.catalog-page .results-summary')).toContainText('Year ↓');
+
+  // Reapplying the same filters resets scroll even when the result list stays mounted.
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
+  await results.evaluate((element) => element.scrollTo({ top: 300, behavior: 'instant' }));
+  await expect.poll(() => results.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  await sheet.getByRole('button', { name: 'Show results', exact: true }).click();
+  await expect.poll(() => results.evaluate((element) => element.scrollTop)).toBe(0);
+
+  // The end of the list loads the next page.
+  await page.getByText('Loading more titles…').scrollIntoViewIfNeeded();
+  await expect.poll(() => state.searches.at(-1)?.searchParams.get('page')).toBe('2');
+  await expect(items).toHaveCount(12);
+  await page.screenshot({ path: 'test-results/mobile-catalog.png' });
+});
+
+test('a failed mobile catalog search does not display titles from the previous query', async ({
+  page,
+  context,
+}) => {
+  const state = await backend(context);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/catalog/films');
+  const titles = page.locator('.catalog-page .mobile-entry__title');
+  await expect(titles).toHaveText(['Catalog title']);
+
+  state.failSearch = true;
+  await page.getByRole('searchbox', { name: 'Search catalog' }).fill('Different search');
+  await expect(page.getByRole('alert')).toContainText('Catalog service failed');
+  await expect(titles).toHaveCount(0);
+
+  state.failSearch = false;
+  await page.getByRole('button', { name: 'Retry', exact: true }).click();
+  await expect(titles).toHaveText(['Different search']);
 });

@@ -1,5 +1,6 @@
 import { chromium, expect, test } from '@playwright/test';
 import { resolve } from 'node:path';
+import { addLocalEntry, cardAction } from './fixtures/library';
 import { choose } from './fixtures/select';
 
 test('preference hooks update the same document when persistence is unavailable', async ({
@@ -44,7 +45,8 @@ test('composed extension layouts share preferences across surfaces and keep open
     const origin = `chrome-extension://${new URL(worker.url()).host}`;
     const fullPage = await context.newPage();
     await fullPage.goto(`${origin}/full-page.html#/library/anime`);
-    await fullPage.getByRole('button', { name: 'Add manual entry' }).click();
+    await addLocalEntry(fullPage, 'Seed title');
+    await cardAction(fullPage, 'Edit');
     const title = fullPage.getByLabel('Title', { exact: true });
     await title.fill('Keep this unsaved draft');
     const popup = await context.newPage();

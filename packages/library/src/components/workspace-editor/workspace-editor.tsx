@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { useWorkspace } from '../../hooks/use-workspace';
 import { useInterfacePreferences } from '../../hooks/use-interface-preferences';
 import { useLocalStore } from '../../hooks/use-local-store';
+import { useMobileLayout } from '../../hooks/use-mobile-layout';
 import { WorkspaceConflictError, type WorkspacePreview } from '../../models/workspace';
 import { retainedFields } from '../../domain/catalog-selection';
 import { isViewingUrl, progressChange } from '../../domain/entry-form';
@@ -28,7 +29,10 @@ import './workspace-editor.scss';
 export function WorkspaceEditor({ draft, fullScreen = false }: WorkspaceEditorProps) {
   const { t } = useTranslation();
   const { locale } = useInterfacePreferences();
-  const { state, close: closeDraft, rebase, reconcile } = useWorkspace();
+  const { state, close: closeDraft, rebase, reconcile, remove } = useWorkspace();
+  // The popup has its own full-window editor. The mobile layout is for the full page only.
+  const mobile = useMobileLayout() && !fullScreen;
+  const full = fullScreen || mobile;
   const close = useCallback(() => closeDraft(draft.id), [closeDraft, draft.id]);
   const route = useLocation();
   const navigate = useNavigate();
@@ -195,19 +199,38 @@ export function WorkspaceEditor({ draft, fullScreen = false }: WorkspaceEditorPr
       onOpenChange={(open) => {
         if (!open) cancel();
       }}
-      className={`workspace-editor-dialog${fullScreen ? ' workspace-editor-dialog--full' : ''}`}
+      className={`workspace-editor-dialog${full ? ' workspace-editor-dialog--full' : ''}${mobile ? ' workspace-editor-dialog--mobile' : ''}`}
       title={t(entry ? 'editEntry' : 'addTitle')}
       headerActions={
-        <Button
-          type="button"
-          className="workspace-editor__close"
-          aria-label={t('close')}
-          title={t('close')}
-          disabled={values.busy}
-          onClick={cancel}
-        >
-          <Icon name={IconName.Close} />
-        </Button>
+        // In the mobile layout, the header deletes a saved entry. Undo is in the message bar.
+        mobile && draft.row ? (
+          <Button
+            type="button"
+            className="workspace-editor__delete"
+            aria-label={t('Delete')}
+            title={t('Delete')}
+            disabled={values.busy}
+            onClick={() => {
+              const row = draft.row!;
+
+              close();
+              void remove(row);
+            }}
+          >
+            <Icon name={IconName.Trash} />
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            className="workspace-editor__close"
+            aria-label={t('close')}
+            title={t('close')}
+            disabled={values.busy}
+            onClick={cancel}
+          >
+            <Icon name={IconName.Close} />
+          </Button>
+        )
       }
       description={association ? t('catalogAssociationDescription') : undefined}
     >
@@ -291,7 +314,9 @@ export function WorkspaceEditor({ draft, fullScreen = false }: WorkspaceEditorPr
             </div>
           </div>
           <div className="workspace-editor__field">
-            <span aria-hidden="true">{t('Status')}</span>
+            <span className="workspace-editor__label" aria-hidden="true">
+              {t('Status')}
+            </span>
             <StatusChips value={values.fields.status} onChange={(status) => change({ status })} />
           </div>
           <RatingScale
@@ -300,8 +325,17 @@ export function WorkspaceEditor({ draft, fullScreen = false }: WorkspaceEditorPr
             onChange={(rating) => change({ rating })}
           />
           <div className="workspace-editor__progress-field">
-            <span className="workspace-editor__label" aria-hidden="true">
-              {t('Progress')}
+            <span className="workspace-editor__progress-label">
+              <span className="workspace-editor__label" aria-hidden="true">
+                {t('Progress')}
+              </span>
+              {total !== null && total > 0 && (
+                <span className="workspace-editor__percent">
+                  {new Intl.NumberFormat(locale, { style: 'percent' }).format(
+                    Math.min(1, values.fields.progress / total),
+                  )}
+                </span>
+              )}
             </span>
             <ProgressControl
               live
@@ -322,7 +356,9 @@ export function WorkspaceEditor({ draft, fullScreen = false }: WorkspaceEditorPr
           </div>
           {commentOpen || values.fields.comment ? (
             <div className="workspace-editor__field">
-              <label htmlFor={commentId}>{t('Comment')}</label>
+              <label className="workspace-editor__label" htmlFor={commentId}>
+                {t('Comment')}
+              </label>
               <textarea
                 id={commentId}
                 className="workspace-editor__input workspace-editor__comment"
@@ -483,6 +519,7 @@ export function WorkspaceEditor({ draft, fullScreen = false }: WorkspaceEditorPr
           {canFindMatch && (
             <Button
               type="button"
+              className="workspace-editor__find"
               onClick={() => {
                 reconcile(draft.row!);
                 close();

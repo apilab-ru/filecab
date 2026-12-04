@@ -9,13 +9,8 @@ import {
   parseOrder,
 } from '../../domain/catalog-order';
 import { SortControls } from '../sort-controls/sort-controls';
-import { SortDirection } from '../../models/sort-direction';
-import {
-  DEFAULT_DIRECTION_LABELS,
-  DIRECTION_LABELS,
-  SORT_FIELD_LABELS,
-  type CatalogPaginationProps,
-} from './model-catalog-pagination';
+import { useCatalogOrderLabels } from '../../hooks/use-catalog-order-labels';
+import type { CatalogPaginationProps } from './model-catalog-pagination';
 
 /** Renders provider-supported ordering and continuation-based catalog page navigation. */
 export function CatalogPagination({
@@ -33,25 +28,7 @@ export function CatalogPagination({
   const { t } = useTranslation();
   const field = order ? parseOrder(order).field : '';
   const directions = fieldDirections(orders, field);
-
-  /** Labels a sort field, falling back to the provider field name. */
-  const fieldLabel = (value: string) => {
-    if (value in SORT_FIELD_LABELS)
-      return t(SORT_FIELD_LABELS[value as keyof typeof SORT_FIELD_LABELS]);
-
-    return value === 'id' ? 'ID' : value;
-  };
-
-  /** Labels a direction with field-specific wording when it exists. */
-  const directionLabel = (value: string) => {
-    const direction = parseOrder(value).direction ?? SortDirection.Asc;
-    const labels =
-      field in DIRECTION_LABELS
-        ? DIRECTION_LABELS[field as keyof typeof DIRECTION_LABELS]
-        : DEFAULT_DIRECTION_LABELS;
-
-    return t(labels[direction]);
-  };
+  const { fieldLabel, directionLabel } = useCatalogOrderLabels();
 
   return (
     <div className="library-browser__pagination">

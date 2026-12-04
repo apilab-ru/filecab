@@ -11,6 +11,7 @@ import {
   NAV_ICONS,
 } from '../../components/application-shell/model-application-shell';
 import { useInterfacePreferences } from '../../hooks/use-interface-preferences';
+import { useMobileLayout } from '../../hooks/use-mobile-layout';
 import { LibraryMode } from '../../models/library-mode';
 import { LibraryPage } from '../library-page/library-page';
 import { CatalogPage } from '../catalog-page/catalog-page';
@@ -25,6 +26,7 @@ export function FullPage({
   renderPublicLibrary,
 }: FullPageProps) {
   const { t } = useTranslation();
+  const mobile = useMobileLayout();
   const [parameters, setParameters] = useSearchParams();
   const view = parameters.get('view') === 'list' ? 'list' : 'grid';
   const setView = (value: string) => {
@@ -76,62 +78,99 @@ export function FullPage({
     routerNavigate(`/${nextMode}/${nextCategory}${layout}`);
   };
 
+  const navigation = (
+    <nav
+      className={mobile ? 'full-page__tabs' : 'full-page__navigation'}
+      aria-label={t('navigation')}
+    >
+      {modes.map((nextMode) => (
+        <Button
+          key={nextMode}
+          aria-current={mode === nextMode ? 'page' : undefined}
+          onClick={() => navigate(category, nextMode)}
+        >
+          <Icon name={NAV_ICONS[nextMode]} />
+          {t(MODE_LABELS[nextMode])}
+        </Button>
+      ))}
+    </nav>
+  );
+  const categories = Object.values(Category).map((nextCategory) => (
+    <Button
+      key={nextCategory}
+      aria-current={category === nextCategory ? 'page' : undefined}
+      onClick={() => navigate(nextCategory, mode)}
+    >
+      {t(nextCategory)}
+    </Button>
+  ));
+
   return (
     <div className="full-page">
-      <aside className="full-page__sidebar">
-        <div className="full-page__header">
-          <div className="full-page__brand">
-            <img className="full-page__mark" src={iconUrl} alt="" width="30" height="34" />
-            Filecab
+      {mobile && (
+        // The mobile layout replaces the sidebar with this header and a bottom tab bar.
+        <header className="full-page__mobile-header">
+          {mode === LibraryMode.Settings ? (
+            <h1 className="full-page__mobile-title">{t('settings')}</h1>
+          ) : (
+            <>
+              {publicMode && (
+                <h1 className="full-page__public-title" id="public-library-heading">
+                  {t('publicLibraryHeading', { username: username.toLowerCase() })}
+                </h1>
+              )}
+              {/* The mobile header shows only the icon, in one row with the categories. */}
+              <img
+                className="full-page__mark full-page__mobile-mark"
+                src={iconUrl}
+                alt="Filecab"
+                width="26"
+                height="30"
+              />
+              <nav className="full-page__segments" aria-label={t('categories')}>
+                {categories}
+              </nav>
+            </>
+          )}
+        </header>
+      )}
+      {!mobile && (
+        <aside className="full-page__sidebar">
+          <div className="full-page__header">
+            <div className="full-page__brand">
+              <img className="full-page__mark" src={iconUrl} alt="" width="30" height="34" />
+              Filecab
+            </div>
           </div>
-        </div>
-        <nav className="full-page__navigation" aria-label={t('navigation')}>
-          {modes.map((nextMode) => (
-            <Button
-              key={nextMode}
-              aria-current={mode === nextMode ? 'page' : undefined}
-              onClick={() => navigate(category, nextMode)}
-            >
-              <Icon name={NAV_ICONS[nextMode]} />
-              {t(MODE_LABELS[nextMode])}
-            </Button>
-          ))}
-        </nav>
-        <label className="interface-preference full-page__language">
-          <span className="full-page__language-label">{t('language')}</span>
-          <span className="full-page__language-control">
-            <Icon name={IconName.Globe} />
-            <Select
-              className="interface-select"
-              aria-label={t('language')}
-              placeholder={t('language')}
-              value={locale}
-              onValueChange={setLocale}
-              options={[
-                { value: 'en', label: 'English' },
-                { value: 'ru', label: 'Русский' },
-              ]}
-            />
-          </span>
-        </label>
-      </aside>
+          {navigation}
+          <label className="interface-preference full-page__language">
+            <span className="full-page__language-label">{t('language')}</span>
+            <span className="full-page__language-control">
+              <Icon name={IconName.Globe} />
+              <Select
+                className="interface-select"
+                aria-label={t('language')}
+                placeholder={t('language')}
+                value={locale}
+                onValueChange={setLocale}
+                options={[
+                  { value: 'en', label: 'English' },
+                  { value: 'ru', label: 'Русский' },
+                ]}
+              />
+            </span>
+          </label>
+        </aside>
+      )}
       <main className="full-page__main">
-        {mode !== LibraryMode.Settings && (
+        {!mobile && mode !== LibraryMode.Settings && (
           <nav className="full-page__categories" aria-label={t('categories')}>
             {publicMode && (
               <h1 className="full-page__public-title" id="public-library-heading">
                 {t('publicLibraryHeading', { username: username.toLowerCase() })}
               </h1>
             )}
-            {Object.values(Category).map((nextCategory) => (
-              <Button
-                key={nextCategory}
-                aria-current={category === nextCategory ? 'page' : undefined}
-                onClick={() => navigate(nextCategory, mode)}
-              >
-                {t(nextCategory)}
-              </Button>
-            ))}
+            {categories}
             <div className="full-page__views">
               <Button
                 aria-label={t('listView')}
@@ -168,6 +207,7 @@ export function FullPage({
           <Route path="*" element={<Navigate replace to="/library/anime" />} />
         </Routes>
       </main>
+      {mobile && navigation}
     </div>
   );
 }

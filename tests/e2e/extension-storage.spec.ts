@@ -3,7 +3,7 @@ import { chromium, expect, test, type BrowserContext } from '@playwright/test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { cardAction } from './fixtures/library';
+import { addLocalEntry, cardAction } from './fixtures/library';
 import { choose } from './fixtures/select';
 
 const extensionPath = resolve('apps/extension/output/chrome-mv3');
@@ -33,7 +33,8 @@ test('offline edits across full-page tabs validate input, resolve conflicts, und
     full.on('pageerror', (error) => errors.push(error.message));
     await popup.goto(`${origin}/full-page.html#/library/anime`);
     await full.goto(`${origin}/full-page.html#/library/anime`);
-    await popup.getByRole('button', { name: 'Add manual entry' }).click();
+    await addLocalEntry(popup, 'Seed title');
+    await cardAction(popup, 'Edit');
     const save = popup.getByRole('button', { name: 'Save', exact: true });
     await expect(save).toBeDisabled();
     await popup.getByLabel('Title', { exact: true }).fill('   ');
@@ -45,7 +46,6 @@ test('offline edits across full-page tabs validate input, resolve conflicts, und
     await popup.getByLabel('Title', { exact: true }).fill('  Offline title  ');
     await popup.getByRole('button', { name: 'Add comment', exact: true }).click();
     await popup.getByLabel('Comment').fill('  exact note\nsecond line  ');
-    await expect(popup.getByText('Viewing link')).toHaveCount(0);
     await expect(popup.getByText('Episode total unknown')).toBeVisible();
     await popup
       .getByRole('dialog')
@@ -125,7 +125,7 @@ test('repository commits revisions atomically across instances, shares one datab
     const second = await context.newPage();
     await page.goto(`${origin}/full-page.html`);
     await second.goto(`${origin}/full-page.html`);
-    await expect(page.getByRole('button', { name: 'Add manual entry' })).toBeVisible();
+    await expect(page.getByRole('searchbox', { name: 'Search your library' })).toBeEnabled();
     const url = `${origin}/storage-test.js`;
     const created = await Promise.all(
       [page, second].map((surface, index) =>
@@ -343,9 +343,7 @@ test('damaged local records enter recovery and export raw data without resetting
   try {
     const page = await context.newPage();
     await page.goto(`${origin}/full-page.html`);
-    await page.getByRole('button', { name: 'Add manual entry' }).click();
-    await page.getByLabel('Title', { exact: true }).fill('Keep raw bytes');
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await addLocalEntry(page, 'Keep raw bytes');
     await expect(page.locator('.local-library__entry-title')).toHaveText('Keep raw bytes');
     await page.evaluate(async () => {
       const databases = await indexedDB.databases();
@@ -378,7 +376,7 @@ test('damaged local records enter recovery and export raw data without resetting
     });
     await page.reload();
     await expect(page.getByRole('alert')).toContainText('preserved');
-    await expect(page.getByRole('button', { name: 'Add manual entry' })).toHaveCount(0);
+    await expect(page.getByRole('searchbox', { name: 'Search your library' })).toHaveCount(0);
     const raw = await page.evaluate(async (url) => {
       const { exportRawLibrary } = (await import(url)) as typeof import('./fixtures/storage');
 
@@ -1061,7 +1059,8 @@ test('shared editor preserves drafts across locale changes and route changes and
     const popup = await context.newPage();
     await full.goto(`${origin}/full-page.html#/library/anime`);
     await popup.goto(`${origin}/popup.html#/settings`);
-    await full.getByRole('button', { name: 'Add manual entry' }).click();
+    await addLocalEntry(full, 'Seed title');
+    await cardAction(full, 'Edit');
     await full.getByLabel('Title', { exact: true }).fill('Keep this draft');
     await choose(popup, 'Language', 'Русский');
     await expect(full.getByLabel('Название', { exact: true })).toHaveValue('Keep this draft');
@@ -1215,7 +1214,7 @@ test('CSV import on the device previews rows, adds the selection and refuses a s
   try {
     const page = await context.newPage();
     await page.goto(`${origin}/full-page.html`);
-    await expect(page.getByRole('button', { name: 'Add manual entry' })).toBeVisible();
+    await expect(page.getByRole('searchbox', { name: 'Search your library' })).toBeEnabled();
     await page.evaluate(async (url) => {
       const { LocalLibraryRepository, Category } = (await import(
         url

@@ -1,0 +1,40 @@
+@use '../../styles/breakpoints.scss';
+
+.filters-button {
+  &__label {
+    @media #{breakpoints.$mobile} {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+
+  &__badge {
+    display: inline-grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    box-sizing: border-box;
+    border-radius: 10px;
+    background: var(--fc-accent);
+    color: var(--fc-bg);
+    font-size: 12px;
+    font-weight: 700;
+
+    // The badge stays inside the icon button. The scrolling list clips anything outside it.
+    @media #{breakpoints.$mobile} {
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 8px;
+      font-size: 10px;
+      line-height: 1;
+    }
+  }
+}

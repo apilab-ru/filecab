@@ -1,0 +1,22 @@
+// The sticky mobile controls slide up out of view while hidden, so the list keeps its layout.
+.results-region__controls {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding-top: 2px;
+  background: var(--fc-surface);
+  transition: transform 0.2s ease;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+
+  &[data-hidden] {
+    transform: translateY(-100%);
+  }
+
+  .library-browser__toolbar {
+    position: static;
+    margin-bottom: 0;
+  }
+}

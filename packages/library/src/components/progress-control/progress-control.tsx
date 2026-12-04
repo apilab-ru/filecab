@@ -2,7 +2,7 @@ import { useEffect, useState, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Icon, IconName } from '@filecab/ui';
 import { useInterfacePreferences } from '../../hooks/use-interface-preferences';
-import { END_SNAP_PX, type ProgressControlProps } from './model-progress-control';
+import { END_SNAP_PX, SAVED_HINT_MS, type ProgressControlProps } from './model-progress-control';
 import './progress-control.scss';
 
 /** Converts a pointer position on the progress bar to the episode at that position. */
@@ -29,18 +29,32 @@ export function ProgressControl({
   compact = false,
   describedBy,
   className = '',
+  savedHint = false,
 }: ProgressControlProps) {
   const { t } = useTranslation();
   const { locale } = useInterfacePreferences();
   const [text, setText] = useState(String(value));
   // The episode under the pointer while the owner drags the bar. The value is reported on release.
   const [dragged, setDragged] = useState<number | null>(null);
+  // The episode of the last drag, until the saved hint ends.
+  const [released, setReleased] = useState<number | null>(null);
   const number = new Intl.NumberFormat(locale);
   const known = total !== null && total > 0;
   const shown = dragged ?? value;
   const filled = known ? Math.min(100, (shown / total) * 100) : 0;
 
   useEffect(() => setText(String(value)), [value]);
+
+  useEffect(() => {
+    if (released === null) return;
+
+    const timer = setTimeout(() => setReleased(null), SAVED_HINT_MS);
+
+    return () => clearTimeout(timer);
+  }, [released, value]);
+
+  const saved = savedHint && released !== null && released === value;
+  const tooltip = dragged ?? (saved ? value : null);
 
   const report = (next: number) => {
     if (!Number.isSafeInteger(next) || next < 0) {
@@ -127,11 +141,18 @@ export function ProgressControl({
             const next = progressAt(event, total);
 
             setDragged(null);
+            setReleased(next);
             report(next);
           }}
           onPointerCancel={() => setDragged(null)}
         >
           <div className="progress-control__fill" style={{ width: `${filled}%` }} />
+          {tooltip !== null && known && (
+            <span className="progress-control__tooltip" style={{ left: `${filled}%` }}>
+              {t('episodeOf', { episode: number.format(tooltip), total: number.format(total) })}
+              {saved && dragged === null ? ` · ${t('progressSaved')}` : ''}
+            </span>
+          )}
         </div>
       )}
     </div>

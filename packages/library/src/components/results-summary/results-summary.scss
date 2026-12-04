@@ -1,0 +1,28 @@
+.results-summary {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px 0;
+  color: var(--fc-muted);
+  font-size: 13px;
+
+  &__text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__sort {
+    flex: none;
+    padding: 4px 0;
+    border: 0;
+    background: transparent;
+    color: var(--fc-accent);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+}

@@ -1,6 +1,6 @@
 import { chromium, expect, test } from '@playwright/test';
 import { resolve } from 'node:path';
-import { cardAction } from './fixtures/library';
+import { addLocalEntry, cardAction } from './fixtures/library';
 
 test('extension worker reports preflight failures and completes a mocked login through real Chrome messaging', async () => {
   const extensionPath = resolve('apps/extension/output/chrome-mv3');
@@ -74,9 +74,7 @@ test('extension worker reports preflight failures and completes a mocked login t
       };
     });
     await page.goto(`chrome-extension://${extensionId}/full-page.html#/library/anime`);
-    await page.getByRole('button', { name: 'Add manual entry' }).click();
-    await page.getByLabel('Title', { exact: true }).fill('Guest remains local');
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await addLocalEntry(page, 'Guest remains local');
     await expect(page.locator('.local-library__entry-title')).toHaveText('Guest remains local');
     const settings = await context.newPage();
     await settings.goto(`chrome-extension://${extensionId}/full-page.html#/settings`);
@@ -281,10 +279,8 @@ test('sign-in links the device silently and another account offers switch or mer
     const origin = `chrome-extension://${new URL(worker.url()).host}`;
     const page = await context.newPage();
     await page.goto(`${origin}/full-page.html#/library/anime`);
-    await page.getByRole('button', { name: 'Add manual entry' }).click();
-    await page.getByLabel('Title', { exact: true }).fill('Production linked entry');
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await addLocalEntry(page, 'Production linked entry');
+    await expect(page.locator('.local-library__entry-title')).toHaveText('Production linked entry');
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
     const usernameError = page
       .getByRole('alert')
@@ -385,9 +381,7 @@ test('sign-in links the device silently and another account offers switch or mer
     await expect(popup.getByRole('heading', { name: 'Public library' })).toHaveCount(0);
     expect(await usernameReads()).toEqual(readsBeforeSignOut);
     await popup.getByRole('button', { name: 'Library', exact: true }).click();
-    await popup.getByRole('button', { name: 'Add manual entry' }).click();
-    await popup.getByLabel('Title', { exact: true }).fill('Previous account pending entry');
-    await popup.getByRole('button', { name: 'Save', exact: true }).click();
+    await addLocalEntry(popup, 'Previous account pending entry');
     await expect(popup.getByText('Previous account pending entry', { exact: true })).toBeVisible();
     await popup.getByRole('button', { name: 'Settings', exact: true }).click();
     await worker.evaluate(async () => {

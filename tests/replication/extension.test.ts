@@ -1,5 +1,7 @@
+import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { resolve } from 'node:path';
+import { rm } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
 import { chromium } from '@playwright/test';
 import { expect, test } from 'vitest';
 import { createApiApplication } from '../../apps/api/src/http/application';
@@ -12,11 +14,17 @@ import {
   verifierChallenge,
 } from '../../apps/api/src/auth/credentials';
 import { LibraryMutationService } from '../../apps/api/src/library/mutation.service';
-import { cardAction } from '../e2e/fixtures/library';
+import { addLocalEntry, cardAction } from '../e2e/fixtures/library';
 
 /** Verifies the production Chrome worker and native RxDB adapter against real authenticated PostgreSQL APIs. */
 test('silent linking, offline conflict recovery and delete/Undo converge through the real API', async () => {
   const extensionPath = resolve('apps/extension/output/chrome-mv3');
+  // The full page has no Add button, so the test creates the entry through the storage bundle.
+  execFileSync(
+    'pnpm',
+    ['--filter', '@filecab/extension', 'exec', 'node', 'scripts/build-storage-test.mjs'],
+    { stdio: 'pipe' },
+  );
   const context = await chromium.launchPersistentContext('', {
     channel: 'chromium',
     headless: true,
@@ -103,9 +111,10 @@ test('silent linking, offline conflict recovery and delete/Undo converge through
     );
     const page = await context.newPage();
     await page.goto(`chrome-extension://${extensionId}/full-page.html#/library/anime`);
-    await page.getByRole('button', { name: 'Add manual entry' }).click();
-    await page.getByLabel('Title', { exact: true }).fill('Real replicated manual entry');
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await addLocalEntry(page, 'Real replicated manual entry');
+    await expect
+      .poll(async () => page.locator('.local-library__entry-title').textContent())
+      .toBe('Real replicated manual entry');
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
     const mutations = app.get(LibraryMutationService);
     await expect
@@ -160,5 +169,6 @@ test('silent linking, offline conflict recovery and delete/Undo converge through
     if (stateHash) await auth.database.loginAttempt.deleteMany({ where: { stateHash } });
 
     await app.close();
+    await rm(join(extensionPath, 'storage-test.js'), { force: true });
   }
 }, 30000);

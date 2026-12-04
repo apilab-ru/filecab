@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Status, titleFor, type EntryPatch } from '@filecab/contracts';
 import { useLocalStore } from '../../hooks/use-local-store';
 import { LibraryCard } from '../library-card/library-card';
+import { MobileEntry } from '../mobile-entry/mobile-entry';
 import type { CardAction } from '../library-card/model-library-card';
 import { useTranslation } from 'react-i18next';
 import { useWorkspace } from '../../hooks/use-workspace';
@@ -10,7 +11,7 @@ import { catalogResultState, useCatalogSelect } from '../../hooks/use-catalog-se
 import type { CatalogResultProps } from './model-catalog-result';
 
 /** Shows catalog metadata and separate private saved state without treating titles as identity. */
-export function CatalogResult({ record, readOnly = false }: CatalogResultProps) {
+export function CatalogResult({ record, readOnly = false, mobileLayout }: CatalogResultProps) {
   const { t } = useTranslation();
   const { locale } = useInterfacePreferences();
   const { state, open, draft, reconciling, remove } = useWorkspace();
@@ -79,16 +80,19 @@ export function CatalogResult({ record, readOnly = false }: CatalogResultProps) 
     },
   };
 
-  return (
-    <LibraryCard
-      entry={readOnly ? undefined : saved?.entry}
-      snapshot={record.snapshot}
-      showProviderRating={readOnly || !saved}
-      readOnly={readOnly}
-      edit={!readOnly && !reconciling && !blocked ? () => select(record) : undefined}
-      remove={!readOnly && saved && !blocked ? () => void remove(saved) : undefined}
-      primaryAction={reconciling || (!readOnly && !saved) ? primaryAction : undefined}
-      alert={conflict ? t('catalogIdentityConflict') : error || undefined}
-    />
-  );
+  const card = {
+    entry: readOnly ? undefined : saved?.entry,
+    snapshot: record.snapshot,
+    showProviderRating: readOnly || !saved,
+    readOnly,
+    edit: !readOnly && !reconciling && !blocked ? () => select(record) : undefined,
+    remove: !readOnly && saved && !blocked ? () => void remove(saved) : undefined,
+    primaryAction: reconciling || (!readOnly && !saved) ? primaryAction : undefined,
+    alert: conflict ? t('catalogIdentityConflict') : error || undefined,
+  };
+
+  if (mobileLayout)
+    return <MobileEntry {...card} category={record.category} layout={mobileLayout} />;
+
+  return <LibraryCard {...card} />;
 }

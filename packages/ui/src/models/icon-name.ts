@@ -24,4 +24,6 @@ export enum IconName {
   Down = 'chevron-down',
   Status = 'status-dot',
   Close = 'x',
+  Filters = 'sliders',
+  Edit = 'pencil',
 }

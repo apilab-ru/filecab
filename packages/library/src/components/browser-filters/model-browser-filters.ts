@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 /** Defines one configurable browser filter. */
 export interface BrowserFilter {
   key: string;
@@ -15,5 +17,8 @@ export interface BrowserFiltersProps {
   onQueryChange: (value: string) => void;
   filters: BrowserFilter[];
   disabled?: boolean;
-  onAdd?: () => void;
+  /** Controls after the filters, such as the library Filters button. */
+  actions?: ReactNode;
+  /** The mobile view switch: the current view and a toggle to the other view. */
+  view?: { list: boolean; onToggle: () => void };
 }

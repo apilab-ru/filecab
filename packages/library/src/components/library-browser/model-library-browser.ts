@@ -12,6 +12,8 @@ export interface LibraryBrowserProps {
 export interface LibraryBrowserDatasourceInput {
   category: Category;
   entries: Entry[];
+  /** Shows all loaded pages together, for the mobile list. */
+  mobile?: boolean;
 }
 
 export const PAGE_SIZE = 8;

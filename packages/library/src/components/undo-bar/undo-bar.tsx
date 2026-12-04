@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { useEffect, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@filecab/ui';
 import { useWorkspace } from '../../hooks/use-workspace';
@@ -11,13 +11,51 @@ const MAX_SHOWN = 3;
 export function UndoBar() {
   const { t } = useTranslation();
   const { deletions, notice, undo, toasts, dismissToast } = useWorkspace();
+  const [now, setNow] = useState(() => Date.now());
+  // Closed deletion messages. Undo stays possible until the period ends, but the message is gone.
+  const [closed, setClosed] = useState<string[]>([]);
+  const shown = deletions.filter(({ tombstone }) => !closed.includes(tombstone.entry.entryId));
+
+  useEffect(() => {
+    if (!deletions.length) return;
+
+    setNow(Date.now());
+
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+
+    return () => clearInterval(timer);
+  }, [deletions]);
+
   const items: ReactElement[] = [
-    ...deletions.map((deletion) => (
-      <p className="undo-bar__item" role="status" key={deletion.tombstone.entry.entryId}>
-        <span className="undo-bar__text">{t('deletedTitle', { title: deletion.title })}</span>
-        <Button onClick={() => void undo(deletion)}>{t('Undo')}</Button>
-      </p>
-    )),
+    ...shown.map((deletion) => {
+      const { entryId } = deletion.tombstone.entry;
+      const seconds = Math.max(0, Math.ceil((deletion.until - now) / 1000));
+
+      return (
+        <p className="undo-bar__item" role="status" key={entryId}>
+          <span className="undo-bar__text">{t('deletedTitle', { title: deletion.title })}</span>
+          <Button
+            className="undo-bar__undo"
+            aria-label={t('Undo')}
+            onClick={() => void undo(deletion)}
+          >
+            {t('Undo')}
+            <span className="undo-bar__seconds" aria-hidden="true">
+              {' · '}
+              {t('secondsShort', { count: seconds })}
+            </span>
+          </Button>
+          <button
+            type="button"
+            className="undo-bar__close"
+            aria-label={t('closeMessage')}
+            onClick={() => setClosed([...closed, entryId])}
+          >
+            <span aria-hidden="true">×</span>
+          </button>
+        </p>
+      );
+    }),
     ...(notice
       ? [
           <p className="undo-bar__item undo-bar__item--error" role="alert" key="notice">

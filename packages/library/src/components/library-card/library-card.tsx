@@ -1,5 +1,6 @@
 import { useId, useRef } from 'react';
 import { progressChange } from '../../domain/entry-form';
+import { providerRating } from '../../domain/provider-rating';
 import { useEntryUpdate } from '../../hooks/use-entry-update';
 import { ProgressControl } from '../progress-control/progress-control';
 import { StatusSelect } from '../status-select/status-select';
@@ -47,20 +48,8 @@ export function LibraryCard({
 
   const title = titleFor(snapshot, locale, t('Untitled'), entry?.userTitle).text;
   const total = snapshot.episodeCount;
-  const scores = (catalogSnapshot ?? snapshot).providerRatings
-    .filter(
-      ({ value, scale }) =>
-        Number.isFinite(value) &&
-        Number.isFinite(scale) &&
-        value > 0 &&
-        scale > 0 &&
-        value <= scale,
-    )
-    .map(({ value, scale }) => (value / scale) * 10);
-  const providerRating = scores.length
-    ? scores.reduce((sum, value) => sum + value, 0) / scores.length
-    : 0;
-  const rating = showProviderRating ? providerRating : (entry?.rating ?? 0);
+  const providerScore = providerRating(catalogSnapshot ?? snapshot);
+  const rating = showProviderRating ? providerScore : (entry?.rating ?? 0);
   const ratingNumber = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   const ratingPrefix = showProviderRating ? '≈ ' : '';
   const ratingText =

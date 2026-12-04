@@ -13,6 +13,13 @@
     bottom: 16px;
   }
 
+  // In the mobile layout of the full page, the message is above the bottom tab bar.
+  :root:has(.full-page__tabs) & {
+    left: 16px;
+    bottom: 84px;
+    max-width: none;
+  }
+
   &__item {
     display: flex;
     align-items: center;
@@ -53,6 +60,19 @@
     &:focus-visible {
       color: var(--fc-text);
     }
+  }
+
+  &__undo.fc-button {
+    flex-shrink: 0;
+    border: 0;
+    background: transparent;
+    color: var(--fc-accent);
+    font-weight: 700;
+  }
+
+  &__seconds {
+    color: var(--fc-muted);
+    font-weight: 400;
   }
 
   &__text {

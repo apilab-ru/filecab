@@ -4,6 +4,9 @@
  */
 export const END_SNAP_PX = 16;
 
+/** After a drag, the tooltip tells that the value was saved for this time, in milliseconds. */
+export const SAVED_HINT_MS = 1500;
+
 /** Edits episode progress with steps, a number field and a draggable progress bar. */
 export interface ProgressControlProps {
   value: number;
@@ -21,4 +24,6 @@ export interface ProgressControlProps {
   /** The ID of an element that describes the number field. */
   describedBy?: string;
   className?: string;
+  /** After a drag, shows "· saved" in the tooltip when the value changes to the dragged episode. */
+  savedHint?: boolean;
 }

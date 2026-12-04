@@ -8,4 +8,6 @@ export interface CatalogResultsProps {
   view: 'cards' | 'list';
   /** Shows the cards without personal controls, edit or delete. */
   readOnly?: boolean;
+  /** Shows the mobile cards or rows without the scrolling region, which the page provides. */
+  mobile?: boolean;
 }

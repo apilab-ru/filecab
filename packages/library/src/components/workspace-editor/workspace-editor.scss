@@ -63,6 +63,74 @@ html:has(.workspace-editor-dialog--full) {
       align-content: start;
     }
   }
+
+  // The mobile layout of the full page: see the editor mockup in specs/screens/mobile-editor.png.
+  &.workspace-editor-dialog--mobile {
+    .fc-dialog__title {
+      font-size: 20px;
+    }
+
+    .workspace-editor__label,
+    .rating-scale__label {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .status-chips {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .status-chips__chip {
+      justify-content: center;
+      min-height: 44px;
+    }
+
+    .rating-scale__scores {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
+    .rating-scale__score {
+      min-height: 44px;
+    }
+
+    .workspace-editor__progress-field {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .workspace-editor__progress .progress-control__track {
+      flex-basis: 100%;
+      order: 2;
+      height: 6px;
+      margin-top: 12px;
+    }
+
+    .workspace-editor__keys {
+      display: none;
+    }
+
+    .workspace-editor__footer {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+
+      .fc-button {
+        justify-content: center;
+        min-height: 48px;
+      }
+    }
+
+    .workspace-editor__cancel.fc-button {
+      border: 1px solid var(--fc-border);
+    }
+
+    .workspace-editor__find.fc-button {
+      grid-column: 1 / -1;
+    }
+  }
 }
 
 .workspace-editor {
@@ -188,6 +256,19 @@ html:has(.workspace-editor-dialog--full) {
     gap: 6px 16px;
   }
 
+  &__progress-label {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  &__percent {
+    color: var(--fc-muted);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+
   &__progress-hint {
     grid-column: 2;
   }
@@ -253,6 +334,21 @@ html:has(.workspace-editor-dialog--full) {
     &:hover:not(:disabled) {
       background: var(--fc-selected);
       color: var(--fc-text);
+    }
+  }
+
+  &__delete.fc-button {
+    width: 40px;
+    min-height: 40px;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--fc-danger) 12%, transparent);
+    color: var(--fc-danger);
+
+    &:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--fc-danger) 20%, transparent);
     }
   }
 

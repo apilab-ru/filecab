@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AuthControls } from '../../components/auth-controls/auth-controls';
 import { BackupSettings } from '../../components/backup-settings/backup-settings';
@@ -13,6 +13,7 @@ import { Button, Icon, IconName, Select } from '@filecab/ui';
 import type { CatalogMatchTarget } from '@filecab/contracts';
 import { useAuth } from '../../hooks/use-auth';
 import { useInterfacePreferences } from '../../hooks/use-interface-preferences';
+import { useMobileLayout } from '../../hooks/use-mobile-layout';
 import { useSyncSettings } from '../../hooks/use-sync-settings';
 import { Theme } from '../../models/theme';
 import type { SettingsPageProps } from './model-settings-page';
@@ -23,11 +24,29 @@ export function SettingsPage({ popup, restoreUrl }: SettingsPageProps) {
   const { locale, theme, setLocale, setTheme } = useInterfacePreferences();
   const { syncSettings, setSyncPanel } = useSyncSettings();
   const { account, publicLibrary, listSync, catalogMatch } = useAuth();
+  // The popup keeps its own settings layout.
+  const mobile = useMobileLayout() && !popup;
   // Entries of the latest import. The catalog data job starts for them.
   const [imported, setImported] = useState<CatalogMatchTarget[] | null>(null);
 
-  return (
-    <div className="settings-content">
+  const language = (
+    <label className="interface-preference">
+      {t('language')}
+      <Select
+        className="interface-select"
+        aria-label={t('language')}
+        placeholder={t('language')}
+        value={locale}
+        onValueChange={setLocale}
+        options={[
+          { value: 'en', label: 'English' },
+          { value: 'ru', label: 'Русский' },
+        ]}
+      />
+    </label>
+  );
+  const accountCards = (
+    <>
       <section className="settings-card">
         <h2 className="settings-card__title">{t('account')}</h2>
         <AuthControls />
@@ -61,6 +80,10 @@ export function SettingsPage({ popup, restoreUrl }: SettingsPageProps) {
           <div className="settings-sync__panel" ref={setSyncPanel} />
         </div>
       </section>
+    </>
+  );
+  const sharingCards = (
+    <>
       {account && (
         <section className="settings-card">
           <h2 className="settings-card__title">{t('publicLibrary')}</h2>
@@ -74,6 +97,10 @@ export function SettingsPage({ popup, restoreUrl }: SettingsPageProps) {
       {account && (
         <ListSyncSettings key={account.ownerId} ownerId={account.ownerId} repository={listSync} />
       )}
+    </>
+  );
+  const dataCards = (
+    <>
       <section className="settings-card">
         <h2 className="settings-card__title">{t('backup')}</h2>
         <BackupSettings restoreUrl={restoreUrl} />
@@ -93,37 +120,55 @@ export function SettingsPage({ popup, restoreUrl }: SettingsPageProps) {
           />
         </section>
       )}
-      <section className="settings-card">
-        <h2 className="settings-card__title">{t('theme')}</h2>
-        <div className="settings-appearance" role="group" aria-label={t('theme')}>
-          <Button aria-pressed={theme === Theme.Light} onClick={() => setTheme(Theme.Light)}>
-            <Icon name={IconName.Sun} />
-            {t('light')}
-          </Button>
-          <Button aria-pressed={theme === Theme.Dark} onClick={() => setTheme(Theme.Dark)}>
-            <Icon name={IconName.Moon} />
-            {t('dark')}
-          </Button>
-        </div>
-      </section>
-      {popup && (
-        <section className="settings-card settings-card--language">
-          <label className="interface-preference">
-            {t('language')}
-            <Select
-              className="interface-select"
-              aria-label={t('language')}
-              placeholder={t('language')}
-              value={locale}
-              onValueChange={setLocale}
-              options={[
-                { value: 'en', label: 'English' },
-                { value: 'ru', label: 'Русский' },
-              ]}
-            />
-          </label>
-        </section>
-      )}
+    </>
+  );
+  const themeCard = (
+    <section className="settings-card">
+      {/* In the mobile layout, the Appearance caption names this card. */}
+      {!mobile && <h2 className="settings-card__title">{t('theme')}</h2>}
+      <div className="settings-appearance" role="group" aria-label={t('theme')}>
+        <Button aria-pressed={theme === Theme.Light} onClick={() => setTheme(Theme.Light)}>
+          <Icon name={IconName.Sun} />
+          {t('light')}
+        </Button>
+        <Button aria-pressed={theme === Theme.Dark} onClick={() => setTheme(Theme.Dark)}>
+          <Icon name={IconName.Moon} />
+          {t('dark')}
+        </Button>
+      </div>
+      {/* The mobile layout has no sidebar, so Appearance has the language. */}
+      {mobile && <div className="settings-card__language">{language}</div>}
+    </section>
+  );
+
+  // Keys keep the state of each card, such as an open dialog, when the layout changes.
+  const groups = mobile
+    ? [
+        <h2 key="account-caption" className="settings-content__caption">
+          {t('accountAndSync')}
+        </h2>,
+        <Fragment key="account">{accountCards}</Fragment>,
+        <h2 key="appearance-caption" className="settings-content__caption">
+          {t('appearance')}
+        </h2>,
+        <Fragment key="theme">{themeCard}</Fragment>,
+        <h2 key="data-caption" className="settings-content__caption">
+          {t('yourData')}
+        </h2>,
+        <Fragment key="data">{dataCards}</Fragment>,
+        <Fragment key="sharing">{sharingCards}</Fragment>,
+      ]
+    : [
+        <Fragment key="account">{accountCards}</Fragment>,
+        <Fragment key="sharing">{sharingCards}</Fragment>,
+        <Fragment key="data">{dataCards}</Fragment>,
+        <Fragment key="theme">{themeCard}</Fragment>,
+      ];
+
+  return (
+    <div className="settings-content">
+      {groups}
+      {popup && <section className="settings-card settings-card--language">{language}</section>}
     </div>
   );
 }

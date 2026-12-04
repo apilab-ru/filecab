@@ -1,3 +1,5 @@
+@use '../../styles/breakpoints.scss';
+
 .library-browser {
   &__toolbar {
     position: sticky;
@@ -19,6 +21,10 @@
 
     @media (max-width: 850px) {
       gap: 8px;
+    }
+
+    @media #{breakpoints.$mobile} {
+      flex-wrap: nowrap;
     }
   }
 
@@ -53,6 +59,12 @@
       gap: 10px;
       padding-inline: 12px;
     }
+
+    // The mobile toolbar keeps the search field and the icon buttons in one row.
+    @media #{breakpoints.$mobile} {
+      flex: 1 1 0;
+      min-height: 44px;
+    }
   }
 
   &__search-input {
@@ -71,8 +83,7 @@
     }
   }
 
-  &__toolbar &__filter,
-  &__toolbar &__add {
+  &__toolbar &__filter {
     box-sizing: border-box;
     min-height: 50px;
     max-width: 100%;
@@ -80,14 +91,6 @@
     border-radius: 12px;
     font: inherit;
     font-size: clamp(15px, 1.2vw, 19px);
-
-    @media (max-width: 850px) {
-      min-height: 40px;
-      padding-inline: 12px;
-    }
-  }
-
-  &__toolbar &__filter {
     min-width: 0;
     gap: 12px;
     border: 1px solid var(--fc-border);
@@ -101,11 +104,55 @@
     &:is(input) {
       width: 9em;
     }
+
+    @media (max-width: 850px) {
+      min-height: 40px;
+      padding-inline: 12px;
+    }
   }
 
-  &__add {
+  // Square icon buttons of the toolbar on mobile: the view switch and Filters.
+  &__toolbar &__icon-action.fc-button {
+    @media #{breakpoints.$mobile} {
+      position: relative;
+      flex: none;
+      justify-content: center;
+      width: 44px;
+      min-height: 44px;
+      margin-left: 0;
+      padding: 0;
+      border-radius: 12px;
+    }
+  }
+
+  &__toolbar &__icon-action.fc-button {
+    position: relative;
     flex-shrink: 0;
-    gap: 12px;
-    margin-left: auto;
+    gap: 10px;
+    min-height: 50px;
+    padding: 8px 18px;
+    border: 1px solid var(--fc-border);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--fc-selected) 55%, var(--fc-input));
+    font-size: clamp(15px, 1.2vw, 19px);
+
+    @media (max-width: 850px) {
+      min-height: 40px;
+      padding-inline: 12px;
+    }
+
+    &[aria-pressed='true'] {
+      border-color: var(--fc-accent);
+      background: color-mix(in srgb, var(--fc-accent) 14%, var(--fc-input));
+      color: var(--fc-accent);
+    }
+  }
+
+  &__view-toggle.fc-button {
+    display: none;
+
+    @media #{breakpoints.$mobile} {
+      display: inline-flex;
+    }
   }
 }

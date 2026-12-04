@@ -178,10 +178,20 @@ test('mockup library renders actual snapshot cards, filters, pagination and post
   await page.getByRole('button', { name: 'List view', exact: true }).click();
   await expect(page.locator('.title-results')).toHaveClass(/title-results--list/);
   await page.getByRole('searchbox', { name: 'Search your library' }).fill('');
-  const toolbar = page.locator('.library-browser__toolbar');
-  await choose(page, 'Status', 'Hidden', toolbar);
+  // LIB-04: the filter panel shows hidden entries only when Hidden is selected.
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
+  const filters = page.getByRole('dialog', { name: 'Filters & sort' });
+  await filters
+    .getByRole('group', { name: 'Status' })
+    .getByRole('button', { name: 'Hidden' })
+    .click();
+  await filters.getByRole('button', { name: 'Show 1 title', exact: true }).click();
   await expect(page.locator('.library-card__title')).toHaveText('Saved title 15');
-  await choose(page, 'Status', 'Status', toolbar);
+  await expect(page.locator('.filters-button__badge')).toHaveText('1');
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
+  await filters.getByRole('button', { name: 'Reset', exact: true }).click();
+  await filters.getByRole('button', { name: 'Show 14 titles', exact: true }).click();
+  await expect(page.locator('.filters-button__badge')).toHaveCount(0);
   await page.getByRole('button', { name: 'Grid view', exact: true }).click();
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Account', exact: true })).toBeVisible();
@@ -336,10 +346,15 @@ test('a public library page is read-only and hides Catalog; Settings saves the u
   await expect(heading).toBeVisible();
   await expect(page.getByText('Public film')).toBeVisible();
 
+  // The mobile layout shows the title in its header, above the category control.
   await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('.full-page__mobile-header')).toBeVisible();
   const [mobileTitle, mobileAnime] = await Promise.all([
-    heading.boundingBox(),
-    header.getByRole('button', { name: 'Anime', exact: true }).boundingBox(),
+    page.getByRole('heading', { name: 'anna’s library', level: 1 }).boundingBox(),
+    page
+      .getByRole('navigation', { name: 'Categories' })
+      .getByRole('button', { name: 'Anime', exact: true })
+      .boundingBox(),
   ]);
   expect(mobileTitle!.y + mobileTitle!.height).toBeLessThan(mobileAnime!.y);
   await page.setViewportSize({ width: 1280, height: 720 });

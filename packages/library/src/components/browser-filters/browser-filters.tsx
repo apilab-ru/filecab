@@ -10,7 +10,8 @@ export function BrowserFilters({
   onQueryChange,
   filters,
   disabled,
-  onAdd,
+  actions,
+  view,
 }: BrowserFiltersProps) {
   const { t } = useTranslation();
 
@@ -52,16 +53,19 @@ export function BrowserFilters({
           />
         ),
       )}
-      {onAdd && (
+      {view && (
+        // The mobile layout has no category bar, so the toolbar switches the view. The button
+        // shows the icon of the other view.
         <Button
-          className="fc-button--primary library-browser__add"
-          aria-label={t('Add manual entry')}
-          onClick={onAdd}
+          className="library-browser__icon-action library-browser__view-toggle"
+          aria-label={t(view.list ? 'gridView' : 'listView')}
+          title={t(view.list ? 'gridView' : 'listView')}
+          onClick={view.onToggle}
         >
-          <Icon name={IconName.Plus} />
-          {t('addTitle')}
+          <Icon name={view.list ? IconName.Grid : IconName.List} />
         </Button>
       )}
+      {actions}
     </fieldset>
   );
 }

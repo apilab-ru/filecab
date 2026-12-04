@@ -1,34 +1,34 @@
 import { useInterfacePreferences } from '../../hooks/use-interface-preferences';
 import { useTranslation } from 'react-i18next';
-import { Status, titleFor } from '@filecab/contracts';
+import { titleFor } from '@filecab/contracts';
 import { useLocalStore } from '../../hooks/use-local-store';
 import { useSearchParams } from 'react-router-dom';
 import { LibraryLayout } from '../../models/library-layout';
+import { EMPTY_LIBRARY_FILTERS, type LibraryFilters } from '../../models/library-filters';
+import { MOBILE_BATCH_SIZE } from '../../models/mobile-layout';
+import { matchesLibraryFilters } from '../../domain/library-filters';
 import { LibrarySort } from '../../models/library-sort';
 import { SortDirection } from '../../models/sort-direction';
 import type { LibraryBrowserDatasourceInput } from './model-library-browser';
 import { PAGE_SIZE } from './model-library-browser';
 
-/** Owns browser filters and derives the visible, sorted and paginated entries. */
-export function useLibraryBrowserDatasource({ entries, category }: LibraryBrowserDatasourceInput) {
+/**
+ * Owns browser filters and derives the visible, sorted and paginated entries. The mobile layout
+ * shows the first pages together and loads the next one at the end of the list.
+ */
+export function useLibraryBrowserDatasource({
+  entries,
+  category,
+  mobile = false,
+}: LibraryBrowserDatasourceInput) {
   const { t } = useTranslation();
   const { locale } = useInterfacePreferences();
   const [
-    { query, status, rating, genre, sort, order, page },
-    {
-      query: setQuery,
-      status: setStatus,
-      rating: setRating,
-      genre: setGenre,
-      sort: setSort,
-      order: setOrder,
-      page: setPage,
-    },
+    { query, filters, sort, order, page },
+    { query: setQuery, filters: setFilters, sort: setSort, order: setOrder, page: setPage },
   ] = useLocalStore(() => ({
     query: '',
-    status: null as string | null,
-    rating: '',
-    genre: '',
+    filters: EMPTY_LIBRARY_FILTERS as LibraryFilters,
     sort: LibrarySort.Added,
     order: SortDirection.Desc,
     page: 1,
@@ -43,30 +43,30 @@ export function useLibraryBrowserDatasource({ entries, category }: LibraryBrowse
   };
 
   const rows = entries.filter((entry) => !entry.deleted && entry.category === category);
-  const visible = rows.filter((entry) => status === Status.Hide || entry.status !== Status.Hide);
   const genres = [
     ...new Map(
       rows.flatMap((entry) => entry.snapshot.genres).map((item) => [item.genreId, item]),
     ).values(),
   ];
-  const matches = visible.filter((entry) => {
-    const texts = [
-      entry.userTitle,
-      entry.comment,
-      entry.snapshot.originalTitle?.text ?? '',
-      ...entry.snapshot.titles.map((title) => title.text),
-    ];
+  /** Applies the text search and the given filters. The filter panel counts its draft with it. */
+  const filterRows = (next: LibraryFilters) =>
+    rows.filter((entry) => {
+      const texts = [
+        entry.userTitle,
+        entry.comment,
+        entry.snapshot.originalTitle?.text ?? '',
+        ...entry.snapshot.titles.map((title) => title.text),
+      ];
 
-    return (
-      (!status || entry.status === status) &&
-      (!rating || entry.rating >= Number(rating)) &&
-      (!genre || entry.snapshot.genres.some((item) => item.genreId === genre)) &&
-      (!query ||
-        texts.some((text) =>
-          text.toLocaleLowerCase(locale).includes(query.toLocaleLowerCase(locale)),
-        ))
-    );
-  });
+      return (
+        matchesLibraryFilters(entry, next) &&
+        (!query ||
+          texts.some((text) =>
+            text.toLocaleLowerCase(locale).includes(query.toLocaleLowerCase(locale)),
+          ))
+      );
+    });
+  const matches = filterRows(filters);
   const collator = new Intl.Collator(locale, { sensitivity: 'base', numeric: true });
   matches.sort((a, b) => {
     let result = 0;
@@ -89,10 +89,11 @@ export function useLibraryBrowserDatasource({ entries, category }: LibraryBrowse
     return result * (order === SortDirection.Asc ? 1 : -1) || a.entryId.localeCompare(b.entryId);
   });
 
-  const pages = Math.max(1, Math.ceil(matches.length / PAGE_SIZE));
+  const size = mobile ? MOBILE_BATCH_SIZE : PAGE_SIZE;
+  const pages = Math.max(1, Math.ceil(matches.length / size));
   const current = Math.min(page, pages);
-  const start = (current - 1) * PAGE_SIZE;
-  const displayed = matches.slice(start, start + PAGE_SIZE);
+  const start = mobile ? 0 : (current - 1) * size;
+  const displayed = matches.slice(start, current * size);
 
   const changeFilter = (action: () => void) => {
     action();
@@ -100,28 +101,31 @@ export function useLibraryBrowserDatasource({ entries, category }: LibraryBrowse
   };
 
   return {
+    countFor: (next: LibraryFilters) => filterRows(next).length,
     current,
     displayed,
-    genre,
+    filters,
     genres,
+    // The mobile list loads the next page when its end becomes visible.
+    hasMore: current < pages,
     layout,
+    loadMore: () => setPage(current + 1),
     matches,
     order,
     pages,
     query,
-    rating,
     rows,
-    setGenre: (value: string) => changeFilter(() => setGenre(value)),
+    setFilters: (value: LibraryFilters) => changeFilter(() => setFilters(value)),
+    // A click on a card genre shows only the titles of that genre.
+    setGenre: (genreId: string) =>
+      changeFilter(() => setFilters({ ...filters, includedGenres: [genreId], excludedGenres: [] })),
     setLayout,
     setOrder: (value: SortDirection) => changeFilter(() => setOrder(value)),
     setPage,
     setQuery: (value: string) => changeFilter(() => setQuery(value)),
-    setRating: (value: string) => changeFilter(() => setRating(value)),
     setSort: (value: LibrarySort) => changeFilter(() => setSort(value)),
-    setStatus: (value: string | null) => changeFilter(() => setStatus(value)),
     sort,
     start,
-    status,
     t,
   };
 }

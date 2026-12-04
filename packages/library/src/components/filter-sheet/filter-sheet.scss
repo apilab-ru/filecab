@@ -1,0 +1,212 @@
+@use '../../styles/breakpoints.scss';
+
+.fc-dialog.filter-sheet {
+  display: flex;
+  flex-direction: column;
+  width: min(520px, calc(100vw - 32px));
+  padding: 0;
+  overflow: hidden;
+
+  // The mobile layout shows the panel as a sheet at the bottom of the screen.
+  @media #{breakpoints.$mobile} {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-height: calc(100dvh - 48px);
+    transform: none;
+    border: 0;
+    border-radius: 20px 20px 0 0;
+  }
+
+  > .fc-dialog__title {
+    margin: 0;
+    padding: 20px 20px 8px;
+    font-size: 20px;
+
+    @media #{breakpoints.$mobile} {
+      padding-top: 28px;
+    }
+  }
+
+  // The grab handle of the sheet.
+  &::before {
+    content: '';
+    display: none;
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    width: 40px;
+    height: 4px;
+    margin-left: -20px;
+    border-radius: 2px;
+    background: var(--fc-border);
+
+    @media #{breakpoints.$mobile} {
+      display: block;
+    }
+  }
+
+  > .fc-dialog__actions {
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    min-height: 0;
+  }
+}
+
+.filter-sheet {
+  &__body {
+    display: grid;
+    gap: 18px;
+    min-height: 0;
+    padding: 4px 20px 20px;
+    overflow: auto;
+  }
+
+  &__section {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  &__caption-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  &__caption {
+    margin: 0;
+    color: var(--fc-muted);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  &__hint {
+    margin: 0;
+    color: var(--fc-muted);
+    font-size: 12px;
+  }
+
+  &__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  &__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 4px 14px;
+    border: 1px solid var(--fc-border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--fc-text);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+
+    &:hover:not([aria-pressed='true']) {
+      background: var(--fc-selected);
+    }
+
+    &[aria-pressed='true'] {
+      border-color: var(--fc-accent);
+      background: color-mix(in srgb, var(--fc-accent) 14%, transparent);
+      color: var(--fc-accent);
+
+      &::after {
+        content: '✓';
+      }
+    }
+
+    &[data-state='excluded'] {
+      border-color: var(--fc-danger);
+      background: color-mix(in srgb, var(--fc-danger) 12%, transparent);
+      color: var(--fc-danger);
+      text-decoration: line-through;
+
+      &::after {
+        content: none;
+      }
+    }
+  }
+
+  &__ranges {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  &__range {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    color: var(--fc-muted);
+  }
+
+  &__select.fc-select,
+  &__input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+  }
+
+  &__input {
+    padding: 4px 12px;
+    border: 1px solid var(--fc-border);
+    border-radius: var(--fc-radius);
+    background: var(--fc-input);
+    color: var(--fc-text);
+    font: inherit;
+  }
+
+  &__order {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    border-radius: 12px;
+    background: var(--fc-input);
+  }
+
+  &__order-option {
+    min-height: 40px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--fc-muted);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+
+    &[aria-pressed='true'] {
+      background: var(--fc-surface);
+      color: var(--fc-accent);
+      box-shadow: 0 1px 3px #0002;
+    }
+  }
+
+  &__footer {
+    display: grid;
+    flex: none;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 12px;
+    padding: 16px 20px;
+    border-top: 1px solid var(--fc-border);
+  }
+
+  &__reset.fc-button,
+  &__apply.fc-button {
+    justify-content: center;
+    min-height: 48px;
+  }
+}

@@ -1,18 +1,12 @@
-import type { Entry } from '@filecab/contracts';
-import type { LibraryLayout } from '../../models/library-layout';
-
+/** Configures the library toolbar: search, the view switch and the Filters button. */
 export interface LibraryBrowserFiltersProps {
   query: string;
-  status: string | null;
-  rating: string;
-  genre: string;
-  genres: Entry['snapshot']['genres'];
-  layout: LibraryLayout;
+  /** The number of filter groups that have an effect. */
+  activeFilters: number;
   available: boolean;
   onQueryChange: (value: string) => void;
-  onStatusChange: (value: string | null) => void;
-  onRatingChange: (value: string) => void;
-  onGenreChange: (value: string) => void;
-  onLayoutChange: (value: LibraryLayout) => void;
-  onAdd?: () => void;
+  onOpenFilters: () => void;
+  /** Shows the list view. */
+  list: boolean;
+  onToggleView: () => void;
 }

@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Status } from '@filecab/contracts';
+import { StatusDot } from '../status-dot/status-dot';
 import type { StatusChipsProps } from './model-status-chips';
 import './status-chips.scss';
 
@@ -23,7 +24,7 @@ export function StatusChips({ value, disabled, onChange }: StatusChipsProps) {
             if (status !== value) onChange(status);
           }}
         >
-          <span className={`status-chips__dot status-chips__dot--${status ?? 'none'}`} />
+          <StatusDot status={status} />
           {status ? t(status) : t('No status')}
         </button>
       ))}

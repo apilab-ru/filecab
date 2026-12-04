@@ -1,3 +1,5 @@
+@use '../../styles/breakpoints.scss';
+
 .settings-content {
   display: grid;
   flex: 1;
@@ -9,6 +11,20 @@
 
   .popup & {
     gap: 0;
+  }
+
+  @media #{breakpoints.$mobile} {
+    gap: 10px;
+    padding-bottom: 16px;
+  }
+
+  &__caption {
+    margin: 10px 4px 0;
+    color: var(--fc-muted);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
   }
 }
 
@@ -24,6 +40,15 @@
     border: 0;
     border-bottom: 1px solid var(--fc-border);
     border-radius: 0;
+  }
+
+  @media #{breakpoints.$mobile} {
+    padding: 16px;
+    border-radius: 14px;
+  }
+
+  &__language {
+    margin-top: 14px;
   }
 
   &__title {
@@ -66,6 +91,11 @@
     }
 
     .popup & {
+      flex: 1 1 100%;
+      min-width: 0;
+    }
+
+    @media #{breakpoints.$mobile} {
       flex: 1 1 100%;
       min-width: 0;
     }

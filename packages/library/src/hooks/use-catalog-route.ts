@@ -73,7 +73,21 @@ export function useCatalogRoute(category: Category) {
     );
   }, [locale, category]);
 
+  /** Writes several route values at once, for the filter sheet, and returns to the first page. */
+  const apply = (values: Record<string, string>) => {
+    const next = new URLSearchParams(parameters);
+
+    for (const [key, value] of Object.entries(values)) {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    }
+
+    next.set('page', '1');
+    setParameters(next, { replace: true });
+  };
+
   return {
+    apply,
     view: parameters.get('view') === 'list' ? ('list' as const) : ('cards' as const),
     query,
     page,

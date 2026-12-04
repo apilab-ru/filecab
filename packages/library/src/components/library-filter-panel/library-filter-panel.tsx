@@ -1,0 +1,235 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Status, genreLabelFor } from '@filecab/contracts';
+import { Select } from '@filecab/ui';
+import { FilterSheet } from '../filter-sheet/filter-sheet';
+import {
+  cycleGenre,
+  cycleStatus,
+  genreFilterState,
+  statusFilterState,
+} from '../../domain/library-filters';
+import { useInterfacePreferences } from '../../hooks/use-interface-preferences';
+import { EMPTY_LIBRARY_FILTERS, ChipFilterState } from '../../models/library-filters';
+import { SortDirection } from '../../models/sort-direction';
+import { SORT_FIELDS } from '../library-browser-pagination/model-library-browser-pagination';
+import { SORT_ORDER_LABELS } from '../library-browser/model-library-browser';
+import { StatusDot } from '../status-dot/status-dot';
+import {
+  RATING_SCORES,
+  SHOWN_GENRES,
+  type LibraryFilterPanelProps,
+} from './model-library-filter-panel';
+
+/** Reads a year field. A blank or invalid value is no bound. */
+function yearValue(text: string): number | null {
+  const year = Number(text);
+
+  return text.trim() && Number.isSafeInteger(year) && year > 0 ? year : null;
+}
+
+/**
+ * Edits the library filters and sort as a draft. The full page shows it as a dialog, the mobile
+ * layout as a sheet at the bottom of the screen.
+ */
+export function LibraryFilterPanel({
+  open,
+  onOpenChange,
+  filters,
+  sort,
+  order,
+  genres,
+  countFor,
+  onApply,
+}: LibraryFilterPanelProps) {
+  const { t } = useTranslation();
+  const { locale } = useInterfacePreferences();
+  const [draft, setDraft] = useState(filters);
+  const [draftSort, setDraftSort] = useState(sort);
+  const [draftOrder, setDraftOrder] = useState(order);
+  const [allGenres, setAllGenres] = useState(false);
+  // The year fields keep the typed text. Only a valid year becomes a bound.
+  const [years, setYears] = useState({
+    from: filters.yearFrom === null ? '' : String(filters.yearFrom),
+    to: filters.yearTo === null ? '' : String(filters.yearTo),
+  });
+  const changeYear = (bound: 'from' | 'to', text: string) => {
+    const digits = text.replace(/\D/g, '');
+
+    setYears({ ...years, [bound]: digits });
+    setDraft({ ...draft, [bound === 'from' ? 'yearFrom' : 'yearTo']: yearValue(digits) });
+  };
+  const number = new Intl.NumberFormat(locale);
+  const count = countFor(draft);
+  const shownGenres = allGenres ? genres : genres.slice(0, SHOWN_GENRES);
+  const scores = [
+    { value: '', label: '—' },
+    ...RATING_SCORES.map((score) => ({ value: String(score), label: number.format(score) })),
+  ];
+
+  return (
+    <FilterSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      onReset={() => {
+        setDraft(EMPTY_LIBRARY_FILTERS);
+        setYears({ from: '', to: '' });
+      }}
+      applyLabel={t('showTitles', { count })}
+      onApply={() => onApply(draft, draftSort, draftOrder)}
+    >
+      <section className="filter-sheet__section" aria-label={t('Status')}>
+        <div className="filter-sheet__caption-row">
+          <h3 className="filter-sheet__caption">{t('Status')}</h3>
+          <span className="filter-sheet__hint">{t('chipExcludeHint')}</span>
+        </div>
+        <div className="filter-sheet__chips" role="group" aria-label={t('Status')}>
+          {Object.values(Status).map((status) => {
+            const state = statusFilterState(draft, status);
+
+            return (
+              <button
+                key={status}
+                type="button"
+                className="filter-sheet__chip"
+                data-state={state}
+                aria-pressed={state !== ChipFilterState.None}
+                aria-description={
+                  state === ChipFilterState.Excluded ? t('chipExcluded') : undefined
+                }
+                onClick={() => setDraft(cycleStatus(draft, status))}
+              >
+                <StatusDot status={status} />
+                {t(status)}
+              </button>
+            );
+          })}
+        </div>
+        <p className="filter-sheet__hint">{t('hiddenFilterHint')}</p>
+      </section>
+      <div className="filter-sheet__ranges">
+        <section className="filter-sheet__section">
+          <h3 className="filter-sheet__caption">{t('Rating')}</h3>
+          <div className="filter-sheet__range">
+            <Select
+              className="filter-sheet__select"
+              aria-label={t('ratingFrom')}
+              placeholder="—"
+              value={draft.ratingFrom === null ? '' : String(draft.ratingFrom)}
+              options={scores}
+              onValueChange={(value) =>
+                setDraft({ ...draft, ratingFrom: value ? Number(value) : null })
+              }
+            />
+            <span aria-hidden="true">–</span>
+            <Select
+              className="filter-sheet__select"
+              aria-label={t('ratingTo')}
+              placeholder="—"
+              value={draft.ratingTo === null ? '' : String(draft.ratingTo)}
+              options={scores}
+              onValueChange={(value) =>
+                setDraft({ ...draft, ratingTo: value ? Number(value) : null })
+              }
+            />
+          </div>
+        </section>
+        <section className="filter-sheet__section">
+          <h3 className="filter-sheet__caption">{t('year')}</h3>
+          <div className="filter-sheet__range">
+            <input
+              className="filter-sheet__input"
+              aria-label={t('yearFrom')}
+              placeholder={t('from')}
+              inputMode="numeric"
+              maxLength={4}
+              value={years.from}
+              onChange={(event) => changeYear('from', event.target.value)}
+            />
+            <span aria-hidden="true">–</span>
+            <input
+              className="filter-sheet__input"
+              aria-label={t('yearTo')}
+              placeholder={t('to')}
+              inputMode="numeric"
+              maxLength={4}
+              value={years.to}
+              onChange={(event) => changeYear('to', event.target.value)}
+            />
+          </div>
+        </section>
+      </div>
+      {genres.length > 0 && (
+        <section className="filter-sheet__section">
+          <div className="filter-sheet__caption-row">
+            <h3 className="filter-sheet__caption">{t('genres')}</h3>
+            <span className="filter-sheet__hint">{t('chipExcludeHint')}</span>
+          </div>
+          <div className="filter-sheet__chips" role="group" aria-label={t('genres')}>
+            {shownGenres.map((genre) => {
+              const state = genreFilterState(draft, genre.genreId);
+
+              return (
+                <button
+                  key={genre.genreId}
+                  type="button"
+                  className="filter-sheet__chip"
+                  data-state={state}
+                  aria-pressed={state !== ChipFilterState.None}
+                  aria-description={
+                    state === ChipFilterState.Excluded ? t('chipExcluded') : undefined
+                  }
+                  onClick={() => setDraft(cycleGenre(draft, genre.genreId))}
+                >
+                  {genreLabelFor(genre, locale).text}
+                </button>
+              );
+            })}
+            {!allGenres && genres.length > SHOWN_GENRES && (
+              <button
+                type="button"
+                className="filter-sheet__chip"
+                onClick={() => setAllGenres(true)}
+              >
+                {t('moreGenres', { count: genres.length - SHOWN_GENRES })}
+              </button>
+            )}
+          </div>
+        </section>
+      )}
+      <section className="filter-sheet__section">
+        <h3 className="filter-sheet__caption">{t('sortBy')}</h3>
+        <div className="filter-sheet__chips" role="group" aria-label={t('sortBy')}>
+          {SORT_FIELDS.map(({ value, label }) => (
+            <button
+              key={value}
+              type="button"
+              className="filter-sheet__chip"
+              aria-pressed={draftSort === value}
+              onClick={() => setDraftSort(value)}
+            >
+              {t(label)}
+            </button>
+          ))}
+        </div>
+        <div className="filter-sheet__order" role="group" aria-label={t('order')}>
+          {[SortDirection.Desc, SortDirection.Asc].map((direction) => (
+            <button
+              key={direction}
+              type="button"
+              className="filter-sheet__order-option"
+              aria-pressed={draftOrder === direction}
+              onClick={() => setDraftOrder(direction)}
+            >
+              {t(
+                direction === SortDirection.Asc
+                  ? SORT_ORDER_LABELS[draftSort].ascending
+                  : SORT_ORDER_LABELS[draftSort].descending,
+              )}
+            </button>
+          ))}
+        </div>
+      </section>
+    </FilterSheet>
+  );
+}

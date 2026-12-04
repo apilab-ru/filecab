@@ -46,7 +46,6 @@ const meta = {
     query: '',
     queryLabel: 'Search',
     onQueryChange: fn(),
-    onAdd: fn(),
     filters: [
       { key: 'status', label: 'Status', value: null, options: STATUS_OPTIONS, onChange: fn() },
       { key: 'year', label: 'Year', value: null, onChange: fn() },
@@ -77,10 +76,6 @@ export const DisabledFilter: Story = {
       { key: 'year', label: 'Year', value: null, disabled: true, onChange: fn() },
     ],
   },
-};
-
-export const WithoutAddButton: Story = {
-  args: { onAdd: undefined },
 };
 
 export const Disabled: Story = {
