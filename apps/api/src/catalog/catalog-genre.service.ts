@@ -1,13 +1,14 @@
 import {
   ApiErrorCode,
   type Category,
+  type GenreLabels,
   type GenreMappingConflict,
   type GenreRefreshResponse,
   type GenreReviewResponse,
   type GenreResponse,
-  type LocalizedText,
   type Locale,
   type Provenance,
+  genreLabelsFrom,
 } from '@filecab/contracts';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
@@ -43,13 +44,9 @@ function json(value: unknown): Prisma.InputJsonValue {
   return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
 }
 
-/** Merges translated labels by actual language and preserves prior languages. */
-function mergeLabels(previous: LocalizedText[], incoming: LocalizedText[]): LocalizedText[] {
-  const labels = new Map(previous.map((label) => [label.language, label]));
-
-  for (const label of incoming) labels.set(label.language, label);
-
-  return [...labels.values()];
+/** Merges labels by language. An incoming label replaces the label of the same language. */
+function mergeLabels(previous: GenreLabels, incoming: GenreLabels): GenreLabels {
+  return { ...previous, ...incoming };
 }
 
 /** Reads only safe retry metadata from an adapter error. */
@@ -112,7 +109,7 @@ export class CatalogGenreService {
   ) {}
 
   /** Returns stable internal genres without mutating provider mappings during GET. */
-  async publicGenres(locale: Locale): Promise<GenreResponse> {
+  async publicGenres(): Promise<GenreResponse> {
     const records = await this.database.genre.findMany({
       include: { mappings: true, categories: true },
       orderBy: { key: 'asc' },
@@ -126,11 +123,11 @@ export class CatalogGenreService {
       .map((record) => ({
         genreId: record.id,
         key: record.key,
-        labels: record.labels as unknown as LocalizedText[],
+        labels: record.labels as GenreLabels,
         categories: record.categories.map((category) => category.category as Category),
       }));
 
-    return { schemaVersion: 1, locale, genres };
+    return { schemaVersion: 1, genres };
   }
 
   /** Refreshes one active provider and records unresolved mappings for operator review. */
@@ -178,7 +175,7 @@ export class CatalogGenreService {
           provider: mapping.namespace,
           externalId: mapping.externalId,
           genreId: mapping.genreId,
-          labels: mapping.genre.labels as unknown as LocalizedText[],
+          labels: mapping.genre.labels as GenreLabels,
           provenance: mapping.provenance as unknown as Provenance,
           verified: false,
         })),
@@ -379,13 +376,13 @@ export class CatalogGenreService {
             retrievedAt: now.toISOString(),
             verified: true,
           };
-          const labelsById = new Map<string, LocalizedText[]>();
+          const labelsById = new Map<string, GenreLabels>();
           const conflicts: GenreMappingConflict[] = [];
           let imported = 0;
           let unresolved = 0;
 
           for (const item of input) {
-            const labels = item.labels.map((label) => ({ ...label, provenance }));
+            const labels = genreLabelsFrom(item.labels);
             const mapping = await transaction.genreMapping.findUnique({
               where: {
                 namespace_externalId: {
@@ -448,7 +445,7 @@ export class CatalogGenreService {
                 },
                 update: { provenance: json(provenance) },
               });
-              labelsById.set(target.id, mergeLabels(labelsById.get(target.id) ?? [], labels));
+              labelsById.set(target.id, mergeLabels(labelsById.get(target.id) ?? {}, labels));
               imported += 1;
               continue;
             }
@@ -456,7 +453,7 @@ export class CatalogGenreService {
             if (mapping) {
               labelsById.set(
                 mapping.genreId,
-                mergeLabels(labelsById.get(mapping.genreId) ?? [], labels),
+                mergeLabels(labelsById.get(mapping.genreId) ?? {}, labels),
               );
               imported += 1;
 
@@ -481,14 +478,14 @@ export class CatalogGenreService {
                 provenance: json({ ...provenance, verified: false }),
               },
             });
-            labelsById.set(candidate.id, mergeLabels(labelsById.get(candidate.id) ?? [], labels));
+            labelsById.set(candidate.id, mergeLabels(labelsById.get(candidate.id) ?? {}, labels));
             imported += 1;
             unresolved += 1;
           }
 
           for (const [genreId, labels] of labelsById) {
             const genre = await transaction.genre.findUniqueOrThrow({ where: { id: genreId } });
-            const current = genre.labels as unknown as LocalizedText[];
+            const current = genre.labels as GenreLabels;
 
             await transaction.genre.update({
               where: { id: genreId },
@@ -525,7 +522,7 @@ export class CatalogGenreService {
       adapter: CatalogGenreAdapter;
       item: NormalizedGenreInput;
       mapping: { genreId: string } | null;
-      labels: LocalizedText[];
+      labels: GenreLabels;
       provenance: Provenance;
       reason: GenreMappingConflict['reason'];
       now: Date;
@@ -580,7 +577,7 @@ export class CatalogGenreService {
       externalId: conflict.externalId,
       currentGenreId: conflict.currentGenreId,
       proposedKey: conflict.proposedKey,
-      labels: conflict.labels as unknown as LocalizedText[],
+      labels: conflict.labels as GenreLabels,
       provenance: conflict.provenance as unknown as Provenance,
       reason: conflict.reason as GenreMappingConflict['reason'],
       createdAt: conflict.createdAt.toISOString(),

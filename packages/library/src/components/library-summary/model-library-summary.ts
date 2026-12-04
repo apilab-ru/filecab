@@ -1,4 +1,3 @@
-import type { Genre } from '@filecab/contracts';
 import type { LibraryFilters } from '../../models/library-filters';
 import type { LibrarySort } from '../../models/library-sort';
 import type { SortDirection } from '../../models/sort-direction';
@@ -7,7 +6,6 @@ import type { SortDirection } from '../../models/sort-direction';
 export interface LibrarySummaryProps {
   total: number;
   filters: LibraryFilters;
-  genres: Genre[];
   sort: LibrarySort;
   order: SortDirection;
   onOpenFilters: () => void;

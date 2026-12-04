@@ -33,7 +33,6 @@ function metadataProvenance(snapshot: Snapshot): Provenance[] {
     ...(snapshot.originalTitle ? [snapshot.originalTitle.provenance] : []),
     ...snapshot.titles.map((title) => title.provenance),
     ...snapshot.descriptions.map((description) => description.provenance),
-    ...snapshot.genres.flatMap((genre) => genre.labels.map((label) => label.provenance)),
     ...snapshot.providerRatings.map((rating) => rating.provenance),
     ...snapshot.references.map((reference) => reference.provenance),
   ];

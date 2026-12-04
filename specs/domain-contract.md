@@ -94,6 +94,9 @@ Exclude per-entry `schemaVersion`, `serverVersion`, deletion state, account data
 settings and credentials. Reject missing or invalid timestamps, unknown fields and old
 formats. Product rules are in [Backup and restore](functionality.md#8-backup-and-restore).
 
+Snapshot genres are genre keys, for example `["adventure", "comedy"]`. Import also accepts the
+genre objects of earlier backups, `{ genreId, key, labels }`, and keeps only their keys.
+
 `toBackup` builds a backup from active entries. `compareBackup` reports the counts and
 conflicts of a replacement for the server and the extension. Neither is a parser.
 Validation stays in the API DTOs and in the extension backup validator.

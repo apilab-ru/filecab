@@ -26,7 +26,7 @@ function entry(fields: Partial<Entry>, year: number | null, genres: string[] = [
     snapshot: {
       ...emptySnapshot(),
       year,
-      genres: genres.map((genreId) => ({ genreId, key: genreId, labels: [] })),
+      genres,
     },
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',

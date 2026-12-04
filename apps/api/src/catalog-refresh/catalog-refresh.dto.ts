@@ -3,6 +3,7 @@ import { IsIn } from 'class-validator';
 import {
   CatalogRefreshJobState,
   CatalogRefreshOutcome,
+  type CatalogEntrySyncResult,
   type CatalogRefreshJob,
   type CatalogRefreshStatus,
 } from '@filecab/contracts';
@@ -41,4 +42,13 @@ export class CatalogRefreshStatusDto implements CatalogRefreshStatus {
   @ApiProperty({ type: Number, enum: [1] }) schemaVersion!: 1;
   @ApiProperty({ type: () => CatalogRefreshJobDto, nullable: true })
   job!: CatalogRefreshJobDto | null;
+}
+
+/** Documents the result of an entry snapshot sync. */
+export class CatalogEntrySyncResultDto implements CatalogEntrySyncResult {
+  @ApiProperty({ type: Number, enum: [1] }) schemaVersion!: 1;
+  @ApiProperty({ type: Number, minimum: 0, description: 'Catalog items with linked entries' })
+  items!: number;
+  @ApiProperty({ type: Number, minimum: 0, description: 'Library entries with a new snapshot' })
+  entries!: number;
 }

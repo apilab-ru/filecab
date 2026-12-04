@@ -10,6 +10,7 @@ import {
   type CatalogMatchJob,
   type CatalogRecord,
   type Entry,
+  type Genre,
   type LibraryMutationPreview,
 } from '../../packages/contracts/src/index';
 import { cardAction } from './fixtures/library';
@@ -83,6 +84,7 @@ async function backend(context: BrowserContext, initial: Entry[] = []) {
     previews: 0,
     applies: 0,
     matchJobs: [] as CatalogMatchJob[],
+    genres: [] as Genre[],
   };
   await context.route('http://127.0.0.1:3001/api/v1/**', async (route) => {
     const url = new URL(route.request().url());
@@ -118,6 +120,9 @@ async function backend(context: BrowserContext, initial: Entry[] = []) {
           },
         ],
       });
+
+    if (url.pathname.endsWith('/catalog/genres'))
+      return json({ schemaVersion: 1, genres: state.genres });
 
     if (url.pathname.endsWith('/catalog/search')) {
       state.searches.push(url);
@@ -1012,24 +1017,28 @@ test('short details fit on a compact card with wrapped genres', async ({ page, c
   entry.sources = [];
   entry.snapshot.year = 1995;
   entry.snapshot.episodeCount = 1;
-  entry.snapshot.genres = [
-    'Приключения',
-    'Комедия',
-    'Фантастика',
-    'Сёнен',
-    'Фэнтези',
-    'Боевики и Приключения',
-  ].map((text, index) => ({
-    genreId: `genre-${index}`,
+  const labels = [
+    ['Приключения', 'Adventure'],
+    ['Комедия', 'Comedy'],
+    ['Фантастика', 'Science fiction'],
+    ['Сёнен', 'Shounen'],
+    ['Фэнтези', 'Fantasy'],
+    ['Боевики и Приключения', 'Action & Adventure'],
+  ];
+  entry.snapshot.genres = labels.map((_, index) => `genre-${index}`);
+  const state = await backend(context, [entry]);
+  // The snapshot keeps only keys. The genre list API supplies the labels.
+  state.genres = labels.map(([ru, en], index) => ({
+    genreId: `genre-id-${index}`,
     key: `genre-${index}`,
-    labels: [{ ...entry.snapshot.titles[0]!, text }],
+    labels: { ru, en },
   }));
-  await backend(context, [entry]);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/library/films');
   await page.getByRole('button', { name: 'Details', exact: true }).click();
   const details = page.locator('.title-details');
   await expect(details).toContainText('No description');
+  await expect(details.locator('.title-details__genre')).toHaveText(labels.map(([, en]) => en));
   const overflow = await details.evaluate((element) => element.scrollHeight - element.clientHeight);
   expect(overflow).toBe(0);
 });

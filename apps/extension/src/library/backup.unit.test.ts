@@ -44,6 +44,37 @@ describe('device backup validation', () => {
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
   });
 
+  it('keeps genre keys and converts the genre objects of an earlier backup to keys', () => {
+    const provenance = {
+      source: 'filecab',
+      retrievedAt: '2026-01-01T00:00:00.000Z',
+      verified: true,
+    };
+    const backup = (genres: unknown[]) => ({
+      schemaVersion: 1,
+      entries: [{ ...entry(first), snapshot: { ...emptySnapshot(), genres } }],
+    });
+
+    expect(parseBackup(JSON.stringify(backup(['adventure', 'comedy'])))).toEqual(
+      backup(['adventure', 'comedy']),
+    );
+    expect(
+      parseBackup(
+        JSON.stringify(
+          backup([
+            { genreId: 'g-1', key: 'adventure', labels: { ru: 'Приключения', en: 'Adventure' } },
+            {
+              genreId: 'g-2',
+              key: 'comedy',
+              labels: [{ text: 'Комедия', language: 'ru', provenance }],
+            },
+          ]),
+        ),
+      ).entries[0]!.snapshot.genres,
+    ).toEqual(['adventure', 'comedy']);
+    expect(issuePaths(backup([{ genreId: 'g-1' }])).length).toBeGreaterThan(0);
+  });
+
   it('rejects invalid JSON, old formats and unknown fields', () => {
     expect(issuePaths('{')).toEqual([[]]);
     expect(issuePaths([entry(first)]).length).toBeGreaterThan(0);

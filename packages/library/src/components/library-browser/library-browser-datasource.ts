@@ -43,11 +43,7 @@ export function useLibraryBrowserDatasource({
   };
 
   const rows = entries.filter((entry) => !entry.deleted && entry.category === category);
-  const genres = [
-    ...new Map(
-      rows.flatMap((entry) => entry.snapshot.genres).map((item) => [item.genreId, item]),
-    ).values(),
-  ];
+  const genres = [...new Set(rows.flatMap((entry) => entry.snapshot.genres))];
   /** Applies the text search and the given filters. The filter panel counts its draft with it. */
   const filterRows = (next: LibraryFilters) =>
     rows.filter((entry) => {
@@ -117,8 +113,8 @@ export function useLibraryBrowserDatasource({
     rows,
     setFilters: (value: LibraryFilters) => changeFilter(() => setFilters(value)),
     // A click on a card genre shows only the titles of that genre.
-    setGenre: (genreId: string) =>
-      changeFilter(() => setFilters({ ...filters, includedGenres: [genreId], excludedGenres: [] })),
+    setGenre: (genre: string) =>
+      changeFilter(() => setFilters({ ...filters, includedGenres: [genre], excludedGenres: [] })),
     setLayout,
     setOrder: (value: SortDirection) => changeFilter(() => setOrder(value)),
     setPage,

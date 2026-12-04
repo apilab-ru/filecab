@@ -141,11 +141,11 @@ model CatalogTranslation {
   provenance Json
 }
 
-/// Stable internal genre identity with localized, attributed labels.
+/// Stable internal genre identity with Russian and English labels.
 model Genre {
   id         String          @id @db.Uuid
   key        String          @unique
-  /// Shared-contract LocalizedText[] with language and provenance per label.
+  /// Shared-contract GenreLabels, for example { "ru": "Приключения", "en": "Adventure" }.
   labels     Json
   categories GenreCategory[]
   mappings   GenreMapping[]
@@ -181,6 +181,7 @@ model GenreMappingConflict {
   externalId     String
   proposedKey    String
   currentGenreId String?   @db.Uuid
+  /// Shared-contract GenreLabels of the provider genre.
   labels         Json
   provenance     Json
   reason         String

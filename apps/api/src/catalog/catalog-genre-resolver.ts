@@ -1,4 +1,3 @@
-import type { Genre, LocalizedText } from '@filecab/contracts';
 import * as Sentry from '@sentry/nestjs';
 import type { PrismaClient } from '../generated/prisma/client';
 
@@ -41,15 +40,14 @@ function mappingKey(namespace: string, externalId: string): string {
 interface UnmappedGenre {
   externalId: string;
   providerId: string;
-  labels: string[];
 }
 
 /**
- * Replaces provider genres in catalog snapshots with internal genres from `GenreMapping`.
- * Internal genres pass through. An unmapped provider genre is removed and reported once.
+ * Replaces provider genre keys in catalog snapshots with internal genre keys from `GenreMapping`.
+ * Internal keys pass through. An unmapped provider genre is removed and reported once.
  */
 export class CatalogGenreResolver {
-  private cache: { loadedAt: number; genres: Map<string, Genre> } | null = null;
+  private cache: { loadedAt: number; genres: Map<string, string> } | null = null;
   private readonly reported = new Set<string>();
 
   constructor(
@@ -57,19 +55,19 @@ export class CatalogGenreResolver {
     private readonly now: () => number = Date.now,
   ) {}
 
-  /** Returns internal genres for the snapshot genres without duplicates. */
-  async resolve(genres: Genre[]): Promise<Genre[]> {
-    if (!genres.some(({ key }) => PROVIDER_KEY.test(key))) return genres;
+  /** Returns the internal genre keys of the snapshot genre keys without duplicates. */
+  async resolve(genres: string[]): Promise<string[]> {
+    if (!genres.some((key) => PROVIDER_KEY.test(key))) return genres;
 
     const mapped = await this.mappings();
-    const resolved = new Map<string, Genre>();
+    const resolved = new Set<string>();
     const unmapped = new Map<string, UnmappedGenre[]>();
 
-    for (const genre of genres) {
-      const match = PROVIDER_KEY.exec(genre.key);
+    for (const key of genres) {
+      const match = PROVIDER_KEY.exec(key);
 
       if (!match) {
-        resolved.set(genre.genreId, genre);
+        resolved.add(key);
         continue;
       }
 
@@ -82,34 +80,27 @@ export class CatalogGenreResolver {
       const internal = mapped.get(mappingKey(namespace, externalId));
 
       if (internal) {
-        resolved.set(internal.genreId, internal);
+        resolved.add(internal);
         continue;
       }
 
-      unmapped.set(namespace, [
-        ...(unmapped.get(namespace) ?? []),
-        { externalId, providerId, labels: genre.labels.map(({ text }) => text) },
-      ]);
+      unmapped.set(namespace, [...(unmapped.get(namespace) ?? []), { externalId, providerId }]);
     }
 
     for (const [namespace, genres] of unmapped) this.report(namespace, genres);
 
-    return [...resolved.values()];
+    return [...resolved];
   }
 
-  /** Reads all provider mappings once per cache period. */
-  private async mappings(): Promise<Map<string, Genre>> {
+  /** Reads the internal genre key of each provider mapping once per cache period. */
+  private async mappings(): Promise<Map<string, string>> {
     if (this.cache && this.now() - this.cache.loadedAt < CACHE_TTL_MS) return this.cache.genres;
 
     const rows = await this.database.genreMapping.findMany({ include: { genre: true } });
     const genres = new Map(
       rows.map(({ namespace, externalId, genre }) => [
         mappingKey(namespace, externalId),
-        {
-          genreId: genre.id,
-          key: genre.key,
-          labels: genre.labels as unknown as LocalizedText[],
-        },
+        genre.key,
       ]),
     );
     this.cache = { loadedAt: this.now(), genres };
@@ -134,15 +125,14 @@ export class CatalogGenreResolver {
       scope.setContext('unmappedGenres', {
         provider: namespace,
         count: fresh.length,
-        genres: fresh.map(({ externalId, providerId, labels }) => ({
+        genres: fresh.map(({ externalId, providerId }) => ({
           externalId,
           ...(providerId === externalId ? {} : { providerId }),
-          labels,
         })),
       });
       Sentry.captureMessage(
         `Catalog genres have no mapping for provider ${namespace}: ${fresh
-          .map(({ externalId, labels }) => `${externalId} (${labels.join(', ')})`)
+          .map(({ externalId }) => externalId)
           .join('; ')}`,
       );
     });

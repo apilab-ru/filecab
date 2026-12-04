@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, type TransformFnParams, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   Equals,
@@ -49,21 +49,18 @@ export class BackupLocalizedTextDto {
   provenance!: BackupProvenanceDto;
 }
 
-/** Validates one genre and its localized labels. */
-export class BackupGenreDto {
-  @ApiProperty({ type: String, maxLength: 200 }) @IsString() @MaxLength(200) genreId!: string;
-  @ApiProperty({ type: String, maxLength: 200 }) @IsString() @MaxLength(200) key!: string;
-  @ApiProperty({ type: [BackupLocalizedTextDto] })
-  @IsArray()
-  @ArrayMaxSize(100)
-  @ValidateNested({ each: true })
-  @Type(() => BackupLocalizedTextDto)
-  labels!: BackupLocalizedTextDto[];
-  @ApiPropertyOptional({ type: String, enum: Category, isArray: true })
-  @ValidateIf((_, value) => value !== undefined)
-  @IsArray()
-  @IsIn(Object.values(Category), { each: true })
-  categories?: Category[];
+/**
+ * Converts the genres of an earlier backup, `[{ genreId, key, labels }]`, to their keys.
+ * Other values stay unchanged, so that validation rejects them.
+ */
+function legacyGenreKeys({ value }: TransformFnParams): unknown {
+  if (!Array.isArray(value)) return value;
+
+  return value.map((genre: unknown) =>
+    typeof genre === 'object' && genre !== null && 'key' in genre && typeof genre.key === 'string'
+      ? genre.key
+      : genre,
+  );
 }
 
 /** Validates an attributed provider score. */
@@ -131,12 +128,13 @@ export class BackupSnapshotDto {
   @Min(1)
   @Max(9999)
   year!: number | null;
-  @ApiProperty({ type: [BackupGenreDto] })
+  @ApiProperty({ type: [String], maxItems: 100, example: ['adventure', 'comedy'] })
+  @Transform(legacyGenreKeys, { toClassOnly: true })
   @IsArray()
   @ArrayMaxSize(100)
-  @ValidateNested({ each: true })
-  @Type(() => BackupGenreDto)
-  genres!: BackupGenreDto[];
+  @IsString({ each: true })
+  @MaxLength(200, { each: true })
+  genres!: string[];
   @ApiProperty({ type: String, enum: [...Object.values(Format), null], nullable: true })
   @IsIn([...Object.values(Format), null])
   format!: Format | null;

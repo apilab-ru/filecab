@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 /** Documents the origin and verification state of catalog metadata. */
 export class ProvenanceDto {
@@ -27,11 +27,10 @@ export class ProviderReferenceDto {
   @ApiProperty({ type: () => ProvenanceDto }) provenance!: ProvenanceDto;
 }
 
-/** Documents one stable genre and all available localized labels. */
-export class GenreDto {
-  @ApiProperty({ type: String }) genreId!: string;
-  @ApiProperty({ type: String }) key!: string;
-  @ApiProperty({ type: [LocalizedTextDto] }) labels!: LocalizedTextDto[];
+/** Documents the Russian and English labels of a genre. Each language is optional. */
+export class GenreLabelsDto {
+  @ApiPropertyOptional({ type: String, example: 'Приключения' }) ru?: string;
+  @ApiPropertyOptional({ type: String, example: 'Adventure' }) en?: string;
 }
 
 /** Documents an attributed provider score independently of personal rating. */
@@ -49,7 +48,7 @@ export class SnapshotDto {
   @ApiProperty({ type: [LocalizedTextDto] }) descriptions!: LocalizedTextDto[];
   @ApiProperty({ type: String, nullable: true, format: 'uri' }) posterUrl!: string | null;
   @ApiProperty({ type: 'integer', nullable: true }) year!: number | null;
-  @ApiProperty({ type: [GenreDto] }) genres!: GenreDto[];
+  @ApiProperty({ type: [String], example: ['adventure', 'comedy'] }) genres!: string[];
   @ApiProperty({
     type: String,
     nullable: true,

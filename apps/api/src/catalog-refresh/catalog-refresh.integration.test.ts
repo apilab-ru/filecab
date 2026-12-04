@@ -255,6 +255,42 @@ test('the job reads incomplete series again and refreshes the linked entries', a
   expect(calls.filter((id) => id === airing.id)).toHaveLength(1);
 });
 
+test('an entry sync gives linked entries the stored genres without provider requests', async () => {
+  const owner = await login('sync');
+  const series = await storedSeries({ genres: ['sync-drama'] });
+  const before = await request<ServerEntry>(owner, '/library/entries', 'POST', {
+    category: Category.Anime,
+    catalogId: series.record.catalogId,
+  });
+  // A genre mapping change adds a genre to the stored catalog snapshot.
+  await auth.database.catalogItem.update({
+    where: { id: series.record.catalogId },
+    data: {
+      snapshot: JSON.parse(
+        JSON.stringify({
+          ...series.record.snapshot,
+          genres: ['sync-drama', 'sync-comedy'],
+        }),
+      ),
+    },
+  });
+  const { catalog, calls } = stubCatalog(async () => missing());
+  const jobs = runner(catalog);
+
+  const result = await jobs.syncEntries();
+
+  expect(result.entries).toBeGreaterThanOrEqual(1);
+  expect(calls).toEqual([]);
+  const after = await request<ServerEntry>(owner, `/library/entries/${before.entryId}`);
+  expect(after.snapshot.genres).toEqual(['sync-drama', 'sync-comedy']);
+  expect(BigInt(after.serverVersion)).toBeGreaterThan(BigInt(before.serverVersion));
+
+  // A second sync leaves the unchanged entry at its version.
+  await jobs.syncEntries();
+  const again = await request<ServerEntry>(owner, `/library/entries/${before.entryId}`);
+  expect(again.serverVersion).toBe(after.serverVersion);
+});
+
 test('a provider rate limit pauses the job and keeps its progress', async () => {
   await storedSeries({});
   const { catalog } = stubCatalog(async () => {

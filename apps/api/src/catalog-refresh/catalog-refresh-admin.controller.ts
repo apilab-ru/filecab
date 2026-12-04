@@ -1,4 +1,4 @@
-import type { CatalogRefreshStatus } from '@filecab/contracts';
+import type { CatalogEntrySyncResult, CatalogRefreshStatus } from '@filecab/contracts';
 import { Body, Controller, Get, HttpCode, Inject, Post, Query, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -11,7 +11,11 @@ import {
 import { CatalogOperatorGuard } from '../catalog/catalog-operator';
 import { ApiErrorDto } from '../http/openapi.dto';
 import { RequestDtoPipe } from '../http/validation';
-import { CatalogRefreshProviderDto, CatalogRefreshStatusDto } from './catalog-refresh.dto';
+import {
+  CatalogEntrySyncResultDto,
+  CatalogRefreshProviderDto,
+  CatalogRefreshStatusDto,
+} from './catalog-refresh.dto';
 import { CATALOG_REFRESH_TARGETS, CatalogRefreshRunner } from './catalog-refresh-runner';
 
 /** Lets catalog operators start and read the detail refresh job of a provider. */
@@ -50,5 +54,18 @@ export class CatalogRefreshAdminController {
     @Body(new RequestDtoPipe(CatalogRefreshProviderDto)) body: CatalogRefreshProviderDto,
   ): Promise<CatalogRefreshStatus> {
     return this.runner.start(body.provider);
+  }
+
+  @Post('entries')
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      'Give linked library entries the stored catalog snapshot (operator only; no sign-in in development)',
+    description:
+      'Sends no provider requests. Each linked library entry gets the stored snapshot of its catalog item, for example new genres after a mapping change. Unchanged entries keep their version.',
+  })
+  @ApiResponse({ status: 200, type: CatalogEntrySyncResultDto })
+  syncEntries(): Promise<CatalogEntrySyncResult> {
+    return this.runner.syncEntries();
   }
 }

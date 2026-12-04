@@ -1,9 +1,7 @@
-import type { Genre } from '@filecab/contracts';
-
-/** Supplies catalog genres and an optional genre filter action. */
+/** Supplies catalog genre keys and an optional genre filter action. */
 export interface TitleGenresProps {
-  genres: Genre[];
-  onSelect?: (genreId: string) => void;
+  genres: string[];
+  onSelect?: (genre: string) => void;
 }
 
 /** Maps internal genre keys to glyphs of the genre icon font. Genres without a glyph show only as text. */

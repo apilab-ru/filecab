@@ -101,11 +101,11 @@ describe('Kinopoisk normalization and reference contracts', () => {
     const second = await adapter.details('8', Locale.En);
 
     expect(first.snapshot.titles[0]).toMatchObject({ text: 'Fallback', language: 'und' });
-    expect(first.snapshot.genres).toHaveLength(2);
-    expect(first.snapshot.genres[0].genreId).toBe(second.snapshot.genres[0].genreId);
-    expect(first.snapshot.genres[0].labels[0].language).toBe('ru');
-    expect(first.snapshot.genres[1].key).toBe('provider:kinopoisk:unknown genre');
-    expect(first.snapshot.genres[1].labels[0].language).toBe('und');
+    expect(first.snapshot.genres).toEqual([
+      'provider:kinopoisk:драма',
+      'provider:kinopoisk:unknown genre',
+    ]);
+    expect(second.snapshot.genres).toEqual(['provider:kinopoisk:драма']);
   });
 
   it('omits unavailable scores and scores without a valid attribution ID', async () => {

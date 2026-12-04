@@ -5,6 +5,7 @@ import {
   Locale,
   type CatalogRefreshJob,
   type CatalogRefreshStatus,
+  type CatalogEntrySyncResult,
 } from '@filecab/contracts';
 import * as Sentry from '@sentry/nestjs';
 import type { OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
@@ -145,6 +146,24 @@ export class CatalogRefreshRunner implements OnApplicationBootstrap, OnModuleDes
     if (this.timer) clearInterval(this.timer);
 
     this.timer = null;
+  }
+
+  /**
+   * Gives each linked library entry the stored snapshot of its catalog item, without provider
+   * requests. Use it after a change of stored catalog metadata, such as new genres.
+   */
+  async syncEntries(): Promise<CatalogEntrySyncResult> {
+    const rows = await this.database.libraryEntry.findMany({
+      where: { deleted: false, catalogId: { not: null } },
+      select: { catalogId: true },
+      distinct: ['catalogId'],
+    });
+    let entries = 0;
+
+    for (const { catalogId } of rows)
+      entries += await this.mutations.refreshCatalogEntries(catalogId!);
+
+    return { schemaVersion: 1, items: rows.length, entries };
   }
 
   /** Returns the latest job of a provider. */

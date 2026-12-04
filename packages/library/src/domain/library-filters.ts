@@ -41,7 +41,7 @@ function cycleChip<T>(included: T[], excluded: T[], value: T): [T[], T[]] {
 
 /** Applies the status, rating, year and genre filters of LIB-03 and LIB-04 to an entry. */
 export function matchesLibraryFilters(entry: Entry, filters: LibraryFilters): boolean {
-  const genres = new Set(entry.snapshot.genres.map((genre) => genre.genreId));
+  const genres = new Set(entry.snapshot.genres);
   const { includedStatuses, excludedStatuses } = filters;
 
   if (entry.status && excludedStatuses.includes(entry.status)) return false;
@@ -88,16 +88,16 @@ export function cycleStatus(filters: LibraryFilters, status: Status): LibraryFil
 }
 
 /** Returns the state of a genre chip. */
-export function genreFilterState(filters: LibraryFilters, genreId: string): ChipFilterState {
-  return chipState(filters.includedGenres, filters.excludedGenres, genreId);
+export function genreFilterState(filters: LibraryFilters, genre: string): ChipFilterState {
+  return chipState(filters.includedGenres, filters.excludedGenres, genre);
 }
 
 /** Moves a genre to its next chip state: included, then excluded, then not used. */
-export function cycleGenre(filters: LibraryFilters, genreId: string): LibraryFilters {
+export function cycleGenre(filters: LibraryFilters, genre: string): LibraryFilters {
   const [includedGenres, excludedGenres] = cycleChip(
     filters.includedGenres,
     filters.excludedGenres,
-    genreId,
+    genre,
   );
 
   return { ...filters, includedGenres, excludedGenres };

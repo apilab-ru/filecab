@@ -1,9 +1,10 @@
 import { Granularity } from '../models/granularity';
-import type { Locale } from '../models/locale';
+import { Locale } from '../models/locale';
 import type {
   Entry,
   EntryPatch,
   Genre,
+  GenreLabels,
   LocalizedText,
   ProviderReference,
   ProviderRating,
@@ -56,26 +57,6 @@ export function mergeCatalogSnapshots(existing: Snapshot, incoming: Snapshot): S
 
     return [...merged.values()];
   };
-  const mergeGenres = (known: Genre[], fresh: Genre[]) => {
-    const merged = new Map(known.map((genre) => [genre.genreId, genre]));
-
-    for (const genre of fresh) {
-      const existingGenre = merged.get(genre.genreId);
-
-      merged.set(
-        genre.genreId,
-        existingGenre
-          ? {
-              ...existingGenre,
-              ...genre,
-              labels: mergeLocalized(existingGenre.labels, genre.labels),
-            }
-          : genre,
-      );
-    }
-
-    return [...merged.values()];
-  };
   const mergeReferences = (known: ProviderReference[], fresh: ProviderReference[]) => {
     const merged = new Map(known.map((reference) => [referenceKey(reference), reference]));
 
@@ -98,7 +79,7 @@ export function mergeCatalogSnapshots(existing: Snapshot, incoming: Snapshot): S
     posterUrl: incoming.posterUrl ?? existing.posterUrl,
     year: incoming.year ?? existing.year,
     genres: incoming.genres.length
-      ? mergeGenres(existing.genres, incoming.genres)
+      ? [...new Set([...existing.genres, ...incoming.genres])]
       : existing.genres,
     format: incoming.format ?? existing.format,
     episodeCount: incoming.episodeCount ?? existing.episodeCount,
@@ -198,11 +179,55 @@ export function descriptionFor(
     : ownText(emptyLabel, locale, 'fallback');
 }
 
-/** Selects a localized genre label with a stable key fallback. */
-export function genreLabelFor(genre: Genre, locale: Locale): DisplayText {
-  const value = preferred(genre.labels, locale) ?? genre.labels[0];
+/**
+ * Selects the label of a genre key from the genre list: the label of the locale, then of the
+ * other locale, then the key itself.
+ */
+export function genreLabelFor(
+  key: string,
+  genres: ReadonlyMap<string, Genre>,
+  locale: Locale,
+): string {
+  const labels = genres.get(key)?.labels ?? {};
 
-  return value ? localized(value, locale) : ownText(genre.key, locale, 'fallback');
+  return labels[locale] || Object.values(labels).find(Boolean) || key;
+}
+
+const CYRILLIC = /\p{Script=Cyrillic}/u;
+
+const LATIN = /\p{Script=Latin}/u;
+
+/**
+ * Returns the label language of a genre text. A Russian or English tag is kept. An unknown tag
+ * (`und` or none) uses the script of the text: Cyrillic is Russian and Latin is English.
+ * Other languages and scripts return null.
+ */
+export function genreLabelLanguage(text: string, language = 'und'): Locale | null {
+  const base = language.trim().toLowerCase().split('-')[0];
+
+  if (base === Locale.Ru || base === Locale.En) return base;
+
+  if (base && base !== 'und') return null;
+
+  if (CYRILLIC.test(text)) return Locale.Ru;
+
+  if (LATIN.test(text)) return Locale.En;
+
+  return null;
+}
+
+/** Builds genre labels from tagged texts. A later text of the same language replaces an earlier one. */
+export function genreLabelsFrom(values: { text: string; language?: string }[]): GenreLabels {
+  const labels: GenreLabels = {};
+
+  for (const { text, language } of values) {
+    const value = text.trim();
+    const locale = value ? genreLabelLanguage(value, language) : null;
+
+    if (locale) labels[locale] = value;
+  }
+
+  return labels;
 }
 
 /** Builds an identity key scoped to the provider, account and remote entity. */
@@ -379,14 +404,6 @@ function mergeText(previous: LocalizedText[], incoming: LocalizedText[]): Locali
 
 /** Missing provider metadata never erases known values or other translations. */
 export function enrichSnapshot(previous: Snapshot, incoming: Snapshot): Snapshot {
-  const mergedGenres = new Map(previous.genres.map((genre) => [genre.genreId, genre]));
-  for (const genre of incoming.genres) {
-    const old = mergedGenres.get(genre.genreId);
-    mergedGenres.set(
-      genre.genreId,
-      old ? { ...genre, labels: mergeText(old.labels, genre.labels) } : genre,
-    );
-  }
   const references = mergeBy(previous.references, incoming.references, (value) =>
     JSON.stringify([
       referenceKey(value),
@@ -402,7 +419,7 @@ export function enrichSnapshot(previous: Snapshot, incoming: Snapshot): Snapshot
     descriptions: mergeText(previous.descriptions, incoming.descriptions),
     posterUrl: incoming.posterUrl ?? previous.posterUrl,
     year: incoming.year ?? previous.year,
-    genres: [...mergedGenres.values()],
+    genres: [...new Set([...previous.genres, ...incoming.genres])],
     format: incoming.format ?? previous.format,
     episodeCount: incoming.episodeCount ?? previous.episodeCount,
     availableEpisodeCount: incoming.availableEpisodeCount ?? previous.availableEpisodeCount,

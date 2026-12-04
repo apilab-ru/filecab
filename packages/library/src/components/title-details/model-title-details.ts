@@ -7,5 +7,5 @@ export interface TitleDetailsProps {
   snapshot: Snapshot;
   comment: string;
   sources: Source[];
-  onGenre?: (genreId: string) => void;
+  onGenre?: (genre: string) => void;
 }

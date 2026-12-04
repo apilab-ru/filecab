@@ -17,6 +17,7 @@ import {
   entryTitleFor,
   descriptionFor,
   genreLabelFor,
+  genreLabelsFrom,
   enrichSnapshot,
   refreshEntrySnapshot,
   type Entry,
@@ -330,15 +331,25 @@ describe('language fallback and metadata enrichment', () => {
       text: 'Пусто',
       origin: 'fallback',
     });
-    expect(genreLabelFor({ genreId: 'g-1', key: 'drama', labels: [] }, Locale.En).text).toBe(
-      'drama',
-    );
+    const genres = new Map([
+      ['drama', { genreId: 'g-1', key: 'drama', labels: { ru: 'Драма', en: 'Drama' } }],
+      ['comedy', { genreId: 'g-2', key: 'comedy', labels: { ru: 'Комедия' } }],
+    ]);
+    expect(genreLabelFor('drama', genres, Locale.En)).toBe('Drama');
+    expect(genreLabelFor('comedy', genres, Locale.En)).toBe('Комедия');
+    expect(genreLabelFor('unknown', genres, Locale.En)).toBe('unknown');
+  });
+
+  test('genre labels keep Russian and English, and read the language of untagged text from its script', () => {
     expect(
-      genreLabelFor(
-        { genreId: 'g-1', key: 'drama', labels: [text('Драма', 'ru'), text('Drama', 'en')] },
-        Locale.En,
-      ).language,
-    ).toBe('en');
+      genreLabelsFrom([
+        { text: 'Драма', language: 'und' },
+        { text: 'Drama' },
+        { text: 'ドラマ', language: 'und' },
+        { text: 'Drame', language: 'fr' },
+        { text: 'Comedy', language: 'en-US' },
+      ]),
+    ).toEqual({ ru: 'Драма', en: 'Comedy' });
   });
 
   test('locale fallback and refresh leave identity, user fields, timestamps and other translations intact', () => {
@@ -348,7 +359,7 @@ describe('language fallback and metadata enrichment', () => {
         titles: [text('English', 'en')],
         year: 2020,
         episodeCount: 12,
-        genres: [{ genreId: 'g-1', key: 'drama', labels: [text('Drama', 'en')] }],
+        genres: ['drama'],
       },
     });
     const original = JSON.stringify(before);
@@ -358,11 +369,11 @@ describe('language fallback and metadata enrichment', () => {
     const incoming = {
       ...emptySnapshot(),
       titles: [text('Русский', 'ru')],
-      genres: [{ genreId: 'g-1', key: 'drama', labels: [text('Драма', 'ru')] }],
+      genres: ['drama', 'comedy'],
     };
     const after = refreshEntrySnapshot(before, incoming);
     expect(after.snapshot.titles.map((value) => value.language)).toEqual(['en', 'ru']);
-    expect(after.snapshot.genres[0].labels.map((value) => value.language)).toEqual(['en', 'ru']);
+    expect(after.snapshot.genres).toEqual(['drama', 'comedy']);
     expect(after.snapshot.year).toBe(2020);
     expect(after.snapshot.episodeCount).toBe(12);
     expect({ ...after, snapshot: before.snapshot }).toEqual(before);

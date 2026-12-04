@@ -10,9 +10,9 @@ export interface LibraryFilters {
   ratingTo: number | null;
   yearFrom: number | null;
   yearTo: number | null;
-  /** Matches entries that have each of these genres. */
+  /** Matches entries that have each of these genre keys. */
   includedGenres: string[];
-  /** Matches entries that have none of these genres. */
+  /** Matches entries that have none of these genre keys. */
   excludedGenres: string[];
 }
 

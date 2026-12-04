@@ -189,9 +189,9 @@ The original title is not automatically English.
 
 An entry with a catalog link shows the catalog title in the requested locale. Its user title shows only when the snapshot has no title. An entry without a catalog link shows its user title first, then the snapshot title.
 
-**LANG-04.** Catalog search, details and genres require `locale: en | ru`. Reject a missing or unsupported value. Return the requested locale and the actual field language, including unknown. Machine translation is optional.
+**LANG-04.** Catalog search and details require `locale: en | ru`. The genre list has no locale. It returns Russian and English labels. Reject a missing or unsupported value. Return the requested locale and the actual field language, including unknown. Machine translation is optional.
 
-**LANG-05.** Keep several translations or locale-keyed projections under stable media and genre IDs. A Russian refresh must not overwrite English. Snapshots keep provenance. An unknown language is not the current UI locale.
+**LANG-05.** Keep several translations or locale-keyed projections under stable media and genre IDs. A Russian refresh must not overwrite English. Snapshots keep provenance for titles, descriptions, scores and references. Snapshots keep only genre keys. Genre labels are `{ ru, en }` without provenance in the genre list. An unknown language is not the current UI locale.
 
 **LANG-06.** Send query text unchanged. Cross-language remote search is not guaranteed. Local search reads all available translations. A locale switch keeps identities, user fields, timestamps, sources and filter keys. Offline fallbacks never erase data.
 

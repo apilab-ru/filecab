@@ -54,7 +54,8 @@ A deleted entry keeps its complete document but releases its active claims. Rest
 atomically if another entry now claims the same catalog identity or source.
 
 Catalog references are unique by namespace, entity and exact string ID. Catalog
-translations and genre mappings keep their language and provenance.
+translations and genre mappings keep their language and provenance. Snapshots keep only
+genre keys. Genre labels are `{ ru, en }` in the genre list.
 
 `User` owns account identity and sessions. A separate one-to-one `UserLibrary`, keyed by
 owner UUID, owns the revision, entries and change history. Account creation creates the

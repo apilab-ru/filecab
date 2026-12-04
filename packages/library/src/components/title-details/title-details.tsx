@@ -1,6 +1,7 @@
-import { descriptionFor, genreLabelFor } from '@filecab/contracts';
+import { descriptionFor } from '@filecab/contracts';
 import { useTranslation } from 'react-i18next';
 import { useInterfacePreferences } from '../../hooks/use-interface-preferences';
+import { useGenreLabel } from '../../hooks/use-genre-label';
 import { isViewingUrl } from '../../domain/entry-form';
 import type { TitleDetailsProps } from './model-title-details';
 import './title-details.scss';
@@ -16,6 +17,7 @@ export function TitleDetails({
 }: TitleDetailsProps) {
   const { t } = useTranslation();
   const { locale } = useInterfacePreferences();
+  const labelOf = useGenreLabel();
   const description = descriptionFor(snapshot, locale, comment, t('noDescription'));
   const link = sources[0]?.originalUrl;
 
@@ -34,16 +36,16 @@ export function TitleDetails({
       {snapshot.genres.length > 0 && (
         <ul className="title-details__list" aria-label={t('genres')}>
           {snapshot.genres.map((genre) => {
-            const label = genreLabelFor(genre, locale).text;
+            const label = labelOf(genre);
 
             return (
-              <li className="title-details__item" key={genre.genreId}>
+              <li className="title-details__item" key={genre}>
                 {onGenre ? (
                   <button
                     type="button"
                     className="title-details__genre"
                     aria-label={t('filterByGenre', { genre: label })}
-                    onClick={() => onGenre(genre.genreId)}
+                    onClick={() => onGenre(genre)}
                   >
                     {label}
                   </button>

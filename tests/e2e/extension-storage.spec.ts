@@ -834,6 +834,30 @@ test('history reset blocks uploads and preserves intent before any replacement, 
   }
 });
 
+test('an entry of storage schema 0 with genre objects migrates to genre keys', async () => {
+  const profile = await mkdtemp(join(tmpdir(), 'filecab-genre-labels-'));
+  const { context, origin } = await launch(profile);
+  try {
+    const page = await context.newPage();
+    await page.goto(`${origin}/wish-list-icon.png`);
+    const stored = await page.evaluate(async (url) => {
+      const module = (await import(url)) as typeof import('./fixtures/storage');
+      const entryId = crypto.randomUUID();
+      await module.writeLegacyEntry(entryId);
+      const repository = await module.LocalLibraryRepository.open();
+      const rows = await module.readCollection(repository.database.entries);
+      await repository.close();
+
+      return rows.find((row) => row.entryId === entryId)?.entry.snapshot.genres;
+    }, `${origin}/storage-test.js`);
+
+    expect(stored).toEqual(['adventure']);
+  } finally {
+    await context.close();
+    await rm(profile, { recursive: true, force: true });
+  }
+});
+
 test('an interrupted account replacement resumes after restart, merge keeps device entries and an empty account clears the device', async () => {
   const profile = await mkdtemp(join(tmpdir(), 'filecab-account-switch-'));
   let { context, origin } = await launch(profile);

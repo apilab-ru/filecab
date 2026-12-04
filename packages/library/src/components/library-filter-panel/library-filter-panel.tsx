@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Status, genreLabelFor } from '@filecab/contracts';
+import { Status } from '@filecab/contracts';
 import { Select } from '@filecab/ui';
 import { FilterSheet } from '../filter-sheet/filter-sheet';
 import {
@@ -10,6 +10,7 @@ import {
   statusFilterState,
 } from '../../domain/library-filters';
 import { useInterfacePreferences } from '../../hooks/use-interface-preferences';
+import { useGenreLabel } from '../../hooks/use-genre-label';
 import { EMPTY_LIBRARY_FILTERS, ChipFilterState } from '../../models/library-filters';
 import { SortDirection } from '../../models/sort-direction';
 import { SORT_FIELDS } from '../library-browser-pagination/model-library-browser-pagination';
@@ -44,6 +45,7 @@ export function LibraryFilterPanel({
 }: LibraryFilterPanelProps) {
   const { t } = useTranslation();
   const { locale } = useInterfacePreferences();
+  const labelOf = useGenreLabel();
   const [draft, setDraft] = useState(filters);
   const [draftSort, setDraftSort] = useState(sort);
   const [draftOrder, setDraftOrder] = useState(order);
@@ -167,11 +169,11 @@ export function LibraryFilterPanel({
           </div>
           <div className="filter-sheet__chips" role="group" aria-label={t('genres')}>
             {shownGenres.map((genre) => {
-              const state = genreFilterState(draft, genre.genreId);
+              const state = genreFilterState(draft, genre);
 
               return (
                 <button
-                  key={genre.genreId}
+                  key={genre}
                   type="button"
                   className="filter-sheet__chip"
                   data-state={state}
@@ -179,9 +181,9 @@ export function LibraryFilterPanel({
                   aria-description={
                     state === ChipFilterState.Excluded ? t('chipExcluded') : undefined
                   }
-                  onClick={() => setDraft(cycleGenre(draft, genre.genreId))}
+                  onClick={() => setDraft(cycleGenre(draft, genre))}
                 >
-                  {genreLabelFor(genre, locale).text}
+                  {labelOf(genre)}
                 </button>
               );
             })}

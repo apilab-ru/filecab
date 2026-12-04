@@ -121,6 +121,7 @@ descriptions and changed episode counts.
 ### Genres
 
 - Map genres through `GenreMapping` by the Smotret genre ID.
+- The adapter sends the key `provider:smotret:<genre ID>` for each genre. The resolver replaces it with an internal key.
 - Ignore IDs 46 (award winners) and 50 (adult cast). They do not describe a genre.
 - Convert subgenre IDs before the lookup: 54 to 17 (martial arts), 74 to 22 (romance), 77 to 30 (sports) and 79 to 11 (games).
 - Genre capability and genre filtering stay disabled.

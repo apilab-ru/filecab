@@ -1,4 +1,3 @@
-import type { Genre } from '@filecab/contracts';
 import * as Sentry from '@sentry/nestjs';
 import { describe, expect, it, vi } from 'vitest';
 import type { PrismaClient } from '../generated/prisma/client';
@@ -11,15 +10,9 @@ vi.mock('@sentry/nestjs', () => ({
   withScope: (callback: (value: typeof scope) => void) => callback(scope),
 }));
 
-const provenance = { source: 'fixture', retrievedAt: '2026-11-19T00:00:00.000Z', verified: true };
-
-/** Builds a provider genre as an adapter sends it. */
-function provider(namespace: string, id: string, text = id): Genre {
-  return {
-    genreId: `${namespace}-${id}`,
-    key: `provider:${namespace}:${id}`,
-    labels: [{ text, language: 'und', provenance }],
-  };
+/** Builds a provider genre key as an adapter sends it. */
+function provider(namespace: string, id: string): string {
+  return `provider:${namespace}:${id}`;
 }
 
 /** Creates a resolver over fixed `GenreMapping` rows. */
@@ -27,7 +20,7 @@ function resolver() {
   const genre = (id: string, key: string) => ({
     id,
     key,
-    labels: [{ text: key, language: 'ru', provenance }],
+    labels: { ru: key },
   });
   const findMany = vi.fn().mockResolvedValue([
     { namespace: 'smotret', externalId: '17', genre: genre('martial-id', 'martial-arts') },
@@ -44,37 +37,32 @@ function resolver() {
 describe('catalog genre resolver', () => {
   it('maps provider genres to internal genres after ignore and convert rules', async () => {
     const { resolver: genres } = resolver();
-    const internal: Genre = { genreId: 'drama-id', key: 'drama', labels: [] };
-
     const result = await genres.resolve([
       provider('smotret', '54'),
       provider('smotret', '46'),
       provider('smotret', '4'),
       provider('kinopoisk', 'комедия'),
-      internal,
+      'drama',
     ]);
 
-    expect(result.map(({ key }) => key)).toEqual(['martial-arts', 'comedy', 'drama']);
+    expect(result).toEqual(['martial-arts', 'comedy', 'drama']);
   });
 
   it('removes unmapped provider genres and reports them once for each provider', async () => {
     const { resolver: genres, findMany } = resolver();
-    const unknown = [provider('smotret', '998', 'Первый'), provider('smotret', '999', 'Второй')];
+    const unknown = [provider('smotret', '998'), provider('smotret', '999')];
 
     expect(await genres.resolve([...unknown, provider('smotret', '4')])).toHaveLength(1);
     expect(await genres.resolve(unknown)).toHaveLength(0);
     expect(Sentry.captureMessage).toHaveBeenCalledTimes(1);
     expect(Sentry.captureMessage).toHaveBeenCalledWith(
-      'Catalog genres have no mapping for provider smotret: 998 (Первый); 999 (Второй)',
+      'Catalog genres have no mapping for provider smotret: 998; 999',
     );
     expect(scope.setTag).toHaveBeenCalledWith('catalog.provider', 'smotret');
     expect(scope.setContext).toHaveBeenCalledWith('unmappedGenres', {
       provider: 'smotret',
       count: 2,
-      genres: [
-        { externalId: '998', labels: ['Первый'] },
-        { externalId: '999', labels: ['Второй'] },
-      ],
+      genres: [{ externalId: '998' }, { externalId: '999' }],
     });
     expect(findMany).toHaveBeenCalledTimes(1);
   });

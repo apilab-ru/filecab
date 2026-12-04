@@ -1,6 +1,7 @@
 import type { Backup, FieldPath, ValidationIssue } from '@filecab/contracts';
 import { BackupValidationError } from '@filecab/library';
 import validateBackupShape from './generated-backup-validator.mjs';
+import { migrateGenreKeys } from './genre-migration';
 
 /** Converts an AJV JSON pointer, such as `/entries/3/rating`, to a field path. */
 function fieldPath(pointer: string): FieldPath {
@@ -90,7 +91,8 @@ function backupIssues(backup: Backup): ValidationIssue[] {
 
 /**
  * Parses and validates a backup file on the device. Throws `BackupValidationError` with
- * entry-indexed issues. Old formats, unknown fields and other versions fail the shape check.
+ * entry-indexed issues. Genre objects of earlier backups become genre keys. Other old
+ * formats, unknown fields and other versions fail the shape check.
  */
 export function parseBackup(text: string): Backup {
   let value: unknown;
@@ -108,7 +110,8 @@ export function parseBackup(text: string): Backup {
       })),
     );
 
-  const backup = value as Backup;
+  // A backup of an earlier version has genre objects. Restore keeps only their keys.
+  const backup = migrateGenreKeys(value as Backup);
   const issues = backupIssues(backup);
 
   if (issues.length) throw new BackupValidationError(issues);

@@ -92,7 +92,7 @@ never gives a total. A provider series is not automatically an anime season from
 - Ignore `церемония`. It is a broadcast format, not a genre.
 - Map `игра` to the internal `game-show` genre. It names TV game shows. It is not the anime `game` theme.
 - Delete numeric Kinopoisk mappings. Catalog records never contain numeric genre IDs.
-- Use Russian labels for verified dictionary names. New labels have an unknown language.
+- The adapter sends the key `provider:kinopoisk:<lowercase name>` for each genre. The resolver replaces it with an internal key.
 - Dictionary slugs and detail slugs are different. Do not use them as a crosswalk.
 - Genre filtering stays unavailable until internal mappings are verified.
 - Translated labels do not create new genre identities.

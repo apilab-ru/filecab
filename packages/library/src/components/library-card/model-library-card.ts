@@ -9,7 +9,7 @@ export interface LibraryCardProps {
   alert?: string;
   edit?: () => void;
   remove?: () => void;
-  onGenre?: (genreId: string) => void;
+  onGenre?: (genre: string) => void;
   /** Shows status, progress and rating as text without controls, for a public library. */
   readOnly?: boolean;
 }

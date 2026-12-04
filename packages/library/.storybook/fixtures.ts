@@ -32,7 +32,7 @@ function text(value: string, language: string): LocalizedText {
 
 /** Builds one genre with English and Russian labels. */
 function genre(key: string, en: string, ru: string): Genre {
-  return { genreId: `genre-${key}`, key, labels: [text(en, 'en'), text(ru, 'ru')] };
+  return { genreId: `genre-${key}`, key, labels: { en, ru } };
 }
 
 export const GENRES: Genre[] = [
@@ -55,7 +55,7 @@ export const SNAPSHOT: Snapshot = {
   ],
   posterUrl: poster('#3b5bdb', '#0ca678'),
   year: 2024,
-  genres: GENRES.slice(0, 3),
+  genres: GENRES.slice(0, 3).map(({ key }) => key),
   format: Format.Tv,
   episodeCount: 12,
   availableEpisodeCount: 12,

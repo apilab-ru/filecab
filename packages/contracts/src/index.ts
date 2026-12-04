@@ -48,6 +48,7 @@ export {
 export {
   CatalogRefreshJobState,
   CatalogRefreshOutcome,
+  type CatalogEntrySyncResult,
   type CatalogRefreshJob,
   type CatalogRefreshStatus,
 } from './models/catalog-refresh';

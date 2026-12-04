@@ -40,11 +40,14 @@ export interface RemoteListIdentity {
   recordId: string;
 }
 
-/** Provides a stable genre identity with localized labels. */
+/** Holds the label of a genre in each known language, for example `{ ru: 'Драма', en: 'Drama' }`. */
+export type GenreLabels = Partial<Record<Locale, string>>;
+
+/** Provides a stable genre identity with localized labels. The genre list API returns it. */
 export interface Genre {
   genreId: string;
   key: string;
-  labels: LocalizedText[];
+  labels: GenreLabels;
   categories?: Category[];
 }
 
@@ -62,7 +65,8 @@ export interface Snapshot {
   descriptions: LocalizedText[];
   posterUrl: string | null;
   year: number | null;
-  genres: Genre[];
+  /** Internal genre keys, for example `adventure`. The genre list API supplies their labels. */
+  genres: string[];
   format: Format | null;
   episodeCount: number | null;
   availableEpisodeCount: number | null;
@@ -184,10 +188,9 @@ export interface CatalogContinuation {
   limitation: 'none' | 'lookahead-exhausted' | 'unsupported-filter' | 'upstream-unavailable';
 }
 
-/** Returns genre labels for the requested locale. */
+/** Returns all public genres with their Russian and English labels. */
 export interface GenreResponse {
   schemaVersion: 1;
-  locale: Locale;
   genres: Genre[];
 }
 
@@ -196,7 +199,7 @@ export interface GenreMappingReview {
   provider: string;
   externalId: string;
   genreId: string;
-  labels: LocalizedText[];
+  labels: GenreLabels;
   provenance: Provenance;
   verified: boolean;
 }
@@ -208,7 +211,7 @@ export interface GenreMappingConflict {
   externalId: string;
   currentGenreId: string | null;
   proposedKey: string;
-  labels: LocalizedText[];
+  labels: GenreLabels;
   provenance: Provenance;
   reason: 'target-missing' | 'mapping-change';
   createdAt: string;

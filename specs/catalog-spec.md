@@ -100,11 +100,18 @@ automatic installment grouping are not in scope.
 ### Genres
 
 - Use stable internal IDs, localized labels and explicit provider mappings. Equal labels are not enough.
+- Genre labels have the format `{ "ru": "Приключения", "en": "Adventure" }`. Each language is optional. Labels have no provenance.
+- Each internal genre has a Russian and an English label. If a translation is not available, both labels use the same text.
+- A provider label with the tag `ru` or `en` keeps that language. A label without a tag or with `und` gets its language from the script of the text: Cyrillic is Russian and Latin is English. Do not keep labels in other languages or scripts.
+- A snapshot keeps only the keys of its internal genres, for example `["adventure", "comedy"]`. It keeps no labels, IDs or categories.
+- `GET /api/v1/catalog/genres` returns all public genres with their keys, IDs, labels and categories. It has no locale parameter. Clients map snapshot keys to labels in the interface language. A key that is not in the list shows the key.
+- Clients read the genre list one time in each session and keep the last list in local storage. They show the stored list offline and when the request fails.
+- A label change needs no snapshot change. After a change of genre mappings, `POST /api/v1/catalog/admin/refresh/entries` gives each linked library entry the stored snapshot of its catalog item. It sends no provider requests. An unchanged entry keeps its version.
 - An unknown genre does not reject the record.
-- Library filters use internal IDs.
-- Before you store a catalog snapshot, replace each provider genre with its internal genre from `GenreMapping`. Use verified and unverified mappings. Operator review can correct a mapping.
+- Library filters use genre keys.
+- Adapters send provider genre keys, `provider:<namespace>:<external ID>`. Before you store a catalog snapshot, replace each provider key with the key of its internal genre from `GenreMapping`. Use verified and unverified mappings. Operator review can correct a mapping.
 - A provider can ignore genre IDs that do not describe a genre. A provider can also convert a subgenre ID to a main genre ID. Keep these rules in the server code.
-- Remove an unmapped provider genre from the snapshot. Report it to Sentry one time for each process. The event names the provider and lists the external IDs and labels of all its new unmapped genres.
+- Remove an unmapped provider genre from the snapshot. Report it to Sentry one time for each process. The event names the provider and lists the external IDs of all its new unmapped genres.
 - An unknown provider genre gets a provider-scoped internal candidate and an unverified mapping.
 - A trusted adapter can supply a canonical key only from its curated server-side crosswalk. Never take it from provider text.
 - Keep contradictory canonical keys as review conflicts. Do not replace the existing mapping.

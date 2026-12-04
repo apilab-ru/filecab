@@ -12,7 +12,6 @@ import {
 } from '@filecab/contracts';
 import { plainToInstance } from 'class-transformer';
 import { validateSync, type ValidationError } from 'class-validator';
-import { createHash } from 'node:crypto';
 import { ApiException } from '../http/api-error';
 import { CatalogIdentityService } from './catalog-identity.service';
 import type { CatalogSearchAdapter } from './catalog-search.service';
@@ -39,42 +38,6 @@ const ORDERING: Record<string, readonly [string, string]> = {
   'year-desc': ['year', '-1'],
   'rating-desc': ['rating.kp', '-1'],
 };
-
-// Verified v1 genre dictionary names; detail and dictionary slugs are not interchangeable.
-const GENRE_NAMES = new Set([
-  'аниме',
-  'биография',
-  'боевик',
-  'вестерн',
-  'военный',
-  'детектив',
-  'детский',
-  'для взрослых',
-  'документальный',
-  'драма',
-  'игра',
-  'история',
-  'комедия',
-  'концерт',
-  'короткометражка',
-  'криминал',
-  'мелодрама',
-  'музыка',
-  'мультфильм',
-  'мюзикл',
-  'новости',
-  'приключения',
-  'реальное тв',
-  'семейный',
-  'спорт',
-  'ток-шоу',
-  'триллер',
-  'ужасы',
-  'фантастика',
-  'фильм-нуар',
-  'фэнтези',
-  'церемония',
-]);
 
 const TITLE_LANGUAGES: Record<string, string> = { EN: 'en', RU: 'ru' };
 
@@ -158,22 +121,9 @@ function schemaFailure(
   );
 }
 
-/** Converts a provider genre name into a stable provider-scoped candidate identity. */
-function genreCandidate(name: string, retrievedAt: string, source: string) {
-  const key = name.trim().toLocaleLowerCase('ru');
-  const id = createHash('sha256').update(`kinopoisk:${key}`).digest('hex').slice(0, 32);
-
-  return {
-    genreId: `${id.slice(0, 8)}-${id.slice(8, 12)}-5${id.slice(13, 16)}-a${id.slice(17, 20)}-${id.slice(20)}`,
-    key: `provider:kinopoisk:${key}`,
-    labels: [
-      {
-        text: name,
-        language: GENRE_NAMES.has(key) ? 'ru' : 'und',
-        provenance: { source, retrievedAt, verified: true },
-      },
-    ],
-  };
+/** Converts a provider genre name into its provider-scoped key. The resolver maps it to an internal key. */
+function genreKey(name: string): string {
+  return `provider:kinopoisk:${name.trim().toLocaleLowerCase('ru')}`;
 }
 
 /** Converts a numeric provider score into attributed catalog metadata. */
@@ -272,15 +222,9 @@ function normalizeMovie(
         ? movie.year
         : null,
     genres: [
-      ...new Map(
-        (movie.genres ?? []).flatMap(({ name }) => {
-          if (!name?.trim()) return [];
-
-          const genre = genreCandidate(name.trim(), retrievedAt, source);
-
-          return [[genre.key, genre] as const];
-        }),
-      ).values(),
+      ...new Set(
+        (movie.genres ?? []).flatMap(({ name }) => (name?.trim() ? [genreKey(name)] : [])),
+      ),
     ],
     format: FORMATS[movie.type] ?? Format.Unknown,
     episodeCount: null,

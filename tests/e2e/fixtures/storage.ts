@@ -18,3 +18,4 @@ export {
 export { SyncError } from '../../../apps/extension/src/library/sync-transport';
 export { readCollection } from '../../../apps/extension/src/library/database';
 export { writeLegacyBinding } from '../../../apps/extension/scripts/legacy-binding-fixture';
+export { writeLegacyEntry } from '../../../apps/extension/scripts/legacy-entry-fixture';

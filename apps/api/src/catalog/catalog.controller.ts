@@ -12,7 +12,7 @@ import { ApiException } from '../http/api-error';
 import { ApiErrorDto } from '../http/openapi.dto';
 import { RequestDtoPipe } from '../http/validation';
 import { CatalogCacheService } from './catalog-cache.service';
-import { CatalogGenreLocaleQueryDto, CatalogGenreResponseDto } from './catalog-genre.dto';
+import { CatalogGenreResponseDto } from './catalog-genre.dto';
 import { CatalogGenreService } from './catalog-genre.service';
 import {
   CatalogCapabilitiesDto,
@@ -50,17 +50,14 @@ export class CatalogController {
   }
 
   @Get('genres')
-  @ApiQuery({ name: 'locale', enum: ['en', 'ru'], required: true })
   @ApiOperation({
     summary: 'Read stable catalog genres without changing provider state',
     description:
-      'Public, read-only genre list. Refresh is available only through operator administration.',
+      'Public, read-only genre list with Russian and English labels. Snapshots keep only genre keys; clients map them with this list. Refresh is available only through operator administration.',
   })
   @ApiResponse({ status: 200, type: CatalogGenreResponseDto })
-  genresRead(
-    @Query(new RequestDtoPipe(CatalogGenreLocaleQueryDto)) query: CatalogGenreLocaleQueryDto,
-  ): Promise<GenreResponse> {
-    return this.genres.publicGenres(query.locale);
+  genresRead(): Promise<GenreResponse> {
+    return this.genres.publicGenres();
   }
 
   @Get('search')

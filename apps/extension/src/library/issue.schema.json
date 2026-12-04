@@ -1,6 +1,6 @@
 {
   "title": "Recoverable synchronization intent",
-  "version": 1,
+  "version": 3,
   "primaryKey": "id",
   "type": "object",
   "properties": {
@@ -31,8 +31,14 @@
           "type": "array",
           "items": {
             "anyOf": [
-              { "type": "string", "maxLength": 80 },
-              { "type": "integer", "minimum": 0 }
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "integer",
+                "minimum": 0
+              }
             ]
           },
           "maxItems": 12
@@ -288,50 +294,8 @@
             "genres": {
               "type": "array",
               "items": {
-                "type": "object",
-                "properties": {
-                  "genreId": {
-                    "type": "string"
-                  },
-                  "key": {
-                    "type": "string"
-                  },
-                  "labels": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "text": {
-                          "type": "string"
-                        },
-                        "language": {
-                          "type": "string"
-                        },
-                        "provenance": {
-                          "type": "object",
-                          "properties": {
-                            "source": {
-                              "type": "string"
-                            },
-                            "retrievedAt": {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            "verified": {
-                              "type": "boolean"
-                            }
-                          },
-                          "required": ["source", "retrievedAt", "verified"],
-                          "additionalProperties": false
-                        }
-                      },
-                      "required": ["text", "language", "provenance"],
-                      "additionalProperties": false
-                    }
-                  }
-                },
-                "required": ["genreId", "key", "labels"],
-                "additionalProperties": false
+                "type": "string",
+                "maxLength": 200
               }
             },
             "format": {

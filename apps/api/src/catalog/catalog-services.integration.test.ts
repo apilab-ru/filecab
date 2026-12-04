@@ -9,7 +9,6 @@ import {
   type CatalogRecord,
   type CatalogSearchRequest,
   type CatalogSearchResponse,
-  type Genre,
   Locale,
   type Snapshot,
 } from '@filecab/contracts';
@@ -63,13 +62,9 @@ afterAll(async () => {
   await database.$disconnect();
 });
 
-/** Builds a provider genre in the form that catalog adapters send. */
-function providerGenre(namespace: string, id: string): Genre {
-  return {
-    genreId: randomUUID(),
-    key: `provider:${namespace}:${id}`,
-    labels: [{ text: id, language: 'und', provenance }],
-  };
+/** Builds a provider genre key in the form that catalog adapters send. */
+function providerGenre(namespace: string, id: string): string {
+  return `provider:${namespace}:${id}`;
 }
 
 /** Builds a snapshot with one verified reference that is unique to this test run. */
@@ -130,7 +125,7 @@ describe('catalog identities', () => {
     expect(russian.catalogId).toBe(english.catalogId);
     expect(russian.snapshot.titles.map(({ text }) => text)).toEqual(['Frieren', 'Фрирен']);
     expect(russian.snapshot.year).toBe(2023);
-    expect(russian.snapshot.genres.map(({ key }) => key)).toEqual(['martial-arts']);
+    expect(russian.snapshot.genres).toEqual(['martial-arts']);
     expect(await database.catalogReference.count({ where: { catalogId: english.catalogId } })).toBe(
       1,
     );
@@ -186,7 +181,7 @@ describe('verified genre mappings', () => {
       providerGenre('kinopoisk', 'церемония'),
     ]);
 
-    expect(resolved.map(({ key }) => key)).toEqual(['game-show', 'game']);
+    expect(resolved).toEqual(['game-show', 'game']);
   });
 
   test('every mapping of a live provider genre is verified', async () => {
@@ -373,7 +368,7 @@ async function internalGenre(): Promise<{ id: string; key: string }> {
   const key = `fixture-${randomUUID()}`;
   genreKeys.add(key);
 
-  return database.genre.create({ data: { id: randomUUID(), key, labels: [] } });
+  return database.genre.create({ data: { id: randomUUID(), key, labels: {} } });
 }
 
 describe('genre administration', () => {
@@ -397,7 +392,7 @@ describe('genre administration', () => {
     adapter.canonicalMappings.set('curated', comedy.key);
     const second = await service.refresh(namespace, Locale.En);
     const review = await service.review(namespace);
-    const publicGenres = await service.publicGenres(Locale.En);
+    const publicGenres = await service.publicGenres();
 
     expect(second.conflicts.map(({ reason }) => reason).sort()).toEqual([
       'mapping-change',
@@ -417,8 +412,9 @@ describe('genre administration', () => {
       `provider:${namespace}:candidate`,
     );
     expect(
-      (await new CatalogGenreResolver(database).resolve([providerGenre(namespace, 'candidate')]))[0]
-        ?.key,
+      (
+        await new CatalogGenreResolver(database).resolve([providerGenre(namespace, 'candidate')])
+      )[0],
     ).toBe(`provider:${namespace}:candidate`);
   });
 

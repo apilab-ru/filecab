@@ -5,11 +5,12 @@ import type {
   GenreMappingReview,
   GenreRefreshResponse,
   GenreReviewResponse,
+  GenreLabels,
   GenreResponse,
-  LocalizedText,
 } from '@filecab/contracts';
 import { Category, Locale } from '@filecab/contracts';
 import { Type } from 'class-transformer';
+import { GenreLabelsDto } from '../library/response.dto';
 import {
   ArrayMinSize,
   IsArray,
@@ -87,25 +88,17 @@ export class CatalogGenreReviewQueryDto {
   provider?: string;
 }
 
-/** Validates the locale query used by side-effect-free public genre reads. */
-export class CatalogGenreLocaleQueryDto {
-  @ApiProperty({ enum: Locale })
-  @IsEnum(Locale)
-  locale!: Locale;
-}
-
 /** Documents the stable public genre model. */
 export class CatalogGenreDto implements Genre {
   @ApiProperty({ type: String, format: 'uuid' }) genreId!: string;
   @ApiProperty({ type: String }) key!: string;
-  @ApiProperty({ type: 'array', items: { type: 'object' } }) labels!: LocalizedText[];
+  @ApiProperty({ type: () => GenreLabelsDto }) labels!: GenreLabels;
   @ApiPropertyOptional({ enum: Category, isArray: true }) categories?: Genre['categories'];
 }
 
 /** Documents read-only localized genre results. */
 export class CatalogGenreResponseDto implements GenreResponse {
   @ApiProperty({ type: Number, enum: [1] }) schemaVersion!: 1;
-  @ApiProperty({ enum: Locale }) locale!: Locale;
   @ApiProperty({ type: [CatalogGenreDto] }) genres!: Genre[];
 }
 
@@ -114,7 +107,7 @@ export class CatalogGenreMappingReviewDto implements GenreMappingReview {
   @ApiProperty({ type: String }) provider!: string;
   @ApiProperty({ type: String }) externalId!: string;
   @ApiProperty({ type: String, format: 'uuid' }) genreId!: string;
-  @ApiProperty({ type: 'array', items: { type: 'object' } }) labels!: LocalizedText[];
+  @ApiProperty({ type: () => GenreLabelsDto }) labels!: GenreLabels;
   @ApiProperty({ type: 'object', additionalProperties: true })
   provenance!: GenreMappingReview['provenance'];
   @ApiProperty({ type: Boolean }) verified!: boolean;
@@ -127,7 +120,7 @@ export class CatalogGenreMappingConflictDto implements GenreMappingConflict {
   @ApiProperty({ type: String }) externalId!: string;
   @ApiProperty({ type: String, format: 'uuid', nullable: true }) currentGenreId!: string | null;
   @ApiProperty({ type: String }) proposedKey!: string;
-  @ApiProperty({ type: 'array', items: { type: 'object' } }) labels!: LocalizedText[];
+  @ApiProperty({ type: () => GenreLabelsDto }) labels!: GenreLabels;
   @ApiProperty({ type: 'object', additionalProperties: true })
   provenance!: GenreMappingConflict['provenance'];
   @ApiProperty({ type: String, enum: ['target-missing', 'mapping-change'] })

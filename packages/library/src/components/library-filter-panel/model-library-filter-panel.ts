@@ -1,4 +1,3 @@
-import type { Genre } from '@filecab/contracts';
 import type { LibraryFilters } from '../../models/library-filters';
 import type { LibrarySort } from '../../models/library-sort';
 import type { SortDirection } from '../../models/sort-direction';
@@ -10,8 +9,8 @@ export interface LibraryFilterPanelProps {
   filters: LibraryFilters;
   sort: LibrarySort;
   order: SortDirection;
-  /** The genres of the entries of the category. */
-  genres: Genre[];
+  /** The genre keys of the entries of the category. */
+  genres: string[];
   /** Counts the matches of a draft, for the Show button. */
   countFor: (filters: LibraryFilters) => number;
   onApply: (filters: LibraryFilters, sort: LibrarySort, order: SortDirection) => void;

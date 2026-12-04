@@ -15,7 +15,6 @@ import {
 } from '@filecab/contracts';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
-import { createHash } from 'node:crypto';
 import type { ApiEnvironment } from '../config/environment';
 import { ApiException } from '../http/api-error';
 import { CatalogIdentityService } from './catalog-identity.service';
@@ -85,15 +84,6 @@ const SMOTRET_FIELDS = [
 interface ProviderFailure {
   status?: number;
   retryAfterSeconds?: number;
-}
-
-/** Converts a validated series ID to a stable candidate UUID for provider genres. */
-function genreCandidateId(externalId: number): string {
-  const value = createHash('md5')
-    .update(`filecab:genre:provider:smotret:${externalId}`)
-    .digest('hex');
-
-  return `${value.slice(0, 8)}-${value.slice(8, 12)}-5${value.slice(13, 16)}-a${value.slice(17, 20)}-${value.slice(20, 32)}`;
 }
 
 /** Validates a provider response without retaining class instances or unknown fields. */
@@ -227,12 +217,8 @@ function normalizeSeries(
   titles.sort(
     (left, right) => Number(right.language === locale) - Number(left.language === locale),
   );
-  const genres = (series.genres ?? []).map((genre) => ({
-    genreId: genreCandidateId(genre.id),
-    key: `provider:smotret:${genre.id}`,
-    labels: [{ text: genre.title, language: 'und', provenance }],
-    categories: [Category.Anime],
-  }));
+  // The resolver maps each provider key to an internal genre key.
+  const genres = (series.genres ?? []).map((genre) => `provider:smotret:${genre.id}`);
   const descriptions: LocalizedText[] = (series.descriptions ?? []).flatMap((description) => {
     if (!description.value.trim()) return [];
 

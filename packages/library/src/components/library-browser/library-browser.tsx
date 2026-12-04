@@ -82,7 +82,6 @@ export function LibraryBrowser({ category, readOnlyEntries, notice }: LibraryBro
         <LibrarySummary
           total={matches.length}
           filters={filters}
-          genres={genres}
           sort={sort}
           order={order}
           onOpenFilters={() => setPanel(true)}

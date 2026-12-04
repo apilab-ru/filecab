@@ -34,3 +34,10 @@ export interface CatalogRefreshStatus {
   schemaVersion: 1;
   job: CatalogRefreshJob | null;
 }
+
+/** Counts the library entries that received the stored snapshot of their catalog item. */
+export interface CatalogEntrySyncResult {
+  schemaVersion: 1;
+  items: number;
+  entries: number;
+}

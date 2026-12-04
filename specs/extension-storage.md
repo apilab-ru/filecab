@@ -55,6 +55,7 @@ Use expected revisions for settings writes.
 - The synchronization issue collection uses version 1. Its migration keeps version 0 issues and all entries unchanged.
 - The merge journal collection uses version 2. It records an account replacement and its entries in one document. Its migration keeps earlier journals unchanged.
 - The binding collection uses version 1. Its migration keeps version 0 bindings and their checkpoints.
+- The entry collection uses version 2, the synchronization issue collection uses version 3 and the merge journal collection uses version 4. Their migrations replace each genre object with its key, also from the earlier label formats. They keep all other data unchanged.
 - Validate storage writes with build-time AJV standalone validators that work under the extension CSP. Bundle a validator for each supported old schema version, because migration validates old documents.
 - These validators are private to storage. They are not shared request parsers or client DTO validation.
 - Check stored records against the same schemas before showing data.

@@ -21,6 +21,7 @@ import issueSchema from './issue.schema.json';
 import type { SyncBinding, SyncIssue } from './models/sync-models';
 import { libraryConflictHandler } from './sync-recovery';
 import { validatorBySchema } from './generated-validators.mjs';
+import { migrateGenreKeys } from './genre-migration';
 
 /** Stores a single durable entry mutation and its recoverable deletion state. */
 export interface LocalEntry {
@@ -107,11 +108,17 @@ async function createLocalDatabase(name: string): Promise<LocalDatabase> {
     await database.addCollections({
       merges: {
         schema: mergeSchema as RxJsonSchema<LocalMergeJournal>,
-        migrationStrategies: { 1: (journal) => journal, 2: (journal) => journal },
+        migrationStrategies: {
+          1: (journal) => journal,
+          2: (journal) => journal,
+          // Versions 3 and 4 changed genre labels, then kept only genre keys.
+          3: migrateGenreKeys,
+          4: migrateGenreKeys,
+        },
       },
       entries: {
         schema: entrySchema as RxJsonSchema<LocalEntry>,
-        migrationStrategies: {},
+        migrationStrategies: { 1: migrateGenreKeys, 2: migrateGenreKeys },
         conflictHandler: libraryConflictHandler(() => database),
       },
       binding: {
@@ -120,7 +127,7 @@ async function createLocalDatabase(name: string): Promise<LocalDatabase> {
       },
       issues: {
         schema: issueSchema as RxJsonSchema<SyncIssue>,
-        migrationStrategies: { 1: (issue) => issue },
+        migrationStrategies: { 1: (issue) => issue, 2: migrateGenreKeys, 3: migrateGenreKeys },
       },
       settings: { schema: settingsSchema as RxJsonSchema<LocalSettings>, migrationStrategies: {} },
     });
