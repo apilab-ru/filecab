@@ -3,7 +3,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   Category,
-  titleFor,
+  entryTitleFor,
   type CatalogRecord,
   type CatalogSearchRequest,
   type Locale,
@@ -122,8 +122,7 @@ export function PageCapturePage({ read }: PageCapturePageProps) {
   const searching = Boolean(result && category && title.trim());
   const search = useCatalogSearch(origin, request, retry, searching);
   const results = search.result?.results ?? [];
-  const label = (row: WorkspaceRow) =>
-    titleFor(row.entry.snapshot, locale, t('Untitled'), row.entry.userTitle).text;
+  const label = (row: WorkspaceRow) => entryTitleFor(row.entry, locale, t('Untitled')).text;
   const edit = (row: WorkspaceRow) => open(row.entry.category, row, undefined, undefined, { link });
 
   // Saved entries first, then catalog records that are not one of them.

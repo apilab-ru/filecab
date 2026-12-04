@@ -144,7 +144,7 @@ Use the [entry editor mockup](screens/entry-editor.png). Add and Edit use the sa
 - In the extension popup, the editor fills the popup. The popup page behind it does not scroll.
 - Put a Close button with the close icon at the top right of the header. It closes the editor without a save, as Cancel does.
 - Put the poster at the top left. Without a poster, show a placeholder with the Poster label.
-- Put the Title field next to the poster. The title wraps to more lines. Enter in the title saves.
+- Put the title next to the poster. An entry without a catalog link has a Title field. The title wraps to more lines. Enter in the title saves. An entry or a draft with a catalog link has no Title field. It shows the catalog title in the interface language as read-only text, and the text changes with the language.
 - Below the title, show the host of the viewing link as a link after "from", the category and the year. Hide a missing part. Do not show a Category field.
 - Below, put Status, Rating, Progress and the comment, in this order.
 - Show each status as a chip with a colored dot, including No status, which clears the status. The pressed chip is the draft status.

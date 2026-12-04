@@ -1,6 +1,12 @@
 import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Status, normalizeSourceUrl, titleFor, type EntryPatch } from '@filecab/contracts';
+import {
+  Status,
+  entryTitleFor,
+  normalizeSourceUrl,
+  titleFor,
+  type EntryPatch,
+} from '@filecab/contracts';
 import { Button, ConfirmDialog, Icon, IconName } from '@filecab/ui';
 import { ProgressControl } from '../progress-control/progress-control';
 import { RatingScale } from '../rating-scale/rating-scale';
@@ -47,9 +53,8 @@ export function WorkspaceEditor({ draft, fullScreen = false }: WorkspaceEditorPr
     fields: entry
       ? retainedFields(entry)
       : {
-          userTitle: draft.catalog
-            ? titleFor(draft.catalog.snapshot, locale, t('Untitled')).text
-            : (draft.title ?? ''),
+          // A catalog title follows the locale, so a catalog draft keeps the user title empty.
+          userTitle: draft.catalog ? '' : (draft.title ?? ''),
           status: draft.catalog ? Status.Planned : null,
           rating: 0,
           progress: 0,
@@ -136,6 +141,12 @@ export function WorkspaceEditor({ draft, fullScreen = false }: WorkspaceEditorPr
     }
   };
   const titleRequired = !draft.catalog && !entry?.catalogId;
+  // An entry linked to the catalog shows the catalog title for the locale instead of a Title field.
+  let catalogTitle: string | null = null;
+
+  if (draft.catalog) catalogTitle = titleFor(draft.catalog.snapshot, locale, t('Untitled')).text;
+  else if (entry?.catalogId) catalogTitle = entryTitleFor(entry, locale, t('Untitled')).text;
+
   const pageLink = draft.link ? normalizeSourceUrl(draft.link) : null;
   // A Page tab save moves the link from the entry that holds it now.
   const linkOwner = pageLink
@@ -262,29 +273,33 @@ export function WorkspaceEditor({ draft, fullScreen = false }: WorkspaceEditorPr
             </div>
             <div className="workspace-editor__identity">
               {/* A textarea inside its label adds its text to the label, so the label points to it. */}
-              <div className="workspace-editor__field">
-                <label htmlFor={titleId}>{t('Title')}</label>
-                <textarea
-                  id={titleId}
-                  ref={titleInput}
-                  className="workspace-editor__input workspace-editor__title"
-                  name="title"
-                  rows={1}
-                  required={titleRequired}
-                  maxLength={10000}
-                  value={values.fields.userTitle}
-                  // A title has one line. Enter saves, as in the other fields.
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-                      event.preventDefault();
-                      form.current?.requestSubmit();
+              {catalogTitle !== null ? (
+                <p className="workspace-editor__catalog-title">{catalogTitle}</p>
+              ) : (
+                <div className="workspace-editor__field">
+                  <label htmlFor={titleId}>{t('Title')}</label>
+                  <textarea
+                    id={titleId}
+                    ref={titleInput}
+                    className="workspace-editor__input workspace-editor__title"
+                    name="title"
+                    rows={1}
+                    required={titleRequired}
+                    maxLength={10000}
+                    value={values.fields.userTitle}
+                    // A title has one line. Enter saves, as in the other fields.
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                        event.preventDefault();
+                        form.current?.requestSubmit();
+                      }
+                    }}
+                    onChange={(event) =>
+                      change({ userTitle: event.target.value.replace(/\s*[\r\n]+\s*/g, ' ') })
                     }
-                  }}
-                  onChange={(event) =>
-                    change({ userTitle: event.target.value.replace(/\s*[\r\n]+\s*/g, ' ') })
-                  }
-                />
-              </div>
+                  />
+                </div>
+              )}
               <p className="workspace-editor__meta">
                 {host && (
                   <>
@@ -382,12 +397,7 @@ export function WorkspaceEditor({ draft, fullScreen = false }: WorkspaceEditorPr
           {linkOwner && (
             <p className="workspace-editor__hint workspace-editor__hint--warning" role="status">
               {t('linkMoves', {
-                title: titleFor(
-                  linkOwner.entry.snapshot,
-                  locale,
-                  t('Untitled'),
-                  linkOwner.entry.userTitle,
-                ).text,
+                title: entryTitleFor(linkOwner.entry, locale, t('Untitled')).text,
               })}
             </p>
           )}

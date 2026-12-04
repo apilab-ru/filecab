@@ -14,6 +14,7 @@ import {
   hasSemanticChange,
   normalizeEpisodeTotal,
   titleFor,
+  entryTitleFor,
   descriptionFor,
   genreLabelFor,
   enrichSnapshot,
@@ -260,6 +261,27 @@ describe('conservative viewing source normalization', () => {
 });
 
 describe('language fallback and metadata enrichment', () => {
+  test('a linked entry shows the catalog title for the locale and an unlinked entry its user title', () => {
+    const snapshot: Snapshot = {
+      ...emptySnapshot(),
+      titles: [text('Frieren', 'en'), text('Фрирен', 'ru')],
+    };
+    const linked = { catalogId: id1, snapshot, userTitle: 'Фрирен' };
+
+    expect(entryTitleFor(linked, Locale.En, 'Unavailable')).toMatchObject({
+      text: 'Frieren',
+      origin: 'catalog',
+    });
+    expect(entryTitleFor(linked, Locale.Ru, 'Нет').text).toBe('Фрирен');
+    expect(
+      entryTitleFor({ ...linked, snapshot: emptySnapshot() }, Locale.En, 'Unavailable'),
+    ).toMatchObject({ text: 'Фрирен', origin: 'user' });
+    expect(entryTitleFor({ ...linked, catalogId: null }, Locale.En, 'Unavailable')).toMatchObject({
+      text: 'Фрирен',
+      origin: 'user',
+    });
+  });
+
   test('selects requested language, then original, then other, without guessing unknown text language', () => {
     const snapshot: Snapshot = {
       ...emptySnapshot(),

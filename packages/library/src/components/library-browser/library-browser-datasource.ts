@@ -1,6 +1,6 @@
 import { useInterfacePreferences } from '../../hooks/use-interface-preferences';
 import { useTranslation } from 'react-i18next';
-import { titleFor } from '@filecab/contracts';
+import { entryTitleFor } from '@filecab/contracts';
 import { useLocalStore } from '../../hooks/use-local-store';
 import { useSearchParams } from 'react-router-dom';
 import { LibraryLayout } from '../../models/library-layout';
@@ -73,8 +73,8 @@ export function useLibraryBrowserDatasource({
 
     if (sort === LibrarySort.Title)
       result = collator.compare(
-        titleFor(a.snapshot, locale, '', a.userTitle).text,
-        titleFor(b.snapshot, locale, '', b.userTitle).text,
+        entryTitleFor(a, locale, '').text,
+        entryTitleFor(b, locale, '').text,
       );
     else if (sort === LibrarySort.Rating) result = a.rating - b.rating;
     else if (sort === LibrarySort.Year)

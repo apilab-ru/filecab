@@ -418,7 +418,9 @@ test('selecting a result prepares an unsaved editor, changes the status and save
   await expect(card.locator('summary')).toHaveCount(0);
   await card.locator('.library-card__artwork').click();
   const editor = page.getByRole('dialog', { name: 'Add title' });
-  await expect(editor.getByLabel('Title', { exact: true })).toHaveValue('Catalog title');
+  // A catalog draft shows the catalog title as read-only text, without a Title field.
+  await expect(editor.locator('.workspace-editor__catalog-title')).toHaveText('Catalog title');
+  await expect(editor.getByLabel('Title', { exact: true })).toHaveCount(0);
   // The editor shows each status as a chip, with No status to clear the status.
   const status = editor.getByRole('group', { name: 'Status', exact: true });
   await expect(status.getByRole('button', { pressed: true })).toHaveText('Planned');
@@ -505,7 +507,7 @@ test('manual-to-saved catalog merge requires preview, keeps the manual UUID and 
   page,
   context,
 }) => {
-  const manual = { ...saved(), snapshot: emptySnapshot() };
+  const manual = { ...saved(), userTitle: 'Manual title', snapshot: emptySnapshot() };
   const donor = {
     ...saved('ab13b77a-a016-4fe7-a0d8-25c1119af303', catalogId),
     userTitle: 'Other title',
@@ -816,6 +818,38 @@ test('catalog shows a bottom Add button, hides unknown years and averages provid
   expect(state.saves).toBe(1);
 });
 
+test('a linked entry shows the catalog title in the interface language and the editor shows it read-only', async ({
+  page,
+  context,
+}) => {
+  const provenance = { source: 'fixture', retrievedAt: timestamp, verified: true };
+  const entry = {
+    ...saved(manualId, catalogId),
+    // An earlier save stored the Russian title as the user title.
+    userTitle: 'Фрирен',
+    snapshot: {
+      ...emptySnapshot(),
+      titles: [
+        { text: 'Frieren', language: 'en', provenance },
+        { text: 'Фрирен', language: 'ru', provenance },
+      ],
+    },
+  };
+  await backend(context, [entry]);
+  await page.goto('/library/films');
+  const card = page.locator('.library-card:visible');
+  await expect(card.locator('.library-card__title')).toHaveText('Frieren');
+  await card.getByRole('button', { name: 'Edit', exact: true }).click();
+  const editor = page.getByRole('dialog', { name: 'Edit entry' });
+  await expect(editor.locator('.workspace-editor__catalog-title')).toHaveText('Frieren');
+  await expect(editor.getByLabel('Title', { exact: true })).toHaveCount(0);
+  await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await choose(page, 'Language', 'Русский');
+  await expect(card.locator('.library-card__title')).toHaveText('Фрирен');
+  await card.getByRole('button', { name: 'Изменить', exact: true }).click();
+  await expect(page.locator('.workspace-editor__catalog-title')).toHaveText('Фрирен');
+});
+
 test('library list headers sort all rows and stay in sync with pagination controls', async ({
   page,
   context,
@@ -824,8 +858,8 @@ test('library list headers sort all rows and stay in sync with pagination contro
   await page.emulateMedia({ colorScheme: 'light' });
   const entries = ['Zulu', 'Alpha', 'Bravo'].map((title, index) => ({
     ...saved(`entry-${index}`, `catalog-${index}`),
-    userTitle: title,
-    snapshot: { ...record().snapshot, year: 2024 - index, episodeCount: 24 },
+    // A linked entry shows the catalog title, so the sort uses the snapshot titles.
+    snapshot: { ...record(title).snapshot, year: 2024 - index, episodeCount: 24 },
   }));
   await backend(context, entries);
   await page.goto('/library/films?view=list');

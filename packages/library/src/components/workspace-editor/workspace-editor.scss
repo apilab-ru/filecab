@@ -221,6 +221,15 @@ html:has(.workspace-editor-dialog--full) {
     color: var(--fc-accent);
   }
 
+  &__catalog-title {
+    margin: 0;
+    color: var(--fc-text);
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
   &__field {
     display: grid;
     gap: 4px;

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { titleFor, type CatalogRecord, type Category } from '@filecab/contracts';
+import { entryTitleFor, type CatalogRecord, type Category } from '@filecab/contracts';
 import { useLocalStore } from '../../hooks/use-local-store';
 import { useInterfacePreferences } from '../../hooks/use-interface-preferences';
 import {
@@ -92,7 +92,7 @@ export function WorkspaceProvider({
       setters.notice('');
       try {
         const tombstone = await repository.remove(row);
-        const title = titleFor(row.entry.snapshot, locale, t('Untitled'), row.entry.userTitle).text;
+        const title = entryTitleFor(row.entry, locale, t('Untitled')).text;
         setters.notice('');
         setters.deletions((current) =>
           [

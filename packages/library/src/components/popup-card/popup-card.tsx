@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { normalizeSourceUrl, titleFor } from '@filecab/contracts';
+import { entryTitleFor, normalizeSourceUrl, titleFor } from '@filecab/contracts';
 import { Button, Icon, IconName, RatingPicker } from '@filecab/ui';
 import { catalogResultState, useCatalogSelect } from '../../hooks/use-catalog-select';
 import { progressChange } from '../../domain/entry-form';
@@ -34,7 +34,9 @@ export function PopupCard({ record, row: givenRow, link }: PopupCardProps) {
 
   if (!snapshot) return null;
 
-  const title = titleFor(snapshot, locale, t('Untitled'), entry?.userTitle).text;
+  const title = (
+    entry ? entryTitleFor(entry, locale, t('Untitled')) : titleFor(snapshot, locale, t('Untitled'))
+  ).text;
   const total = snapshot.episodeCount;
   const number = new Intl.NumberFormat(locale);
   const pageLink = link ? normalizeSourceUrl(link) : null;

@@ -101,7 +101,7 @@ can have format `movie`, `tv`, `special`, `ova`, `ona` or `music` and stay in th
 
 **SEARCH-02.** Show loading, results, empty, offline and service error states separately. Retry keeps the query and the editor. An old response cannot replace newer results.
 
-**SEARCH-03.** Selecting a new result prepares an unsaved editor. It sets a missing status to `planned` and fills an empty user title. Persist only after Save or an explicit Add. In the popup, the editor opens only after a click on a result. It never opens by itself.
+**SEARCH-03.** Selecting a new result prepares an unsaved editor. It sets a missing status to `planned` and keeps the user title empty. Persist only after Save or an explicit Add. In the popup, the editor opens only after a click on a result. It never opens by itself.
 
 **SEARCH-04.** Full-page and website Add persist the entry. A saved result shows status, progress, rating and Edit instead of Add.
 
@@ -186,6 +186,8 @@ can have format `movie`, `tv`, `special`, `ova`, `ona` or `music` and stay in th
 | Genre       | Another label, stable key                               |
 
 The original title is not automatically English.
+
+An entry with a catalog link shows the catalog title in the requested locale. Its user title shows only when the snapshot has no title. An entry without a catalog link shows its user title first, then the snapshot title.
 
 **LANG-04.** Catalog search, details and genres require `locale: en | ru`. Reject a missing or unsupported value. Return the requested locale and the actual field language, including unknown. Machine translation is optional.
 

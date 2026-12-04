@@ -89,7 +89,7 @@ test('popup search opens the editor only after a click, saves after Save and edi
     await expect(popup.getByRole('dialog')).toHaveCount(0);
     await result.click();
     const editor = popup.getByRole('dialog', { name: 'Add title' });
-    await expect(editor.getByLabel('Title', { exact: true })).toHaveValue('Catalog title');
+    await expect(editor.locator('.workspace-editor__catalog-title')).toHaveText('Catalog title');
     await expect(
       editor.getByRole('group', { name: 'Status' }).getByRole('button', { pressed: true }),
     ).toHaveText('Planned');

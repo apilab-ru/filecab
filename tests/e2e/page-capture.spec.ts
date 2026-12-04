@@ -141,10 +141,22 @@ async function entries(page: Page) {
 
     return snapshot.rows
       .filter((row: { entry: { deleted: boolean } }) => !row.entry.deleted)
-      .map((row: { entry: { userTitle: string; sources: { originalUrl: string }[] } }) => ({
-        title: row.entry.userTitle,
-        link: row.entry.sources[0]?.originalUrl ?? null,
-      }));
+      .map(
+        (row: {
+          entry: {
+            catalogId: string | null;
+            userTitle: string;
+            snapshot: { titles: { text: string; language: string }[] };
+            sources: { originalUrl: string }[];
+          };
+        }) => ({
+          // A linked entry shows the catalog title. Its user title stays empty.
+          title: row.entry.catalogId
+            ? row.entry.snapshot.titles.find(({ language }) => language === 'en')?.text
+            : row.entry.userTitle,
+          link: row.entry.sources[0]?.originalUrl ?? null,
+        }),
+      );
   });
 }
 
@@ -165,7 +177,7 @@ test('the Page tab shows the referenced record, opens it on a click, saves the p
     await expect(first.getByRole('dialog')).toHaveCount(0);
     await referenced.getByRole('button', { name: 'The Matrix' }).click();
     const editor = first.getByRole('dialog', { name: 'Add title' });
-    await expect(editor.getByLabel('Title', { exact: true })).toHaveValue('The Matrix');
+    await expect(editor.locator('.workspace-editor__catalog-title')).toHaveText('The Matrix');
     await expect(
       editor.getByRole('group', { name: 'Status' }).getByRole('button', { pressed: true }),
     ).toHaveText('Planned');

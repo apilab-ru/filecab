@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { titleFor } from '@filecab/contracts';
+import { entryTitleFor, titleFor } from '@filecab/contracts';
 import { Button, Icon, IconName, ImagePreview, RatingPicker } from '@filecab/ui';
 import { progressChange } from '../../domain/entry-form';
 import { providerRating } from '../../domain/provider-rating';
@@ -42,7 +42,9 @@ export function MobileEntry({
 
   const list = layout === LibraryLayout.List;
   const controls = Boolean(entry) && !readOnly;
-  const title = titleFor(snapshot, locale, t('Untitled'), entry?.userTitle).text;
+  const title = (
+    entry ? entryTitleFor(entry, locale, t('Untitled')) : titleFor(snapshot, locale, t('Untitled'))
+  ).text;
   const total = snapshot.episodeCount;
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   const progress = entry

@@ -10,7 +10,7 @@ import './library-card.scss';
 
 import { useLocalStore } from '../../hooks/use-local-store';
 
-import { titleFor } from '@filecab/contracts';
+import { entryTitleFor, titleFor } from '@filecab/contracts';
 import { Button, Icon, IconName, ImagePreview, RatingPicker } from '@filecab/ui';
 import { TitleGenres } from '../title-genres/title-genres';
 import { TitleDetails } from '../title-details/title-details';
@@ -46,7 +46,9 @@ export function LibraryCard({
 
   if (!snapshot) return null;
 
-  const title = titleFor(snapshot, locale, t('Untitled'), entry?.userTitle).text;
+  const title = (
+    entry ? entryTitleFor(entry, locale, t('Untitled')) : titleFor(snapshot, locale, t('Untitled'))
+  ).text;
   const total = snapshot.episodeCount;
   const providerScore = providerRating(catalogSnapshot ?? snapshot);
   const rating = showProviderRating ? providerScore : (entry?.rating ?? 0);

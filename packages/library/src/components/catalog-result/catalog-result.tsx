@@ -1,19 +1,17 @@
 import { useEffect, useRef } from 'react';
-import { Status, titleFor, type EntryPatch } from '@filecab/contracts';
+import { Status, type EntryPatch } from '@filecab/contracts';
 import { useLocalStore } from '../../hooks/use-local-store';
 import { LibraryCard } from '../library-card/library-card';
 import { MobileEntry } from '../mobile-entry/mobile-entry';
 import type { CardAction } from '../library-card/model-library-card';
 import { useTranslation } from 'react-i18next';
 import { useWorkspace } from '../../hooks/use-workspace';
-import { useInterfacePreferences } from '../../hooks/use-interface-preferences';
 import { catalogResultState, useCatalogSelect } from '../../hooks/use-catalog-select';
 import type { CatalogResultProps } from './model-catalog-result';
 
 /** Shows catalog metadata and separate private saved state without treating titles as identity. */
 export function CatalogResult({ record, readOnly = false, mobileLayout }: CatalogResultProps) {
   const { t } = useTranslation();
-  const { locale } = useInterfacePreferences();
   const { state, open, draft, reconciling, remove } = useWorkspace();
   const [{ busy, error }, setters] = useLocalStore(() => ({ busy: false, error: '' }));
   const locked = useRef(false);
@@ -69,7 +67,7 @@ export function CatalogResult({ record, readOnly = false, mobileLayout }: Catalo
         );
       } else {
         void save({
-          userTitle: titleFor(record.snapshot, locale, t('Untitled')).text,
+          userTitle: '',
           status: Status.Planned,
           rating: 0,
           progress: 0,

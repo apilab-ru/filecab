@@ -155,9 +155,31 @@ export function titleFor(
 ): DisplayText {
   if (userTitle.trim()) return ownText(userTitle, locale, 'user');
 
-  const value = preferred(snapshot.titles, locale) ?? snapshot.originalTitle ?? snapshot.titles[0];
+  const value = catalogTitle(snapshot, locale);
 
   return value ? localized(value, locale) : ownText(unavailableLabel, locale, 'fallback');
+}
+
+/** Selects the snapshot title for a locale, then the original title, then any translation. */
+function catalogTitle(snapshot: Snapshot, locale: Locale): LocalizedText | undefined {
+  return preferred(snapshot.titles, locale) ?? snapshot.originalTitle ?? snapshot.titles[0];
+}
+
+/**
+ * Selects the displayed title of an entry. A linked entry shows the catalog title for the locale.
+ * Its user title shows only when the snapshot has no title. An unlinked entry shows its user title
+ * first.
+ */
+export function entryTitleFor(
+  entry: Pick<Entry, 'catalogId' | 'snapshot' | 'userTitle'>,
+  locale: Locale,
+  unavailableLabel: string,
+): DisplayText {
+  const value = entry.catalogId ? catalogTitle(entry.snapshot, locale) : undefined;
+
+  if (value) return localized(value, locale);
+
+  return titleFor(entry.snapshot, locale, unavailableLabel, entry.userTitle);
 }
 
 /** Selects a catalog description, user comment or supplied fallback. */
