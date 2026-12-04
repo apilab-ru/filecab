@@ -260,8 +260,7 @@ Use the [library cards mockup](screens/library-cards.png) as the size reference.
 | Library page    | 9 cards                                                                                         |
 
 Library and catalog cards use the same sizes, also for unsaved results with Add.
-The link dialog keeps a compact card with the cover above the body. Error text can
-increase the card height. List mode uses one column.
+The link dialog uses the same card. Error text can increase the card height. List mode uses one column.
 
 While the data loads, show skeleton cards with the same geometry, as in the
 [loading mockup](screens/library-cards-loading.png). This applies to the catalog, the

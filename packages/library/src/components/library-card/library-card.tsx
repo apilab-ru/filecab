@@ -29,6 +29,7 @@ export function LibraryCard({
   edit,
   remove,
   onGenre,
+  category,
   readOnly = false,
 }: LibraryCardProps) {
   const { t } = useTranslation();
@@ -54,6 +55,7 @@ export function LibraryCard({
   const rating = showProviderRating ? providerScore : (entry?.rating ?? 0);
   const ratingNumber = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   const ratingPrefix = showProviderRating ? '≈ ' : '';
+  const metadata = [snapshot.year, category ? t(category) : null].filter((item) => item !== null);
   const ratingText =
     rating > 0 ? `${ratingPrefix}${ratingNumber.format(rating)} / 10` : t('unrated');
 
@@ -135,7 +137,7 @@ export function LibraryCard({
             <Icon name={IconName.Trash} />
           </Button>
         )}
-        {snapshot.year !== null && <span className="library-card__year">{snapshot.year}</span>}
+        {metadata.length > 0 && <span className="library-card__year">{metadata.join(' · ')}</span>}
         {entry && readOnly && (
           <span className="library-card__progress-text">
             {t('Progress')}: {entry.progress}

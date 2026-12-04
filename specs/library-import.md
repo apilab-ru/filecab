@@ -157,8 +157,8 @@ owner signs in and syncs.
 - Settings shows the latest job of each provider: the progress, a pause with its end time, the counts and up to 20 entries that were not linked, with the reason. An entry that the owner linked or deleted after the job is not shown. When the owner deletes an entry, remove it from the list at once. When the job is finished, the server also removes the deleted entry from the stored job and from its count. Stop ends all active jobs. Linked entries stay linked.
 - An entry with several matches or no match opens the [link dialog](screens/catalog-match-resolve-dialog.png). The dialog searches the catalog of the category for the entry title.
 - Put the search field, its Clear action, Delete library entry and Close in the dialog header. On narrow screens, put the search field below the title and buttons. Keep the header visible. Scroll the result area.
-- Make the Delete library entry button 32 by 32 CSS pixels. Use the same reduced scale for the dialog, its header and its result cards.
-- Show read-only catalog cards and loading placeholders in four columns when there is sufficient space. Use fewer columns on narrow screens. A card has a Link action and has no personal edit or delete controls.
+- Make the Delete library entry button 32 by 32 CSS pixels. Make the dialog at most 1224 CSS pixels wide and keep a margin to the window edges.
+- Show the results with the shared library card and the same loading skeletons, in the same columns as the library grid. A card shows the year and the category, the approximate provider rating, the genre icons and Details. Put the Link action at the bottom right of the card body. A card has no personal edit or delete controls.
 - Link opens the shared editor. Save links the entry with the ordinary catalog association. Delete library entry closes the dialog and offers the usual Undo.
 - An unexpected failure ends only the job of that provider and goes to Sentry.
 

@@ -83,6 +83,7 @@ export function CatalogResult({ record, readOnly = false, mobileLayout }: Catalo
     snapshot: record.snapshot,
     showProviderRating: readOnly || !saved,
     readOnly,
+    category: resolveLink ? record.category : undefined,
     edit: !readOnly && !reconciling && !blocked ? () => select(record) : undefined,
     remove: !readOnly && saved && !blocked ? () => void remove(saved) : undefined,
     primaryAction: reconciling || (!readOnly && !saved) ? primaryAction : undefined,

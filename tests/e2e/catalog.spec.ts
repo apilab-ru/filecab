@@ -590,13 +590,15 @@ test('a catalog data item opens a dialog that links the entry through the editor
   await search.fill('Двойник');
   await expect(dialog.getByRole('button', { name: 'Link', exact: true })).toBeVisible();
   const grid = dialog.locator('.title-results--grid');
-  await expect(grid).toHaveCSS('grid-template-columns', /^(\d+(\.\d+)?px ){3}\d+(\.\d+)?px$/);
+  await expect(grid).toHaveCSS('grid-template-columns', /^(\d+(\.\d+)?px ){2}\d+(\.\d+)?px$/);
   const poster = grid.locator('.library-card__poster');
   await expect(poster).toHaveJSProperty('naturalWidth', 400);
-  // The link dialog keeps the compact card with the poster above the body.
-  const dialogCard = (await grid.locator('.library-card').boundingBox())!;
-  const dialogCover = (await grid.locator('.library-card__artwork').boundingBox())!;
-  expect(dialogCover.width).toBeCloseTo(dialogCard.width - 2, 0);
+  // The link dialog uses the shared card: the poster at the left, the year and category, Link.
+  const dialogCard = grid.locator('.library-card');
+  const dialogCover = (await dialogCard.locator('.library-card__artwork').boundingBox())!;
+  const dialogTitle = (await dialogCard.locator('.library-card__title').boundingBox())!;
+  expect(dialogTitle.x).toBeGreaterThan(dialogCover.x + dialogCover.width);
+  await expect(dialogCard.locator('.library-card__year')).toContainText('Films');
   await page.screenshot({ path: testInfo.outputPath('link-dialog-cards.png') });
   await header.getByRole('button', { name: 'Close dialog' }).click();
   await expect(dialog).toHaveCount(0);

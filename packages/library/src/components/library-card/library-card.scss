@@ -22,68 +22,6 @@
     outline-offset: 2px;
   }
 
-  // The link dialog keeps a compact card with the poster above the body.
-  &:has(.library-card__primary-action--link) {
-    --title-card-artwork-width: 0px;
-
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      'artwork'
-      'body';
-    min-height: 0;
-
-    .library-card__artwork {
-      aspect-ratio: var(--title-grid-artwork-ratio, 25 / 16);
-    }
-
-    .library-card__body {
-      grid-template-rows: auto 15px 24px;
-      gap: 2px 5px;
-      min-height: var(--title-grid-card-body-height, 76px);
-      padding: 5px 9px;
-    }
-
-    .library-card__title {
-      font-size: clamp(13px, 0.92vw, 16px);
-    }
-
-    .library-card__year,
-    .library-card__rating {
-      margin-top: 0;
-      font-size: 12px;
-      line-height: 1.2;
-    }
-
-    .library-card__rating .fc-icon {
-      width: 12px;
-      height: 12px;
-    }
-
-    .library-card__overlay-bar {
-      flex-direction: row;
-      align-items: center;
-      gap: 5px;
-      margin: 0 6px 5px 7px;
-    }
-
-    .title-genres {
-      flex-wrap: nowrap;
-    }
-
-    &:has(> .title-details) .title-genres {
-      visibility: hidden;
-    }
-
-    .library-card__placeholder {
-      gap: 7px;
-    }
-
-    .library-card__placeholder .fc-icon {
-      width: 20px;
-      height: 20px;
-    }
-  }
-
   .title-results--grid &:has(> .title-details) .library-card__body {
     visibility: hidden;
   }
@@ -572,25 +510,25 @@
   }
 
   &__primary-action--link.fc-button {
-    grid-row: 3;
     justify-self: end;
-    gap: 5px;
+    gap: 6px;
     width: auto;
-    min-height: 22px;
-    padding-inline: 8px;
+    min-height: 34px;
+    padding: 6px 14px;
     border: 0;
     border-radius: 999px;
     background: var(--fc-selected);
     color: var(--fc-accent);
-    font-size: 12px;
+    font-size: 15px;
+    font-weight: 600;
 
     &:hover {
       background: color-mix(in srgb, var(--fc-accent) 18%, var(--fc-input));
     }
 
     .fc-icon {
-      width: 12px;
-      height: 12px;
+      width: 16px;
+      height: 16px;
     }
   }
 
