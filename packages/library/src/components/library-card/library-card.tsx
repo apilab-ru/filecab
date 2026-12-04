@@ -11,7 +11,7 @@ import './library-card.scss';
 import { useLocalStore } from '../../hooks/use-local-store';
 
 import { entryTitleFor, titleFor } from '@filecab/contracts';
-import { Button, Icon, IconName, ImagePreview, RatingPicker } from '@filecab/ui';
+import { Button, Icon, IconName, RatingPicker } from '@filecab/ui';
 import { TitleGenres } from '../title-genres/title-genres';
 import { TitleDetails } from '../title-details/title-details';
 import type { LibraryCardProps } from './model-library-card';
@@ -81,9 +81,12 @@ export function LibraryCard({
     >
       <div className="library-card__artwork">
         {snapshot.posterUrl && failedPoster !== snapshot.posterUrl ? (
-          <ImagePreview
+          <img
             className="library-card__poster"
             src={snapshot.posterUrl}
+            alt=""
+            loading="lazy"
+            referrerPolicy="no-referrer"
             onError={() => setFailedPoster(snapshot.posterUrl)}
           />
         ) : (
@@ -106,16 +109,6 @@ export function LibraryCard({
             onChange={(status) => void changes.update({ status })}
           />
         )}
-        {remove && (
-          <Button
-            className="library-card__delete"
-            aria-label={t('Delete')}
-            title={t('Delete')}
-            onClick={remove}
-          >
-            <Icon name={IconName.Trash} />
-          </Button>
-        )}
       </div>
       <div className="library-card__body">
         <span
@@ -131,12 +124,17 @@ export function LibraryCard({
               aria-description={title}
               onClick={edit}
             >
-              {title}
+              <span className="library-card__title-text">{title}</span>
             </button>
           ) : (
-            title
+            <span className="library-card__title-text">{title}</span>
           )}
         </span>
+        {remove && (
+          <Button className="library-card__delete" aria-label={t('Delete')} onClick={remove}>
+            <Icon name={IconName.Trash} />
+          </Button>
+        )}
         {snapshot.year !== null && <span className="library-card__year">{snapshot.year}</span>}
         {entry && readOnly && (
           <span className="library-card__progress-text">
@@ -202,7 +200,7 @@ export function LibraryCard({
         )}
       </div>
       <div className="library-card__overlay-bar">
-        {!details && <TitleGenres genres={snapshot.genres} onSelect={onGenre} />}
+        <TitleGenres genres={snapshot.genres} onSelect={onGenre} />
         <button
           ref={detailsToggle}
           type="button"

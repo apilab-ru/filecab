@@ -1,8 +1,13 @@
 .library-card {
+  --title-card-artwork-width: 136px;
+
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: var(--title-card-artwork-width) minmax(0, 1fr);
+  grid-template-areas: 'artwork body';
+  box-sizing: border-box;
   min-width: 0;
+  min-height: 202px;
   overflow: hidden;
   border: 1px solid var(--fc-border);
   border-radius: var(--title-grid-card-radius, 12px);
@@ -17,7 +22,20 @@
     outline-offset: 2px;
   }
 
+  // The link dialog keeps a compact card with the poster above the body.
   &:has(.library-card__primary-action--link) {
+    --title-card-artwork-width: 0px;
+
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'artwork'
+      'body';
+    min-height: 0;
+
+    .library-card__artwork {
+      aspect-ratio: var(--title-grid-artwork-ratio, 25 / 16);
+    }
+
     .library-card__body {
       grid-template-rows: auto 15px 24px;
       gap: 2px 5px;
@@ -31,6 +49,7 @@
 
     .library-card__year,
     .library-card__rating {
+      margin-top: 0;
       font-size: 12px;
       line-height: 1.2;
     }
@@ -40,9 +59,19 @@
       height: 12px;
     }
 
-    .library-card__overlay-bar:not(:has([aria-expanded='true'])) {
+    .library-card__overlay-bar {
+      flex-direction: row;
+      align-items: center;
       gap: 5px;
       margin: 0 6px 5px 7px;
+    }
+
+    .title-genres {
+      flex-wrap: nowrap;
+    }
+
+    &:has(> .title-details) .title-genres {
+      visibility: hidden;
     }
 
     .library-card__placeholder {
@@ -55,26 +84,13 @@
     }
   }
 
-  .title-results--grid &:has(> .title-details) {
-    background: #0b1220;
-
-    .library-card__artwork,
-    .library-card__body {
-      visibility: hidden;
-    }
-
-    .library-card__artwork {
-      // Position the existing poster against the card instead of the artwork row.
-      position: static;
-    }
-
-    .library-card__poster {
-      visibility: visible;
-    }
+  .title-results--grid &:has(> .title-details) .library-card__body {
+    visibility: hidden;
   }
 
   .title-results--list & {
     grid-template-columns: var(--title-row-columns);
+    grid-template-areas: none;
     align-items: center;
     gap: 12px;
     box-sizing: border-box;
@@ -95,9 +111,9 @@
 
   &__artwork {
     position: relative;
-    grid-area: 1 / 1;
-    aspect-ratio: var(--title-grid-artwork-ratio, 25 / 16);
-    background: var(--fc-input);
+    grid-area: artwork;
+    min-height: 0;
+    background: color-mix(in srgb, var(--fc-border) 55%, var(--fc-input));
 
     .title-results--list & {
       display: contents;
@@ -106,31 +122,60 @@
 
   &__delete.fc-button {
     position: absolute;
-    top: 10px;
-    right: 10px;
-    z-index: 1;
+    top: 11px;
+    right: 8px;
     display: grid;
     place-items: center;
     width: 28px;
     min-height: 28px;
     padding: 0;
     border: 0;
-    border-radius: 50%;
-    background: #101720b3;
-    color: #fff;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--fc-muted);
+
+    .fc-icon {
+      width: 16px;
+      height: 16px;
+    }
 
     .title-results--list & {
-      position: static;
+      position: relative;
+      top: auto;
+      right: auto;
       grid-column: 8;
       grid-row: 1;
       justify-self: end;
-      background: transparent;
       color: var(--fc-text);
     }
 
-    &:hover {
-      background: #101720;
-      color: #fff;
+    // The tooltip names the action below the button.
+    &::after {
+      content: attr(aria-label);
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 50%;
+      z-index: 6;
+      padding: 3px 7px;
+      border-radius: 5px;
+      background: var(--fc-text);
+      color: var(--fc-bg);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateX(-50%);
+    }
+
+    &:hover,
+    &:focus-visible {
+      background: color-mix(in srgb, var(--fc-danger, #d44) 12%, transparent);
+      color: var(--fc-danger, #d44);
+
+      &::after {
+        opacity: 1;
+      }
     }
 
     &:focus-visible {
@@ -140,25 +185,23 @@
   }
 
   &__overlay-bar {
-    grid-area: 1 / 1;
+    grid-area: artwork;
     align-self: end;
-    z-index: 2;
-    margin: 0 10px 8px 12px;
+    z-index: 5;
     display: flex;
-    align-items: center;
+    flex-direction: column-reverse;
+    align-items: flex-end;
     gap: 8px;
+    min-width: 0;
+    margin: 0 8px 8px;
     pointer-events: none;
 
     .title-results--list & {
       display: none;
     }
 
-    &:has([aria-expanded='true']) {
-      position: absolute;
-      inset: auto 14px 14px auto;
-      grid-area: auto;
-      z-index: 5;
-      margin: 0;
+    .title-genres {
+      align-self: stretch;
     }
 
     > * {
@@ -171,23 +214,22 @@
     flex: none;
     place-items: center;
     box-sizing: border-box;
-    width: var(--title-card-overlay-size, 28px);
-    height: var(--title-card-overlay-size, 28px);
+    width: var(--title-card-overlay-size, 22px);
+    height: var(--title-card-overlay-size, 22px);
     margin-left: auto;
     padding: 0;
-    border: 1px solid #ffffff50;
+    border: 0;
     border-radius: 50%;
-    background: #101720b3;
+    background: #101720cc;
     color: #fff;
     font:
-      italic 700 var(--title-card-overlay-glyph-size, 15px) / 1 Georgia,
+      italic 700 var(--title-card-overlay-glyph-size, 13px) / 1 Georgia,
       serif;
     cursor: pointer;
 
     &[aria-expanded='true'] {
-      border-color: transparent;
       background: var(--fc-accent);
-      color: var(--fc-bg);
+      color: #fff;
     }
 
     &:focus-visible {
@@ -254,10 +296,13 @@
 
   &__status.status-select {
     position: absolute;
-    top: 10px;
-    left: 12px;
+    top: 8px;
+    left: 8px;
     z-index: 2;
+    min-height: 24px;
+    padding: 2px 8px 2px 10px;
     border-radius: 20px;
+    font-size: 13px;
 
     .title-results--list & {
       position: static;
@@ -270,14 +315,14 @@
 
   &__status-text {
     position: absolute;
-    top: 10px;
-    left: 12px;
+    top: 8px;
+    left: 8px;
     z-index: 2;
     padding: 2px 10px;
     border-radius: 20px;
     background: #eef1f8;
     color: #202838;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 600;
 
     .title-results--list & {
@@ -301,7 +346,7 @@
 
   &__progress-text {
     grid-column: 1 / -1;
-    grid-row: 3;
+    grid-row: 4;
     color: var(--fc-muted);
     font-size: 13px;
 
@@ -313,16 +358,15 @@
 
   &__body {
     display: grid;
-    grid-area: 2 / 1;
+    grid-area: body;
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: auto 22px 30px 9px;
+    grid-template-rows: auto auto minmax(8px, 1fr) auto auto auto;
     align-items: center;
-    align-content: space-between;
-    gap: 3px 8px;
+    gap: 0 8px;
     box-sizing: border-box;
     min-width: 0;
-    min-height: 118px;
-    padding: 8px 14px;
+    position: relative;
+    padding: 12px 10px 12px 12px;
 
     .title-results--list & {
       display: contents;
@@ -333,25 +377,46 @@
     display: block;
     grid-column: 1 / -1;
     grid-row: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: clamp(16px, 1.5vw, 23px);
+    align-self: start;
+    min-width: 0;
+    font-size: 18px;
     font-weight: 700;
-    line-height: 1.15;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+
+    // Leave room for the trash button at the top right.
+    .library-card__body:has(.library-card__delete) & {
+      padding-right: 26px;
+    }
 
     .title-results--list & {
       grid-column: 2;
       grid-row: 1;
-      font-size: 18px;
+      padding-right: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  &__title-text {
+    // Show up to three lines of the title and end a longer title with an ellipsis.
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+
+    .title-results--list & {
+      display: inline;
     }
   }
 
   &__year {
     grid-column: 1;
     grid-row: 2;
+    margin-top: 10px;
     color: var(--fc-muted);
-    font-size: 16px;
+    font-size: 14px;
     line-height: 18px;
 
     .title-results--list & {
@@ -367,15 +432,18 @@
     display: block;
     width: 100%;
     padding: 0;
-    overflow: hidden;
     border: 0;
     background: transparent;
     color: inherit;
     font: inherit;
     text-align: start;
-    text-overflow: ellipsis;
-    white-space: nowrap;
     cursor: pointer;
+
+    .title-results--list & {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
 
     &:focus-visible {
       outline: 2px solid var(--fc-accent);
@@ -388,30 +456,35 @@
 
     .progress-control__row {
       grid-column: 1 / -1;
-      grid-row: 3;
+      grid-row: 4;
       gap: 8px;
     }
 
     .progress-control__step.fc-button {
-      min-height: 28px;
-      background: var(--fc-selected);
+      width: 32px;
+      min-height: 32px;
+      border: 1px solid var(--fc-border);
+      border-radius: 8px;
+      background: var(--fc-input);
     }
 
     .progress-control__count {
-      width: clamp(42px, 24%, 66px);
-      min-height: 28px;
-      border: 1px solid var(--fc-muted);
-      border-radius: 7px;
+      width: 40px;
+      min-height: 32px;
+      border: 1px solid var(--fc-border);
+      border-radius: 8px;
+      font-weight: 600;
     }
 
-    .progress-control__step--add.fc-button {
-      margin-left: 0;
+    .progress-control__total {
+      font-size: 14px;
     }
 
     .progress-control__track {
       grid-column: 1 / -1;
-      grid-row: 4;
-      height: 9px;
+      grid-row: 5;
+      height: 6px;
+      margin-top: 10px;
       border-radius: 999px;
     }
 
@@ -451,14 +524,16 @@
     grid-row: 2;
     align-items: center;
     gap: 6px;
-    margin-left: auto;
+    margin: 10px 0 0 auto;
+    font-size: 14px;
+    font-weight: 600;
     white-space: nowrap;
 
     .title-results--list & {
       grid-column: 6;
       grid-row: 1;
       justify-self: center;
-      margin-left: 0;
+      margin: 0;
     }
 
     .library-card__star {
@@ -473,16 +548,17 @@
 
   &__primary-action {
     grid-column: 1 / -1;
-    grid-row: 3 / 5;
+    grid-row: 4 / 6;
     align-self: end;
     width: 100%;
-    min-height: 26px;
+    min-height: 32px;
     padding: 2px 8px;
     margin-top: 0;
     font-size: 14px;
 
     .title-results--grid .library-card__body:has(.library-card__episodes) & {
-      grid-row: 5;
+      grid-row: 6;
+      margin-top: 10px;
     }
 
     .title-results--list & {
@@ -520,12 +596,16 @@
 
   &__alert {
     grid-column: 1 / -1;
-    margin: 0;
+    grid-row: 3;
+    align-self: start;
+    margin: 8px 0 0;
     color: var(--fc-danger, #d44);
     font-size: 13px;
 
     .title-results--list & {
       grid-column: 2 / -1;
+      grid-row: auto;
+      margin: 0;
     }
   }
 }

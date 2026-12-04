@@ -1,4 +1,9 @@
 .catalog-skeleton {
+  // Match the library card: the poster at the left and the body at the right.
+  display: grid;
+  grid-template-columns: 136px minmax(0, 1fr);
+  box-sizing: border-box;
+  min-height: 202px;
   overflow: hidden;
   border: 1px solid var(--fc-border);
   border-radius: var(--title-grid-card-radius, 12px);
@@ -23,8 +28,7 @@
   }
 
   &__cover {
-    aspect-ratio: var(--title-grid-artwork-ratio, 25 / 16);
-    background: var(--fc-border);
+    background: color-mix(in srgb, var(--fc-border) 55%, var(--fc-surface));
 
     .title-results--list & {
       grid-column: 1;
@@ -36,12 +40,12 @@
   }
 
   &__body {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: start;
+    gap: 10px 16px;
     box-sizing: border-box;
-    height: var(--title-grid-card-body-height, 118px);
-    padding: 12px 14px;
+    padding: 16px;
 
     .title-results--list & {
       display: contents;
@@ -51,19 +55,21 @@
   &__line {
     display: block;
     height: 14px;
-    border-radius: 5px;
-    background: var(--fc-border);
+    border-radius: 7px;
+    background: color-mix(in srgb, var(--fc-border) 70%, var(--fc-surface));
 
     .title-results--list & {
       grid-row: 1;
       justify-self: center;
       width: 65%;
+      margin-top: 0;
     }
   }
 
   &__title {
+    grid-column: 1 / -1;
     width: 85%;
-    height: 18px;
+    height: 16px;
 
     .title-results--list & {
       grid-column: 2;
@@ -71,8 +77,19 @@
     }
   }
 
+  &__subtitle {
+    grid-column: 1 / -1;
+    width: 50%;
+    height: 16px;
+
+    .title-results--list & {
+      display: none;
+    }
+  }
+
   &__year {
-    width: 22%;
+    width: 42px;
+    margin-top: 6px;
 
     .title-results--list & {
       grid-column: 3;
@@ -91,7 +108,11 @@
   }
 
   &__progress {
-    width: 60%;
+    display: none;
+
+    .title-results--list & {
+      display: block;
+    }
 
     .title-results--list & {
       grid-column: 5;
@@ -99,7 +120,9 @@
   }
 
   &__rating {
-    height: 10px;
+    justify-self: end;
+    width: 58px;
+    margin-top: 6px;
 
     .title-results--list & {
       grid-column: 6;

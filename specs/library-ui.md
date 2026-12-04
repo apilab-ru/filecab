@@ -209,14 +209,15 @@ A window width of 600 CSS px or less uses the mobile layout on the website and t
 ## Cards
 
 Library entries and catalog results use the same card component. Follow the
-[light mockup](screens/light.png) for the layout and use the current theme colors.
+[library cards mockup](screens/library-cards.png) for the layout and use the current theme colors.
 
-- Put the poster above the title and year. Hide an unknown year.
-- Show the saved status over the poster.
-- Put a trash button at the top right of each saved card that permits deletion. Show it in the library and catalog. Use the same delete and Undo action as the list.
+- Put the poster at the left of the card, at the full card height. Put the title, year, rating and episode controls at the right. Hide an unknown year.
+- Show the title in up to three lines. End a longer title with an ellipsis.
+- Show the saved status at the top left of the poster.
+- Put a trash button at the top right of the card body of each saved card that permits deletion. Show it in the library and catalog. On hover, show it in the danger color with a Delete tooltip below it. Use the same delete and Undo action as the list.
 - Open Edit when the user clicks the surface of an editable card or list row. Make the title a button for keyboard access. Keep the other controls independent.
 - Put the rating on the year row. Show personal values only for saved entries.
-- Put episode controls below the year row. Put the progress bar across the card body.
+- Put episode controls at the bottom of the card body: the minus button, the episode field, the total and, at the right end, the plus button. Put the progress bar below them across the card body.
 - Put Add at the bottom of an unsaved catalog card. Open a draft when the user clicks the card surface.
 - Start catalog association with Find catalog title in the manual entry editor. Show an association button on each result during association.
 - Use the same poster height, text sizes, status badge, rating row and progress track in both modes.
@@ -229,47 +230,41 @@ For unsaved results, show an approximate provider rating on a 10-point scale:
 
 If no score is available, show Unrated. Never save a provider score as a personal rating.
 
-### Poster preview
-
-Use the [poster preview mockup](screens/card-cover-hover.png) for shared library and catalog cards, including the link dialog.
-
-- When the pointer stays on a poster, show the full image next to the poster. Keep the image proportions. Show a frame and an arrow that points to the poster.
-- Prefer the right side. Change the position when there is not enough space. Keep the preview inside the window.
-- Keep the card size and its controls. Close the preview when the pointer leaves the poster or the user presses Escape.
-- Show the poster placeholder when its image is missing or fails to load. Do not show a preview for the placeholder.
-
 ### Genres and details
 
-- Show genre icons in a row at the bottom of the poster. Use the genre icon font. Show an icon only for a genre key that has a glyph.
+- Show genre icons at the bottom of the poster, in at most two rows. Fill the rows from the bottom left corner upward: the first genres fill the bottom row, and the next genres start a row above it at the left. Use the genre icon font. Show an icon only for a genre key that has a glyph.
 - Give each icon the localized genre name as its accessible name and tooltip.
 - In library mode, a click on a genre applies the genre filter.
-- Put a Details button at the bottom right of the poster. It opens an overlay across the card. The card size does not change.
-- Fill the open card with the poster. Crop the poster to fill the card. Clip the poster to the rounded card corners.
-- Put a dark overlay over the poster. Use `rgb(11 18 32 / 82%)` for the overlay. Use solid `#0B1220` if the poster is missing or cannot load.
-- Show the title, metadata, genres and description in white above the overlay.
-- Use 28 px controls for genre icons, Details and the trash button.
-- Show the title and available year and episode count at the top of the overlay.
-- Keep the Details button above the overlay with equal right and bottom insets. Keep the button in place when the content scrolls. Close the overlay with the button or Escape.
-- The overlay shows the description. If there is no description, it shows the comment, marked as a personal note. If there is no comment, it shows a localized empty text.
-- The overlay also shows all genre names and the viewing link. Open a link in a new tab with `noopener noreferrer`. Show a link only for HTTP and HTTPS.
+- Put a Details button at the right of the poster, above the genre icons. An open Details button uses the accent color.
+- Details replace the card body. The poster, the status, the genre icons and the Details button stay visible. The card size does not change.
+- The details show the title, the available year and episode count, for example "2024 · 24 episodes", the genre names and the description. Show them in the theme text colors on the card background.
+- Scroll the details inside the card body when they are longer than the card. Keep the Details button in place. Close the details with the button or Escape.
+- If there is no description, the details show the comment, marked as a personal note. If there is no comment, they show a localized empty text.
+- The details also show the viewing link. Open a link in a new tab with `noopener noreferrer`. Show a link only for HTTP and HTTPS.
 - List mode does not show genre icons or the Details button.
 
 ### Grid dimensions
 
-Use the light grid mockup as the size reference.
+Use the [library cards mockup](screens/library-cards.png) as the size reference.
 
-| Item            | Value                                                 |
-| --------------- | ----------------------------------------------------- |
-| Desktop columns | Four, with equal gaps                                 |
-| Card            | 326 × approximately 327 CSS px; column maximum 326 px |
-| Gap             | 20 px                                                 |
-| Cover           | 25:16 landscape ratio; crop the image to fill         |
-| Card body       | 118 px                                                |
-| List thumbnail  | 40 × 40 px                                            |
+| Item            | Value                                                                                           |
+| --------------- | ----------------------------------------------------------------------------------------------- |
+| Desktop columns | Three, with equal gaps. Two at a window width of 1180 CSS px or less, one at 760 CSS px or less |
+| Card            | Column width × 202 CSS px                                                                       |
+| Gap             | 20 px                                                                                           |
+| Cover           | 136 px wide, full card height; crop the image to fill                                           |
+| Genre icons     | 22 px                                                                                           |
+| Details button  | 22 px                                                                                           |
+| Trash button    | 28 px                                                                                           |
+| List thumbnail  | 40 × 40 px                                                                                      |
+| Library page    | 9 cards                                                                                         |
 
 Library and catalog cards use the same sizes, also for unsaved results with Add.
-On small screens, covers scale with the card width. Do not stretch narrow covers to a
-fixed height. Error text can increase the card height. List mode uses one column.
+The link dialog keeps a compact card with the cover above the body. Error text can
+increase the card height. List mode uses one column.
+
+While the data loads, show skeleton cards with the same geometry, as in the
+[loading mockup](screens/library-cards-loading.png).
 
 ### List rows
 

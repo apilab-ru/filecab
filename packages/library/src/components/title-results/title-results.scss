@@ -1,19 +1,19 @@
 .title-results {
   display: grid;
-  grid-template-columns: var(--title-grid-columns, repeat(4, minmax(0, 326px)));
+  grid-template-columns: var(--title-grid-columns, repeat(3, minmax(0, 1fr)));
   align-content: start;
   align-items: start;
-  gap: var(--title-grid-gap, 20px);
+  gap: var(--title-grid-gap, 12px);
   margin: 0;
   padding: 2px 4px 18px 0;
   list-style: none;
 
-  @media (max-width: 1000px) {
-    grid-template-columns: var(--title-grid-columns, repeat(3, minmax(0, 326px)));
+  @media (max-width: 1180px) {
+    grid-template-columns: var(--title-grid-columns, repeat(2, minmax(0, 1fr)));
   }
 
-  @media (max-width: 850px) {
-    grid-template-columns: var(--title-grid-columns, repeat(2, minmax(0, 326px)));
+  @media (max-width: 760px) {
+    grid-template-columns: var(--title-grid-columns, minmax(0, 1fr));
   }
 
   @media (max-width: 420px) {

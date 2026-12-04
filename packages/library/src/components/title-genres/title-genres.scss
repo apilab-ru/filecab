@@ -1,6 +1,12 @@
 .title-genres {
+  --title-genre-size: var(--title-card-overlay-size, 22px);
+
   display: flex;
+  // Fill rows from the bottom left corner upward: the first row is at the bottom.
+  flex-wrap: wrap-reverse;
   gap: 4px;
+  // Show at most two rows of icons. Rows above them are clipped.
+  max-height: calc(2 * var(--title-genre-size) + 4px);
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -15,12 +21,12 @@
   &__icon {
     display: grid;
     place-items: center;
-    width: var(--title-card-overlay-size, 28px);
-    height: var(--title-card-overlay-size, 28px);
+    width: var(--title-genre-size);
+    height: var(--title-genre-size);
     border-radius: 50%;
     background: #101720b3;
     color: #fff;
-    font-size: var(--title-card-overlay-glyph-size, 16px);
+    font-size: var(--title-card-overlay-glyph-size, 13px);
   }
 
   &__button {

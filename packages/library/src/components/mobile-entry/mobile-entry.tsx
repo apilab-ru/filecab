@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { entryTitleFor, titleFor } from '@filecab/contracts';
-import { Button, Icon, IconName, ImagePreview, RatingPicker } from '@filecab/ui';
+import { Button, Icon, IconName, RatingPicker } from '@filecab/ui';
 import { progressChange } from '../../domain/entry-form';
 import { providerRating } from '../../domain/provider-rating';
 import { useEntryUpdate } from '../../hooks/use-entry-update';
@@ -103,9 +103,12 @@ export function MobileEntry({
         {...swipe.handlers}
       >
         {snapshot.posterUrl && failedPoster !== snapshot.posterUrl ? (
-          <ImagePreview
+          <img
             className="mobile-entry__poster"
             src={snapshot.posterUrl}
+            alt=""
+            loading="lazy"
+            referrerPolicy="no-referrer"
             onError={() => setFailedPoster(snapshot.posterUrl)}
           />
         ) : (

@@ -151,9 +151,9 @@ test('mockup library renders actual snapshot cards, filters, pagination and post
   });
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto('/');
-  await expect(page.locator('.library-browser__pagination')).toContainText('1–8 of 14');
-  await expect(page.locator('.library-card')).toHaveCount(8);
-  await expect(page.locator('.library-card__placeholder')).toHaveCount(8);
+  await expect(page.locator('.library-browser__pagination')).toContainText('1–9 of 14');
+  await expect(page.locator('.library-card')).toHaveCount(9);
+  await expect(page.locator('.library-card__placeholder')).toHaveCount(9);
   // LIB-05: the default order is the added date, newest first. Entry 15 is hidden.
   await expect(page.getByRole('combobox', { name: 'Sort by', exact: true })).toContainText(
     'Date added',
@@ -168,10 +168,10 @@ test('mockup library renders actual snapshot cards, filters, pagination and post
     await page
       .locator('.title-results')
       .evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').length),
-  ).toBe(4);
+  ).toBe(3);
   await page.screenshot({ path: 'test-results/mockup-library-light.png', fullPage: true });
   await page.getByRole('button', { name: 'Next page', exact: true }).click();
-  await expect(page.locator('.library-card')).toHaveCount(6);
+  await expect(page.locator('.library-card')).toHaveCount(5);
   await page.getByRole('searchbox', { name: 'Search your library' }).fill('private note');
   await expect(page.locator('.library-card')).toHaveCount(1);
   await expect(page.locator('.library-card__title')).toHaveText('Saved title 14');

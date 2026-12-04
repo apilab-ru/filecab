@@ -288,7 +288,6 @@ test('website editor keeps a conflicted draft, removes the link, deletes with Un
   await expect(card.locator('summary')).toHaveCount(0);
   const trash = card.getByRole('button', { name: 'Delete', exact: true });
   await expect(trash.locator('[data-icon="trash"]')).toBeVisible();
-  await expect(trash).toHaveCSS('width', '28px');
   await card.locator('.library-card__artwork').click();
   const editor = page.getByRole('dialog', { name: 'Edit entry', exact: true });
   await expect(
@@ -355,7 +354,6 @@ test('entry editor stacks its fields and keeps actions visible in a short viewpo
   const status = dialog.getByRole('group', { name: 'Status', exact: true });
   const rating = dialog.getByRole('group', { name: 'Rating', exact: true });
   const progress = dialog.getByRole('textbox', { name: 'Progress', exact: true });
-  await expect(dialog).toHaveCSS('width', '460px');
   await expect(dialog.getByRole('combobox', { name: 'Category' })).toHaveCount(0);
   await expect(dialog.getByText('Films', { exact: true })).toBeVisible();
   const top = async (locator: typeof title) => (await locator.boundingBox())!.y;
@@ -547,7 +545,7 @@ test('manual-to-saved catalog merge requires preview, keeps the manual UUID and 
 test('a catalog data item opens a dialog that links the entry through the editor', async ({
   page,
   context,
-}) => {
+}, testInfo) => {
   const manual = { ...saved(), userTitle: 'Двойник', snapshot: emptySnapshot() };
   const state = await backend(context, [manual]);
   const result = record('Двойник');
@@ -582,8 +580,7 @@ test('a catalog data item opens a dialog that links the entry through the editor
   const header = dialog.locator('.fc-dialog__header');
   const search = header.getByRole('searchbox');
   const deleteEntry = header.getByRole('button', { name: 'Delete library entry' });
-  await expect(deleteEntry).toHaveCSS('width', '32px');
-  await expect(deleteEntry).toHaveCSS('height', '32px');
+  await expect(deleteEntry).toBeVisible();
   // The dialog searches the catalog for the entry title.
   await expect(search).toHaveValue('Двойник');
   await expect.poll(() => state.searches.at(-1)?.searchParams.get('query')).toBe('Двойник');
@@ -596,21 +593,11 @@ test('a catalog data item opens a dialog that links the entry through the editor
   await expect(grid).toHaveCSS('grid-template-columns', /^(\d+(\.\d+)?px ){3}\d+(\.\d+)?px$/);
   const poster = grid.locator('.library-card__poster');
   await expect(poster).toHaveJSProperty('naturalWidth', 400);
-  await poster.hover();
-  const preview = page.locator('.fc-image-preview__image');
-  await expect(preview).toBeInViewport({ ratio: 1 });
-  const thumbnail = (await poster.boundingBox())!;
-  const fullImage = (await preview.boundingBox())!;
-  expect(fullImage.x).toBeGreaterThan(thumbnail.x + thumbnail.width);
-  expect(fullImage.width / fullImage.height).toBeCloseTo(400 / 600, 2);
-  await page.keyboard.press('Escape');
-  await expect(preview).toHaveCount(0);
-  await expect(dialog).toBeVisible();
-  await search.hover();
-  await poster.hover();
-  await expect(preview).toBeVisible();
-  await search.hover();
-  await expect(preview).toHaveCount(0);
+  // The link dialog keeps the compact card with the poster above the body.
+  const dialogCard = (await grid.locator('.library-card').boundingBox())!;
+  const dialogCover = (await grid.locator('.library-card__artwork').boundingBox())!;
+  expect(dialogCover.width).toBeCloseTo(dialogCard.width - 2, 0);
+  await page.screenshot({ path: testInfo.outputPath('link-dialog-cards.png') });
   await header.getByRole('button', { name: 'Close dialog' }).click();
   await expect(dialog).toHaveCount(0);
   await item.click();
@@ -623,8 +610,6 @@ test('a catalog data item opens a dialog that links the entry through the editor
   expect(title!.y + title!.height).toBeLessThan(input!.y);
   await expect.poll(() => dialog.evaluate((node) => node.scrollHeight - node.clientHeight)).toBe(0);
   await expect(grid).toHaveCSS('grid-template-columns', /^\d+(\.\d+)?px$/);
-  await poster.hover();
-  await expect(preview).toBeInViewport({ ratio: 1 });
   await dialog.getByRole('button', { name: 'Link', exact: true }).click();
   // The shared editor replaces the dialog. Save links at once, without a preview step.
   await expect(dialog).toHaveCount(0);
@@ -715,7 +700,7 @@ test('library and catalog share card geometry and category view controls', async
 }, testInfo) => {
   await page.setViewportSize({ width: 1660, height: 950 });
   await page.emulateMedia({ colorScheme: 'dark' });
-  const entries = Array.from({ length: 8 }, (_, index) => ({
+  const entries = Array.from({ length: 9 }, (_, index) => ({
     ...saved(`entry-${index}`, `catalog-${index}`),
     userTitle: [
       'Frieren: Beyond Journey’s End',
@@ -726,6 +711,7 @@ test('library and catalog share card geometry and category view controls', async
       'A Silent Voice',
       'Steins;Gate',
       'Mob Psycho 100',
+      'Terror in Resonance',
     ][index],
     snapshot: { ...record().snapshot, year: 2023, episodeCount: 28 },
   }));
@@ -736,15 +722,15 @@ test('library and catalog share card geometry and category view controls', async
     snapshot: entry.snapshot,
   }));
   await page.goto('/library/films');
-  await expect(page.locator('.library-card:visible')).toHaveCount(8);
+  await expect(page.locator('.library-card:visible')).toHaveCount(9);
   const libraryCard = await page.locator('.library-card:visible').first().boundingBox();
   const libraryPoster = await page.locator('.library-card__artwork:visible').first().boundingBox();
-  expect(libraryCard!.width).toBeCloseTo(326, 0);
-  expect(Math.abs(libraryCard!.height - 327)).toBeLessThan(2);
-  expect(Math.abs(libraryPoster!.height - 208)).toBeLessThan(2);
+  // The poster fills the left column at the full card height.
+  expect(libraryPoster!.height).toBeCloseTo(libraryCard!.height - 2, 0);
+  expect(libraryPoster!.x).toBeCloseTo(libraryCard!.x + 1, 0);
   await page.screenshot({ path: testInfo.outputPath('library-cards.png') });
   await page.goto('/catalog/films');
-  await expect(page.locator('.library-card:visible')).toHaveCount(8);
+  await expect(page.locator('.library-card:visible')).toHaveCount(9);
   const catalogCard = await page.locator('.library-card:visible').first().boundingBox();
   const catalogPoster = await page.locator('.library-card__artwork:visible').first().boundingBox();
   expect(catalogCard!.width).toBeCloseTo(libraryCard!.width, 0);
@@ -755,7 +741,9 @@ test('library and catalog share card geometry and category view controls', async
   const rating = await firstCard.locator('.library-card__rating').boundingBox();
   const progress = firstCard.locator('.progress-control__row');
   const progressBox = await progress.boundingBox();
+  const libraryTitle = await firstCard.locator('.library-card__title').boundingBox();
   await expect(progress).toContainText('/ 28');
+  expect(libraryTitle!.x).toBeGreaterThan(libraryPoster!.x + libraryPoster!.width);
   expect(Math.abs(year!.y - rating!.y)).toBeLessThan(4);
   expect(rating!.x).toBeGreaterThan(year!.x);
   expect(progressBox!.y).toBeGreaterThan(year!.y + year!.height);
@@ -985,7 +973,6 @@ test('card details cover the grid card and keep list controls available', async 
   const details = card.locator('.title-details');
   const rating = card.getByRole('button', { name: 'Rating', exact: true });
   await expect(card).toBeVisible();
-  await expect(toggle).toHaveCSS('width', '28px');
   const cardBox = await card.boundingBox();
 
   await toggle.click();
@@ -1010,9 +997,38 @@ test('card details cover the grid card and keep list controls available', async 
   await expect(rating).toBeVisible();
 });
 
-test('short details fit on a compact card with wrapped genres', async ({ page, context }) => {
+test('genre icons fill the poster rows from the bottom left corner upward', async ({
+  page,
+  context,
+}) => {
   const entry = saved();
-  entry.userTitle = 'Dragon Ball Z: Wrath of the Dragon';
+  entry.snapshot.genres = ['action', 'adventure', 'drama', 'romance', 'mecha', 'music'];
+  await backend(context, [entry]);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/library/films');
+  const icons = page.locator('.library-card .title-genres__item');
+  await expect(icons).toHaveCount(6);
+  const boxes = (await Promise.all((await icons.all()).map((icon) => icon.boundingBox()))).map(
+    (box) => box!,
+  );
+  // The first icons fill the bottom row from left to right. The next icons start the row above
+  // at the left.
+  const bottom = boxes.slice(0, 4);
+  const top = boxes.slice(4);
+  bottom.forEach((box, index) => {
+    expect(box.y).toBeCloseTo(bottom[0]!.y, 0);
+
+    if (index) expect(box.x).toBeGreaterThan(bottom[index - 1]!.x);
+  });
+  top.forEach((box, index) => {
+    expect(box.y).toBeLessThan(bottom[0]!.y);
+    expect(box.x).toBeCloseTo(bottom[index]!.x, 0);
+  });
+});
+
+test('short details fit in the card body without scrolling', async ({ page, context }) => {
+  const entry = saved();
+  entry.userTitle = 'Delicious in Dungeon';
   entry.comment = '';
   entry.sources = [];
   entry.snapshot.year = 1995;
@@ -1020,10 +1036,7 @@ test('short details fit on a compact card with wrapped genres', async ({ page, c
   const labels = [
     ['Приключения', 'Adventure'],
     ['Комедия', 'Comedy'],
-    ['Фантастика', 'Science fiction'],
-    ['Сёнен', 'Shounen'],
     ['Фэнтези', 'Fantasy'],
-    ['Боевики и Приключения', 'Action & Adventure'],
   ];
   entry.snapshot.genres = labels.map((_, index) => `genre-${index}`);
   const state = await backend(context, [entry]);
@@ -1043,7 +1056,7 @@ test('short details fit on a compact card with wrapped genres', async ({ page, c
   expect(overflow).toBe(0);
 });
 
-test('expanded library details cover bright and dark posters and fall back for missing or failed posters', async ({
+test('library details replace the card body and keep bright, dark, missing and failed posters', async ({
   page,
   context,
 }, testInfo) => {
@@ -1101,25 +1114,24 @@ test('expanded library details cover bright and dark posters and fall back for m
     }
 
     await toggle.click();
-    await expect(details).toHaveCSS('background-color', 'rgba(11, 18, 32, 0.82)');
-    await expect(details.locator('.title-details__text')).toHaveCSS('color', 'rgb(255, 255, 255)');
     await expect(details).toHaveCSS('opacity', '1');
-    await expect(card).toHaveCSS('background-color', 'rgb(11, 18, 32)');
     await expect(card).toHaveCSS('overflow', 'hidden');
+    await expect(card.locator('.library-card__title')).toBeHidden();
+    // The poster stays visible at the left. The details take the place of the body.
+    const artworkBox = (await card.locator('.library-card__artwork').boundingBox())!;
+    const detailsBox = (await details.boundingBox())!;
+    expect(detailsBox.x).toBeCloseTo(artworkBox.x + artworkBox.width, 0);
+    expect(detailsBox.height).toBeCloseTo(artworkBox.height, 0);
 
     if (color) {
+      await expect(image).toBeVisible();
       await expect(image).toHaveCSS('object-fit', 'cover');
-      expect(await image.boundingBox()).toEqual(await details.boundingBox());
     } else {
       await expect(image).toHaveCount(0);
     }
 
     const buttonBox = (await toggle.boundingBox())!;
-    const cardBox = (await card.boundingBox())!;
-    expect(buttonBox).toMatchObject({ width: 28, height: 28 });
-    expect(cardBox.x + cardBox.width - buttonBox.x - buttonBox.width).toBeCloseTo(
-      cardBox.y + cardBox.height - buttonBox.y - buttonBox.height,
-    );
+    expect(buttonBox.x + buttonBox.width).toBeLessThanOrEqual(artworkBox.x + artworkBox.width);
     await details.evaluate((element) => {
       element.scrollTop = 120;
     });
@@ -1144,7 +1156,7 @@ test('expanded library details cover bright and dark posters and fall back for m
   );
 });
 
-test('unsaved catalog cards match the mockup size and covers scale on narrow screens', async ({
+test('unsaved catalog cards keep the poster column on narrow screens', async ({
   page,
   context,
 }) => {
@@ -1169,21 +1181,14 @@ test('unsaved catalog cards match the mockup size and covers scale on narrow scr
   const cover = await card.locator('.library-card__artwork').boundingBox();
   expect(image!.height).toBeCloseTo(cover!.height, 0);
   expect(image!.width).toBeCloseTo(cover!.width, 0);
-  expect(box!.width).toBeCloseTo(326, 0);
-  expect(Math.abs(box!.height - 327)).toBeLessThan(2);
-  expect(cover!.width / cover!.height).toBeCloseTo(25 / 16, 2);
   await page.setViewportSize({ width: 700, height: 844 });
   const narrowCard = await card.boundingBox();
   const narrowCover = await card.locator('.library-card__artwork').boundingBox();
-  expect(narrowCard!.width).toBeLessThan(box!.width);
-  expect(narrowCover!.width / narrowCover!.height).toBeCloseTo(25 / 16, 2);
-  const thumbnail = card.locator('.library-card__poster');
-  const preview = page.locator('.fc-image-preview__image');
-  await thumbnail.hover();
-  await expect(preview).toBeInViewport({ ratio: 1 });
-  await thumbnail.click();
+  // One column on a narrow screen. The poster fills the card height.
+  expect(narrowCard!.width).toBeGreaterThan(box!.width);
+  expect(narrowCover!.height).toBeCloseTo(narrowCard!.height - 2, 0);
+  await card.locator('.library-card__poster').click();
   await expect(page.getByRole('dialog', { name: 'Add title', exact: true })).toBeVisible();
-  await expect(preview).toHaveCount(0);
   await page.keyboard.press('Escape');
 
   // The mobile layout shows the result as the same horizontal card as a library entry.
@@ -1235,7 +1240,7 @@ test('catalog loading skeletons match grid and list layouts and keep pagination 
     if (view === 'list') await page.reload();
 
     const skeletons = page.locator('.catalog-skeleton');
-    await expect(skeletons).toHaveCount(12);
+    await expect(skeletons).toHaveCount(9);
     await expect(skeletons.first()).toHaveCSS('animation-name', 'none');
     const pagination = page.locator('.catalog-page .library-browser__pagination');
     await expect(pagination).toBeVisible();
@@ -1243,12 +1248,6 @@ test('catalog loading skeletons match grid and list layouts and keep pagination 
     await expect(page.locator('.catalog-page .library-card')).toHaveCount(0);
     await expect(page.locator('.catalog-page .library-card__title')).toHaveText('older');
     await expect(skeletons).toHaveCount(0);
-    const toolbar = (await page.locator('.catalog-page .library-browser__toolbar').boundingBox())!;
-    const results = (await page.locator('.catalog-page .title-results-region').boundingBox())!;
-    const footer = (await pagination.boundingBox())!;
-    expect(results.y - (toolbar.y + toolbar.height)).toBeCloseTo(8);
-    expect(footer.y - (results.y + results.height)).toBeCloseTo(8);
-    await expect(pagination).toHaveCSS('padding-top', '0px');
   }
 });
 

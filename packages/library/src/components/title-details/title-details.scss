@@ -1,18 +1,19 @@
 .title-details {
+  // Replace the card body. The poster, its genre icons and the Details button stay visible.
   position: absolute;
-  inset: 0;
+  inset: 0 0 0 var(--title-card-artwork-width, 0px);
   z-index: 4;
   display: grid;
   align-content: start;
-  gap: 6px;
+  gap: 4px;
   box-sizing: border-box;
-  // Reserve the height and bottom inset of the fixed Details button.
-  padding: 14px 16px 42px;
+  padding: 14px 16px;
   overflow: auto;
-  background: rgb(11 18 32 / 82%);
-  color: #fff;
-  font-size: 15px;
-  line-height: 1.4;
+  overscroll-behavior: contain;
+  background: var(--fc-input);
+  color: var(--fc-text);
+  font-size: 14px;
+  line-height: 1.45;
 
   .title-results--list & {
     display: none;
@@ -20,20 +21,21 @@
 
   &__title {
     margin: 0;
-    font-size: clamp(17px, 1.5vw, 23px);
+    font-size: 18px;
     font-weight: 700;
-    line-height: 1.2;
+    line-height: 1.25;
     overflow-wrap: anywhere;
   }
 
   &__metadata {
     margin: 0;
-    font-weight: 600;
+    font-size: 13px;
+    font-weight: 700;
   }
 
   &__label {
     margin: 4px 0 0;
-    color: #c3cad6;
+    color: var(--fc-muted);
     font-size: 11px;
     font-weight: 600;
     text-transform: uppercase;
@@ -55,15 +57,16 @@
   &__list {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 6px;
+    gap: 0 4px;
     margin: 0;
     padding: 0;
+    color: var(--fc-muted);
+    font-size: 13px;
     list-style: none;
   }
 
-  &__item + &__item::before {
-    content: '·';
-    margin-right: 6px;
+  &__item:not(:last-child)::after {
+    content: ',';
   }
 
   &__genre {
@@ -88,7 +91,7 @@
   }
 
   &__link {
-    color: #b9d4ff;
+    color: var(--fc-accent);
     overflow-wrap: anywhere;
   }
 }

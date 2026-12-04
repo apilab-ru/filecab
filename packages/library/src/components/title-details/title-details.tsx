@@ -6,7 +6,10 @@ import { isViewingUrl } from '../../domain/entry-form';
 import type { TitleDetailsProps } from './model-title-details';
 import './title-details.scss';
 
-/** Shows the title, metadata, description and viewing link over a card. A personal note is marked. */
+/**
+ * Shows the title, metadata, genres, description and viewing link in place of the card body. A
+ * personal note is marked.
+ */
 export function TitleDetails({
   id,
   title,
@@ -20,13 +23,9 @@ export function TitleDetails({
   const labelOf = useGenreLabel();
   const description = descriptionFor(snapshot, locale, comment, t('noDescription'));
   const link = sources[0]?.originalUrl;
-
-  const number = new Intl.NumberFormat(locale);
   const metadata = [
     snapshot.year,
-    snapshot.episodeCount === null
-      ? null
-      : `${t('episodes')}: ${number.format(snapshot.episodeCount)}`,
+    snapshot.episodeCount === null ? null : t('episodeCount', { count: snapshot.episodeCount }),
   ].filter((item) => item !== null);
 
   return (
