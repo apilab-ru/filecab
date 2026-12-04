@@ -9,6 +9,8 @@ export interface LibraryBrowserProps {
   readOnlyEntries?: Entry[];
   /** Replaces the results with a load failure or a sign-in prompt. The controls stay. */
   notice?: LibraryNotice;
+  /** Shows skeleton cards in place of the results while the entries load. The controls stay. */
+  loading?: boolean;
 }
 
 /** Supplies the saved entries that the browser filters, sorts and paginates. */

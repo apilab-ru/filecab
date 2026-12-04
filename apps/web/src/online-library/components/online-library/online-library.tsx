@@ -1,5 +1,4 @@
 import { useTranslation, useInterfacePreferences } from '@filecab/library';
-import './online-library.scss';
 
 import { useWorkspace } from '@filecab/library';
 import { onlineWorkspaceRepository } from '../../workspace-repository';
@@ -90,17 +89,11 @@ export function OnlineLibrary({ category }: LibraryContentProps) {
     };
 
   return (
-    <>
-      <LibraryBrowser
-        category={category}
-        key={`${account.data?.ownerId ?? 'guest'}:${category}`}
-        notice={notice}
-      />
-      {account.isPending || (account.data && library.isPending) ? (
-        <p className="online-library__message" role="status">
-          {t('loadingLibrary')}
-        </p>
-      ) : null}
-    </>
+    <LibraryBrowser
+      category={category}
+      key={`${account.data?.ownerId ?? 'guest'}:${category}`}
+      notice={notice}
+      loading={account.isPending || (!!account.data && library.isPending)}
+    />
   );
 }

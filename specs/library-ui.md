@@ -264,7 +264,10 @@ The link dialog keeps a compact card with the cover above the body. Error text c
 increase the card height. List mode uses one column.
 
 While the data loads, show skeleton cards with the same geometry, as in the
-[loading mockup](screens/library-cards-loading.png).
+[loading mockup](screens/library-cards-loading.png). This applies to the catalog, the
+public library and the website library. While the website library loads, keep the
+search and filter controls, show the skeletons in the selected layout and announce
+"Loading your library". Do not show a loading text.
 
 ### List rows
 

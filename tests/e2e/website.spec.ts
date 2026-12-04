@@ -244,6 +244,38 @@ test('website snapshot errors remain distinct from an empty library and can be r
   await expect(page.getByText('Your library is empty.', { exact: false })).toBeVisible();
 });
 
+test('the website library shows skeleton cards while it loads, without a loading text', async ({
+  page,
+  context,
+}) => {
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await context.route('http://127.0.0.1:3001/api/v1/**', async (route) => {
+    const headers = {
+      'Access-Control-Allow-Origin': 'http://127.0.0.1:5173',
+      'Access-Control-Allow-Credentials': 'true',
+    };
+
+    if (route.request().url().endsWith('/library')) {
+      await held;
+      await route.fulfill({ headers, json: { schemaVersion: 1, revision: '0', entries: [] } });
+
+      return;
+    }
+
+    await route.fulfill({ headers, json: { schemaVersion: 1, ownerId: 'loading-owner' } });
+  });
+  await page.goto('/');
+  const loading = page.getByRole('status', { name: 'Loading your library…' });
+  await expect(loading.locator('.catalog-skeleton').first()).toBeVisible();
+  await expect(page.getByText('Loading your library…', { exact: false })).toHaveCount(0);
+  await expect(page.getByText('Your library is empty.', { exact: false })).toHaveCount(0);
+  await expect(page.locator('.library-browser__pagination')).toHaveCount(0);
+  release();
+  await expect(loading).toHaveCount(0);
+  await expect(page.getByText('Your library is empty.', { exact: false })).toBeVisible();
+});
+
 test('a signed-out website library asks to sign in and opens Settings', async ({
   page,
   context,

@@ -19,6 +19,7 @@ import { LoadMore } from '../load-more/load-more';
 import { MobileResults } from '../mobile-results/mobile-results';
 import { ResultsRegion } from '../results-region/results-region';
 import { ResultsNotice } from '../results-notice/results-notice';
+import { CatalogSkeleton } from '../catalog-skeleton/catalog-skeleton';
 import { ResultsNoticeTone } from '../results-notice/model-results-notice';
 import { useLibraryBrowserDatasource } from './library-browser-datasource';
 import { useMobileLayout } from '../../hooks/use-mobile-layout';
@@ -29,7 +30,12 @@ import type { LibraryBrowserProps } from './model-library-browser';
  * Renders the active workspace library with shared add, edit and delete actions, or the given
  * read-only entries of a public library.
  */
-export function LibraryBrowser({ category, readOnlyEntries, notice }: LibraryBrowserProps) {
+export function LibraryBrowser({
+  category,
+  readOnlyEntries,
+  notice,
+  loading = false,
+}: LibraryBrowserProps) {
   const { state, open, remove } = useWorkspace();
   const navigate = useNavigate();
   const mobile = useMobileLayout();
@@ -65,6 +71,8 @@ export function LibraryBrowser({ category, readOnlyEntries, notice }: LibraryBro
     t,
   } = useLibraryBrowserDatasource({ entries, category, mobile });
 
+  // A notice or the loading skeletons replace the results, the summary and the pagination.
+  const replaced = Boolean(notice) || loading;
   const controls = (
     <>
       <LibraryBrowserFilters
@@ -78,7 +86,7 @@ export function LibraryBrowser({ category, readOnlyEntries, notice }: LibraryBro
           setLayout(layout === LibraryLayout.List ? LibraryLayout.Grid : LibraryLayout.List)
         }
       />
-      {mobile && !notice && (
+      {mobile && !replaced && (
         <LibrarySummary
           total={matches.length}
           filters={filters}
@@ -136,13 +144,18 @@ export function LibraryBrowser({ category, readOnlyEntries, notice }: LibraryBro
             }}
           />
         )}
-        {!notice && (available || readOnly) && displayed.length === 0 && (
+        {loading && !notice && (
+          <div role="status" aria-label={t('loadingLibrary')}>
+            <CatalogSkeleton layout={layout} />
+          </div>
+        )}
+        {!replaced && (available || readOnly) && displayed.length === 0 && (
           <div className="library-browser__empty">
             <Icon name={IconName.Library} />
             <p>{rows.length ? t('noMatches') : t('emptyLibrary')}</p>
           </div>
         )}
-        {!notice && mobile && (
+        {!replaced && mobile && (
           <MobileResults layout={layout} label={t('library')}>
             {displayed.map((entry) => {
               const row = available ? rowFor(entry.entryId) : undefined;
@@ -161,7 +174,7 @@ export function LibraryBrowser({ category, readOnlyEntries, notice }: LibraryBro
             })}
           </MobileResults>
         )}
-        {!notice && !mobile && (
+        {!replaced && !mobile && (
           <TitleResults
             layout={layout}
             columns={[
@@ -196,9 +209,9 @@ export function LibraryBrowser({ category, readOnlyEntries, notice }: LibraryBro
             })}
           </TitleResults>
         )}
-        {!notice && mobile && hasMore && <LoadMore onLoad={loadMore} />}
+        {!replaced && mobile && hasMore && <LoadMore onLoad={loadMore} />}
       </ResultsRegion>
-      {!mobile && !notice && (
+      {!mobile && !replaced && (
         <LibraryBrowserPagination
           total={matches.length}
           start={start}
