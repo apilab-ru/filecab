@@ -3,7 +3,7 @@ import './public-library.scss';
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { Category, Entry, PublicLibrary as PublicLibraryData } from '@filecab/contracts';
-import { LibraryBrowser, useTranslation } from '@filecab/library';
+import { CatalogSkeleton, LibraryBrowser, LibraryLayout, useTranslation } from '@filecab/library';
 import { Button } from '@filecab/ui';
 import { API_ORIGIN } from '../../../auth/session';
 import type { PublicLibraryProps } from './model-public-library';
@@ -55,9 +55,15 @@ export function PublicLibrary({ username, category }: PublicLibraryProps) {
   return (
     <section className="public-library" aria-labelledby="public-library-heading">
       {library.isPending && (
-        <p className="public-library__message" role="status">
-          {t('publicLibraryLoading')}
-        </p>
+        <div role="status" aria-label={t('publicLibraryLoading')}>
+          <CatalogSkeleton
+            layout={
+              new URLSearchParams(window.location.search).get('view') === 'list'
+                ? LibraryLayout.List
+                : LibraryLayout.Grid
+            }
+          />
+        </div>
       )}
       {library.error instanceof PublicLibraryNotFoundError && (
         <p className="public-library__message" role="alert">

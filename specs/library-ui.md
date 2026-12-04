@@ -360,3 +360,4 @@ Show the Public library section in Settings only after the user signs in.
 - The public page uses the full-page layout. The navigation hides Catalog. Library shows the public library. Settings opens the visitor's own settings.
 - Put the public library title before the category tabs in the top bar. On narrow screens, put the title above the tabs.
 - The public page uses the library browser in read-only mode: no Add, Edit, Delete or rating and status controls.
+- While the public library loads, show skeleton cards or rows in the selected layout. Hide the skeleton shapes from assistive technology. Announce the loading status.
