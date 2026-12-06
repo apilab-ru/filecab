@@ -197,7 +197,7 @@ A window width of 600 CSS px or less uses the mobile layout on the website and t
 - Below, show the search field, the view switch and the Filters button with the number of active filter groups. The view switch shows the icon of the other view.
 - Below the toolbar, show the number of matches and the included and excluded statuses and genres. Show an excluded value as "not" and its name. At the right, show the sort field and the order arrow. A tap on it opens the filter panel.
 - The toolbar and this line stay at the top of the list. A scroll down hides them. A scroll up, the top of the list or focus in them shows them again. Applying filters scrolls the list to the top.
-- A card puts the poster at the left. At the right, it shows the title in up to two lines, the year and the category, the status and the rating, and the progress control. Do not show genres, the details button or the trash button.
+- A card is the shared library card of the desktop grid: the poster at the full card height with the status, the genre icons and the Details button, then the title, the year, the rating and the progress control. Show the title in up to two lines. Do not show the trash button: a swipe deletes. A released progress drag shows the saved episode in the tooltip.
 - A list row shows a small poster, the title, a line with the year, the rating and the progress, and the status as a colored label. A tap on the row opens the editor.
 - Load 20 entries, then the next 20 when the end of the list becomes visible. Show "Loading more titles…" while more entries remain. Do not show the pagination panel.
 - A swipe to the left on a card or a row shows Edit and Delete. A tap on Edit opens the editor. A tap on Delete deletes with Undo. A tap outside closes the actions.
@@ -217,6 +217,7 @@ Library entries and catalog results use the same card component. Follow the
 - Put a trash button at the top right of the card body of each saved card that permits deletion. Show it in the library and catalog. On hover, show it in the danger color with a Delete tooltip below it. Use the same delete and Undo action as the list.
 - Open Edit when the user clicks the surface of an editable card or list row. Make the title a button for keyboard access. Keep the other controls independent.
 - Put the rating on the year row. Show personal values only for saved entries.
+- Films have no episodes. A film card, also in a list row and on mobile, has no episode controls and no progress text. The editor keeps the Progress field.
 - Put episode controls at the bottom of the card body: the minus button, the episode field, the total and, at the right end, the plus button. Put the progress bar below them across the card body.
 - Put Add at the bottom of an unsaved catalog card. Open a draft when the user clicks the card surface.
 - Start catalog association with Find catalog title in the manual entry editor. Show an association button on each result during association.
@@ -242,6 +243,7 @@ If no score is available, show Unrated. Never save a provider score as a persona
 - If there is no description, the details show the comment, marked as a personal note. If there is no comment, they show a localized empty text.
 - The details also show the viewing link. Open a link in a new tab with `noopener noreferrer`. Show a link only for HTTP and HTTPS.
 - List mode does not show genre icons or the Details button.
+- Read-only cards, in the public library and in the link dialog, have no Details button. They show the description below the year row, in the free space of the card body, as in the [public library mockup](screens/public-library-cards.png) and the [link dialog mockup](screens/catalog-match-resolve-dialog.png). A longer description scrolls inside that space. The card size does not change. If there is no description, show the comment as a personal note, or else a localized empty text. Progress text or Link stays at the bottom of the body.
 
 ### Grid dimensions
 

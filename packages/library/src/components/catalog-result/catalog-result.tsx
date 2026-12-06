@@ -90,8 +90,7 @@ export function CatalogResult({ record, readOnly = false, mobileLayout }: Catalo
     alert: conflict ? t('catalogIdentityConflict') : error || undefined,
   };
 
-  if (mobileLayout)
-    return <MobileEntry {...card} category={record.category} layout={mobileLayout} />;
+  if (mobileLayout) return <MobileEntry {...card} layout={mobileLayout} />;
 
   return <LibraryCard {...card} />;
 }

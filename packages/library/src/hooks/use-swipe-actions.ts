@@ -7,7 +7,8 @@ const ACTIONS_WIDTH = 152;
 const SWIPE_THRESHOLD = 8;
 
 /** A swipe does not start on controls that use horizontal moves or text input. */
-const NO_SWIPE_SELECTOR = '.progress-control__track, input, textarea, [role="combobox"]';
+const NO_SWIPE_SELECTOR =
+  '.progress-control__track, .title-details, .library-card__description, input, textarea, [role="combobox"]';
 
 /** Describes the pointer gesture in progress. */
 interface Gesture {

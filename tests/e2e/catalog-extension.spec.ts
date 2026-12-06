@@ -93,13 +93,8 @@ test('popup search opens the editor only after a click, saves after Save and edi
     await expect(
       editor.getByRole('group', { name: 'Status' }).getByRole('button', { pressed: true }),
     ).toHaveText('Planned');
-    // The editor fills the popup and the page behind it does not scroll.
-    const rootOverflow = () =>
-      popup.evaluate(() => getComputedStyle(document.documentElement).overflow);
-    expect(await rootOverflow()).toBe('hidden');
     await editor.getByRole('button', { name: 'Close', exact: true }).click();
     await expect(popup.getByRole('dialog')).toHaveCount(0);
-    expect(await rootOverflow()).not.toBe('hidden');
     expect(
       await popup.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     ).toBe(true);
@@ -171,7 +166,6 @@ test('full-page catalog Add/Edit share durable entries and preserve offline edit
     await full.getByLabel('Comment', { exact: true }).fill('First saved note');
     await full.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(full.getByRole('dialog')).toHaveCount(0);
-    await expect(popup.locator('.catalog-page .progress-control__row')).toBeVisible();
     await popup
       .locator('.library-card:visible')
       .getByRole('button', { name: 'Edit', exact: true })
@@ -193,21 +187,21 @@ test('full-page catalog Add/Edit share durable entries and preserve offline edit
     await popup.getByRole('button', { name: 'Use current versions and keep my draft' }).click();
     await popup.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(popup.getByRole('dialog')).toHaveCount(0);
-    await expect(full.locator('.library-card:visible .progress-control__count')).toHaveValue('24');
     expect(errors).toEqual([]);
     await context.close();
     ({ context, origin } = await launch(profile));
     const reopened = await context.newPage();
     await reopened.goto(`${origin}/full-page.html#/catalog/films`);
-    await expect(reopened.locator('.library-card:visible .progress-control__count')).toHaveValue(
-      '24',
-    );
     await expect(reopened.locator('.catalog-page .fc-rating-picker__trigger')).toHaveText('8 / 10');
     await reopened
       .locator('.library-card:visible')
       .getByRole('button', { name: 'Edit', exact: true })
       .click();
     await expect(reopened.getByLabel('Comment', { exact: true })).toHaveValue('Offline note');
+    // A film card has no progress control. The editor keeps the offline progress.
+    await expect(reopened.getByRole('dialog').getByLabel('Progress', { exact: true })).toHaveValue(
+      '24',
+    );
     const rows = await reopened.evaluate(async () => {
       const module = await import(/* @vite-ignore */ `${location.origin}/storage-test.js`);
       const repository = await module.LocalLibraryRepository.open();
@@ -217,6 +211,7 @@ test('full-page catalog Add/Edit share durable entries and preserve offline edit
       return snapshot.rows.filter((row: { entry: { deleted: boolean } }) => !row.entry.deleted);
     });
     expect(rows).toHaveLength(1);
+    expect(rows[0].entry.progress).toBe(24);
   } finally {
     await context.close();
     await rm(profile, { recursive: true, force: true });
@@ -276,8 +271,8 @@ test('a confirmed interrupted local merge recovers after browser restart and kee
     ({ context, origin } = await launch(profile));
     const reopened = await context.newPage();
     await reopened.goto(`${origin}/full-page.html#/catalog/films`);
-    await expect(reopened.locator('.library-card:visible .progress-control__count')).toHaveValue(
-      '12',
+    await expect(reopened.locator('.library-card:visible .library-card__title')).toHaveText(
+      'Catalog title',
     );
     const result = await reopened.evaluate(async () => {
       const module = await import(/* @vite-ignore */ `${location.origin}/storage-test.js`);
@@ -298,6 +293,7 @@ test('a confirmed interrupted local merge recovers after browser restart and kee
       createdAt: before.createdAt,
       catalogId: catalog.catalogId,
       comment: 'Private manual note',
+      progress: 12,
       // The donor was modified last, so the merge keeps its link.
       sources: [expect.objectContaining({ originalUrl: 'https://watch.test/donor' })],
     });

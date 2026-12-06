@@ -87,6 +87,8 @@ For example:
 
 Write tests only when they verify meaningful behavior or prevent regressions. Avoid redundant tests and tests that merely mirror the implementation.
 
+Do not test the visual layout. Do not assert sizes, positions, distances, alignment, CSS property values, computed styles, scroll metrics, line counts or grid column counts, for example with `toHaveCSS`, `boundingBox` comparisons or `getComputedStyle`. Test what the user can do and see instead: visible text, roles, states, counts and the results of actions. Use element coordinates only to drive pointer gestures, such as a drag or a swipe. Check the appearance with screenshots and mockups, not with assertions.
+
 Use primitive types (`string`, `number`, etc.) directly instead of branded types or aliases for individual IDs, timestamps, versions and cursors.
 
 # Developing

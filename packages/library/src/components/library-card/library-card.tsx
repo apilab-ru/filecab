@@ -10,7 +10,7 @@ import './library-card.scss';
 
 import { useLocalStore } from '../../hooks/use-local-store';
 
-import { entryTitleFor, titleFor } from '@filecab/contracts';
+import { Category, descriptionFor, entryTitleFor, titleFor } from '@filecab/contracts';
 import { Button, Icon, IconName, RatingPicker } from '@filecab/ui';
 import { TitleGenres } from '../title-genres/title-genres';
 import { TitleDetails } from '../title-details/title-details';
@@ -30,6 +30,8 @@ export function LibraryCard({
   remove,
   onGenre,
   category,
+  element: Root = 'li',
+  progressHint = false,
   readOnly = false,
 }: LibraryCardProps) {
   const { t } = useTranslation();
@@ -51,16 +53,22 @@ export function LibraryCard({
     entry ? entryTitleFor(entry, locale, t('Untitled')) : titleFor(snapshot, locale, t('Untitled'))
   ).text;
   const total = snapshot.episodeCount;
+  // A film has no episodes to track, so its card has no progress.
+  const progress = entry !== undefined && entry.category !== Category.Films;
   const providerScore = providerRating(catalogSnapshot ?? snapshot);
   const rating = showProviderRating ? providerScore : (entry?.rating ?? 0);
   const ratingNumber = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   const ratingPrefix = showProviderRating ? '≈ ' : '';
+  // A read-only card shows the description in its body instead of the Details button.
+  const description = readOnly
+    ? descriptionFor(snapshot, locale, entry?.comment ?? '', t('noDescription'))
+    : null;
   const metadata = [snapshot.year, category ? t(category) : null].filter((item) => item !== null);
   const ratingText =
     rating > 0 ? `${ratingPrefix}${ratingNumber.format(rating)} / 10` : t('unrated');
 
   return (
-    <li
+    <Root
       className="library-card local-library__entry"
       onClick={(event) => {
         const { target, currentTarget } = event;
@@ -138,14 +146,15 @@ export function LibraryCard({
           </Button>
         )}
         {metadata.length > 0 && <span className="library-card__year">{metadata.join(' · ')}</span>}
-        {entry && readOnly && (
+        {entry && progress && readOnly && (
           <span className="library-card__progress-text">
             {t('Progress')}: {entry.progress}
             {total ? ` / ${total}` : ''}
           </span>
         )}
-        {entry && !readOnly && (
+        {entry && progress && !readOnly && (
           <ProgressControl
+            savedHint={progressHint}
             className="library-card__episodes"
             value={entry.progress}
             total={total}
@@ -185,6 +194,13 @@ export function LibraryCard({
             )}
           </span>
         )}
+        {description && (
+          <p
+            className={`library-card__description library-card__description--${description.origin}`}
+          >
+            {description.text}
+          </p>
+        )}
         {primaryAction && (
           <Button
             className={`library-card__primary-action ${primaryAction.appearance === 'link' ? 'library-card__primary-action--link' : 'fc-button--primary'}`}
@@ -203,17 +219,19 @@ export function LibraryCard({
       </div>
       <div className="library-card__overlay-bar">
         <TitleGenres genres={snapshot.genres} onSelect={onGenre} />
-        <button
-          ref={detailsToggle}
-          type="button"
-          className="library-card__details-toggle"
-          aria-label={t('details')}
-          aria-expanded={details}
-          aria-controls={details ? detailsId : undefined}
-          onClick={() => setDetails(!details)}
-        >
-          <span aria-hidden="true">i</span>
-        </button>
+        {!readOnly && (
+          <button
+            ref={detailsToggle}
+            type="button"
+            className="library-card__details-toggle"
+            aria-label={t('details')}
+            aria-expanded={details}
+            aria-controls={details ? detailsId : undefined}
+            onClick={() => setDetails(!details)}
+          >
+            <span aria-hidden="true">i</span>
+          </button>
+        )}
       </div>
       {details && (
         <TitleDetails
@@ -225,6 +243,6 @@ export function LibraryCard({
           onGenre={onGenre}
         />
       )}
-    </li>
+    </Root>
   );
 }

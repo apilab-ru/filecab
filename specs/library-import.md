@@ -158,7 +158,7 @@ owner signs in and syncs.
 - An entry with several matches or no match opens the [link dialog](screens/catalog-match-resolve-dialog.png). The dialog searches the catalog of the category for the entry title.
 - Put the search field, its Clear action, Delete library entry and Close in the dialog header. On narrow screens, put the search field below the title and buttons. Keep the header visible. Scroll the result area.
 - Make the Delete library entry button 32 by 32 CSS pixels. Make the dialog at most 1224 CSS pixels wide and keep a margin to the window edges.
-- Show the results with the shared library card and the same loading skeletons, in the same columns as the library grid. A card shows the year and the category, the approximate provider rating, the genre icons and Details. Put the Link action at the bottom right of the card body. A card has no personal edit or delete controls.
+- Show the results with the shared library card and the same loading skeletons, in the same columns as the library grid. A card shows the year and the category, the approximate provider rating, the description and the genre icons. It has no Details button. Put the Link action at the bottom right of the card body. A card has no personal edit or delete controls.
 - Link opens the shared editor. Save links the entry with the ordinary catalog association. Delete library entry closes the dialog and offers the usual Undo.
 - An unexpected failure ends only the job of that provider and goes to Sentry.
 

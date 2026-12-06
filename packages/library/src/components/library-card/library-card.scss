@@ -22,7 +22,7 @@
     outline-offset: 2px;
   }
 
-  .title-results--grid &:has(> .title-details) .library-card__body {
+  :is(.title-results--grid, .mobile-results--grid) &:has(> .title-details) .library-card__body {
     visibility: hidden;
   }
 
@@ -344,6 +344,11 @@
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
 
+    // A mobile card has a narrower body and shows up to two lines.
+    .mobile-results--grid & {
+      -webkit-line-clamp: 2;
+    }
+
     .title-results--list & {
       display: inline;
     }
@@ -484,6 +489,40 @@
     }
   }
 
+  &__description {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    align-self: stretch;
+    // The text does not size the card. It scrolls inside the free space of the body.
+    contain: size;
+    margin: 8px 0;
+    padding-right: 6px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    font-size: 13px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    scrollbar-width: thin;
+
+    .title-results--list & {
+      display: none;
+    }
+
+    &--user {
+      font-style: italic;
+    }
+
+    &--fallback {
+      color: var(--fc-muted);
+    }
+
+    // An alert takes the place of the description.
+    .library-card__body:has(.library-card__alert) & {
+      display: none;
+    }
+  }
+
   &__primary-action {
     grid-column: 1 / -1;
     grid-row: 4 / 6;
@@ -494,7 +533,9 @@
     margin-top: 0;
     font-size: 14px;
 
-    .title-results--grid .library-card__body:has(.library-card__episodes) & {
+    :is(.title-results--grid, .mobile-results--grid)
+      .library-card__body:has(.library-card__episodes)
+      & {
       grid-row: 6;
       margin-top: 10px;
     }

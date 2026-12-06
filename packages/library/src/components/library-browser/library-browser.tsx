@@ -164,10 +164,10 @@ export function LibraryBrowser({
                 <MobileEntry
                   key={entry.entryId}
                   entry={entry}
-                  category={category}
                   layout={layout}
                   edit={row ? () => open(category, row) : undefined}
                   remove={row ? () => void remove(row) : undefined}
+                  onGenre={setGenre}
                   readOnly={readOnly}
                 />
               );
