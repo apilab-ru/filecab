@@ -605,6 +605,11 @@ test('a catalog data item opens a dialog that links the entry through the editor
   await dialog.getByRole('button', { name: 'Link', exact: true }).click();
   // The shared editor replaces the dialog. Save links at once, without a preview step.
   await expect(dialog).toHaveCount(0);
+  // The editor shows the poster of the catalog title, not the empty one of the manual entry.
+  await expect(page.locator('.workspace-editor__poster-image')).toHaveJSProperty(
+    'naturalWidth',
+    400,
+  );
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Association preview' })).toHaveCount(0);

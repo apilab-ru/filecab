@@ -2,6 +2,7 @@ import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Status,
+  enrichSnapshot,
   entryTitleFor,
   normalizeSourceUrl,
   titleFor,
@@ -156,7 +157,12 @@ export function WorkspaceEditor({ draft, fullScreen = false }: WorkspaceEditorPr
           row.entry.sources.some((source) => source.normalizedUrl === pageLink),
       )
     : undefined;
-  const snapshot = entry?.snapshot ?? draft.catalog?.snapshot;
+  // A catalog draft shows the catalog metadata, such as the poster. An association merges it
+  // into the entry snapshot, as the save does.
+  let snapshot = entry?.snapshot ?? draft.catalog?.snapshot;
+
+  if (entry && draft.catalog) snapshot = enrichSnapshot(entry.snapshot, draft.catalog.snapshot);
+
   const total = snapshot?.episodeCount || null;
   const [commentOpen, setCommentOpen] = useState(Boolean(values.fields.comment));
   const [failedPoster, setFailedPoster] = useState<string | null>(null);
