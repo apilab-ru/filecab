@@ -18,6 +18,7 @@ import type {
   ServerEntry,
 } from '@filecab/contracts';
 import { fetchOwnerRequest, queryClient } from '../auth/session';
+import { patchSnapshot } from './patch-snapshot';
 
 /** Carries the HTTP status of a rejected library request without its response body. */
 class LibraryRequestError extends Error {
@@ -52,27 +53,18 @@ async function ownerRequest<T>(
   return (await response.json()) as T;
 }
 
-/** Keeps website writes online and refreshes the complete owner snapshot after acknowledgement. */
+/** Keeps website writes online and puts acknowledged entries into the cached owner snapshot. */
 export function onlineWorkspaceRepository(ownerId: string): WorkspaceRepository {
   const refresh = () => queryClient.refetchQueries({ queryKey: ['library', ownerId], exact: true });
 
-  const accept = (entries: ServerEntry[]) => {
+  const accept = async (entries: ServerEntry[]) => {
     if (queryClient.getQueryData<AccountInfo | null>(['account'])?.ownerId !== ownerId) return;
 
+    // A read that started before the write can hold older data, so it must not replace the patch.
+    await queryClient.cancelQueries({ queryKey: ['library', ownerId], exact: true });
     queryClient.setQueryData<OwnerSnapshot>(['library', ownerId], (current) =>
-      current
-        ? {
-            ...current,
-            entries: [
-              ...current.entries.filter(
-                (entry) => !entries.some((next) => next.entryId === entry.entryId),
-              ),
-              ...entries.filter((entry) => !entry.deleted),
-            ],
-          }
-        : current,
+      current ? patchSnapshot(current, entries) : current,
     );
-    void queryClient.invalidateQueries({ queryKey: ['library', ownerId] });
   };
   const mutate = <T>(action: () => Promise<T>) =>
     new MutationObserver(queryClient, {
@@ -131,7 +123,7 @@ export function onlineWorkspaceRepository(ownerId: string): WorkspaceRepository 
           return saved;
         }
       });
-      accept([committed]);
+      await accept([committed]);
     },
     async preview(row, catalog, other, fields) {
       const input: CatalogAssociationRequest = {
@@ -158,7 +150,7 @@ export function onlineWorkspaceRepository(ownerId: string): WorkspaceRepository 
               previewToken: preview.previewToken,
             }),
           );
-          accept(result.entries);
+          await accept(result.entries);
         },
       };
     },
@@ -171,7 +163,7 @@ export function onlineWorkspaceRepository(ownerId: string): WorkspaceRepository 
           'DELETE',
         ),
       );
-      accept([tombstone]);
+      await accept([tombstone]);
 
       return { entry: tombstone, version: tombstone.serverVersion };
     },
@@ -181,7 +173,7 @@ export function onlineWorkspaceRepository(ownerId: string): WorkspaceRepository 
           expectedVersion: tombstone.version,
         }),
       );
-      accept([restored]);
+      await accept([restored]);
     },
     refresh,
     importer: {
@@ -224,10 +216,11 @@ export function onlineWorkspaceRepository(ownerId: string): WorkspaceRepository 
               ownerRequest<OwnerSnapshot>(ownerId, '/backup/restore', body),
             );
 
-            if (queryClient.getQueryData<AccountInfo | null>(['account'])?.ownerId === ownerId)
+            // The response is the complete restored library, so it replaces the cache.
+            if (queryClient.getQueryData<AccountInfo | null>(['account'])?.ownerId === ownerId) {
+              await queryClient.cancelQueries({ queryKey: ['library', ownerId], exact: true });
               queryClient.setQueryData<OwnerSnapshot>(['library', ownerId], snapshot);
-
-            await refresh();
+            }
           },
         };
       },

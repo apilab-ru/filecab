@@ -324,6 +324,8 @@ test('website editor keeps a conflicted draft, removes the link, deletes with Un
     rating: 0,
     serverVersion: '3',
   });
+  // Saves, deletes and Undo put the returned entry into the cache without a library read.
+  const readsAfterConflict = state.reads;
   await card.getByRole('button', { name: 'Edit', exact: true }).press('Enter');
   await expect(page.getByRole('link', { name: `https://watch.test/${manualId}` })).toBeVisible();
   await page.getByRole('button', { name: 'Remove link', exact: true }).click();
@@ -339,6 +341,8 @@ test('website editor keeps a conflicted draft, removes the link, deletes with Un
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(page.locator('.library-card__title:visible')).toHaveText('Catalog title');
   expect(state.entries[0]).toMatchObject({ deleted: false, serverVersion: '6' });
+  await page.waitForTimeout(300);
+  expect(state.reads).toBe(readsAfterConflict);
 });
 
 test('entry editor stacks its fields and keeps actions visible in a short viewport', async ({

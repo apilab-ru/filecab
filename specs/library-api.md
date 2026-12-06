@@ -87,6 +87,13 @@ transaction. The revision and the entries are from the same committed snapshot.
 
 Clients filter, sort and paginate the complete library. See [Library browsing](functionality.md#6-library-browsing).
 
+The website reads the library one time and keeps it in a cache. After a create, an update, a
+delete, a restore or a catalog association, it puts the returned entries into the cache. It
+does not read the complete library again. A returned entry replaces a cached entry only when its
+version is not older. A tombstone removes the entry. The cache revision becomes the highest
+returned version. An import reads the library again. A backup restore uses the returned library.
+A failed mutation reads the library again.
+
 ### Create
 
 `POST /library/entries` accepts editable fields, a required category, an optional entry
