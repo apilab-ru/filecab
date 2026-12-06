@@ -345,7 +345,7 @@ export const RU = {
   drop: 'Брошено',
   hide: 'Скрыто',
   watching: 'Смотрю',
-  planned: 'Запланировано',
+  planned: 'В планах',
   watched: 'Просмотрено',
   hidden: 'Скрыто',
   deletedTitle: 'Удалено: {{title}}',
@@ -368,7 +368,7 @@ export const RU = {
   reviewCount_many: '{{count, number}} сохранённых изменений требуют проверки.',
   libraryImport: 'Импорт из CSV',
   libraryImportDescription:
-    'Добавьте тайтлы из файла CSV. Нужны столбцы category и title. Также можно указать year, status, rating, progress, comment, link и reference. Разделитель — запятая, точка с запятой или табуляция. Строка без статуса получает «Просмотрено», если есть оценка, и «Запланировано», если оценки нет.',
+    'Добавьте тайтлы из файла CSV. Нужны столбцы category и title. Также можно указать year, status, rating, progress, comment, link и reference. Разделитель — запятая, точка с запятой или табуляция. Строка без статуса получает «Просмотрено», если есть оценка, и «В планах», если оценки нет.',
   libraryImportChoose: 'Выбрать файл CSV',
   libraryImportFullPage: 'Импорт на полной странице',
   libraryImportUnavailable: 'Импорт сейчас недоступен.',

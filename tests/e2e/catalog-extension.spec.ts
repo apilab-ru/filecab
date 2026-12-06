@@ -104,7 +104,7 @@ test('popup search opens the editor only after a click, saves after Save and edi
     // A saved card changes status and progress directly, without the editor.
     const status = card.getByRole('combobox', { name: 'Status' });
     const progress = card.getByRole('textbox', { name: 'Progress' });
-    await expect(status.locator('.fc-select__label')).toHaveText('Planned');
+    await expect(status).toContainText('Planned');
     await expect(progress).toHaveValue('0');
     await expect(card).toContainText('/ ?');
     await card.getByRole('button', { name: 'Add one episode' }).click();
@@ -114,7 +114,7 @@ test('popup search opens the editor only after a click, saves after Save and edi
     await expect(progress).toHaveValue('5');
     await status.click();
     await popup.getByRole('option', { name: 'Watching' }).click();
-    await expect(status.locator('.fc-select__label')).toHaveText('Watching');
+    await expect(status).toContainText('Watching');
     await expect(popup.getByRole('dialog')).toHaveCount(0);
     await result.click();
     const saved = popup.getByRole('dialog', { name: 'Edit' });

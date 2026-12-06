@@ -48,16 +48,16 @@ and from [external list sync](user-list-sync-spec.md).
 | `link`      | `url`, `ссылка`                                         |
 | `reference` | `ref`                                                   |
 
-| Value      | Aliases                                                         |
-| ---------- | --------------------------------------------------------------- |
-| `anime`    | `аниме`                                                         |
-| `films`    | `film`, `movie`, `movies`, `фильм`, `фильмы`                    |
-| `tv`       | `tv series`, `tv show`, `series`, `serial`, `сериал`, `сериалы` |
-| `planned`  | `plan`, `plan to watch`, `запланировано`, `буду смотреть`       |
-| `process`  | `watching`, `смотрю`                                            |
-| `complete` | `completed`, `watched`, `просмотрено`                           |
-| `drop`     | `dropped`, `брошено`                                            |
-| `hide`     | `hidden`, `скрыто`                                              |
+| Value      | Aliases                                                               |
+| ---------- | --------------------------------------------------------------------- |
+| `anime`    | `аниме`                                                               |
+| `films`    | `film`, `movie`, `movies`, `фильм`, `фильмы`                          |
+| `tv`       | `tv series`, `tv show`, `series`, `serial`, `сериал`, `сериалы`       |
+| `planned`  | `plan`, `plan to watch`, `запланировано`, `в планах`, `буду смотреть` |
+| `process`  | `watching`, `смотрю`                                                  |
+| `complete` | `completed`, `watched`, `просмотрено`                                 |
+| `drop`     | `dropped`, `брошено`                                                  |
+| `hide`     | `hidden`, `скрыто`                                                    |
 
 A row without a status gets `complete` when it has a rating and `planned` when it does not.
 The preview shows that the import set the status.

@@ -54,14 +54,14 @@ Optional ideas are in the [Roadmap](roadmap.md#ideas). They are not in the relea
 Category is `anime`, `films` or `tv`. Catalog format is separate. For example, an anime
 can have format `movie`, `tv`, `special`, `ova`, `ona` or `music` and stay in the anime category.
 
-| Stored status | English  | Russian       |
-| ------------- | -------- | ------------- |
-| `planned`     | Planned  | Запланировано |
-| `process`     | Watching | Смотрю        |
-| `complete`    | Watched  | Просмотрено   |
-| `drop`        | Dropped  | Брошено       |
-| `hide`        | Hidden   | Скрыто        |
-| `null`        | None     | Нет           |
+| Stored status | English  | Russian     |
+| ------------- | -------- | ----------- |
+| `planned`     | Planned  | В планах    |
+| `process`     | Watching | Смотрю      |
+| `complete`    | Watched  | Просмотрено |
+| `drop`        | Dropped  | Брошено     |
+| `hide`        | Hidden   | Скрыто      |
+| `null`        | None     | Нет         |
 
 **MODEL-01.** CRUD uses the immutable `entryId`. Matching uses a separate internal `catalogId` and verified namespaced references. Many source pages can identify one item. A later catalog association keeps the UUID of a manual entry.
 

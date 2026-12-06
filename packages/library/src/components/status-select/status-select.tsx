@@ -4,10 +4,7 @@ import { Select } from '@filecab/ui';
 import type { StatusSelectProps } from './model-status-select';
 import './status-select.scss';
 
-/**
- * Shows the entry status as a colored dropdown. Its width fits the longest status label, so a
- * status change or an open list does not move the layout.
- */
+/** Shows the entry status as a colored dropdown pill whose width fits the current label. */
 export function StatusSelect({
   value,
   disabled,
@@ -21,7 +18,6 @@ export function StatusSelect({
     <Select<Status | null>
       aria-label={t('Status')}
       dropdown
-      stableWidth
       className={`status-select status-select--${value ?? 'none'} ${className}`}
       disabled={disabled}
       value={value}

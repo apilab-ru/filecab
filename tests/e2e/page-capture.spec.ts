@@ -205,7 +205,7 @@ test('the Page tab shows the referenced record, opens it on a click, saves the p
     await status.click();
     await expect(second.getByRole('option')).toHaveCount(5);
     await second.getByRole('option', { name: 'Watching' }).click();
-    await expect(status.locator('.fc-select__label')).toHaveText('Watching');
+    await expect(status).toContainText('Watching');
     await second.setViewportSize({ width: 380, height: 600 });
     await linkedCard.getByRole('button', { name: 'The Matrix' }).click();
     await expect(second.getByRole('dialog', { name: 'Edit' })).toBeVisible();

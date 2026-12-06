@@ -83,7 +83,8 @@ Use the [popup mockup](screens/popup.png).
 Every card control that edits a status uses one status dropdown: the popup cards and the library and catalog cards on the full page and the website. The editor uses status chips, as specified in Entry editor layout.
 
 - It shows the status as a colored label. The list opens below or above the control and stays inside the window.
-- Its width fits the longest status label of the current language. A status change or an open list does not change the width.
+- Its width fits the current label and the arrow. An open list does not change the width.
+- Every status label and dropdown has one size: a pill 24 px high with 13 px semibold text. This applies to cards, list rows, the popup, the public library and the mobile rows.
 - An open list does not lock the page scroll.
 - On a card, a status choice saves at once with the current entry version. In the editor, it changes the draft.
 - A full-page card shows the dropdown on the poster. A list row shows it in the status column.

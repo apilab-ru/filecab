@@ -759,9 +759,7 @@ test('library and catalog cards share progress, status and category view control
   await expect(count).toHaveValue('21');
   // The card status uses the shared status dropdown and saves at once.
   await choose(page, 'Status', 'Dropped', firstCard);
-  await expect(
-    firstCard.getByRole('combobox', { name: 'Status' }).locator('.fc-select__label'),
-  ).toHaveText('Dropped');
+  await expect(firstCard.getByRole('combobox', { name: 'Status' })).toContainText('Dropped');
   await expect.poll(() => state.entries.some((entry) => entry.status === Status.Drop)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath('catalog-cards.png') });
   await page.getByRole('button', { name: 'List view', exact: true }).click();

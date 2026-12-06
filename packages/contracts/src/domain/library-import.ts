@@ -100,6 +100,7 @@ const STATUS_ALIASES: Readonly<Record<string, Status>> = {
   plan: Status.Planned,
   'plan to watch': Status.Planned,
   запланировано: Status.Planned,
+  'в планах': Status.Planned,
   'буду смотреть': Status.Planned,
   process: Status.Process,
   watching: Status.Process,

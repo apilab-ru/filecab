@@ -1,16 +1,26 @@
 .status-select.fc-select {
-  // The width comes from the longest status label, see `stableWidth`. It never follows the value.
+  // One pill size for every status label and dropdown, see `library-card__status-text`.
   flex: none;
   justify-self: start;
-  min-height: 28px;
+  gap: 2px;
+  min-height: 24px;
   box-sizing: border-box;
-  padding: 2px 10px;
+  padding: 0 6px 0 10px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 999px;
   background: #eef1f8;
   color: #202838;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
+  line-height: 1.2;
+
+  .fc-select__icon {
+    width: 14px;
+    height: 14px;
+    flex-basis: 14px;
+    background-color: currentColor;
+    opacity: 0.7;
+  }
 
   &.status-select--process {
     background: #dbe7ff;
