@@ -1,9 +1,8 @@
 import type { Category, ListSyncField, ListSyncValues, Status, Titles } from '@filecab/contracts';
 
-/** Identifies a title in the provider namespace that the adapter writes. */
+/** Identifies a title with the reference source that the adapter writes. */
 export interface ListSyncReference {
-  namespace: string;
-  entity: string;
+  source: string;
   id: string;
 }
 
@@ -51,9 +50,8 @@ export interface ListSyncAdapter {
   readonly name: string;
   /** Library categories that the provider list contains. */
   readonly categories: Category[];
-  /** The reference namespace and entity that identify a title for this provider. */
-  readonly namespace: string;
-  readonly entity: string;
+  /** The reference source that identifies a title for this provider, for example `shikimori`. */
+  readonly source: string;
   readonly fields: ListSyncField[];
   /** Filecab statuses that the provider can store. `hide` is never exported. */
   readonly statuses: Status[];
@@ -116,5 +114,5 @@ export class ListSyncUnsupportedValueError extends Error {
 
 /** Builds a stable map key for a provider reference. */
 export function referenceKey(reference: ListSyncReference): string {
-  return JSON.stringify([reference.namespace, reference.entity, reference.id]);
+  return JSON.stringify([reference.source, reference.id]);
 }

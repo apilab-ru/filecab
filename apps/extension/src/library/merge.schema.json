@@ -1,6 +1,6 @@
 {
   "title": "Local merge journal",
-  "version": 5,
+  "version": 6,
   "primaryKey": "id",
   "type": "object",
   "properties": {
@@ -312,38 +312,18 @@
               "items": {
                 "type": "object",
                 "properties": {
-                  "namespace": {
-                    "type": "string"
-                  },
-                  "entity": {
-                    "type": "string"
+                  "source": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]*$",
+                    "maxLength": 200
                   },
                   "id": {
-                    "type": "string"
-                  },
-                  "granularity": {
                     "type": "string",
-                    "enum": ["series", "season", "film", "special", "edition", "unknown"]
-                  },
-                  "provenance": {
-                    "type": "object",
-                    "properties": {
-                      "source": {
-                        "type": "string"
-                      },
-                      "retrievedAt": {
-                        "type": "string",
-                        "format": "date-time"
-                      },
-                      "verified": {
-                        "type": "boolean"
-                      }
-                    },
-                    "required": ["source", "retrievedAt", "verified"],
-                    "additionalProperties": false
+                    "minLength": 1,
+                    "maxLength": 200
                   }
                 },
-                "required": ["namespace", "entity", "id", "granularity", "provenance"],
+                "required": ["source", "id"],
                 "additionalProperties": false
               }
             }

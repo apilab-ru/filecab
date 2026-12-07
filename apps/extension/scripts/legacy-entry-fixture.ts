@@ -4,8 +4,8 @@ import { Category, emptySnapshot } from '@filecab/contracts';
 import oldEntrySchema from '../src/library/entry-v0.schema.json';
 
 /**
- * Stores an entry of schema 0. Its genres have label arrays and its titles and descriptions are
- * lists, which the current types reject.
+ * Stores an entry of schema 0. Its genres have label arrays, its titles and descriptions are
+ * lists and its references have namespaces, which the current types reject.
  */
 interface LegacyEntry {
   entryId: string;
@@ -47,6 +47,11 @@ export async function writeLegacyEntry(entryId: string): Promise<void> {
             { text: 'AoT', language: 'short', provenance },
           ],
           descriptions: [{ text: 'Описание', language: 'und', provenance }],
+          references: [
+            { namespace: 'smotret', entity: 'series', id: '7', granularity: 'series', provenance },
+            { namespace: 'anidb', entity: 'anime', id: '7103', granularity: 'series', provenance },
+            { namespace: 'tmdb', entity: 'tv', id: '42', granularity: 'series', provenance },
+          ],
           genres: [
             {
               genreId: 'genre-adventure',

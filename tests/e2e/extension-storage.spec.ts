@@ -834,7 +834,7 @@ test('history reset blocks uploads and preserves intent before any replacement, 
   }
 });
 
-test('an entry of storage schema 0 migrates to genre keys and language maps', async () => {
+test('an entry of storage schema 0 migrates to genre keys, language maps and source references', async () => {
   const profile = await mkdtemp(join(tmpdir(), 'filecab-genre-labels-'));
   const { context, origin } = await launch(profile);
   try {
@@ -855,6 +855,10 @@ test('an entry of storage schema 0 migrates to genre keys and language maps', as
       genres: ['adventure'],
       titles: { ru: 'Атака титанов', en: 'Attack on Titan', 'ja-Latn': 'Shingeki no Kyojin' },
       descriptions: { ru: 'Описание' },
+      references: [
+        { source: 'smotret', id: '7' },
+        { source: 'tmdb', id: 'tv/42' },
+      ],
     });
     expect(stored).not.toHaveProperty('originalTitle');
   } finally {

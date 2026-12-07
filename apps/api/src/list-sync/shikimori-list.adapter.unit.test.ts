@@ -181,7 +181,7 @@ describe('Shikimori list reads', () => {
     expect(scan.records.map((record) => record.recordId)).toEqual(['1', '2', '3']);
     const [rewatching, onHold, completed] = scan.records;
     expect(rewatching).toMatchObject({
-      reference: { namespace: 'shikimori', entity: 'anime', id: '1001' },
+      reference: { source: 'shikimori', id: '1001' },
       title: 'Звезда',
       titles: { ru: 'Звезда', en: 'Hoshi' },
       year: 2024,
@@ -264,7 +264,7 @@ describe('Shikimori list writes', () => {
     await adapter.createRecord(
       CREDENTIALS,
       ACCOUNT,
-      { namespace: 'shikimori', entity: 'anime', id: '1001' },
+      { source: 'shikimori', id: '1001' },
       { status: Status.Planned, rating: 6, progress: 2 },
     );
     expect(requests[0]!.method).toBe('POST');
@@ -292,7 +292,7 @@ describe('Shikimori list writes', () => {
       adapter.createRecord(
         CREDENTIALS,
         ACCOUNT,
-        { namespace: 'myanimelist', entity: 'anime', id: '1001' },
+        { source: 'myanimelist', id: '1001' },
         { status: Status.Planned },
       ),
     ).rejects.toBeInstanceOf(ListSyncUnsupportedValueError);

@@ -117,7 +117,7 @@ The popup Search tab uses the same catalog search contract, debounce and cancell
 ## Matching results to the library
 
 - Keep the complete owner library separate from catalog results.
-- Match a result by internal identity or a verified reference.
+- Match a result by internal identity or an equal reference.
 - Show personal fields only from the matched entry.
 - A title match is a suggestion. It needs user confirmation.
 - A category conflict or a contradictory identity stops the operation.

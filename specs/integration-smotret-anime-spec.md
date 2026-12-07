@@ -9,7 +9,7 @@ All [Catalog rules](catalog-spec.md) apply. This file defines the adapter differ
 
 ### Configuration and identity
 
-- Provider `smotret`, entity `series`.
+- Provider and reference source `smotret`. The ID is the series ID.
 - The origin is `SMOTRET_API_ORIGIN`. The default is `https://smotret-anime.online`.
 - Configure origins, optional credentials, limits and timeouts on the server.
 - A mirror shares identity only after you verify that it uses the same series IDs. Never switch mirrors to avoid restrictions.
@@ -34,7 +34,7 @@ Filecab exposes the provider through:
 
 - `GET /api/v1/catalog/search`
 - `GET /api/v1/catalog/provider-items/smotret/{id}?locale=en|ru`
-- `GET /api/v1/catalog/providers/{namespace}/{entity}/{id}?locale=en|ru`
+- `GET /api/v1/catalog/providers/{source}/{id}?locale=en|ru`
 
 Persist each accepted record through the shared identity service before you return its
 internal catalog ID.
@@ -85,19 +85,19 @@ descriptions and changed episode counts.
 
 ### External references
 
-| Source field    | Reference namespace                                 |
-| --------------- | --------------------------------------------------- |
-| Series ID       | `{ provider: "smotret", entityType: "series", id }` |
-| `myAnimeListId` | MyAnimeList anime. Never Shikimori.                 |
-| `aniDbId`       | AniDB anime                                         |
-| Shikimori ID    | Only from a Shikimori link of the series            |
+| Source field    | Reference                                              |
+| --------------- | ------------------------------------------------------ |
+| Series ID       | `{ source: "smotret", id }`                            |
+| `myAnimeListId` | `{ source: "myanimelist", id }`. Never Shikimori.      |
+| `aniDbId`       | No reference                                           |
+| Shikimori ID    | `{ source: "shikimori", id }`, only from a series link |
 
 - Never pass Shikimori IDs as MAL IDs because the numbers are equal.
 - `myAnimeListId: 0` means no MAL match. Do not create a MAL reference or a MAL score for it.
-- `aniDbId: 0` means no AniDB match. Accept the value. Do not create an AniDB reference for it.
+- Accept every `aniDbId` value, also `0`. Do not create an AniDB reference.
 - Reject negative and noninteger MAL IDs. Keep the series ID and the other results usable.
-- Ordinary search keeps MAL IDs as unverified references. An exact MAL lookup verifies a reference only when the returned record has that exact ID.
-- IDs parsed from provider links stay unverified for catalog identity. List synchronization compares the Shikimori ID from these links. See [Identity resolution](user-list-sync-spec.md#identity-resolution).
+- MAL IDs and IDs from Shikimori links identify the catalog item, as the series ID does. A reference that another catalog item has is an identity conflict for this series.
+- List synchronization compares the Shikimori ID from these links. See [Identity resolution](user-list-sync-spec.md#identity-resolution).
 - An unsupported lookup returns a capability or unresolved state.
 
 ### Titles and descriptions

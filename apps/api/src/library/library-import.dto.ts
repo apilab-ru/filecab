@@ -45,9 +45,8 @@ export class LibraryImportIssueDto {
 
 /** Documents a provider reference of an import row. */
 export class LibraryImportReferenceDto {
-  @ApiProperty({ type: String }) namespace!: string;
-  @ApiProperty({ type: String }) entity!: string;
-  @ApiProperty({ type: String }) id!: string;
+  @ApiProperty({ type: String, example: 'kinopoisk' }) source!: string;
+  @ApiProperty({ type: String, example: '326' }) id!: string;
 }
 
 /** Documents one planned import row. */

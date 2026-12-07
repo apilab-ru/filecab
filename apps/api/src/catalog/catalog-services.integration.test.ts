@@ -32,8 +32,6 @@ const database = createDatabaseClient(environment.databaseUrl);
 
 const run = randomUUID();
 
-const provenance = { source: 'fixture', retrievedAt: '2026-11-19T00:00:00.000Z', verified: true };
-
 const catalogIds = new Set<string>();
 
 const providers = new Set<string>();
@@ -71,15 +69,7 @@ function providerGenre(namespace: string, id: string): string {
 function snapshot(id: string, fields: Partial<Snapshot> = {}): Snapshot {
   return {
     ...emptySnapshot(),
-    references: [
-      {
-        namespace: `fixture-${run}`,
-        entity: 'series',
-        id,
-        granularity: Granularity.Series,
-        provenance,
-      },
-    ],
+    references: [{ source: `fixture-${run}`, id }],
     ...fields,
   };
 }
@@ -139,21 +129,27 @@ describe('catalog identities', () => {
     expect(new Set(records.map(({ catalogId }) => catalogId)).size).toBe(1);
     expect(
       await database.catalogReference.count({
-        where: { namespace: `fixture-${run}`, externalId: id },
+        where: { source: `fixture-${run}`, externalId: id },
       }),
     ).toBe(1);
   });
 
-  test('unverified, conflicting and recategorized references do not change identities', async () => {
+  test('a link of another provider identifies the catalog item', async () => {
+    const identity = identityService();
+    const link = { source: `link-${run}`, id: randomUUID() };
+    const linked = snapshot(randomUUID());
+    linked.references.push(link);
+    const first = await observe(identity, linked);
+    const again = await observe(identity, { ...emptySnapshot(), references: [link] });
+
+    expect(again.catalogId).toBe(first.catalogId);
+  });
+
+  test('conflicting and recategorized references do not change identities', async () => {
     const identity = identityService();
     const first = await observe(identity, snapshot(randomUUID()));
     const second = await observe(identity, snapshot(randomUUID()));
-    const unverified = snapshot(randomUUID());
-    unverified.references[0]!.provenance = { ...provenance, verified: false };
 
-    await expect(observe(identity, unverified)).rejects.toMatchObject({
-      code: ApiErrorCode.Conflict,
-    });
     await expect(
       observe(identity, {
         ...first.snapshot,
@@ -212,7 +208,7 @@ function fixtureProvider(): FixtureProvider {
     operations: ['search'],
     filters: [],
     ordering: [],
-    referenceNamespaces: [],
+    referenceSources: [],
     languages: [Locale.En, Locale.Ru],
   };
   const search = vi.fn<CatalogSearchAdapter['search']>();

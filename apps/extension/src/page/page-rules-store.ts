@@ -3,7 +3,7 @@ import { browser } from 'wxt/browser';
 import { API_ORIGIN } from '../auth/connection';
 
 /** The rule engine version of this extension build. */
-export const ENGINE_VERSION = 1;
+export const ENGINE_VERSION = 2;
 
 const STORAGE_KEY = 'pageRules';
 

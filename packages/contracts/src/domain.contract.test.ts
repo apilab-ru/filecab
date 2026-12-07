@@ -2,7 +2,6 @@ import { describe, expect, test } from 'vitest';
 import {
   Category,
   Status,
-  Granularity,
   Locale,
   emptySnapshot,
   equivalentReferences,
@@ -35,15 +34,7 @@ const id1 = '24fe2300-f3f1-4c3f-b318-e5e0b914f847';
 
 const id2 = '606b293a-bc5c-4eb8-8747-a24f6343aa61';
 
-const provenance = { source: 'fixture', retrievedAt: time, verified: true };
-
-const reference = (namespace = 'imdb', id = '001', entity = 'title'): ProviderReference => ({
-  namespace,
-  entity,
-  id,
-  granularity: Granularity.Film,
-  provenance,
-});
+const reference = (source = 'imdb', id = '001'): ProviderReference => ({ source, id });
 
 /** Builds a valid entry fixture with optional overrides. */
 function entry(overrides: Partial<Entry> = {}): Entry {
@@ -68,18 +59,18 @@ function entry(overrides: Partial<Entry> = {}): Entry {
 }
 
 describe('separate identities and deterministic matching', () => {
-  test('namespace, entity, string formatting, trust and installment boundaries are significant', () => {
+  test('source and the exact string ID are significant', () => {
     expect(equivalentReferences(reference(), reference())).toBe(true);
-    for (const other of [
-      reference('tmdb'),
-      reference('imdb', '1'),
-      reference('imdb', '001', 'person'),
-      { ...reference(), granularity: Granularity.Season },
-      { ...reference(), granularity: Granularity.Unknown },
-      { ...reference(), provenance: { ...provenance, verified: false } },
-    ]) {
+    expect(equivalentReferences(reference('tmdb', 'movie/1'), reference('tmdb', 'movie/1'))).toBe(
+      true,
+    );
+    for (const other of [reference('tmdb'), reference('imdb', '1')])
       expect(equivalentReferences(reference(), other)).toBe(false);
-    }
+
+    expect(equivalentReferences(reference('tmdb', 'movie/1'), reference('tmdb', 'tv/1'))).toBe(
+      false,
+    );
+
     const record = {
       provider: 'shikimori',
       accountId: '001',
@@ -93,7 +84,7 @@ describe('separate identities and deterministic matching', () => {
     expect('001').toBe('001');
   });
 
-  test('only verified identities match; equal titles and numeric IDs in other namespaces do not', () => {
+  test('equal references match; equal titles and numeric IDs of other sources do not', () => {
     const saved = entry({ snapshot: { ...emptySnapshot(), references: [reference()] } });
     expect(
       matchEntry(

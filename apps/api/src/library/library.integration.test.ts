@@ -1163,11 +1163,11 @@ test('CSV import previews rows, adds only the selection and publishes replicatio
   const outside = vi.spyOn(globalThis, 'fetch');
   const csv = [
     'Title;Type;Rating;Year;Link;Reference',
-    `Безумные родители;Film;6;2017;;kinopoisk:title:1`,
+    `Безумные родители;Film;6;2017;;kinopoisk:1`,
     `Курск;Film;10;2018;;`,
     `Other;Film;;2020;${link};`,
-    `Дандадан;Anime;10;2024;;shikimori:anime:57334`,
-    `Повтор;TV series;;2020;;kinopoisk:title:1`,
+    `Дандадан;Anime;10;2024;;shikimori:57334`,
+    `Повтор;TV series;;2020;;kinopoisk:1`,
   ].join('\n');
 
   const preview = await previewImport(csv, owner);
@@ -1214,9 +1214,8 @@ test('CSV import previews rows, adds only the selection and publishes replicatio
     catalogId: null,
     status: 'complete',
     rating: 10,
-    snapshot: { year: 2024, references: [{ namespace: 'shikimori', id: '57334' }] },
+    snapshot: { year: 2024, references: [{ source: 'shikimori', id: '57334' }] },
   });
-  expect(added.snapshot.references[0]!.provenance.verified).toBe(false);
   expect(snapshot.entries.filter((entry) => entry.userTitle === 'Курск')).toHaveLength(1);
   const changes = await auth.database.entryChange.count({
     where: { ownerId: owner.ownerId, revision: { gt: before.revision } },

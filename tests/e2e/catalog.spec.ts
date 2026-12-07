@@ -109,7 +109,7 @@ async function backend(context: BrowserContext, initial: Entry[] = []) {
             ordering: state.ordering,
             searchOrdering: state.searchOrdering,
             languages: ['en', 'ru'],
-            referenceNamespaces: [],
+            referenceSources: [],
             browse: true,
           },
         ],

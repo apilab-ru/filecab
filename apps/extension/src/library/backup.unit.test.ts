@@ -95,6 +95,29 @@ describe('device backup validation', () => {
     expect(issuePaths(backup({ descriptions: { ja: '説明' } })).length).toBeGreaterThan(0);
   });
 
+  it('accepts source references and rejects the references of earlier backups', () => {
+    const backup = (references: unknown[]) => ({
+      schemaVersion: 1,
+      entries: [{ ...entry(first), snapshot: { ...emptySnapshot(), references } }],
+    });
+    const current = backup([
+      { source: 'imdb', id: 'tt0133093' },
+      { source: 'tmdb', id: 'movie/603' },
+    ]);
+    const provenance = { source: 'x', retrievedAt: '2026-01-01T00:00:00.000Z', verified: true };
+
+    expect(parseBackup(JSON.stringify(current))).toEqual(current);
+    expect(
+      issuePaths(
+        backup([
+          { namespace: 'imdb', entity: 'title', id: 'tt1', granularity: 'film', provenance },
+        ]),
+      ).length,
+    ).toBeGreaterThan(0);
+    expect(issuePaths(backup([{ source: 'IMDb', id: 'tt1' }])).length).toBeGreaterThan(0);
+    expect(issuePaths(backup([{ source: 'imdb', id: '' }])).length).toBeGreaterThan(0);
+  });
+
   it('rejects invalid JSON, old formats and unknown fields', () => {
     expect(issuePaths('{')).toEqual([[]]);
     expect(issuePaths([entry(first)]).length).toBeGreaterThan(0);

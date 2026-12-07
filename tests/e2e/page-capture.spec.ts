@@ -20,22 +20,14 @@ const record: CatalogRecord = {
   snapshot: {
     ...emptySnapshot(),
     titles: { en: 'The Matrix' },
-    references: [
-      {
-        namespace: 'kinopoisk',
-        entity: 'title',
-        id: '301',
-        granularity: Granularity.Film,
-        provenance: { source: 'fixture', retrievedAt: '2026-11-20T00:00:00.000Z', verified: true },
-      },
-    ],
+    references: [{ source: 'kinopoisk', id: '301' }],
   },
 };
 const extraction: PageExtraction = {
   url: pageUrl,
   title: 'Матрица',
   category: Category.Films,
-  references: [{ namespace: 'kinopoisk', entity: 'title', id: '301' }],
+  references: [{ source: 'kinopoisk', id: '301' }],
   ruleId: 'kinopoisk',
   searchOnly: false,
 };
@@ -64,13 +56,13 @@ async function launch(profile: string): Promise<{ context: BrowserContext; origi
               filters: [],
               ordering: [],
               languages: ['en', 'ru'],
-              referenceNamespaces: ['kinopoisk'],
+              referenceSources: ['kinopoisk'],
             },
           ],
         },
       });
 
-    if (url.pathname.endsWith('/catalog/providers/kinopoisk/title/301'))
+    if (url.pathname.endsWith('/catalog/providers/kinopoisk/301'))
       return route.fulfill({ json: record });
 
     if (url.pathname.endsWith('/catalog/search'))

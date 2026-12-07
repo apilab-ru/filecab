@@ -25,13 +25,13 @@ export type Titles = Record<string, string>;
 /** Holds one description for each app locale, for example `{ ru: 'Описание', en: 'Description' }`. */
 export type Descriptions = Partial<Record<Locale, string>>;
 
-/** Identifies a provider entity without conflating namespaces or installments. */
+/**
+ * Identifies a record of a provider, for example `{ source: 'myanimelist', id: '123' }`. The
+ * source is a lowercase key. A TMDB ID includes the kind: `movie/603` or `tv/1399`.
+ */
 export interface ProviderReference {
-  namespace: string;
-  entity: string;
+  source: string;
   id: string;
-  granularity: Granularity;
-  provenance: Provenance;
 }
 
 /** Identifies a list record within a remote provider account. */
@@ -171,7 +171,7 @@ export interface CatalogProviderCapability {
   browse?: boolean;
   searchFilters?: string[];
   searchOrdering?: string[];
-  referenceNamespaces: string[];
+  referenceSources: string[];
   languages: Locale[];
 }
 

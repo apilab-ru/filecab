@@ -10,6 +10,7 @@ import {
   type CatalogSearchRequest,
   type CatalogSearchResponse,
   type CatalogProviderCapability,
+  type ProviderReference,
   type Snapshot,
 } from '@filecab/contracts';
 import { plainToInstance } from 'class-transformer';
@@ -44,6 +45,12 @@ const ORDERING: Record<string, readonly [string, string]> = {
 const TITLE_LANGUAGES: Record<string, string> = { EN: 'en', RU: 'ru' };
 
 const CATALOG_PATHS = { [Category.Films]: 'film', [Category.Tv]: 'series' };
+
+/** The kind that a TMDB ID starts with, for example `movie/603`. */
+const TMDB_KINDS = { [Category.Films]: 'movie', [Category.Tv]: 'tv' };
+
+/** Reads the kind and the number of a TMDB ID. */
+const TMDB_ID = /^(movie|tv)\/([1-9]\d*)$/;
 
 const KINOPOISK_UPSTREAM_PAGE_SIZE = 50;
 
@@ -152,33 +159,14 @@ function normalizeMovie(
     { text: movie.alternativeName ?? '', language: 'und' },
   ]);
   const granularity = category === Category.Films ? Granularity.Film : Granularity.Series;
-  const references = [
-    {
-      namespace: 'kinopoisk',
-      entity: 'title',
-      id: String(movie.id),
-      granularity,
-      provenance: { source, retrievedAt, verified: true },
-    },
-  ];
+  const references: ProviderReference[] = [{ source: 'kinopoisk', id: String(movie.id) }];
 
   if (/^tt\d+$/.test(movie.externalId?.imdb ?? ''))
-    references.push({
-      namespace: 'imdb',
-      entity: 'title',
-      id: movie.externalId!.imdb!,
-      granularity,
-      provenance: { source, retrievedAt, verified: true },
-    });
+    references.push({ source: 'imdb', id: movie.externalId!.imdb! });
 
+  // TMDB uses the same numbers for movies and TV shows, so the ID keeps the kind.
   if (Number.isSafeInteger(movie.externalId?.tmdb) && movie.externalId!.tmdb! > 0)
-    references.push({
-      namespace: 'tmdb',
-      entity: category === Category.Films ? 'movie' : 'tv',
-      id: String(movie.externalId!.tmdb),
-      granularity,
-      provenance: { source, retrievedAt, verified: true },
-    });
+    references.push({ source: 'tmdb', id: `${TMDB_KINDS[category]}/${movie.externalId!.tmdb}` });
 
   const snapshot: Snapshot = {
     titles,
@@ -203,17 +191,17 @@ function normalizeMovie(
     availableEpisodeCount: null,
     providerRatings: [
       ...providerRating(movie.rating?.kp, source, retrievedAt),
-      ...(references.some((reference) => reference.namespace === 'imdb')
+      ...(references.some((reference) => reference.source === 'imdb')
         ? providerRating(
             movie.rating?.imdb,
             `https://www.imdb.com/title/${movie.externalId!.imdb}/`,
             retrievedAt,
           )
         : []),
-      ...(references.some((reference) => reference.namespace === 'tmdb')
+      ...(references.some((reference) => reference.source === 'tmdb')
         ? providerRating(
             movie.rating?.tmdb,
-            `https://www.themoviedb.org/${category === Category.Films ? 'movie' : 'tv'}/${movie.externalId!.tmdb}`,
+            `https://www.themoviedb.org/${TMDB_KINDS[category]}/${movie.externalId!.tmdb}`,
             retrievedAt,
           )
         : []),
@@ -236,7 +224,7 @@ export class KinopoiskDevAdapter implements CatalogSearchAdapter {
     searchOrdering: [],
     filters: ['year', 'format', 'providerRating'],
     ordering: Object.keys(ORDERING),
-    referenceNamespaces: ['kinopoisk', 'imdb', 'tmdb'],
+    referenceSources: ['kinopoisk', 'imdb', 'tmdb'],
     languages: [Locale.En, Locale.Ru],
   };
 
@@ -404,15 +392,16 @@ export class KinopoiskDevAdapter implements CatalogSearchAdapter {
   }
 
   /** Resolves exact KinoPoisk, IMDb or TMDB references without converting HD IDs. */
-  async resolveReference(namespace: string, entity: string, id: string): Promise<CatalogRecord> {
+  async resolveReference(source: string, id: string): Promise<CatalogRecord> {
     let movie: KinopoiskMovieDto;
+    const tmdb = TMDB_ID.exec(id);
 
-    if (namespace === 'kinopoisk' && entity === 'title' && /^\d+$/.test(id)) {
+    if (source === 'kinopoisk' && /^\d+$/.test(id)) {
       movie = await this.readMovie(id);
-    } else if (namespace === 'imdb' && entity === 'title' && /^tt\d+$/.test(id)) {
+    } else if (source === 'imdb' && /^tt\d+$/.test(id)) {
       movie = await this.resolveExternal('externalId.imdb', id);
-    } else if (namespace === 'tmdb' && ['movie', 'tv'].includes(entity) && /^\d+$/.test(id)) {
-      movie = await this.resolveExternal('externalId.tmdb', id);
+    } else if (source === 'tmdb' && tmdb) {
+      movie = await this.resolveExternal('externalId.tmdb', tmdb[2]!);
     } else {
       throw new ApiException(
         400,
@@ -423,10 +412,7 @@ export class KinopoiskDevAdapter implements CatalogSearchAdapter {
 
     const category = this.classify(movie);
 
-    if (
-      !category ||
-      (namespace === 'tmdb' && entity !== (category === Category.Films ? 'movie' : 'tv'))
-    )
+    if (!category || (source === 'tmdb' && tmdb?.[1] !== TMDB_KINDS[category]))
       throw new ApiException(404, ApiErrorCode.NotFound, 'Provider catalog record was not found');
 
     const normalized = normalizeMovie(movie, category, new Date().toISOString());
@@ -436,7 +422,7 @@ export class KinopoiskDevAdapter implements CatalogSearchAdapter {
 
   /** Reads one provider detail and persists its stable verified identity. */
   async details(id: string): Promise<CatalogRecord> {
-    return this.resolveReference('kinopoisk', 'title', id);
+    return this.resolveReference('kinopoisk', id);
   }
 
   /** Resolves a single external identifier and rejects absent or ambiguous matches. */

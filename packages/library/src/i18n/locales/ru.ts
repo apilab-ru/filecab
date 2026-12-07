@@ -398,7 +398,7 @@ export const RU = {
   libraryImportIssueProgress: 'Прогресс должен быть целым числом от 0.',
   libraryImportIssueComment: 'Комментарий слишком длинный.',
   libraryImportIssueLink: 'Ссылка должна быть адресом HTTP или HTTPS.',
-  libraryImportIssueReference: 'Укажите namespace:entity:id, например kinopoisk:title:326.',
+  libraryImportIssueReference: 'Укажите source:id, например kinopoisk:326 или tmdb:movie/603.',
   libraryImportIssueReferenceCategory: 'Источник не подходит к категории.',
   libraryImportPreviewTitle: 'Предпросмотр импорта',
   libraryImportPreviewSummary:

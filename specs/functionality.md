@@ -63,9 +63,9 @@ can have format `movie`, `tv`, `special`, `ova`, `ona` or `music` and stay in th
 | `hide`        | Hidden   | Скрыто   |
 | `null`        | None     | Нет      |
 
-**MODEL-01.** CRUD uses the immutable `entryId`. Matching uses a separate internal `catalogId` and verified namespaced references. Many source pages can identify one item. A later catalog association keeps the UUID of a manual entry.
+**MODEL-01.** CRUD uses the immutable `entryId`. Matching uses a separate internal `catalogId` and provider references `{ source, id }`. Many source pages can identify one item. A later catalog association keeps the UUID of a manual entry.
 
-**MODEL-02.** Keep provider namespaces and string IDs separate. Keep prefixes and leading zeros, for example IMDb `tt1234567`. IMDb, TMDB, MAL, Shikimori, Kinopoisk and internal IDs are not interchangeable.
+**MODEL-02.** Keep provider sources and string IDs separate. Keep prefixes and leading zeros, for example IMDb `tt1234567`. IMDb, TMDB, MAL, Shikimori, Kinopoisk and internal IDs are not interchangeable.
 
 **MODEL-03.** An entry keeps category, user title, at most one viewing link, status, rating, progress, comment, added and modified times, references and a snapshot. The snapshot has titles, descriptions, poster, year, genre keys, format and an optional episode total. See [Titles and descriptions](domain-contract.md#titles-and-descriptions).
 
@@ -89,7 +89,7 @@ can have format `movie`, `tv`, `special`, `ova`, `ona` or `music` and stay in th
 
 **PAGE-04.** An unknown or broken rule falls back to a heading or the document title. The user can correct the title and category, search the catalog or save manually. Without category evidence, require a category selection. Do not assume films. A catalog outage never blocks manual creation.
 
-**MATCH-01.** Prefer verified catalog or provider identity, then conservatively normalized saved URLs. Case-insensitive title candidates need confirmation. A substring never proves identity. Conflicting identifiers give a conflict. The first match does not win.
+**MATCH-01.** Prefer catalog or provider identity, then conservatively normalized saved URLs. Case-insensitive title candidates need confirmation. A substring never proves identity. Conflicting identifiers give a conflict. The first match does not win.
 
 **MATCH-02.** Search mode never uses the active URL for matching or saving. A saved result shows its stored metadata and an Edit action.
 
@@ -165,7 +165,7 @@ can have format `movie`, `tv`, `special`, `ova`, `ona` or `music` and stay in th
 
 **API-04.** Keep internal catalog detail lookup separate from provider-reference resolution, in routes or typed parameters.
 
-**API-05.** Upsert verified namespaced references into stable internal identities across categories and locales. Refresh catalog metadata without erasing known values or overwriting user fields.
+**API-05.** Upsert provider references into stable internal identities across categories and locales. Refresh catalog metadata without erasing known values or overwriting user fields.
 
 **API-06.** Return structured validation and service errors for catalog, genres, backup and verification. Support nullable metadata. Keep transport failure, malformed response and empty result separate.
 
@@ -211,10 +211,10 @@ contract or fixture checks, and live checks when available.
 
 | ID   | Scenario and expected result                                                                                                                                                                           | Requirements               |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
-| AC01 | Open a supported page. Extract an editable title, category and namespaced references. A parser failure offers the generic fallback.                                                                    | PAGE-01–04                 |
+| AC01 | Open a supported page. Extract an editable title, category and provider references. A parser failure offers the generic fallback.                                                                      | PAGE-01–04                 |
 | AC02 | On an unknown host or offline, create a manual entry. Open it again with all user fields unchanged.                                                                                                    | MODEL-04, PAGE-04, DATA-05 |
 | AC03 | Catalog identity and URL suggest different entries. Show the conflict. Do not edit or merge silently.                                                                                                  | MATCH-01                   |
-| AC04 | Equal numeric IDs from IMDb, TMDB, Kinopoisk and internal namespaces do not identify or delete each other.                                                                                             | MODEL-01–02                |
+| AC04 | Equal numeric IDs from IMDb, TMDB, Kinopoisk and internal sources do not identify or delete each other.                                                                                                | MODEL-01–02                |
 | AC05 | Add from the popup, the full-page library and the website. Adding the same catalog item again opens the one existing entry.                                                                            | MODEL-08, SEARCH-03–04     |
 | AC06 | A failed save keeps the changed values and Retry. A successful edit changes only the modified date.                                                                                                    | MODEL-07, EDIT-02          |
 | AC07 | Change the status or locale with an unsaved editor. Rating, progress, comment and dirty state stay.                                                                                                    | EDIT-01, LANG-01           |
@@ -233,7 +233,7 @@ contract or fixture checks, and live checks when available.
 | AC20 | A search fails or an older response arrives late. The error is different from an empty result. The newest query keeps control.                                                                         | SEARCH-02, API-06          |
 | AC21 | New browser languages select Russian or English correctly. An explicit selection persists. Plurals for 1, 2, 5, 11 and 21 are correct.                                                                 | LANG-01–02                 |
 | AC22 | Switch between English and Russian for the same title online and offline. Identity and user data stay. Field fallback and provenance stay true.                                                        | LANG-03–06                 |
-| AC23 | Restore nullable metadata and separate provider namespaces. Reject missing or invalid timestamps and old backup formats without library changes.                                                       | MODEL-02–07, BACKUP-02–03  |
+| AC23 | Restore nullable metadata and separate provider sources. Reject missing or invalid timestamps and old backup formats without library changes.                                                          | MODEL-02–07, BACKUP-02–03  |
 | AC24 | On the signed-in website without extension APIs, search, add, edit, delete, export and import work. A network failure keeps unsaved input and offers Retry.                                            | NAV-03, DATA-01            |
 | AC25 | Keyboard-only editing, 200% zoom, poster failure and malicious imported text do not block core workflows or run content.                                                                               | PLAT-03, UX-01             |
 

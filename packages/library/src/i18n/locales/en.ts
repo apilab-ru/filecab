@@ -393,7 +393,7 @@ export const EN = {
   libraryImportIssueProgress: 'The progress must be an integer, 0 or more.',
   libraryImportIssueComment: 'The comment is too long.',
   libraryImportIssueLink: 'The link must be an HTTP or HTTPS address.',
-  libraryImportIssueReference: 'Use namespace:entity:id, for example kinopoisk:title:326.',
+  libraryImportIssueReference: 'Use source:id, for example kinopoisk:326 or tmdb:movie/603.',
   libraryImportIssueReferenceCategory: 'The reference does not match the category.',
   libraryImportPreviewTitle: 'Import preview',
   libraryImportPreviewSummary:

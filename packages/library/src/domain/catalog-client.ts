@@ -46,7 +46,7 @@ export function catalogReference(
   locale: Locale,
   signal: AbortSignal,
 ) {
-  const path = [reference.namespace, reference.entity, reference.id].map(encodeURIComponent);
+  const path = [reference.source, reference.id].map(encodeURIComponent);
 
   return catalogRead<CatalogRecord>(
     origin,

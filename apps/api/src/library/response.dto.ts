@@ -7,17 +7,15 @@ export class ProvenanceDto {
   @ApiProperty({ type: Boolean }) verified!: boolean;
 }
 
-/** Documents provider identity without conflating numerical string namespaces. */
+/** Documents a provider reference: a lowercase source key and an exact string ID. */
 export class ProviderReferenceDto {
-  @ApiProperty({ type: String }) namespace!: string;
-  @ApiProperty({ type: String }) entity!: string;
-  @ApiProperty({ type: String, example: '00123' }) id!: string;
+  @ApiProperty({ type: String, example: 'imdb' }) source!: string;
   @ApiProperty({
     type: String,
-    enum: ['series', 'season', 'film', 'special', 'edition', 'unknown'],
+    example: 'tt0133093',
+    description: 'A TMDB ID is movie/{id} or tv/{id}.',
   })
-  granularity!: string;
-  @ApiProperty({ type: () => ProvenanceDto }) provenance!: ProvenanceDto;
+  id!: string;
 }
 
 /** Documents the Russian and English labels of a genre. Each language is optional. */

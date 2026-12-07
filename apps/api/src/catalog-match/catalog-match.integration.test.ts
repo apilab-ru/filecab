@@ -53,7 +53,6 @@ const environment = validateEnvironment({
   SMOTRET_ENABLED: 'true',
   SHIKIMORI_ENABLED: 'false',
 });
-const provenance = { source: 'fixture', retrievedAt: '2026-11-24T00:00:00.000Z', verified: true };
 const stateHashes: string[] = [];
 const catalogIds: string[] = [];
 
@@ -106,7 +105,7 @@ async function importRows(owner: SessionTokens, csv: string): Promise<CatalogMat
   return ((await response.json()) as LibraryImportSummary).entries;
 }
 
-/** Stores a catalog title with a verified provider ID, as a provider search would. */
+/** Stores a catalog title with a provider ID, as a provider search would. */
 async function catalogTitle(
   title: string,
   year: number,
@@ -119,11 +118,8 @@ async function catalogTitle(
     posterUrl: `https://example.com/${randomUUID()}.jpg`,
     references: [
       {
-        namespace: category === Category.Anime ? 'smotret' : 'kinopoisk',
-        entity: category === Category.Anime ? 'series' : 'title',
+        source: category === Category.Anime ? 'smotret' : 'kinopoisk',
         id: String(Math.floor(Math.random() * 1e9) + 1),
-        granularity: Granularity.Unknown,
-        provenance,
       },
     ],
   });
@@ -152,7 +148,7 @@ function stubCatalog(
           browse: false,
           filters: [],
           ordering: [],
-          referenceNamespaces: ['kinopoisk', 'imdb', 'tmdb'],
+          referenceSources: ['kinopoisk', 'imdb', 'tmdb'],
           languages: [],
         },
         {
@@ -162,7 +158,7 @@ function stubCatalog(
           browse: false,
           filters: [],
           ordering: [],
-          referenceNamespaces: ['smotret', 'myanimelist'],
+          referenceSources: ['smotret', 'myanimelist'],
           languages: [],
         },
       ],
@@ -178,8 +174,8 @@ function stubCatalog(
         hasMore: false,
       };
     },
-    resolveReference: async (namespace: string, entity: string, id: string) => {
-      const record = references.get(`${namespace}:${entity}:${id}`);
+    resolveReference: async (source: string, id: string) => {
+      const record = references.get(`${source}:${id}`);
 
       if (!record) throw new ApiException(404, ApiErrorCode.NotFound, 'Not found');
 
@@ -261,6 +257,7 @@ test('imported entries link only on exact matches and report the rest', async ()
   const twinA = await catalogTitle('Двойник', 2020);
   const twinB = await catalogTitle('Двойник', 2020);
   const byReference = await catalogTitle('Анон', 2017);
+  const anonId = byReference.snapshot.references[0]!.id;
   const yearless = await catalogTitle('Без года', 2015);
   const entries = await importRows(
     owner,
@@ -271,7 +268,7 @@ test('imported entries link only on exact matches and report the rest', async ()
       'Двойник;Film;;2020;',
       'Нет такого;Film;;2021;',
       'Без года;Film;;;',
-      'Anon;Film;8;;kinopoisk:title:77',
+      `Anon;Film;8;;kinopoisk:${anonId}`,
     ].join('\n'),
   );
   expect(entries).toHaveLength(6);
@@ -292,7 +289,7 @@ test('imported entries link only on exact matches and report the rest', async ()
 
       return [];
     },
-    new Map([['kinopoisk:title:77', byReference]]),
+    new Map([[`kinopoisk:${anonId}`, byReference]]),
   );
   await runner(catalog).drain();
 

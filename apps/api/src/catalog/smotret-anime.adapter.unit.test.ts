@@ -27,7 +27,7 @@ function series(id: number, values: Record<string, unknown> = {}) {
 function fixture(fetcher: typeof fetch, stored: (ids: string[]) => string[] = (ids) => ids) {
   const observed: Array<Record<string, any>> = [];
   const identity = {
-    storedIds: vi.fn(async (_namespace: string, _entity: string, ids: string[]) => {
+    storedIds: vi.fn(async (_source: string, ids: string[]) => {
       return new Set(stored(ids));
     }),
     observe: vi.fn(async (_category, _granularity, snapshot) => {
@@ -188,27 +188,27 @@ describe('SmotretAnimeAdapter fixtures', () => {
     expect(observed[0].titles).toEqual({ en: 'Series 12' });
     expect(observed[0].episodeCount).toBeNull();
     expect(observed[0].availableEpisodeCount).toBeNull();
-    expect(
-      observed[0].references.map(({ namespace, id, provenance }: any) => [
-        namespace,
-        id,
-        provenance.verified,
-      ]),
-    ).toEqual([
-      ['smotret', '12', true],
-      ['myanimelist', '12', false],
-      ['shikimori', '12', false],
+    expect(observed[0].references).toEqual([
+      { source: 'smotret', id: '12' },
+      { source: 'myanimelist', id: '12' },
+      { source: 'shikimori', id: '12' },
     ]);
   });
 
-  it('accepts details without an AniDB match and creates no AniDB reference', async () => {
+  it.each([0, 7103])('creates no AniDB reference for AniDB ID %s', async (aniDbId) => {
     const { adapter, observed } = fixture(async () =>
-      jsonResponse({ data: series(13, { aniDbId: 0, myAnimeListId: 0 }) }),
+      jsonResponse({
+        data: series(13, {
+          aniDbId,
+          myAnimeListId: 0,
+          links: [{ url: 'https://anidb.net/perl-bin/animedb.pl?show=anime&aid=7103' }],
+        }),
+      }),
     );
 
     await adapter.details('13');
 
-    expect(observed[0].references.map(({ namespace }: any) => namespace)).toEqual(['smotret']);
+    expect(observed[0].references).toEqual([{ source: 'smotret', id: '13' }]);
   });
 
   it.each([-1, 8])(
@@ -238,13 +238,7 @@ describe('SmotretAnimeAdapter fixtures', () => {
       expect(result.results).toHaveLength(2);
       expect(result.hasMore).toBe(false);
       expect(new URL(requestedUrl).searchParams.has('query')).toBe(false);
-      expect(observed[1].references).toEqual([
-        expect.objectContaining({
-          namespace: 'smotret',
-          id: '4',
-          provenance: expect.objectContaining({ verified: true }),
-        }),
-      ]);
+      expect(observed[1].references).toEqual([{ source: 'smotret', id: '4' }]);
       expect(observed[1].providerRatings).toEqual([]);
     },
   );

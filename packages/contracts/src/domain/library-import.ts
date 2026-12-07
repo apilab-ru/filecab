@@ -1,5 +1,4 @@
 import { Category } from '../models/category';
-import { Granularity } from '../models/granularity';
 import type { Entry } from '../models/index';
 import type {
   LibraryImportIssue,
@@ -118,23 +117,23 @@ const STATUS_ALIASES: Readonly<Record<string, Status>> = {
   скрыто: Status.Hide,
 };
 
-/** Describes one supported reference: its ID format and its categories. */
+/** Describes one supported reference: its source, its ID format and its categories. */
 interface ReferenceRule {
+  source: string;
   pattern: RegExp;
   categories: readonly Category[];
 }
 
-/** The supported references, keyed by `namespace:entity`. */
-const REFERENCE_RULES: Readonly<Record<string, ReferenceRule>> = {
-  'kinopoisk:title': { pattern: /^[1-9]\d*$/, categories: [Category.Films, Category.Tv] },
-  'imdb:title': { pattern: /^tt\d+$/, categories: [Category.Films, Category.Tv] },
-  'tmdb:movie': { pattern: /^[1-9]\d*$/, categories: [Category.Films] },
-  'tmdb:tv': { pattern: /^[1-9]\d*$/, categories: [Category.Tv] },
-  'smotret:series': { pattern: /^[1-9]\d*$/, categories: [Category.Anime] },
-  'shikimori:anime': { pattern: /^[1-9]\d*$/, categories: [Category.Anime] },
-  'myanimelist:anime': { pattern: /^[1-9]\d*$/, categories: [Category.Anime] },
-  'anidb:anime': { pattern: /^[1-9]\d*$/, categories: [Category.Anime] },
-};
+/** The supported references. A source can have several ID formats. */
+const REFERENCE_RULES: readonly ReferenceRule[] = [
+  { source: 'kinopoisk', pattern: /^[1-9]\d*$/, categories: [Category.Films, Category.Tv] },
+  { source: 'imdb', pattern: /^tt\d+$/, categories: [Category.Films, Category.Tv] },
+  { source: 'tmdb', pattern: /^movie\/[1-9]\d*$/, categories: [Category.Films] },
+  { source: 'tmdb', pattern: /^tv\/[1-9]\d*$/, categories: [Category.Tv] },
+  { source: 'smotret', pattern: /^[1-9]\d*$/, categories: [Category.Anime] },
+  { source: 'shikimori', pattern: /^[1-9]\d*$/, categories: [Category.Anime] },
+  { source: 'myanimelist', pattern: /^[1-9]\d*$/, categories: [Category.Anime] },
+];
 
 /** The separators that the import detects, in order of preference for a tie. */
 const SEPARATORS = [',', ';', '\t'] as const;
@@ -253,20 +252,25 @@ function link(value: string): string | null | undefined {
   }
 }
 
-/** Parses `namespace:entity:id` and checks the ID format. */
+/** Finds the rule of a reference by its source and ID format. */
+function referenceRule(value: LibraryImportReference): ReferenceRule | undefined {
+  return REFERENCE_RULES.find(
+    (rule) => rule.source === value.source && rule.pattern.test(value.id),
+  );
+}
+
+/** Parses `source:id` and checks the ID format. */
 function reference(value: string): LibraryImportReference | null | undefined {
   if (!value) return null;
 
   const parts = value.split(':');
 
-  if (parts.length !== 3) return undefined;
+  if (parts.length !== 2) return undefined;
 
-  const [namespace, entity, id] = parts.map((part) => part.trim()) as [string, string, string];
-  const rule = REFERENCE_RULES[`${namespace}:${entity}`];
+  const [source, id] = parts.map((part) => part.trim()) as [string, string];
+  const parsed = { source, id };
 
-  if (!rule || !rule.pattern.test(id)) return undefined;
-
-  return { namespace, entity, id };
+  return referenceRule(parsed) ? parsed : undefined;
 }
 
 /** Validates one record against the header columns. */
@@ -325,11 +329,7 @@ function parseRow(
   const parsed = reference(get('reference'));
 
   if (parsed === undefined) fail('reference', LibraryImportIssueCode.InvalidReference);
-  else if (
-    parsed &&
-    category &&
-    !REFERENCE_RULES[`${parsed.namespace}:${parsed.entity}`]!.categories.includes(category)
-  )
+  else if (parsed && category && !referenceRule(parsed)!.categories.includes(category))
     fail('reference', LibraryImportIssueCode.ReferenceCategory);
 
   if (issues.length > before) return null;
@@ -408,7 +408,7 @@ export function parseLibraryImport(text: string): {
 
 /** Builds a reference key. */
 function referenceKey(value: LibraryImportReference): string {
-  return `${value.namespace}\u0000${value.entity}\u0000${value.id}`;
+  return `${value.source}\u0000${value.id}`;
 }
 
 /** Builds a title key. The year is separate, so a missing year can match any year. */
@@ -488,20 +488,13 @@ export function planLibraryImport(
 
 /**
  * Builds a new entry from a row. The title and year form a user snapshot without a catalog
- * item. The reference stays unverified.
+ * item.
  */
 export function importedEntry(row: LibraryImportRow, entryId: string, now: string): Entry {
   const snapshot = emptySnapshot();
   snapshot.year = row.year;
 
-  if (row.reference)
-    snapshot.references = [
-      {
-        ...row.reference,
-        granularity: Granularity.Unknown,
-        provenance: { source: 'csv-import', retrievedAt: now, verified: false },
-      },
-    ];
+  if (row.reference) snapshot.references = [{ source: row.reference.source, id: row.reference.id }];
 
   return {
     schemaVersion: 1,

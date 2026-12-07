@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   Category,
-  Granularity,
   Locale,
   emptySnapshot,
   type Entry,
@@ -24,17 +23,7 @@ function row(entryId: string, fields: Partial<Entry> = {}, reference?: string) {
     sources: [],
     snapshot: {
       ...emptySnapshot(),
-      references: reference
-        ? [
-            {
-              namespace: 'kinopoisk',
-              entity: 'title',
-              id: reference,
-              granularity: Granularity.Film,
-              provenance: { source: 'fixture', retrievedAt: '', verified: true },
-            },
-          ]
-        : [],
+      references: reference ? [{ source: 'kinopoisk', id: reference }] : [],
     },
     createdAt: '2026-11-20T00:00:00.000Z',
     updatedAt: '2026-11-20T00:00:00.000Z',
@@ -52,7 +41,7 @@ function page(fields: Partial<PageExtraction> = {}): PageExtraction {
     url: 'https://www.kinopoisk.ru/film/301/',
     title: 'Матрица',
     category: Category.Films,
-    references: [{ namespace: 'kinopoisk', entity: 'title', id: '301' }],
+    references: [{ source: 'kinopoisk', id: '301' }],
     ruleId: 'kinopoisk',
     searchOnly: false,
     ...fields,

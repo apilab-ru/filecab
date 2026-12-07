@@ -246,8 +246,7 @@ export class ShikimoriListAdapter implements ListSyncAdapter {
   readonly provider = 'shikimori';
   readonly name = 'Shikimori';
   readonly categories = [Category.Anime];
-  readonly namespace = 'shikimori';
-  readonly entity = 'anime';
+  readonly source = 'shikimori';
   readonly fields = [ListSyncField.Status, ListSyncField.Rating, ListSyncField.Progress];
   readonly statuses = [Status.Planned, Status.Process, Status.Complete, Status.Drop];
 
@@ -379,8 +378,7 @@ export class ShikimoriListAdapter implements ListSyncAdapter {
     values: Partial<ListSyncValues>,
   ): Promise<RemoteListRecord> {
     if (
-      reference.namespace !== this.namespace ||
-      reference.entity !== this.entity ||
+      reference.source !== this.source ||
       !/^[1-9]\d*$/.test(reference.id) ||
       !/^[1-9]\d*$/.test(account.accountId)
     )
@@ -471,7 +469,7 @@ export class ShikimoriListAdapter implements ListSyncAdapter {
 
     return {
       recordId: String(rate.id),
-      reference: { namespace: this.namespace, entity: this.entity, id: String(anime.id) },
+      reference: { source: this.source, id: String(anime.id) },
       category: Category.Anime,
       title: titles.ru ?? titles.en ?? `Shikimori ${anime.id}`,
       titles,
@@ -492,7 +490,7 @@ export class ShikimoriListAdapter implements ListSyncAdapter {
 
     return {
       recordId: String(rate.id),
-      reference: { namespace: this.namespace, entity: this.entity, id: String(rate.target_id) },
+      reference: { source: this.source, id: String(rate.target_id) },
       category: Category.Anime,
       title: `Shikimori ${rate.target_id}`,
       titles: {},

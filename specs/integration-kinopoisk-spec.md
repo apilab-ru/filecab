@@ -11,7 +11,7 @@ Kinopoisk data, use the [library import from CSV](library-import.md).
 
 ### Configuration and scope
 
-- Provider key `kinopoisk`. References use the Kinopoisk title namespace.
+- Provider key `kinopoisk`. References use the sources `kinopoisk`, `imdb` and `tmdb`. A TMDB ID is `movie/{id}` for a film and `tv/{id}` for a series.
 - The default origin is `https://api.poiskkino.dev`. The old origin `https://api.kinopoisk.dev` redirects there with HTTP 301.
 - A replacement origin must keep existing identity mappings. Do not use `kinopoiskapiunofficial.tech`.
 - Follow HTTP redirects within the Fetch redirect limit and the request timeout.

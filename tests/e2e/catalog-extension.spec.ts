@@ -45,7 +45,7 @@ async function launch(profile: string): Promise<{ context: BrowserContext; origi
               filters: [],
               ordering: [],
               languages: ['en', 'ru'],
-              referenceNamespaces: [],
+              referenceSources: [],
               browse: true,
             },
           ],

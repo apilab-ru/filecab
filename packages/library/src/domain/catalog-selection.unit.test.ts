@@ -8,7 +8,6 @@ import {
 } from '@filecab/contracts';
 import { savedCatalogMatch } from './catalog-selection';
 
-const provenance = { source: 'fixture', retrievedAt: '2026-11-14T00:00:00.000Z', verified: true };
 const catalog: CatalogRecord = {
   schemaVersion: 1,
   catalogId: 'internal',
@@ -17,15 +16,7 @@ const catalog: CatalogRecord = {
   snapshot: {
     ...emptySnapshot(),
     titles: { en: 'Exact title' },
-    references: [
-      {
-        namespace: 'imdb',
-        entity: 'title',
-        id: 'tt001',
-        granularity: Granularity.Film,
-        provenance,
-      },
-    ],
+    references: [{ source: 'imdb', id: 'tt001' }],
   },
 };
 
@@ -55,12 +46,12 @@ function row(id: string, overrides: Partial<Entry> = {}) {
 }
 
 describe('catalog selection', () => {
-  it('does not promote equal titles or cross-namespace numeric IDs to identity', () => {
+  it('does not promote equal titles or numeric IDs of other sources to identity', () => {
     const manual = row('manual');
     const collision = row('numeric', {
       snapshot: {
         ...emptySnapshot(),
-        references: [{ ...catalog.snapshot.references[0]!, namespace: 'tmdb' }],
+        references: [{ ...catalog.snapshot.references[0]!, source: 'tmdb' }],
       },
     });
 

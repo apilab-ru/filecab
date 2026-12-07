@@ -10,7 +10,7 @@
 | Concern          | Rule                                                                                                                                                            |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Validation       | Shared models are types only. No runtime parsers and no client DTO validation. Server DTOs use class-validator and class-transformer without implicit coercion. |
-| Identity         | UUIDs, provider IDs, timestamps, versions and cursors are primitive strings. No branded types or aliases. Keep namespaces, prefixes and leading zeros.          |
+| Identity         | UUIDs, provider IDs, timestamps, versions and cursors are primitive strings. No branded types or aliases. Keep sources, prefixes and leading zeros.             |
 | Envelopes        | Use `schemaVersion: 1`. UTC timestamps include milliseconds.                                                                                                    |
 | Versions         | Canonical decimal strings, at most 128 digits. Versions start at 1. Cursors start at 0. Guest and new entries have a null `serverVersion`.                      |
 | Missing metadata | Use null scalars and null array collections. Never invent numeric zeros.                                                                                        |
@@ -65,15 +65,15 @@ catalog operation.
 - A no-op keeps timestamps and version.
 - A semantic edit needs a server time that does not decrease and a version that increases.
 - Entry changes and source changes commit together.
-- Setting a catalog association requires verified resolution and duplicate and category checks.
+- Setting a catalog association requires resolution and duplicate and category checks.
 - Removing a catalog association keeps the snapshot, UUID and user fields. The entry then needs a valid manual title.
 - A metadata refresh is not a user edit. It keeps user fields, known metadata and other translations.
 
 ## Matching
 
-Match in this order: catalog identity, then verified compatible references, then saved
-sources. Report contradictions and category conflicts deterministically. Unverified
-references do not prove identity.
+Match in this order: catalog identity, then equal references, then saved sources. Report
+contradictions and category conflicts deterministically. Two references with the same source
+and different IDs contradict each other.
 
 ## Replication models
 
@@ -97,6 +97,8 @@ formats. Product rules are in [Backup and restore](functionality.md#8-backup-and
 Snapshot genres are genre keys, for example `["adventure", "comedy"]`. Import also accepts the
 genre objects of earlier backups, `{ genreId, key, labels }`, and keeps only their keys.
 Import rejects the title and description lists of earlier backups. Export the backup again.
+Import rejects the references of earlier backups, `{ namespace, entity, id, granularity,
+provenance }`.
 
 ## Titles and descriptions
 
@@ -124,6 +126,38 @@ A snapshot keeps one title for each language code and one description for each a
   not empty.
 - A refresh replaces the values of the keys that it supplies and keeps the other keys.
 - Titles and descriptions have no provenance. A snapshot has no separate original title.
+
+## Provider references
+
+A reference identifies a record in a provider. It has only a source key and an ID:
+
+```json
+{
+  "references": [
+    { "source": "myanimelist", "id": "123" },
+    { "source": "imdb", "id": "tt0133093" },
+    { "source": "tmdb", "id": "movie/603" }
+  ]
+}
+```
+
+| Source        | ID format                                  |
+| ------------- | ------------------------------------------ |
+| `kinopoisk`   | Positive integer                           |
+| `imdb`        | `tt` and digits                            |
+| `tmdb`        | `movie/{number}` or `tv/{number}`          |
+| `smotret`     | Positive integer, the Smotret Anime series |
+| `shikimori`   | Positive integer, the Shikimori anime      |
+| `myanimelist` | Positive integer, the MyAnimeList anime    |
+
+- A source key is lowercase. The user interface shows a display name for each key.
+- An ID is a string. Keep prefixes and leading zeros.
+- TMDB uses the same numbers for movies and TV shows. The kind is part of the TMDB ID.
+- A source and an ID identify one catalog item. Every reference identifies the catalog item,
+  also a reference from a link on the page of another provider.
+- References have no verification flag, granularity or provenance.
+- Do not keep AniDB references. Smotret Anime gives one AniDB ID to different films and
+  specials of one franchise.
 
 `toBackup` builds a backup from active entries. `compareBackup` reports the counts and
 conflicts of a replacement for the server and the extension. Neither is a parser.

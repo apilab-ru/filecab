@@ -45,8 +45,7 @@ export interface PageCategoryRule {
  * for example `/film/:id`. The ID must contain only digits.
  */
 export interface PageReferenceRule {
-  namespace: string;
-  entity: string;
+  source: string;
   path: string;
   category?: Category;
 }
@@ -79,10 +78,9 @@ export interface PageRulesConfig {
   sites: PageSiteRule[];
 }
 
-/** Identifies a provider record that a page names. Page references are not verified. */
+/** Identifies a provider record that a page names. */
 export interface PageReference {
-  namespace: string;
-  entity: string;
+  source: string;
   id: string;
 }
 

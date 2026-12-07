@@ -413,7 +413,7 @@ test('page rules are public, cacheable and answer a matching ETag with 304', asy
   expect(response.headers.get('access-control-allow-origin')).toBe(extensionOrigin);
   expect(response.headers.get('cache-control')).toBe('public, max-age=300');
   expect(etag).toMatch(/^"\d+-[0-9a-f]{16}"$/);
-  expect(await response.json()).toMatchObject({ schemaVersion: 1, engineVersion: 1 });
+  expect(await response.json()).toMatchObject({ schemaVersion: 1, engineVersion: 2 });
   const cached = await fetch(`${base}/api/v1/page-rules`, {
     headers: { Origin: extensionOrigin, 'If-None-Match': etag! },
   });

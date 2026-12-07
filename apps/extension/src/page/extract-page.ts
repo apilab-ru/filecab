@@ -112,8 +112,8 @@ export function extractPage(site: PageSiteRule | null, fallback: PageTextRule[])
       else if (result) id = result;
     });
 
-    if (matched && id && typeof rule.namespace === 'string' && typeof rule.entity === 'string') {
-      references.push({ namespace: rule.namespace, entity: rule.entity, id });
+    if (matched && id && typeof rule.source === 'string') {
+      references.push({ source: rule.source, id });
       referenceCategory ??= typeof rule.category === 'string' ? rule.category : null;
     }
   }

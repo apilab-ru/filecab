@@ -18,15 +18,9 @@ const catalog: CatalogRecord = {
   snapshot: { ...emptySnapshot(), year: 2020 },
 };
 
-/** Creates a provider reference with the given identity and verification state. */
-function reference(id: string, verified = true): ProviderReference {
-  return {
-    namespace: 'kinopoisk',
-    entity: 'film',
-    id,
-    granularity: Granularity.Film,
-    provenance: { source: 'kinopoisk', retrievedAt: '2025-01-01T00:00:00.000Z', verified },
-  };
+/** Creates a Kinopoisk reference with the given ID. */
+function reference(id: string): ProviderReference {
+  return { source: 'kinopoisk', id };
 }
 
 /** Creates an entry with meaningful private data for preservation checks. */
@@ -97,19 +91,23 @@ describe('catalog association intent', () => {
     ).toThrow(CatalogAssociationConflictError);
   });
 
-  it('rejects a catalog item whose verified reference names another provider item', () => {
-    const verified = {
+  it('rejects a catalog item whose reference names another record of the same source', () => {
+    const referenced = {
       ...catalog,
       snapshot: { ...catalog.snapshot, references: [reference('100')] },
     };
-    const known = (id: string, isVerified = true) => ({
+    const known = (references: ProviderReference[]) => ({
       ...entry('manual'),
-      snapshot: { ...emptySnapshot(), references: [reference(id, isVerified)] },
+      snapshot: { ...emptySnapshot(), references },
     });
 
-    expect(() => associateCatalog(known('200'), verified)).toThrow(CatalogAssociationConflictError);
-    expect(() => associateCatalog(known('100'), verified)).not.toThrow();
-    expect(() => associateCatalog(known('200', false), verified)).not.toThrow();
+    expect(() => associateCatalog(known([reference('200')]), referenced)).toThrow(
+      CatalogAssociationConflictError,
+    );
+    expect(() => associateCatalog(known([reference('100')]), referenced)).not.toThrow();
+    expect(() =>
+      associateCatalog(known([{ source: 'imdb', id: '200' }]), referenced),
+    ).not.toThrow();
   });
 
   it('keeps the survivor copy of a source link that the donor also has', () => {

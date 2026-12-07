@@ -33,7 +33,7 @@ export class CatalogProviderCapabilityDto implements CatalogProviderCapability {
   @ApiPropertyOptional({ type: [String] }) searchOrdering?: string[];
   @ApiProperty({ type: [String] }) filters!: string[];
   @ApiProperty({ type: [String] }) ordering!: string[];
-  @ApiProperty({ type: [String] }) referenceNamespaces!: string[];
+  @ApiProperty({ type: [String] }) referenceSources!: string[];
   @ApiProperty({ type: [String], enum: ['en', 'ru'] })
   languages!: CatalogProviderCapability['languages'];
 }

@@ -1,6 +1,7 @@
 import {
   ApiErrorCode,
   mergeCatalogSnapshots,
+  referenceKey,
   type CatalogRecord,
   type Category,
   type Granularity,
@@ -33,19 +34,19 @@ export class CatalogIdentityService {
     private readonly genres: CatalogGenreResolver,
   ) {}
 
-  /** Returns the external IDs of one namespace and entity that already have a catalog identity. */
-  async storedIds(namespace: string, entity: string, ids: string[]): Promise<Set<string>> {
+  /** Returns the IDs of one reference source that already have a catalog identity. */
+  async storedIds(source: string, ids: string[]): Promise<Set<string>> {
     if (!ids.length) return new Set();
 
     const rows = await this.database.catalogReference.findMany({
-      where: { namespace, entity, externalId: { in: ids } },
+      where: { source, externalId: { in: ids } },
       select: { externalId: true },
     });
 
     return new Set(rows.map((row) => row.externalId));
   }
 
-  /** Resolves verified identities and safely enriches the matching catalog record. */
+  /** Resolves the identity by the references and safely enriches the matching catalog record. */
   async observe(
     category: Category,
     granularity: Granularity,
@@ -53,17 +54,12 @@ export class CatalogIdentityService {
   ): Promise<CatalogRecord> {
     const references = [
       ...new Map(
-        snapshot.references
-          .filter((reference) => reference.provenance.verified)
-          .map((reference) => [
-            `${reference.namespace}\u0000${reference.entity}\u0000${reference.id}`,
-            reference,
-          ]),
+        snapshot.references.map((reference) => [referenceKey(reference), reference]),
       ).values(),
     ];
 
-    if (!references.length || references.some((reference) => reference.granularity !== granularity))
-      throw new ApiException(409, ApiErrorCode.Conflict, 'Verified catalog identity is required');
+    if (!references.length)
+      throw new ApiException(409, ApiErrorCode.Conflict, 'Catalog identity is required');
 
     return this.observeWithRetry(category, granularity, snapshot, references, 0);
   }
@@ -81,11 +77,7 @@ export class CatalogIdentityService {
         async (transaction) => {
           const known = await transaction.catalogReference.findMany({
             where: {
-              OR: references.map(({ namespace, entity, id }) => ({
-                namespace,
-                entity,
-                externalId: id,
-              })),
+              OR: references.map(({ source, id }) => ({ source, externalId: id })),
             },
             include: { catalog: true },
           });
@@ -123,26 +115,20 @@ export class CatalogIdentityService {
           }
 
           const knownKeys = new Set(
-            known.map(
-              (reference) =>
-                `${reference.namespace}\u0000${reference.entity}\u0000${reference.externalId}`,
+            known.map((reference) =>
+              referenceKey({ source: reference.source, id: reference.externalId }),
             ),
           );
           const additionalReferences = references.filter(
-            (reference) =>
-              !knownKeys.has(
-                `${reference.namespace}\u0000${reference.entity}\u0000${reference.id}`,
-              ),
+            (reference) => !knownKeys.has(referenceKey(reference)),
           );
 
           if (additionalReferences.length)
             await transaction.catalogReference.createMany({
               data: additionalReferences.map((reference) => ({
-                namespace: reference.namespace,
-                entity: reference.entity,
+                source: reference.source,
                 externalId: reference.id,
                 catalogId,
-                provenance: json(reference.provenance),
               })),
             });
 

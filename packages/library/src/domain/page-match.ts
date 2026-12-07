@@ -1,4 +1,5 @@
 import {
+  equivalentReferences,
   normalizeSourceUrl,
   snapshotTitles,
   type Category,
@@ -37,12 +38,7 @@ export function matchPage(
   const active = rows.filter(({ entry }) => !entry.deleted);
   const byReference = active.filter(({ entry }) =>
     page.references.some((reference) =>
-      entry.snapshot.references.some(
-        (known) =>
-          known.namespace === reference.namespace &&
-          known.entity === reference.entity &&
-          known.id === reference.id,
-      ),
+      entry.snapshot.references.some((known) => equivalentReferences(known, reference)),
     ),
   );
   const link = page.searchOnly ? null : normalizeSourceUrl(page.url);

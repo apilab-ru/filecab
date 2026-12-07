@@ -83,8 +83,8 @@ describe('CSV format', () => {
         'category,title,year,rating,progress,link,reference',
         'cartoon,A,,,,,',
         'films,,1994,11,-1,ftp://x,',
-        'tv,B,,,,https://user:pass@example.com/,kinopoisk:title:abc',
-        'anime,C,,,,,kinopoisk:title:326',
+        'tv,B,,,,https://user:pass@example.com/,kinopoisk:abc',
+        'anime,C,,,,,kinopoisk:326',
       ].join('\n'),
     );
     expect(result.rows).toEqual([]);
@@ -128,14 +128,14 @@ describe('CSV format', () => {
     const parsed = rows(
       [
         'category,title,reference',
-        'films,A,imdb:title:tt0111161',
-        'tv,B,tmdb:tv:1399',
-        'anime,C,shikimori:anime:5114',
+        'films,A,imdb:tt0111161',
+        'tv,B,tmdb:tv/1399',
+        'anime,C,shikimori:5114',
       ].join('\n'),
     );
-    expect(parsed.map((row) => row.reference?.id)).toEqual(['tt0111161', '1399', '5114']);
+    expect(parsed.map((row) => row.reference?.id)).toEqual(['tt0111161', 'tv/1399', '5114']);
     expect(
-      parseLibraryImport('category,title,reference\ntv,A,tmdb:movie:1\n').issues[0]!.code,
+      parseLibraryImport('category,title,reference\ntv,A,tmdb:movie/1\n').issues[0]!.code,
     ).toBe(LibraryImportIssueCode.ReferenceCategory);
   });
 });
@@ -153,25 +153,17 @@ describe('import plan', () => {
       ],
       snapshot: {
         ...entry({ title: 'x' }).snapshot,
-        references: [
-          {
-            namespace: 'kinopoisk',
-            entity: 'title',
-            id: '326',
-            granularity: 'unknown' as Entry['snapshot']['references'][number]['granularity'],
-            provenance: { source: 'catalog', retrievedAt: '', verified: true },
-          },
-        ],
+        references: [{ source: 'kinopoisk', id: '326' }],
       },
     });
     const plan = planLibraryImport(
       rows(
         [
           'category,title,link,reference',
-          'films,One,,kinopoisk:title:326',
+          'films,One,,kinopoisk:326',
           'films,Two,https://example.com/watch,',
-          'films,Three,,kinopoisk:title:1',
-          'films,Four,,kinopoisk:title:1',
+          'films,Three,,kinopoisk:1',
+          'films,Four,,kinopoisk:1',
           'films,Five,https://example.com/other,',
           'films,Six,https://example.com/other,',
         ].join('\n'),
@@ -196,7 +188,7 @@ describe('import plan', () => {
           'films,  ЁЛКИ ,2010,',
           'films,Ёлки,2011,',
           'tv,Ёлки,2010,',
-          'films,Ёлки,2010,kinopoisk:title:5',
+          'films,Ёлки,2010,kinopoisk:5',
           'films,New,,',
           'films,new,1999,',
         ].join('\n'),
@@ -216,7 +208,7 @@ describe('import plan', () => {
 
   test('a new entry keeps the user title, year, link and an unverified reference', () => {
     const [row] = rows(
-      'category,title,year,status,rating,progress,comment,link,reference\nanime,Fullmetal,2009,process,9,12,Note,HTTPS://Example.com/a,shikimori:anime:5114\n',
+      'category,title,year,status,rating,progress,comment,link,reference\nanime,Fullmetal,2009,process,9,12,Note,HTTPS://Example.com/a,shikimori:5114\n',
     );
     const created = importedEntry(row!, 'id-1', '2026-11-24T00:00:00.000Z');
     expect(created).toMatchObject({
@@ -231,14 +223,7 @@ describe('import plan', () => {
       sources: [{ originalUrl: 'https://example.com/a', normalizedUrl: 'https://example.com/a' }],
       snapshot: {
         year: 2009,
-        references: [
-          {
-            namespace: 'shikimori',
-            entity: 'anime',
-            id: '5114',
-            provenance: { verified: false },
-          },
-        ],
+        references: [{ source: 'shikimori', id: '5114' }],
       },
     });
   });

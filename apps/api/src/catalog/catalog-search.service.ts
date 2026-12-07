@@ -22,12 +22,7 @@ export interface CatalogSearchAdapter {
   capability: CatalogProviderCapability;
   schemaVersion: number;
   search(request: CatalogSearchRequest & { provider: string }): Promise<CatalogSearchResponse>;
-  resolveReference?(
-    namespace: string,
-    entity: string,
-    id: string,
-    locale: Locale,
-  ): Promise<CatalogRecord>;
+  resolveReference?(source: string, id: string, locale: Locale): Promise<CatalogRecord>;
   details?(id: string, locale: Locale): Promise<CatalogRecord>;
 }
 
@@ -171,15 +166,10 @@ export class CatalogSearchService {
     return normalizedResponse;
   }
 
-  /** Resolves one provider reference only through the adapter that owns its namespace. */
-  async resolveReference(
-    namespace: string,
-    entity: string,
-    id: string,
-    locale: Locale,
-  ): Promise<CatalogRecord> {
+  /** Resolves one provider reference only through the adapter that owns its source. */
+  async resolveReference(source: string, id: string, locale: Locale): Promise<CatalogRecord> {
     const adapter = this.adapters.find((candidate) =>
-      candidate.capability.referenceNamespaces.includes(namespace),
+      candidate.capability.referenceSources.includes(source),
     );
 
     if (!adapter?.resolveReference || !adapter.capability.operations.includes('resolve-reference'))
@@ -190,7 +180,7 @@ export class CatalogSearchService {
         true,
       );
 
-    return adapter.resolveReference(namespace, entity, id, locale);
+    return adapter.resolveReference(source, id, locale);
   }
 
   /** Reads provider details only when the selected adapter advertises that operation. */

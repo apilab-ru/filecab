@@ -122,15 +122,14 @@ export class CatalogController {
     };
   }
 
-  @Get('providers/:namespace/:entity/:id')
-  @ApiParam({ name: 'namespace', type: String, example: 'smotret' })
-  @ApiParam({ name: 'entity', type: String, example: 'series' })
+  @Get('providers/:source/:id')
+  @ApiParam({ name: 'source', type: String, example: 'smotret' })
   @ApiParam({ name: 'id', type: String, example: '30414' })
   @ApiQuery({ name: 'locale', enum: ['en', 'ru'], required: true })
   @ApiOperation({
     summary: 'Resolve provider details and persist a stable internal catalog identity',
     description:
-      'GET /api/v1/catalog/providers/{namespace}/{entity}/{id}?locale=en. Only enabled adapters and their documented reference namespaces are accepted.',
+      'GET /api/v1/catalog/providers/{source}/{id}?locale=en. Only enabled adapters and their documented reference sources are accepted. Encode the slash of a TMDB ID, for example movie%2F603.',
   })
   @ApiResponse({ status: 200, type: CatalogRecordDto })
   @ApiResponse({ status: 400, type: ApiErrorDto, description: 'Unsupported provider reference' })
@@ -141,13 +140,12 @@ export class CatalogController {
   @ApiResponse({ status: 503, type: ApiErrorDto, description: 'Provider operation unavailable' })
   @ApiResponse({ status: 504, type: ApiErrorDto, description: 'Provider request timed out' })
   providerDetails(
-    @Param('namespace') namespace: string,
-    @Param('entity') entity: string,
+    @Param('source') source: string,
     @Param('id') id: string,
     @Query(new RequestDtoPipe(CatalogProviderDetailsQueryDto))
     query: CatalogProviderDetailsQueryDto,
   ): Promise<CatalogRecord> {
-    return this.catalog.resolveReference(namespace, entity, id, query.locale);
+    return this.catalog.resolveReference(source, id, query.locale);
   }
 
   @Get('provider-items/:provider/:id')
@@ -175,23 +173,21 @@ export class CatalogController {
     return this.catalog.details(provider, id, query.locale);
   }
 
-  @Get('references/:namespace/:entity/:id')
-  @ApiParam({ name: 'namespace', type: String })
-  @ApiParam({ name: 'entity', type: String })
-  @ApiParam({ name: 'id', type: String, example: '00123' })
+  @Get('references/:source/:id')
+  @ApiParam({ name: 'source', type: String, example: 'imdb' })
+  @ApiParam({ name: 'id', type: String, example: 'tt0133093' })
   @ApiOperation({
     summary: 'Resolve an exact provider reference to normalized catalog details',
     description:
-      'GET /api/v1/catalog/references/{namespace}/{entity}/{id}. The string ID is matched exactly, including leading zeros.',
+      'GET /api/v1/catalog/references/{source}/{id}. The string ID is matched exactly, including leading zeros. Encode the slash of a TMDB ID, for example movie%2F603.',
   })
   @ApiResponse({ status: 200, type: CatalogRecordDto })
   async resolveReference(
-    @Param('namespace') namespace: string,
-    @Param('entity') entity: string,
+    @Param('source') source: string,
     @Param('id') id: string,
   ): Promise<CatalogRecord> {
     const reference = await this.auth.database.catalogReference.findUnique({
-      where: { namespace_entity_externalId: { namespace, entity, externalId: id } },
+      where: { source_externalId: { source, externalId: id } },
       include: { catalog: true },
     });
 

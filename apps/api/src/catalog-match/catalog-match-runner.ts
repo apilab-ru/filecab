@@ -348,16 +348,11 @@ export class CatalogMatchRunner implements OnApplicationBootstrap, OnModuleDestr
 
     // A reference identifies the title exactly. Unknown references fall back to the title.
     for (const reference of entry.snapshot.references) {
-      if (!capability.referenceNamespaces.includes(reference.namespace)) continue;
+      if (!capability.referenceSources.includes(reference.source)) continue;
 
       try {
         record = await this.provider(job, provider, () =>
-          this.catalog.resolveReference(
-            reference.namespace,
-            reference.entity,
-            reference.id,
-            titleLocale(title),
-          ),
+          this.catalog.resolveReference(reference.source, reference.id, titleLocale(title)),
         );
         break;
       } catch (error) {

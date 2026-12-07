@@ -1,5 +1,4 @@
 import {
-  Granularity,
   ListSyncErrorCode,
   ListSyncField,
   ListSyncIssue,
@@ -133,13 +132,7 @@ class Report {
 }
 
 /** Builds the snapshot of an imported entry from its remote record. */
-function importedSnapshot(record: RemoteListRecord, adapter: ListSyncAdapter): Snapshot {
-  const provenance = {
-    source: adapter.provider,
-    retrievedAt: new Date().toISOString(),
-    verified: true,
-  };
-
+function importedSnapshot(record: RemoteListRecord): Snapshot {
   return {
     titles: record.titles,
     descriptions: {},
@@ -150,7 +143,7 @@ function importedSnapshot(record: RemoteListRecord, adapter: ListSyncAdapter): S
     episodeCount: record.episodeCount,
     availableEpisodeCount: null,
     providerRatings: [],
-    references: [{ ...record.reference, granularity: Granularity.Unknown, provenance }],
+    references: [{ source: record.reference.source, id: record.reference.id }],
   };
 }
 
@@ -444,8 +437,7 @@ export class ListSyncRunner implements OnApplicationBootstrap, OnModuleDestroy {
     record: RemoteListRecord,
   ): Promise<void> {
     const data = {
-      namespace: record.reference.namespace,
-      entity: record.reference.entity,
+      source: record.reference.source,
       externalId: record.reference.id,
       remoteRecordId: record.recordId,
       acknowledged: json(record.values),
@@ -460,8 +452,7 @@ export class ListSyncRunner implements OnApplicationBootstrap, OnModuleDestroy {
           OR: [
             { remoteRecordId: record.recordId },
             {
-              namespace: record.reference.namespace,
-              entity: record.reference.entity,
+              source: record.reference.source,
               externalId: record.reference.id,
             },
           ],
@@ -492,7 +483,7 @@ export class ListSyncRunner implements OnApplicationBootstrap, OnModuleDestroy {
     for (const entry of entries) {
       const mapped = mappings.byEntry.get(entry.entryId);
       const reference: ListSyncReference | null = mapped
-        ? { namespace: mapped.namespace, entity: mapped.entity, id: mapped.externalId }
+        ? { source: mapped.source, id: mapped.externalId }
         : (references.get(entry.entryId) ?? null);
 
       if (!reference) {
@@ -750,8 +741,7 @@ export class ListSyncRunner implements OnApplicationBootstrap, OnModuleDestroy {
         OR: [
           { remoteRecordId: record.recordId },
           {
-            namespace: record.reference.namespace,
-            entity: record.reference.entity,
+            source: record.reference.source,
             externalId: record.reference.id,
           },
         ],
@@ -784,7 +774,7 @@ export class ListSyncRunner implements OnApplicationBootstrap, OnModuleDestroy {
         entryId: randomUUID(),
         category: record.category,
         catalogId: null,
-        snapshot: importedSnapshot(record, context.adapter),
+        snapshot: importedSnapshot(record),
         fields: { userTitle: record.title, ...patchFor(record.values, context.fields) },
       });
     } catch (error) {

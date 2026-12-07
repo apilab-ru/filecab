@@ -23,6 +23,7 @@ import { libraryConflictHandler } from './sync-recovery';
 import { validatorBySchema } from './generated-validators.mjs';
 import { migrateGenreKeys } from './genre-migration';
 import { migrateLanguageMaps } from './language-migration';
+import { migrateSourceReferences } from './reference-migration';
 
 /** Stores a single durable entry mutation and its recoverable deletion state. */
 export interface LocalEntry {
@@ -117,11 +118,17 @@ async function createLocalDatabase(name: string): Promise<LocalDatabase> {
           4: migrateGenreKeys,
           // Version 5 keeps titles and descriptions as language maps.
           5: migrateLanguageMaps,
+          6: migrateSourceReferences,
         },
       },
       entries: {
         schema: entrySchema as RxJsonSchema<LocalEntry>,
-        migrationStrategies: { 1: migrateGenreKeys, 2: migrateGenreKeys, 3: migrateLanguageMaps },
+        migrationStrategies: {
+          1: migrateGenreKeys,
+          2: migrateGenreKeys,
+          3: migrateLanguageMaps,
+          4: migrateSourceReferences,
+        },
         conflictHandler: libraryConflictHandler(() => database),
       },
       binding: {
@@ -135,6 +142,7 @@ async function createLocalDatabase(name: string): Promise<LocalDatabase> {
           2: migrateGenreKeys,
           3: migrateGenreKeys,
           4: migrateLanguageMaps,
+          5: migrateSourceReferences,
         },
       },
       settings: { schema: settingsSchema as RxJsonSchema<LocalSettings>, migrationStrategies: {} },

@@ -11,7 +11,7 @@ catalog screens. [Library API](library-api.md) owns private library access.
 ### Provider adapters and capabilities
 
 - Configure Smotret and Kinopoisk Dev independently.
-- Expose the enabled categories, operations, filters, ordering, reference namespaces and language support of each provider.
+- Expose the enabled categories, operations, filters, ordering, reference sources and language support of each provider.
 - Report only operations of a verified, wired adapter.
 - Reject an unsupported capability explicitly. Never ignore input or simulate success.
 - Enable a provider only after you verify its API, credentials, quotas and usage conditions.
@@ -56,10 +56,10 @@ references. Omit an unknown or inexact total. An empty result and an upstream fa
 
 ### Identity and cross-provider references
 
-- The backend owns `catalogId`. Provider references are unique `{ namespace, entity, id }` string tuples.
-- Internal details use `catalogId`. Provider resolution uses the complete tuple. Never accept a provider ID as an internal ID.
+- The backend owns `catalogId`. Provider references are unique `{ source, id }` string pairs. See [Provider references](domain-contract.md#provider-references).
+- Internal details use `catalogId`. Provider resolution uses the source and the ID. Never accept a provider ID as an internal ID.
 - Keep one internal identity across locales and repeated searches.
-- A cross-provider link needs a trusted explicit reference or a verified crosswalk with attribution.
+- A cross-provider link needs an explicit reference of a provider, for example a MyAnimeList ID or a Shikimori link on a Smotret Anime page. Every reference of a provider record identifies the catalog item.
 - Numeric equality, one candidate, similar titles and franchise relations are not proof.
 - Conflicting references stay as resolution conflicts.
 
@@ -68,8 +68,8 @@ references. Omit an unknown or inexact total. An empty result and an upstream fa
 A series, season, film, special, remake and edition with their own provider identity
 stay separate catalog records. Format is separate from category: an anime movie stays
 anime. A complete series from one provider is not equal to a season from another provider.
-Relations describe links. They never merge records. Cross-provider equivalence also needs
-compatible granularity. Unknown granularity stays unresolved. Rewatch history and
+Relations describe links. They never merge records. A reference whose catalog item has another
+category or granularity is a conflict. Rewatch history and
 automatic installment grouping are not in scope.
 
 ### Details and safe enrichment

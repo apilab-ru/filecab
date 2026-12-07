@@ -45,7 +45,6 @@ const environment = validateEnvironment({
   KINOPOISK_ENABLED: 'false',
   SHIKIMORI_ENABLED: 'false',
 });
-const provenance = { source: 'fixture', retrievedAt: '2026-11-28T00:00:00.000Z', verified: true };
 const stateHashes: string[] = [];
 const catalogIds: string[] = [];
 
@@ -91,15 +90,7 @@ function seriesSnapshot(seriesId: string, values: Partial<Snapshot> = {}): Snaps
   return {
     ...emptySnapshot(),
     titles: { ru: `Series ${seriesId}` },
-    references: [
-      {
-        namespace: 'smotret',
-        entity: 'series',
-        id: seriesId,
-        granularity: Granularity.Series,
-        provenance,
-      },
-    ],
+    references: [{ source: 'smotret', id: seriesId }],
     ...values,
   };
 }
@@ -134,7 +125,7 @@ function stubCatalog(details: (id: string) => Promise<CatalogRecord>) {
           browse: false,
           filters: [],
           ordering: [],
-          referenceNamespaces: ['smotret', 'myanimelist'],
+          referenceSources: ['smotret', 'myanimelist'],
           languages: [],
         },
       ],

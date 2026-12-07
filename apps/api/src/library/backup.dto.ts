@@ -16,6 +16,7 @@ import {
   Matches,
   Max,
   MaxLength,
+  MinLength,
   Min,
   Validate,
   ValidateIf,
@@ -23,7 +24,7 @@ import {
   ValidatorConstraint,
   type ValidatorConstraintInterface,
 } from 'class-validator';
-import { Category, Format, Granularity, Locale, Status, titleLanguage } from '@filecab/contracts';
+import { Category, Format, Locale, Status, titleLanguage } from '@filecab/contracts';
 
 /** UTC timestamp with milliseconds, as the shared contract requires. */
 const UTC_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
@@ -119,18 +120,16 @@ export class BackupProviderRatingDto {
 
 /** Validates a provider identity. */
 export class BackupProviderReferenceDto {
-  @ApiProperty({ type: String, maxLength: 200 }) @IsString() @MaxLength(200) namespace!: string;
-  @ApiProperty({ type: String, maxLength: 200 }) @IsString() @MaxLength(200) entity!: string;
-  @ApiProperty({ type: String, maxLength: 200 }) @IsString() @MaxLength(200) id!: string;
-  @ApiProperty({ type: String, enum: Granularity })
-  @IsIn(Object.values(Granularity))
-  granularity!: Granularity;
-  @ApiProperty({ type: () => BackupProvenanceDto })
-  @IsDefined()
-  @IsObject()
-  @ValidateNested()
-  @Type(() => BackupProvenanceDto)
-  provenance!: BackupProvenanceDto;
+  @ApiProperty({ type: String, maxLength: 200, pattern: '^[a-z][a-z0-9-]*$', example: 'imdb' })
+  @IsString()
+  @MaxLength(200)
+  @Matches(/^[a-z][a-z0-9-]*$/)
+  source!: string;
+  @ApiProperty({ type: String, minLength: 1, maxLength: 200, example: 'tt0133093' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  id!: string;
 }
 
 /** Validates the shape of a backup snapshot. The server stores its own catalog snapshot. */

@@ -55,7 +55,7 @@ const CASES: PageCase[] = [
     access: Access.Public,
     title: 'Провожающая в последний путь Фрирен',
     category: Category.Anime,
-    references: [{ namespace: 'smotret', entity: 'series', id: '30414' }],
+    references: [{ source: 'smotret', id: '30414' }],
     ruleId: 'smotret',
   },
   {
@@ -64,7 +64,7 @@ const CASES: PageCase[] = [
     access: Access.Public,
     title: 'Ночь ведьм',
     category: Category.Anime,
-    references: [{ namespace: 'myanimelist', entity: 'anime', id: '50668' }],
+    references: [{ source: 'myanimelist', id: '50668' }],
     ruleId: 'shikimori',
   },
   {
@@ -113,7 +113,7 @@ const CASES: PageCase[] = [
     access: Access.Profile,
     title: 'Матрица',
     category: Category.Films,
-    references: [{ namespace: 'kinopoisk', entity: 'title', id: '301' }],
+    references: [{ source: 'kinopoisk', id: '301' }],
     ruleId: 'kinopoisk',
   },
   {
@@ -122,7 +122,7 @@ const CASES: PageCase[] = [
     access: Access.Profile,
     title: 'Друзья',
     category: Category.Tv,
-    references: [{ namespace: 'kinopoisk', entity: 'title', id: '77044' }],
+    references: [{ source: 'kinopoisk', id: '77044' }],
     ruleId: 'kinopoisk',
   },
   {

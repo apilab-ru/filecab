@@ -29,10 +29,7 @@ function canonicalize(value: unknown): unknown {
 
 /** Extracts provider provenance attached to normalized metadata fields. */
 function metadataProvenance(snapshot: Snapshot): Provenance[] {
-  const provenance = [
-    ...snapshot.providerRatings.map((rating) => rating.provenance),
-    ...snapshot.references.map((reference) => reference.provenance),
-  ];
+  const provenance = snapshot.providerRatings.map((rating) => rating.provenance);
 
   return [
     ...new Map(

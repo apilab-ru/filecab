@@ -1,5 +1,10 @@
-import type { CatalogRecord, ProviderReference, Entry, EntryPatch } from '../models/index';
-import { mergeCatalogSnapshots, mergedLink, previewEntryPatch } from './rules';
+import type { CatalogRecord, Entry, EntryPatch } from '../models/index';
+import {
+  contradictoryReferences,
+  mergeCatalogSnapshots,
+  mergedLink,
+  previewEntryPatch,
+} from './rules';
 
 /** Rejects an association that would change an entry's identity, category or sources. */
 export class CatalogAssociationConflictError extends Error {
@@ -29,21 +34,10 @@ function acceptsDonor(entry: Entry, catalog: CatalogRecord, other: Entry | undef
   );
 }
 
-/** Checks whether two verified references name the same provider entity with another identity. */
-function contradicts(known: ProviderReference, incoming: ProviderReference): boolean {
-  return (
-    known.provenance.verified &&
-    incoming.provenance.verified &&
-    known.namespace === incoming.namespace &&
-    known.entity === incoming.entity &&
-    (known.id !== incoming.id || known.granularity !== incoming.granularity)
-  );
-}
-
-/** Checks that no verified entry reference contradicts a verified catalog reference. */
+/** Checks that no entry reference names another record of a source of the catalog item. */
 function agreesOnReferences(entry: Entry, catalog: CatalogRecord): boolean {
   return !entry.snapshot.references.some((known) =>
-    catalog.snapshot.references.some((incoming) => contradicts(known, incoming)),
+    catalog.snapshot.references.some((incoming) => contradictoryReferences(known, incoming)),
   );
 }
 

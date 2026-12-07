@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 3,
-  "engineVersion": 1,
+  "revision": 4,
+  "engineVersion": 2,
   "excludedHosts": ["mail.yandex.ru"],
   "fallback": [
     { "source": "selector", "selector": "h1" },
@@ -40,14 +40,14 @@
           "removeSuffix": [" онлайн"]
         }
       ],
-      "references": [{ "namespace": "smotret", "entity": "series", "path": "/catalog/*-:id" }]
+      "references": [{ "source": "smotret", "path": "/catalog/*-:id" }]
     },
     {
       "id": "shikimori",
       "hosts": ["shikimori.io", "shikimori.one"],
       "category": "anime",
       "title": [{ "source": "selector", "selector": "h1", "split": " / ", "part": 0 }],
-      "references": [{ "namespace": "myanimelist", "entity": "anime", "path": "/animes/:id-*" }]
+      "references": [{ "source": "myanimelist", "path": "/animes/:id-*" }]
     },
     {
       "id": "dreamerscast",
@@ -116,8 +116,8 @@
         { "source": "title", "before": [" (", " —"] }
       ],
       "references": [
-        { "namespace": "kinopoisk", "entity": "title", "path": "/film/:id", "category": "films" },
-        { "namespace": "kinopoisk", "entity": "title", "path": "/series/:id", "category": "tv" }
+        { "source": "kinopoisk", "path": "/film/:id", "category": "films" },
+        { "source": "kinopoisk", "path": "/series/:id", "category": "tv" }
       ]
     },
     {

@@ -24,17 +24,17 @@ and from [external list sync](user-list-sync-spec.md).
 - Reject files larger than 10 MiB before parsing. Reject more than 10,000 data rows.
 - Trim values. An empty optional value means no value.
 
-| Column      | Required | Value                                                  |
-| ----------- | -------- | ------------------------------------------------------ |
-| `category`  | Yes      | `anime`, `films` or `tv`                               |
-| `title`     | Yes      | 1–500 characters                                       |
-| `year`      | No       | Positive integer                                       |
-| `status`    | No       | `planned`, `process`, `complete`, `drop` or `hide`     |
-| `rating`    | No       | Personal rating, integer 1–10                          |
-| `progress`  | No       | Watched episodes, integer 0 or more                    |
-| `comment`   | No       | Personal note, the same limit as an ordinary edit      |
-| `link`      | No       | Viewing link, an absolute HTTP or HTTPS URL            |
-| `reference` | No       | Provider reference as `namespace:entity:id`, see below |
+| Column      | Required | Value                                              |
+| ----------- | -------- | -------------------------------------------------- |
+| `category`  | Yes      | `anime`, `films` or `tv`                           |
+| `title`     | Yes      | 1–500 characters                                   |
+| `year`      | No       | Positive integer                                   |
+| `status`    | No       | `planned`, `process`, `complete`, `drop` or `hide` |
+| `rating`    | No       | Personal rating, integer 1–10                      |
+| `progress`  | No       | Watched episodes, integer 0 or more                |
+| `comment`   | No       | Personal note, the same limit as an ordinary edit  |
+| `link`      | No       | Viewing link, an absolute HTTP or HTTPS URL        |
+| `reference` | No       | Provider reference as `source:id`, see below       |
 
 | Column      | Aliases                                                 |
 | ----------- | ------------------------------------------------------- |
@@ -64,23 +64,22 @@ The preview shows that the import set the status.
 
 ### References
 
-A reference identifies the title in a provider. It is optional. It stays an unverified
-reference after the import.
+A reference identifies the title in a provider. It is optional. It becomes a reference of the
+entry. See [Provider references](domain-contract.md#provider-references).
 
-| Reference                | ID format                 | Categories    |
-| ------------------------ | ------------------------- | ------------- |
-| `kinopoisk:title:{id}`   | Positive integer          | `films`, `tv` |
-| `imdb:title:{id}`        | `tt` and digits, as given | `films`, `tv` |
-| `tmdb:movie:{id}`        | Positive integer          | `films`       |
-| `tmdb:tv:{id}`           | Positive integer          | `tv`          |
-| `smotret:series:{id}`    | Positive integer          | `anime`       |
-| `shikimori:anime:{id}`   | Positive integer          | `anime`       |
-| `myanimelist:anime:{id}` | Positive integer          | `anime`       |
-| `anidb:anime:{id}`       | Positive integer          | `anime`       |
+| Reference          | ID format                 | Categories    |
+| ------------------ | ------------------------- | ------------- |
+| `kinopoisk:{id}`   | Positive integer          | `films`, `tv` |
+| `imdb:{id}`        | `tt` and digits, as given | `films`, `tv` |
+| `tmdb:movie/{id}`  | Positive integer          | `films`       |
+| `tmdb:tv/{id}`     | Positive integer          | `tv`          |
+| `smotret:{id}`     | Positive integer          | `anime`       |
+| `shikimori:{id}`   | Positive integer          | `anime`       |
+| `myanimelist:{id}` | Positive integer          | `anime`       |
 
-- Reject an unknown namespace or entity and an ID in a wrong format.
+- Reject an unknown source and an ID in a wrong format.
 - Reject a reference that does not agree with the row category.
-- Keep the IMDb `tt` prefix and leading zeros. Never convert one namespace into another.
+- Keep the IMDb `tt` prefix and leading zeros. Never convert one source into another.
 
 Example of a Kinopoisk list saved with a semicolon:
 
@@ -123,7 +122,7 @@ anime,Стальной алхимик: Братство,2009,process,9,12,shikim
 
 - A new entry gets the category, the user fields and the link from the row.
 - The title and year become a user snapshot. The entry has no catalog association.
-- The reference becomes an unverified saved reference.
+- The reference becomes a saved reference of the entry.
 - The owner can associate the entry with the catalog later through ordinary editing.
 
 ### Confirmation
@@ -145,7 +144,7 @@ owner signs in and syncs.
 - The jobs take turns by batches of 25 entries. A job that waits does not block the other jobs. The jobs are durable and continue after a restart.
 - An entry whose category changed to the category of another provider after it joined is skipped.
 - Only exact matches link:
-  - A reference in a namespace of the provider is resolved by its ID.
+  - A reference with a source of the provider is resolved by its ID.
   - Otherwise, the job searches by the entry title. It links only when exactly one result has the same category, an equal title and the same year. The comparison ignores case, extra spaces, quotes, the difference between `ё` and `е` and the kind of dash. Localized titles, the original title and the other provider names count. Smotret Anime sends the other names in search results (`allTitles`). They are not stored in the entry.
   - For an entry without a year, the year is not compared. It links only when exactly one result has the same category and an equal title.
 - The link uses the ordinary catalog association, with version and claim checks. User fields stay. A user title that only repeats a localized or original catalog title is cleared, so the catalog shows the title in each language. A user title that equals only another provider name stays.

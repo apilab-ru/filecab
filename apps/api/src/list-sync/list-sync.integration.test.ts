@@ -70,8 +70,7 @@ class FakeListAdapter implements ListSyncAdapter {
   readonly provider = 'fake';
   readonly name = 'Fake list';
   readonly categories = [Category.Anime];
-  readonly namespace = 'fake';
-  readonly entity = 'anime';
+  readonly source = 'fake';
   readonly fields = [ListSyncField.Status, ListSyncField.Rating, ListSyncField.Progress];
   readonly statuses = [Status.Planned, Status.Process, Status.Complete, Status.Drop];
   records = new Map<string, RemoteListRecord>();
@@ -154,7 +153,7 @@ class FakeListAdapter implements ListSyncAdapter {
   put(recordId: string, id: string, values: ListSyncValues, title = `Remote ${id}`) {
     const record: RemoteListRecord = {
       recordId,
-      reference: { namespace: 'fake', entity: 'anime', id },
+      reference: { source: 'fake', id },
       category: Category.Anime,
       title,
       titles: {},
@@ -248,15 +247,7 @@ async function entry(
     ...created,
     snapshot: {
       ...created.snapshot,
-      references: [
-        {
-          namespace: 'fake',
-          entity: 'anime',
-          id: referenceId,
-          granularity: 'unknown' as ServerEntry['snapshot']['references'][number]['granularity'],
-          provenance: { source: 'fixture', retrievedAt: created.createdAt, verified: false },
-        },
-      ],
+      references: [{ source: 'fake', id: referenceId }],
     },
   };
   await auth.database.libraryEntry.update({
@@ -465,7 +456,7 @@ test('import previews additions and changes and applies only the selection', asy
     status: Status.Planned,
     catalogId: null,
   });
-  expect(added?.snapshot.references[0]).toMatchObject({ namespace: 'fake', id: '3' });
+  expect(added?.snapshot.references[0]).toEqual({ source: 'fake', id: '3' });
   expect(added?.snapshot.titles).toEqual({ ru: 'New title', en: 'Shin' });
 
   // The preview is consumed. A second import shows the added record as linked.

@@ -12,10 +12,9 @@ export interface LibraryImportIssue {
   code: LibraryImportIssueCode;
 }
 
-/** Identifies a title in a provider, as `namespace:entity:id` in the file. */
+/** Identifies a title in a provider, as `source:id` in the file, for example `imdb:tt0133093`. */
 export interface LibraryImportReference {
-  namespace: string;
-  entity: string;
+  source: string;
   id: string;
 }
 

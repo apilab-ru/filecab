@@ -34,15 +34,15 @@ const FIRST_CURSOR = '00000000-0000-0000-0000-000000000000';
 
 /** Names the stored provider identity that a refresh job reads again. */
 interface RefreshTarget {
-  namespace: string;
-  entity: string;
+  /** The reference source of the provider records, for example `smotret`. */
+  source: string;
   /** The locale of the detail request. It changes only the order of the localized titles. */
   locale: Locale;
 }
 
 /** The providers that have a detail refresh job. */
 export const CATALOG_REFRESH_TARGETS: Readonly<Record<string, RefreshTarget>> = {
-  smotret: { namespace: 'smotret', entity: 'series', locale: Locale.Ru },
+  smotret: { source: 'smotret', locale: Locale.Ru },
 };
 
 /** Holds one stored catalog item that the job reads again. */
@@ -299,8 +299,7 @@ export class CatalogRefreshRunner implements OnApplicationBootstrap, OnModuleDes
       SELECT DISTINCT ON (r."catalogId") r."catalogId", r."externalId"
       FROM "CatalogReference" r
       JOIN "CatalogItem" c ON c."id" = r."catalogId"
-      WHERE r."namespace" = ${target.namespace}
-        AND r."entity" = ${target.entity}
+      WHERE r."source" = ${target.source}
         AND r."catalogId" > ${cursor}::uuid
         AND (
           COALESCE(c."snapshot" -> 'descriptions', '{}'::jsonb) = '{}'::jsonb

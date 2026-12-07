@@ -73,7 +73,6 @@ describe('Kinopoisk normalization and reference contracts', () => {
     // the tagged English title.
     expect(snapshot.titles).toEqual({ ru: 'Русское название', en: 'English title' });
     expect(snapshot.descriptions).toEqual({ ru: 'Описание' });
-    expect(snapshot.references[0].provenance.source).toBe('https://www.kinopoisk.ru/series/7/');
     expect(snapshot).toMatchObject({
       format: Format.TvSeries,
       posterUrl: null,
@@ -118,7 +117,7 @@ describe('Kinopoisk normalization and reference contracts', () => {
     const { snapshot } = await adapter.details('7');
 
     expect(snapshot.providerRatings).toEqual([]);
-    expect(snapshot.references.map(({ namespace }) => namespace)).toEqual(['kinopoisk']);
+    expect(snapshot.references).toEqual([{ source: 'kinopoisk', id: '7' }]);
   });
 
   it('preserves IMDb leading zeros and attributes positive scores to the correct titles', async () => {
@@ -130,12 +129,11 @@ describe('Kinopoisk normalization and reference contracts', () => {
     });
     const { snapshot } = await adapter.details('7');
 
-    expect(snapshot.references).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ namespace: 'imdb', id: 'tt00042' }),
-        expect.objectContaining({ namespace: 'tmdb', entity: 'tv', id: '42' }),
-      ]),
-    );
+    expect(snapshot.references).toEqual([
+      { source: 'kinopoisk', id: '7' },
+      { source: 'imdb', id: 'tt00042' },
+      { source: 'tmdb', id: 'tv/42' },
+    ]);
     expect(snapshot.providerRatings.map(({ provenance }) => provenance.source)).toEqual([
       'https://www.kinopoisk.ru/series/7/',
       'https://www.imdb.com/title/tt00042/',
@@ -176,21 +174,23 @@ describe('Kinopoisk normalization and reference contracts', () => {
       { id: 7, type: 'movie', externalId: { imdb: 'tt00043' } },
     );
 
-    await expect(adapter.resolveReference('imdb', 'title', 'tt00042')).rejects.toMatchObject({
+    await expect(adapter.resolveReference('imdb', 'tt00042')).rejects.toMatchObject({
       code: ApiErrorCode.InvalidResponse,
     });
     expect(observe).not.toHaveBeenCalled();
   });
 
   it.each([
-    ['kinopoisk', 'hd', 'abcdef'],
-    ['imdb', 'title', ''],
-    ['imdb', 'title', '123'],
-    ['kinopoisk', 'title', ''],
-  ])('rejects invalid references without an upstream search', async (namespace, entity, id) => {
+    ['kinopoisk', 'abcdef'],
+    ['imdb', ''],
+    ['imdb', '123'],
+    ['kinopoisk', ''],
+    ['tmdb', '603'],
+    ['tmdb', 'person/603'],
+  ])('rejects invalid references without an upstream search', async (source, id) => {
     const { adapter, fetcher } = fixture();
 
-    await expect(adapter.resolveReference(namespace, entity, id)).rejects.toMatchObject({
+    await expect(adapter.resolveReference(source, id)).rejects.toMatchObject({
       httpStatus: 400,
     });
     expect(fetcher).not.toHaveBeenCalled();
@@ -202,7 +202,7 @@ describe('Kinopoisk normalization and reference contracts', () => {
       { page: 1, limit: 2, total: 1, docs: [movie] },
       movie,
     );
-    const record = await adapter.resolveReference('imdb', 'title', 'tt00042');
+    const record = await adapter.resolveReference('imdb', 'tt00042');
 
     expect(record.catalogId).toBe('stable-id');
     expect(new URL(String(fetcher.mock.calls[0][0])).searchParams.get('externalId.imdb')).toBe(
@@ -223,7 +223,7 @@ describe('Kinopoisk normalization and reference contracts', () => {
   ])('rejects missing or ambiguous external matches: $status', async ({ docs, status }) => {
     const { adapter, fetcher, observe } = fixture({ page: 1, limit: 2, docs });
 
-    await expect(adapter.resolveReference('imdb', 'title', 'tt00042')).rejects.toMatchObject({
+    await expect(adapter.resolveReference('imdb', 'tt00042')).rejects.toMatchObject({
       httpStatus: status,
     });
     expect(fetcher).toHaveBeenCalledTimes(1);

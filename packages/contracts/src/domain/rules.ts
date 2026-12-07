@@ -1,4 +1,3 @@
-import { Granularity } from '../models/granularity';
 import { Locale } from '../models/locale';
 import type {
   Entry,
@@ -295,34 +294,19 @@ export function remoteListKey(record: RemoteListIdentity): string {
   return JSON.stringify([record.provider, record.accountId, record.entity, record.recordId]);
 }
 
-/** Builds a provider reference key preserving namespace, entity and ID. */
+/** Builds a provider reference key from the source and the ID. */
 export function referenceKey(reference: ProviderReference): string {
-  return JSON.stringify([reference.namespace, reference.entity, reference.id]);
+  return JSON.stringify([reference.source, reference.id]);
 }
 
-/** Checks whether verified references identify the same known granularity. */
+/** Checks whether two references name the same provider record. */
 export function equivalentReferences(a: ProviderReference, b: ProviderReference): boolean {
-  return (
-    a.provenance.verified &&
-    b.provenance.verified &&
-    a.granularity !== Granularity.Unknown &&
-    a.granularity === b.granularity &&
-    referenceKey(a) === referenceKey(b)
-  );
+  return a.source === b.source && a.id === b.id;
 }
 
-/** Detects conflicting verified identities within the same provider entity. */
-function contradictoryReferences(a: ProviderReference, b: ProviderReference): boolean {
-  return (
-    a.provenance.verified &&
-    b.provenance.verified &&
-    a.namespace === b.namespace &&
-    a.entity === b.entity &&
-    (a.id !== b.id ||
-      (a.granularity !== Granularity.Unknown &&
-        b.granularity !== Granularity.Unknown &&
-        a.granularity !== b.granularity))
-  );
+/** Checks whether two references name different records of the same source. */
+export function contradictoryReferences(a: ProviderReference, b: ProviderReference): boolean {
+  return a.source === b.source && a.id !== b.id;
 }
 export type MatchResult =
   | { kind: 'none' }
@@ -334,7 +318,7 @@ export type MatchResult =
     }
   | { kind: 'conflict'; entryIds: string[] };
 
-/** Matches active entries by catalog, verified reference or source and reports conflicts. */
+/** Matches active entries by catalog, reference or source and reports conflicts. */
 export function matchEntry(
   entries: readonly Entry[],
   candidate: Pick<Entry, 'category' | 'catalogId' | 'snapshot' | 'sources'>,
@@ -457,14 +441,7 @@ function mergeBy<T>(previous: T[], incoming: T[], key: (value: T) => string): T[
 
 /** Missing provider metadata never erases known values or other translations. */
 export function enrichSnapshot(previous: Snapshot, incoming: Snapshot): Snapshot {
-  const references = mergeBy(previous.references, incoming.references, (value) =>
-    JSON.stringify([
-      referenceKey(value),
-      value.granularity,
-      value.provenance.source,
-      value.provenance.verified,
-    ]),
-  );
+  const references = mergeBy(previous.references, incoming.references, referenceKey);
 
   return {
     titles: { ...previous.titles, ...incoming.titles },

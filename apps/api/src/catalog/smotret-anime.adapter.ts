@@ -5,6 +5,7 @@ import {
   Granularity,
   Locale,
   descriptionsFrom,
+  referenceKey,
   titlesFrom,
   type CatalogRecord,
   type CatalogSearchRequest,
@@ -140,27 +141,18 @@ function granularityFor(type: string | undefined): Granularity {
   return SMOTRET_TYPE_GRANULARITIES[type] ?? Granularity.Unknown;
 }
 
-/** Extracts exact external IDs from provider links without verifying their equivalence. */
+/** Extracts exact external IDs of one source from the provider links of a series. */
 function linkedReference(
   series: SmotretSeriesDto,
-  namespace: string,
-  entity: string,
+  source: string,
   pattern: RegExp,
-  provenance: Provenance,
-  granularity: Granularity,
 ): ProviderReference[] {
   const matches = (series.links ?? [])
     .map((link) => link.url ?? '')
     .map((url) => url.match(pattern)?.[1])
     .filter((id): id is string => Boolean(id));
 
-  return [...new Set(matches)].map((id) => ({
-    namespace,
-    entity,
-    id,
-    granularity,
-    provenance: { ...provenance, verified: false },
-  }));
+  return [...new Set(matches)].map((id) => ({ source, id }));
 }
 
 /** Counts only narrative episode records and preserves a missing episode array as unknown. */
@@ -221,60 +213,14 @@ function normalizeSeries(
   const descriptions = descriptionsFrom(
     (series.descriptions ?? []).map((description) => ({ text: description.value })),
   );
+  // AniDB IDs are not references: Smotret gives one AniDB ID to different films of a franchise.
   const references: ProviderReference[] = [
-    {
-      namespace: 'smotret',
-      entity: 'series',
-      id: String(series.id),
-      granularity,
-      provenance,
-    },
-    ...(series.myAnimeListId
-      ? [
-          {
-            namespace: 'myanimelist',
-            entity: 'anime',
-            id: String(series.myAnimeListId),
-            granularity,
-            provenance: { ...provenance, verified: false },
-          },
-        ]
-      : []),
-    ...(series.aniDbId
-      ? [
-          {
-            namespace: 'anidb',
-            entity: 'anime',
-            id: String(series.aniDbId),
-            granularity,
-            provenance: { ...provenance, verified: false },
-          },
-        ]
-      : []),
-    ...linkedReference(
-      series,
-      'shikimori',
-      'anime',
-      /shikimori\.(?:io|me)\/animes\/(\d+)/i,
-      provenance,
-      granularity,
-    ),
-    ...linkedReference(
-      series,
-      'anidb',
-      'anime',
-      /anidb\.net\/perl-bin\/animedb\.pl\?show=anime&aid=(\d+)/i,
-      provenance,
-      granularity,
-    ),
+    { source: 'smotret', id: String(series.id) },
+    ...(series.myAnimeListId ? [{ source: 'myanimelist', id: String(series.myAnimeListId) }] : []),
+    ...linkedReference(series, 'shikimori', /shikimori\.(?:io|me)\/animes\/(\d+)/i),
   ];
   const uniqueReferences = [
-    ...new Map(
-      references.map((reference) => [
-        `${reference.namespace}\u0000${reference.entity}\u0000${reference.id}`,
-        reference,
-      ]),
-    ).values(),
+    ...new Map(references.map((reference) => [referenceKey(reference), reference])).values(),
   ];
   const score = series.myAnimeListScore;
 
@@ -406,7 +352,7 @@ export class SmotretAnimeAdapter implements CatalogSearchAdapter {
     browse: true,
     filters: [...SMOTRET_SEARCH_FILTERS],
     ordering: ['id'],
-    referenceNamespaces: ['smotret', 'myanimelist'],
+    referenceSources: ['smotret', 'myanimelist'],
     languages: [Locale.En, Locale.Ru],
   };
 
@@ -490,7 +436,7 @@ export class SmotretAnimeAdapter implements CatalogSearchAdapter {
   }
 
   /** Resolves exact Smotret or MAL references before returning a persisted catalog identity. */
-  async resolveReference(namespace: string, entity: string, id: string): Promise<CatalogRecord> {
+  async resolveReference(source: string, id: string): Promise<CatalogRecord> {
     const numericId = Number(id);
 
     if (
@@ -503,9 +449,9 @@ export class SmotretAnimeAdapter implements CatalogSearchAdapter {
 
     let series: SmotretSeriesDto;
 
-    if (namespace === 'smotret' && entity === 'series') {
+    if (source === 'smotret') {
       series = await this.fetchSeries(numericId);
-    } else if (namespace === 'myanimelist' && entity === 'anime') {
+    } else if (source === 'myanimelist') {
       const response = validateResponse(
         await this.requestJson(
           `/series?myAnimeListId=${numericId}&limit=2&fields=${SMOTRET_FIELDS}`,
@@ -541,20 +487,12 @@ export class SmotretAnimeAdapter implements CatalogSearchAdapter {
       );
     }
 
-    if (namespace === 'myanimelist') series = await this.fetchSeries(series.id);
+    if (source === 'myanimelist') series = await this.fetchSeries(series.id);
 
     assertDetailCollectionLimits(series, this.environment.budgets.maxGenres);
 
     const retrievedAt = new Date().toISOString();
     const normalized = normalizeSeries(series, this.origin, retrievedAt, true);
-
-    if (namespace === 'myanimelist') {
-      normalized.snapshot.references = normalized.snapshot.references.map((reference) =>
-        reference.namespace === 'myanimelist' && reference.id === id
-          ? { ...reference, provenance: { ...reference.provenance, verified: true } }
-          : reference,
-      );
-    }
 
     return this.identity.observe(normalized.category, normalized.granularity, normalized.snapshot);
   }
@@ -587,7 +525,6 @@ export class SmotretAnimeAdapter implements CatalogSearchAdapter {
   private async searchDetails(page: SmotretSeriesDto[]): Promise<Map<number, SmotretSeriesDto>> {
     const stored = await this.identity.storedIds(
       'smotret',
-      'series',
       page.map((series) => String(series.id)),
     );
     const queue = page.filter((series) => !stored.has(String(series.id)));

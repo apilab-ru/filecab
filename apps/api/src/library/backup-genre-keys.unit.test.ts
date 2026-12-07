@@ -50,3 +50,18 @@ test('backup snapshots accept title and description maps and reject the lists of
   expect(errors({ titles: { en: ' padded ' } })).toBeGreaterThan(0);
   expect(errors({ descriptions: { ja: '説明' } })).toBeGreaterThan(0);
 });
+
+test('backup snapshots accept source references and reject the references of earlier backups', () => {
+  const provenance = { source: 'x', retrievedAt: '2026-01-01T00:00:00.000Z', verified: true };
+
+  expect(errors({ references: [{ source: 'tmdb', id: 'movie/603' }] })).toBe(0);
+  expect(
+    errors({
+      references: [
+        { namespace: 'imdb', entity: 'title', id: 'tt1', granularity: 'film', provenance },
+      ],
+    }),
+  ).toBeGreaterThan(0);
+  expect(errors({ references: [{ source: 'IMDb', id: 'tt1' }] })).toBeGreaterThan(0);
+  expect(errors({ references: [{ source: 'imdb', id: '' }] })).toBeGreaterThan(0);
+});

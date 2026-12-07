@@ -105,13 +105,9 @@ export class PageCategoryRuleDto {
 
 /** Validates one URL path reference rule. */
 export class PageReferenceRuleDto {
-  @ApiProperty({ type: String })
+  @ApiProperty({ type: String, example: 'kinopoisk' })
   @Matches(NAME)
-  namespace!: string;
-
-  @ApiProperty({ type: String })
-  @Matches(NAME)
-  entity!: string;
+  source!: string;
 
   @ApiProperty({ type: String, example: '/film/:id' })
   @Matches(PATH)

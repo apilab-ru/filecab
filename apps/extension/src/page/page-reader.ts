@@ -26,10 +26,7 @@ function isExtraction(value: unknown): value is PageExtraction {
     typeof page.title === 'string' &&
     Array.isArray(page.references) &&
     page.references.every(
-      (reference) =>
-        typeof reference?.namespace === 'string' &&
-        typeof reference.entity === 'string' &&
-        /^\d+$/.test(reference.id),
+      (reference) => typeof reference?.source === 'string' && /^\d+$/.test(reference.id),
     ),
   );
 }

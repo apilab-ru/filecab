@@ -1,7 +1,6 @@
 import {
   Category,
   Format,
-  Granularity,
   ListSyncField,
   Status,
   type Entry,
@@ -50,15 +49,7 @@ export const SNAPSHOT: Snapshot = {
   episodeCount: 12,
   availableEpisodeCount: 12,
   providerRatings: [{ value: 8.4, scale: 10, provenance: PROVENANCE }],
-  references: [
-    {
-      namespace: 'storybook',
-      entity: 'anime',
-      id: '1',
-      granularity: Granularity.Unknown,
-      provenance: PROVENANCE,
-    },
-  ],
+  references: [{ source: 'storybook', id: '1' }],
 };
 
 export const ENTRY: Entry = {

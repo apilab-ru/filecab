@@ -115,7 +115,7 @@ export async function activeEntries(
 
 /**
  * Finds the provider ID of each entry, from its snapshot and its catalog item. Matching
- * compares IDs in the provider namespace only, never IDs of other providers or titles.
+ * compares IDs of the provider source only, never IDs of other providers or titles.
  * An entry with two different IDs is ambiguous and gets no reference.
  */
 export async function providerReferences(
@@ -128,8 +128,7 @@ export async function providerReferences(
     ? await database.catalogReference.findMany({
         where: {
           catalogId: { in: catalogIds },
-          namespace: adapter.namespace,
-          entity: adapter.entity,
+          source: adapter.source,
         },
       })
     : [];
@@ -139,17 +138,11 @@ export async function providerReferences(
     const ids = new Set<string>();
 
     for (const reference of entry.snapshot.references)
-      if (reference.namespace === adapter.namespace && reference.entity === adapter.entity)
-        ids.add(reference.id);
+      if (reference.source === adapter.source) ids.add(reference.id);
 
     for (const row of catalogRows) if (row.catalogId === entry.catalogId) ids.add(row.externalId);
 
-    if (ids.size === 1)
-      result.set(entry.entryId, {
-        namespace: adapter.namespace,
-        entity: adapter.entity,
-        id: [...ids][0]!,
-      });
+    if (ids.size === 1) result.set(entry.entryId, { source: adapter.source, id: [...ids][0]! });
   }
 
   return result;

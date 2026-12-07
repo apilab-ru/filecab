@@ -12,7 +12,7 @@ authentication.
 ### Entry identity
 
 CRUD addresses immutable entry UUIDs. A client can generate the UUID. Keep owner,
-category, optional internal `catalogId` and namespaced provider references separate.
+category, optional internal `catalogId` and provider references separate.
 Equal provider numbers do not prove identity. Entry IDs stay reserved after deletion.
 
 ### Ownership
@@ -49,7 +49,7 @@ A database uniqueness constraint, scoped to the owner, protects active catalog a
 A deleted entry keeps its complete document but releases its active catalog claim. Restore
 fails atomically if another entry now claims the same catalog identity.
 
-Catalog references are unique by namespace, entity and exact string ID. Genre mappings keep
+Catalog references are unique by source and exact string ID. Genre mappings keep
 their language and provenance. Snapshots keep titles and descriptions as language maps and
 only genre keys. Genre labels are `{ ru, en }` in the genre list.
 

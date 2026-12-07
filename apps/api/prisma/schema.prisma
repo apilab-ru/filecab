@@ -115,17 +115,15 @@ model CatalogMetadataCache {
 }
 
 /// Namespaced provider identity mapped to one internal catalog item.
-/// The composite key preserves entity scope and exact string IDs, including leading zeros.
+/// A provider reference `{ source, id }` that identifies one catalog item. A TMDB ID keeps
+/// the kind: `movie/603` or `tv/1399`. IDs are exact strings, including leading zeros.
 model CatalogReference {
-  namespace  String
-  entity     String
+  source     String
   externalId String
   catalogId  String      @db.Uuid
   catalog    CatalogItem @relation(fields: [catalogId], references: [id], onDelete: Cascade)
-  /// Shared-contract Provenance: source, retrievedAt and verified.
-  provenance Json
 
-  @@id([namespace, entity, externalId])
+  @@id([source, externalId])
 }
 
 /// Catalog text with its actual language, field name and source provenance.
@@ -307,8 +305,7 @@ model ListSyncItem {
   connection     ListSyncConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
   /// No entry foreign key: a deleted entry keeps its tombstone and the mapping stays inert.
   entryId        String             @db.Uuid
-  namespace      String
-  entity         String
+  source         String
   externalId     String
   remoteRecordId String
   /// Last ListSyncValues that the provider confirmed.
@@ -319,7 +316,7 @@ model ListSyncItem {
 
   @@id([connectionId, entryId])
   @@unique([connectionId, remoteRecordId])
-  @@unique([connectionId, namespace, entity, externalId])
+  @@unique([connectionId, source, externalId])
 }
 
 /// Durable export or import job. One queued or running job for each connection is enforced
