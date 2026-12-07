@@ -282,6 +282,80 @@ describe('catalog search cache', () => {
     expect(search).toHaveBeenCalledTimes(2);
   });
 
+  test('a cached page keeps catalog IDs and shows the current catalog items in order', async () => {
+    const { provider, search, service } = fixtureProvider();
+    const identity = identityService();
+    const firstId = randomUUID();
+    const first = await observe(identity, snapshot(firstId, { year: 2020 }));
+    const second = await identity.observe(
+      Category.Anime,
+      Granularity.Series,
+      snapshot(randomUUID()),
+      ['Other name'],
+    );
+    catalogIds.add(second.catalogId);
+    search.mockImplementation(async (request) => ({
+      ...page(request, [second, first]),
+      hasMore: true,
+      total: 40,
+    }));
+
+    await service.search(searchRequest(provider));
+    expect(
+      (await database.catalogSearchCache.findFirstOrThrow({ where: { provider } })).catalogIds,
+    ).toEqual([second.catalogId, first.catalogId]);
+
+    // A later refresh of the item shows in the cached page at once.
+    await observe(identity, snapshot(firstId, { year: 2021 }));
+    const cached = await service.search(searchRequest(provider));
+
+    expect(search).toHaveBeenCalledTimes(1);
+    expect(cached).toMatchObject({ hasMore: true, total: 40, stale: false });
+    expect(cached.results.map(({ catalogId }) => catalogId)).toEqual([
+      second.catalogId,
+      first.catalogId,
+    ]);
+    expect(cached.results[1]!.snapshot.year).toBe(2021);
+    expect(cached.results[0]!.alternativeTitles).toEqual(['Other name']);
+  });
+
+  test('a cached page with a removed catalog item is a miss', async () => {
+    const { provider, search, service } = fixtureProvider();
+    const removed = await observe(identityService(), snapshot(randomUUID()));
+    search.mockImplementation(async (request) => page(request, [removed]));
+
+    await service.search(searchRequest(provider));
+    await database.catalogItem.delete({ where: { id: removed.catalogId } });
+    search.mockImplementation(async (request) => page(request, []));
+
+    expect((await service.search(searchRequest(provider))).results).toEqual([]);
+    expect(search).toHaveBeenCalledTimes(2);
+  });
+
+  test('a cache hit updates the last access time at most once an hour', async () => {
+    const { provider, search, service } = fixtureProvider();
+    search.mockImplementation(async (request) => page(request, []));
+    await service.search(searchRequest(provider));
+    const accessed = async () =>
+      (await database.catalogSearchCache.findFirstOrThrow({ where: { provider } })).lastAccessedAt;
+    const recent = new Date(Date.now() - 30 * 60 * 1000);
+    const old = new Date(Date.now() - 2 * 60 * 60 * 1000);
+
+    await database.catalogSearchCache.updateMany({
+      where: { provider },
+      data: { lastAccessedAt: recent },
+    });
+    await service.search(searchRequest(provider));
+    expect(await accessed()).toEqual(recent);
+
+    await database.catalogSearchCache.updateMany({
+      where: { provider },
+      data: { lastAccessedAt: old },
+    });
+    await service.search(searchRequest(provider));
+    expect((await accessed()).getTime()).toBeGreaterThan(old.getTime());
+  });
+
   test('a retryable failure returns a stale page only inside the stale window', async () => {
     const { provider, search, service } = fixtureProvider();
     const record = await observe(identityService(), snapshot(randomUUID()));

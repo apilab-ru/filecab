@@ -85,7 +85,13 @@ model CatalogSearchCache {
   provider       String
   identityKey    String
   page           Int
-  response       Json
+  /// Result catalog IDs in order. A hit reads the current catalog items. See
+  /// specs/catalog-spec.md#search-cache.
+  catalogIds     String[] @db.Uuid
+  hasMore        Boolean
+  total          Int?
+  /// CatalogSearchResponse limitation, or null.
+  limitation     String?
   fetchedAt      DateTime @db.Timestamptz(3)
   expiresAt      DateTime @db.Timestamptz(3)
   staleUntil     DateTime @db.Timestamptz(3)

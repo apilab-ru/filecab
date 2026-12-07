@@ -142,6 +142,14 @@ entries and devices do not copy them.
 
 Catalog details by `catalogId` read the catalog item. There is no separate metadata cache.
 
+A cached search page keeps the `catalogId` list of its results in order, the more-results flag,
+the optional total and the optional limitation. It does not keep copies of the records.
+
+- A cache hit reads the page and its catalog items in one database query. The results show the
+  current catalog items, so a later refresh shows at once.
+- When a catalog item of the page no longer exists, the page is a cache miss.
+- A cache hit updates the last access time of the page at most once an hour.
+
 The cache key includes provider, reference or query, category, locale, filters, order,
 page size, page and adapter schema version. Any change of input gives a separate cache page.
 
