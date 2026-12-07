@@ -13,12 +13,13 @@ import { KinopoiskDevAdapter } from './kinopoisk-dev.adapter';
 function fixture(...responses: unknown[]) {
   const observe = vi
     .fn<CatalogIdentityService['observe']>()
-    .mockImplementation(async (category, granularity, snapshot) => ({
+    .mockImplementation(async (category, granularity, snapshot, alternativeTitles = []) => ({
       schemaVersion: 1,
       catalogId: 'stable-id',
       category,
       granularity,
       snapshot,
+      alternativeTitles,
     }));
   const fetcher = vi
     .fn<typeof fetch>()
@@ -67,12 +68,14 @@ describe('Kinopoisk normalization and reference contracts', () => {
         { number: 3 },
       ],
     });
-    const { snapshot } = await adapter.details('7');
+    const { snapshot, alternativeTitles } = await adapter.details('7');
 
     // The main name has no language tag and is Cyrillic. A later English name does not replace
     // the tagged English title.
     expect(snapshot.titles).toEqual({ ru: 'Русское название', en: 'English title' });
     expect(snapshot.descriptions).toEqual({ ru: 'Описание' });
+    // Names that are not in the title map stay as other names of the catalog item.
+    expect(alternativeTitles).toEqual(['Country alias', 'Alternative']);
     expect(snapshot).toMatchObject({
       format: Format.TvSeries,
       posterUrl: null,

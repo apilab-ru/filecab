@@ -81,6 +81,17 @@ automatic installment grouping are not in scope.
 - A catalog refresh enriches the snapshot of each library entry that links to the catalog item. This is a metadata refresh, not a user edit. See [Domain contract](domain-contract.md).
 - An entry that changes gets a new server version and a change record. Its `updatedAt` does not change. An entry without a change keeps its version. Deleted entries do not change.
 
+### Other names
+
+A catalog item keeps the other names of the title that the provider gives, for example
+synonyms, abbreviations and other spellings. The names are not in the snapshot, so library
+entries and devices do not copy them.
+
+- Smotret Anime gives the other names in `allTitles`. Kinopoisk gives them in `name`, `names` and `alternativeName`.
+- A name that is a value of the title map is not an other name. Keep each name once, trimmed and not empty, at most 50 names.
+- A provider record with other names replaces the stored names. A record without other names keeps the stored names.
+- Only the server uses the names: the catalog match job compares them. Catalog API responses do not include them.
+
 ### Normalized media metadata
 
 - Keep category, format, localized titles, aliases, descriptions, poster, year, genres, provider scores and provenance separate.

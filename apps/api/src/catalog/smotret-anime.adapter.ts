@@ -14,12 +14,12 @@ import {
   type ProviderReference,
   type Provenance,
   type Snapshot,
-  type Titles,
 } from '@filecab/contracts';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import type { ApiEnvironment } from '../config/environment';
 import { ApiException } from '../http/api-error';
+import { alternativeTitlesFrom } from './alternative-titles';
 import { CatalogIdentityService } from './catalog-identity.service';
 import type { CatalogSearchAdapter } from './catalog-search.service';
 import {
@@ -65,7 +65,6 @@ const SMOTRET_COUNTED_EPISODE_TYPES = new Set([
 ]);
 const SMOTRET_MAX_EPISODE_RECORDS = 5000;
 /** A search result keeps at most this many alternative titles. */
-const SMOTRET_MAX_ALTERNATIVE_TITLES = 50;
 const SMOTRET_FIELDS = [
   'id',
   'myAnimeListId',
@@ -180,23 +179,18 @@ function assertDetailCollectionLimits(series: SmotretSeriesDto, maxGenres: numbe
     );
 }
 
-/** Returns the other provider names of a series that are not among its localized titles. */
-function alternativeTitlesOf(series: SmotretSeriesDto, titles: Titles): string[] {
-  const known = new Set(Object.values(titles));
-  const names = (series.allTitles ?? [])
-    .map((name) => name.trim())
-    .filter((name) => name && !known.has(name));
-
-  return [...new Set(names)].slice(0, SMOTRET_MAX_ALTERNATIVE_TITLES);
-}
-
 /** Normalizes a validated provider record while retaining source attribution and namespaces. */
 function normalizeSeries(
   series: SmotretSeriesDto,
   origin: string,
   retrievedAt: string,
   detailed: boolean,
-): { category: Category; granularity: Granularity; snapshot: Snapshot } {
+): {
+  category: Category;
+  granularity: Granularity;
+  snapshot: Snapshot;
+  alternativeTitles: string[];
+} {
   const source = new URL('/api/series', origin).toString();
   const provenance: Provenance = { source, retrievedAt, verified: true };
   const granularity = granularityFor(series.type);
@@ -227,6 +221,7 @@ function normalizeSeries(
   return {
     category: Category.Anime,
     granularity,
+    alternativeTitles: alternativeTitlesFrom(series.allTitles ?? [], titles),
     snapshot: {
       titles,
       descriptions: detailed ? descriptions : {},
@@ -417,13 +412,14 @@ export class SmotretAnimeAdapter implements CatalogSearchAdapter {
       const series = detail ?? row;
       const normalized = normalizeSeries(series, this.origin, retrievedAt, detail !== undefined);
 
-      const record = await this.identity.observe(
-        normalized.category,
-        normalized.granularity,
-        normalized.snapshot,
+      results.push(
+        await this.identity.observe(
+          normalized.category,
+          normalized.granularity,
+          normalized.snapshot,
+          normalized.alternativeTitles,
+        ),
       );
-      const alternativeTitles = alternativeTitlesOf(series, normalized.snapshot.titles);
-      results.push(alternativeTitles.length ? { ...record, alternativeTitles } : record);
     }
 
     return {
@@ -494,7 +490,12 @@ export class SmotretAnimeAdapter implements CatalogSearchAdapter {
     const retrievedAt = new Date().toISOString();
     const normalized = normalizeSeries(series, this.origin, retrievedAt, true);
 
-    return this.identity.observe(normalized.category, normalized.granularity, normalized.snapshot);
+    return this.identity.observe(
+      normalized.category,
+      normalized.granularity,
+      normalized.snapshot,
+      normalized.alternativeTitles,
+    );
   }
 
   /** Reads one series detail and safely enriches its previously observed catalog identity. */
@@ -515,7 +516,12 @@ export class SmotretAnimeAdapter implements CatalogSearchAdapter {
     const retrievedAt = new Date().toISOString();
     const normalized = normalizeSeries(series, this.origin, retrievedAt, true);
 
-    return this.identity.observe(normalized.category, normalized.granularity, normalized.snapshot);
+    return this.identity.observe(
+      normalized.category,
+      normalized.granularity,
+      normalized.snapshot,
+      normalized.alternativeTitles,
+    );
   }
 
   /**

@@ -30,10 +30,10 @@ function fixture(fetcher: typeof fetch, stored: (ids: string[]) => string[] = (i
     storedIds: vi.fn(async (_source: string, ids: string[]) => {
       return new Set(stored(ids));
     }),
-    observe: vi.fn(async (_category, _granularity, snapshot) => {
+    observe: vi.fn(async (_category, _granularity, snapshot, alternativeTitles = []) => {
       observed.push(snapshot);
 
-      return { id: `catalog-${observed.length}`, snapshot } as any;
+      return { id: `catalog-${observed.length}`, snapshot, alternativeTitles } as any;
     }),
   };
   const adapter = new SmotretAnimeAdapter(

@@ -3,6 +3,7 @@ import {
   Category,
   type CatalogCapabilities,
   type CatalogRecord,
+  type CatalogSearchResponse,
   type GenreResponse,
 } from '@filecab/contracts';
 import { Controller, Get, Inject, Param, ParseUUIDPipe, Query } from '@nestjs/common';
@@ -23,6 +24,7 @@ import {
   CatalogSearchResponseDto,
 } from './catalog.dto';
 import { CatalogSearchService } from './catalog-search.service';
+import { publicRecord } from './public-record';
 
 /** Exposes public provider-independent catalog discovery and identity reads. */
 @ApiTags('Catalog')
@@ -77,8 +79,12 @@ export class CatalogController {
   @ApiResponse({ status: 200, type: CatalogSearchResponseDto })
   @ApiResponse({ status: 502, type: ApiErrorDto, description: 'Provider response was invalid' })
   @ApiResponse({ status: 503, type: ApiErrorDto, description: 'Selected provider unavailable' })
-  search(@Query(new RequestDtoPipe(CatalogSearchRequestDto)) input: CatalogSearchRequestDto) {
-    return this.catalog.search(input);
+  async search(
+    @Query(new RequestDtoPipe(CatalogSearchRequestDto)) input: CatalogSearchRequestDto,
+  ): Promise<CatalogSearchResponse> {
+    const response = await this.catalog.search(input);
+
+    return { ...response, results: response.results.map(publicRecord) };
   }
 
   @Get('items/:catalogId')
@@ -139,13 +145,13 @@ export class CatalogController {
   @ApiResponse({ status: 502, type: ApiErrorDto, description: 'Provider response was invalid' })
   @ApiResponse({ status: 503, type: ApiErrorDto, description: 'Provider operation unavailable' })
   @ApiResponse({ status: 504, type: ApiErrorDto, description: 'Provider request timed out' })
-  providerDetails(
+  async providerDetails(
     @Param('source') source: string,
     @Param('id') id: string,
     @Query(new RequestDtoPipe(CatalogProviderDetailsQueryDto))
     query: CatalogProviderDetailsQueryDto,
   ): Promise<CatalogRecord> {
-    return this.catalog.resolveReference(source, id, query.locale);
+    return publicRecord(await this.catalog.resolveReference(source, id, query.locale));
   }
 
   @Get('provider-items/:provider/:id')
@@ -164,13 +170,13 @@ export class CatalogController {
   @ApiResponse({ status: 502, type: ApiErrorDto, description: 'Provider response was invalid' })
   @ApiResponse({ status: 503, type: ApiErrorDto, description: 'Provider details are unavailable' })
   @ApiResponse({ status: 504, type: ApiErrorDto, description: 'Provider request timed out' })
-  providerItem(
+  async providerItem(
     @Param('provider') provider: string,
     @Param('id') id: string,
     @Query(new RequestDtoPipe(CatalogProviderDetailsQueryDto))
     query: CatalogProviderDetailsQueryDto,
   ): Promise<CatalogRecord> {
-    return this.catalog.details(provider, id, query.locale);
+    return publicRecord(await this.catalog.details(provider, id, query.locale));
   }
 
   @Get('references/:source/:id')

@@ -67,15 +67,17 @@ model Session {
 
 /// Shared catalog identity, independent of any owner library or provider ID.
 model CatalogItem {
-  id            String                 @id @db.Uuid
-  category      String
-  granularity   String                 @default("unknown")
+  id                String                 @id @db.Uuid
+  category          String
+  granularity       String                 @default("unknown")
   /// Shared-contract Snapshot: localized metadata, references, genres and provider scores.
-  snapshot      Json
-  references    CatalogReference[]
-  translations  CatalogTranslation[]
-  metadataCache CatalogMetadataCache[]
-  entries       LibraryEntry[]
+  snapshot          Json
+  /// Other provider names of the title, for the catalog match job only. Not in the snapshot.
+  alternativeTitles String[]               @default([])
+  references        CatalogReference[]
+  translations      CatalogTranslation[]
+  metadataCache     CatalogMetadataCache[]
+  entries           LibraryEntry[]
 }
 
 /// Bounded provider search pages, keyed by a canonical effective request hash.
@@ -194,13 +196,13 @@ model GenreMappingConflict {
 /// Active owner/catalog uniqueness is enforced by LibraryEntry_active_catalog_key
 /// in migration 20261104000000_library_transactions (a partial SQL index).
 model LibraryEntry {
-  id        String              @id @db.Uuid
-  ownerId   String              @db.Uuid
-  library   UserLibrary         @relation(fields: [ownerId], references: [ownerId], onDelete: Cascade)
-  catalogId String?             @db.Uuid
-  catalog   CatalogItem?        @relation(fields: [catalogId], references: [id])
+  id        String       @id @db.Uuid
+  ownerId   String       @db.Uuid
+  library   UserLibrary  @relation(fields: [ownerId], references: [ownerId], onDelete: Cascade)
+  catalogId String?      @db.Uuid
+  catalog   CatalogItem? @relation(fields: [catalogId], references: [id])
   /// Tombstones retain identity and full data while releasing active catalog and link claims.
-  deleted   Boolean             @default(false)
+  deleted   Boolean      @default(false)
   /// Complete shared-contract ServerEntry; the service keeps indexed columns in sync.
   document  Json
 

@@ -126,8 +126,8 @@ export interface CatalogRecord {
   granularity: Granularity;
   snapshot: Snapshot;
   /**
-   * Other names that the provider knows for the title. Only search results have them. They help
-   * an exact match and are not stored in the snapshot.
+   * Other names that the provider knows for the title. The catalog item keeps them outside the
+   * snapshot. Only the server uses them, for an exact match. API responses do not include them.
    */
   alternativeTitles?: string[];
 }

@@ -46,11 +46,15 @@ export class CatalogIdentityService {
     return new Set(rows.map((row) => row.externalId));
   }
 
-  /** Resolves the identity by the references and safely enriches the matching catalog record. */
+  /**
+   * Resolves the identity by the references and safely enriches the matching catalog record.
+   * Other names replace the stored names. An empty list keeps them.
+   */
   async observe(
     category: Category,
     granularity: Granularity,
     snapshot: Snapshot,
+    alternativeTitles: string[] = [],
   ): Promise<CatalogRecord> {
     const references = [
       ...new Map(
@@ -61,7 +65,7 @@ export class CatalogIdentityService {
     if (!references.length)
       throw new ApiException(409, ApiErrorCode.Conflict, 'Catalog identity is required');
 
-    return this.observeWithRetry(category, granularity, snapshot, references, 0);
+    return this.observeWithRetry(category, granularity, snapshot, references, alternativeTitles, 0);
   }
 
   /** Retries a uniqueness race after rolling back the failed transaction. */
@@ -70,6 +74,7 @@ export class CatalogIdentityService {
     granularity: Granularity,
     snapshot: Snapshot,
     references: Snapshot['references'],
+    alternativeTitles: string[],
     attempt: number,
   ): Promise<CatalogRecord> {
     try {
@@ -97,11 +102,14 @@ export class CatalogIdentityService {
             : snapshot;
           // Resolving after the merge also replaces provider genres that older records stored.
           const storedSnapshot = { ...merged, genres: await this.genres.resolve(merged.genres) };
+          const names = alternativeTitles.length
+            ? alternativeTitles
+            : (current?.alternativeTitles ?? []);
 
           if (current) {
             await transaction.catalogItem.update({
               where: { id: catalogId },
-              data: { snapshot: json(storedSnapshot) },
+              data: { snapshot: json(storedSnapshot), alternativeTitles: names },
             });
           } else {
             await transaction.catalogItem.create({
@@ -110,6 +118,7 @@ export class CatalogIdentityService {
                 category,
                 granularity,
                 snapshot: json(storedSnapshot),
+                alternativeTitles: names,
               },
             });
           }
@@ -138,6 +147,7 @@ export class CatalogIdentityService {
             category,
             granularity,
             snapshot: storedSnapshot,
+            ...(names.length ? { alternativeTitles: names } : {}),
           };
         },
         { isolationLevel: 'Serializable' },
@@ -145,7 +155,14 @@ export class CatalogIdentityService {
     } catch (error) {
       if (!isIdentityRace(error) || attempt >= 2) throw error;
 
-      return this.observeWithRetry(category, granularity, snapshot, references, attempt + 1);
+      return this.observeWithRetry(
+        category,
+        granularity,
+        snapshot,
+        references,
+        alternativeTitles,
+        attempt + 1,
+      );
     }
   }
 }

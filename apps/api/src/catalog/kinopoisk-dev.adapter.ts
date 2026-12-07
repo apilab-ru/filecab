@@ -16,6 +16,7 @@ import {
 import { plainToInstance } from 'class-transformer';
 import { validateSync, type ValidationError } from 'class-validator';
 import { ApiException } from '../http/api-error';
+import { alternativeTitlesFrom } from './alternative-titles';
 import { CatalogIdentityService } from './catalog-identity.service';
 import type { CatalogSearchAdapter } from './catalog-search.service';
 import {
@@ -209,7 +210,13 @@ function normalizeMovie(
     references,
   };
 
-  return { category, granularity, snapshot };
+  // The main name, other names and `alternativeName` that are not in the title map.
+  const alternativeTitles = alternativeTitlesFrom(
+    [movie.name, ...(movie.names ?? []).map(({ name }) => name), movie.alternativeName],
+    titles,
+  );
+
+  return { category, granularity, snapshot, alternativeTitles };
 }
 
 /** Implements versioned Kinopoisk search, cursor discovery and detail endpoints. */
@@ -377,6 +384,7 @@ export class KinopoiskDevAdapter implements CatalogSearchAdapter {
           normalized.category,
           normalized.granularity,
           normalized.snapshot,
+          normalized.alternativeTitles,
         ),
       );
     }
@@ -417,7 +425,12 @@ export class KinopoiskDevAdapter implements CatalogSearchAdapter {
 
     const normalized = normalizeMovie(movie, category, new Date().toISOString());
 
-    return this.identity.observe(normalized.category, normalized.granularity, normalized.snapshot);
+    return this.identity.observe(
+      normalized.category,
+      normalized.granularity,
+      normalized.snapshot,
+      normalized.alternativeTitles,
+    );
   }
 
   /** Reads one provider detail and persists its stable verified identity. */

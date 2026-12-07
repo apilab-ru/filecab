@@ -92,6 +92,29 @@ function identityService(): CatalogIdentityService {
 }
 
 describe('catalog identities', () => {
+  test('a catalog item keeps the other names outside the snapshot until a provider gives new names', async () => {
+    const identity = identityService();
+    const id = randomUUID();
+    const first = await identity.observe(Category.Anime, Granularity.Series, snapshot(id), [
+      'Эльф не может похудеть',
+      'Elyase',
+    ]);
+    catalogIds.add(first.catalogId);
+    const stored = async () =>
+      (await database.catalogItem.findUniqueOrThrow({ where: { id: first.catalogId } }))
+        .alternativeTitles;
+
+    expect(first.alternativeTitles).toEqual(['Эльф не может похудеть', 'Elyase']);
+    expect(first.snapshot).not.toHaveProperty('alternativeTitles');
+
+    const kept = await identity.observe(Category.Anime, Granularity.Series, snapshot(id));
+    expect(kept.alternativeTitles).toEqual(['Эльф не может похудеть', 'Elyase']);
+    expect(await stored()).toEqual(['Эльф не может похудеть', 'Elyase']);
+
+    await identity.observe(Category.Anime, Granularity.Series, snapshot(id), ['Plus-Sized Elf']);
+    expect(await stored()).toEqual(['Plus-Sized Elf']);
+  });
+
   test('repeated observations keep one identity, merge locales and store internal genres', async () => {
     const identity = identityService();
     const id = randomUUID();

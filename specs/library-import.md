@@ -145,7 +145,7 @@ owner signs in and syncs.
 - An entry whose category changed to the category of another provider after it joined is skipped.
 - Only exact matches link:
   - A reference with a source of the provider is resolved by its ID.
-  - Otherwise, the job searches by the entry title. It links only when exactly one result has the same category, an equal title and the same year. The comparison ignores case, extra spaces, quotes, the difference between `ё` and `е` and the kind of dash. Localized titles, the original title and the other provider names count. Smotret Anime sends the other names in search results (`allTitles`). They are not stored in the entry.
+  - Otherwise, the job searches by the entry title. It links only when exactly one result has the same category, an equal title and the same year. The comparison ignores case, extra spaces, quotes, the difference between `ё` and `е` and the kind of dash. The titles and the [other names](catalog-spec.md#other-names) of the catalog item count. The other names are not stored in the entry.
   - For an entry without a year, the year is not compared. It links only when exactly one result has the same category and an equal title.
 - The link uses the ordinary catalog association, with version and claim checks. User fields stay. A user title that only repeats a localized or original catalog title is cleared, so the catalog shows the title in each language. A user title that equals only another provider name stays.
 - An entry that another entry already links to the same catalog title stays unlinked and is reported.
