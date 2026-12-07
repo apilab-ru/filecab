@@ -1,3 +1,5 @@
+@use '../../styles/status-colors.scss';
+
 // The full-window editor covers the page, so the page behind it does not scroll. The root
 // element is outside the component, so an element selector is necessary here.
 html:has(.workspace-editor-dialog--full) {
@@ -83,9 +85,22 @@ html:has(.workspace-editor-dialog--full) {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
+    // A chip shows its status color on the bottom edge instead of a dot.
     .status-chips__chip {
       justify-content: center;
       min-height: 44px;
+      border-bottom-width: 3px;
+      border-radius: 10px;
+
+      .status-dot {
+        display: none;
+      }
+
+      @each $status, $color in status-colors.$colors {
+        &[data-status='#{$status}'] {
+          border-bottom-color: $color;
+        }
+      }
     }
 
     .rating-scale__scores {
@@ -96,15 +111,16 @@ html:has(.workspace-editor-dialog--full) {
       min-height: 44px;
     }
 
-    .workspace-editor__progress-field {
-      grid-template-columns: minmax(0, 1fr);
+    // The progress bar follows the total in the same row.
+    .workspace-editor__progress .progress-control__track {
+      order: 2;
+      margin-left: 8px;
+      height: 6px;
+      border-radius: 999px;
     }
 
-    .workspace-editor__progress .progress-control__track {
-      flex-basis: 100%;
-      order: 2;
-      height: 6px;
-      margin-top: 12px;
+    .workspace-editor__comment {
+      min-height: 0;
     }
 
     .workspace-editor__keys {
@@ -185,10 +201,20 @@ html:has(.workspace-editor-dialog--full) {
     font-size: 12px;
   }
 
+  // The identity column fills the poster height, so the progress sits at its bottom.
   &__identity {
-    display: grid;
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
     gap: 8px;
     min-width: 0;
+  }
+
+  &__heading-progress {
+    display: grid;
+    gap: 6px;
+    margin-top: auto;
+    padding-top: 8px;
   }
 
   &__title {
@@ -258,28 +284,10 @@ html:has(.workspace-editor-dialog--full) {
     resize: vertical;
   }
 
+  // Only the mobile editor has a Progress section.
   &__progress-field {
     display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
-    align-items: center;
-    gap: 6px 16px;
-  }
-
-  &__progress-label {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  &__percent {
-    color: var(--fc-muted);
-    font-size: 14px;
-    font-variant-numeric: tabular-nums;
-  }
-
-  &__progress-hint {
-    grid-column: 2;
+    gap: 6px;
   }
 
   // The class pair outranks the base progress control grid.
@@ -305,6 +313,15 @@ html:has(.workspace-editor-dialog--full) {
       flex: 1 1 32px;
       height: 4px;
     }
+  }
+
+  // Next to the poster, the progress bar takes its own row below the buttons.
+  &__progress--heading.progress-control .progress-control__track {
+    flex: 1 0 100%;
+    order: 2;
+    height: 6px;
+    margin-top: 4px;
+    border-radius: 999px;
   }
 
   &__add-comment {

@@ -1,3 +1,5 @@
+@use '../../styles/status-colors.scss';
+
 .status-dot {
   flex: none;
   width: 8px;
@@ -5,19 +7,11 @@
   border-radius: 50%;
   background: var(--fc-muted);
 
-  &--planned {
-    background: #8b9cff;
-  }
-
-  &--process {
-    background: #f0a33a;
-  }
-
-  &--complete {
-    background: #3fbf7f;
-  }
-
-  &--drop {
-    background: #f06a6a;
+  @each $status, $color in status-colors.$colors {
+    @if $status != none and $status != hide {
+      &--#{$status} {
+        background: $color;
+      }
+    }
   }
 }

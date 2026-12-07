@@ -360,9 +360,24 @@ test('entry editor stacks its fields and keeps actions visible in a short viewpo
   await expect(dialog.getByRole('textbox', { name: 'Progress', exact: true })).toBeVisible();
   await expect(dialog.getByRole('combobox', { name: 'Category' })).toHaveCount(0);
   await expect(dialog.getByText('Films', { exact: true })).toBeVisible();
+  // The progress is next to the poster, above Status. The mobile editor keeps it below Rating.
+  const box = async (name: string, role: 'group' | 'textbox') =>
+    (await dialog.getByRole(role, { name, exact: true }).boundingBox())!;
+  // The dialog can still move while it opens, so the positions are read until they settle.
+  await expect
+    .poll(async () => {
+      const poster = (await dialog.locator('.workspace-editor__poster').boundingBox())!;
+      const progress = await box('Progress', 'textbox');
+
+      return progress.x > poster.x + poster.width && progress.y < (await box('Status', 'group')).y;
+    })
+    .toBe(true);
 
   // The mobile layout shows the editor on the full screen.
   await page.setViewportSize({ width: 360, height: 320 });
+  await expect
+    .poll(async () => (await box('Progress', 'textbox')).y > (await box('Rating', 'group')).y)
+    .toBe(true);
   const save = dialog.getByRole('button', { name: 'Save', exact: true });
   await expect(save).toBeInViewport({ ratio: 1 });
   const comment = dialog.getByRole('textbox', { name: 'Comment', exact: true });
@@ -1254,6 +1269,12 @@ test('the mobile layout has a tab bar, loads on scroll, filters in a sheet and d
   await items.first().getByRole('button', { name: 'Edit', exact: true }).click();
   const editor = page.getByRole('dialog', { name: 'Edit entry' });
   await expect(editor.getByRole('button', { name: 'Close', exact: true })).toHaveCount(0);
+  // The comment field shows at once, 3 lines high, without the Add comment button.
+  const comment = editor.getByRole('textbox', { name: 'Comment', exact: true });
+  await expect(comment).toHaveAttribute('rows', '3');
+  await expect(comment).toHaveAttribute('placeholder', 'Add a note');
+  await expect(comment).not.toBeFocused();
+  await expect(editor.getByRole('button', { name: 'Add comment' })).toHaveCount(0);
   await page.screenshot({ path: 'test-results/mobile-editor.png' });
   await editor.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(editor).toHaveCount(0);

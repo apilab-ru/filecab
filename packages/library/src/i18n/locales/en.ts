@@ -126,6 +126,7 @@ export const EN = {
   poster: 'Poster',
   sourceFrom: 'from',
   addComment: 'Add comment',
+  addNote: 'Add a note',
   keySave: 'save',
   keyCancel: 'cancel',
   unrated: 'Unrated',

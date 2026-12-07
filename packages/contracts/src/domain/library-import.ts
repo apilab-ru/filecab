@@ -109,6 +109,7 @@ const STATUS_ALIASES: Readonly<Record<string, Status>> = {
   completed: Status.Complete,
   watched: Status.Complete,
   просмотрено: Status.Complete,
+  смотрел: Status.Complete,
   drop: Status.Drop,
   dropped: Status.Drop,
   брошено: Status.Drop,

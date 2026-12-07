@@ -55,7 +55,7 @@ and from [external list sync](user-list-sync-spec.md).
 | `tv`       | `tv series`, `tv show`, `series`, `serial`, `сериал`, `сериалы`       |
 | `planned`  | `plan`, `plan to watch`, `запланировано`, `в планах`, `буду смотреть` |
 | `process`  | `watching`, `смотрю`                                                  |
-| `complete` | `completed`, `watched`, `просмотрено`                                 |
+| `complete` | `completed`, `watched`, `просмотрено`, `смотрел`                      |
 | `drop`     | `dropped`, `брошено`                                                  |
 | `hide`     | `hidden`, `скрыто`                                                    |
 

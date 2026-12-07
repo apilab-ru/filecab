@@ -94,12 +94,11 @@ Every card control that edits a status uses one status dropdown: the popup cards
 
 The popup cards, the library and catalog cards and the editor use one progress control.
 
-- It shows −, a number field, the episode total and +, then a progress bar. In the editor, put the episode total after + and the progress bar on the same row when it fits.
+- It shows −, a number field, the episode total and +, then a progress bar. In the editor, put the episode total after + and the progress bar below them.
 - A click on the bar sets the progress to the episode at the click position, rounded to a whole episode. A drag on the bar shows the episode under the pointer in the bar and the number field, and sets it on release. A drag that leaves the bar continues. Without a known total, the bar has no action.
 - The bar has a larger invisible hit area above and below it. The last 16 CSS px of the bar and a 12 CSS px area after its end select the total. On a bar narrower than 64 CSS px, the last quarter of the bar selects the total.
 - On a card, a drag saves only the released value.
 - During a drag, show "Episode N of M" above the bar at the pointer. On a mobile card, after the save, show "· saved" after it for a short time.
-- When the total is known, the editor shows the progress percent at the right of the Progress label.
 - The number field accepts digits only. A blank or invalid value returns the current value.
 - On a card, each change saves at once with the current entry version. In the editor, each change updates the draft, and Save persists it.
 - A list row shows only the number field and the total.
@@ -147,10 +146,11 @@ Use the [entry editor mockup](screens/entry-editor.png). Add and Edit use the sa
 - Put the poster at the top left. Without a poster, show a placeholder with the Poster label.
 - Put the title next to the poster. An entry without a catalog link has a Title field. The title wraps to more lines. Enter in the title saves. An entry or a draft with a catalog link has no Title field. It shows the catalog title in the interface language as read-only text, and the text changes with the language.
 - Below the title, show the host of the viewing link as a link after "from", the category and the year. Hide a missing part. Do not show a Category field.
-- Below, put Status, Rating, Progress and the comment, in this order.
+- Below that line, at the bottom of the poster height, put the progress control without a label. The progress bar spans the column. A missing episode total shows its hint below the bar.
+- Below the poster, put Status, Rating and the comment, in this order.
 - Show each status as a chip with a colored dot, including No status, which clears the status. The pressed chip is the draft status.
+- The mobile editor keeps the Progress section between Rating and the comment. See Mobile layout.
 - Show the Rating label with the draft score or Unrated, and one button for each score from 1 to 10 in one row. A click selects a score. A click on the selected score clears the rating.
-- Put the Progress label and the progress control in one row.
 - Without a comment, show Add comment. A click shows the comment field and moves the focus to it. A saved comment shows the field at once.
 - Put the viewing link next to its label.
 - Put the Enter and Esc key hints at the bottom left. Put Cancel and Save at the bottom right. Use the primary button style for Save.
@@ -203,7 +203,7 @@ A window width of 600 CSS px or less uses the mobile layout on the website and t
 - Load 20 entries, then the next 20 when the end of the list becomes visible. Show "Loading more titles…" while more entries remain. Do not show the pagination panel.
 - A swipe to the left on a card or a row shows Edit and Delete. A tap on Edit opens the editor. A tap on Delete deletes with Undo. A tap outside closes the actions.
 - The Undo message is at the bottom, above the tab bar. On all surfaces, it shows the title, Undo with the remaining seconds and a Close button. Close removes the message. Undo stays possible until the period ends.
-- The editor fills the screen. Its header has the title and a Delete button instead of Close. Delete closes the editor and deletes with Undo. Show the section labels in capital letters, the status chips in three columns and the scores in two rows of five. Do not show the Enter and Esc hints. Cancel and Save fill the footer. The popup editor keeps its layout.
+- The editor fills the screen. Its header has the title and a Delete button instead of Close. Delete closes the editor and deletes with Undo. Show the section labels in capital letters, the status chips in three columns and the scores in two rows of five. A status chip has no dot. Its bottom edge has the status color. In the Progress section, put the progress bar after the total in the same row. Always show the comment field, 3 lines high, with the Add a note placeholder. Do not show the Enter and Esc hints. Cancel and Save fill the footer. The popup editor keeps its layout.
 - Settings groups its cards under captions: Account & sync, Appearance and Your data. Public library and external lists come after Your data. Appearance has the Light and Dark control and the Language select.
 - The catalog uses the same tab bar, header, toolbar, summary line, cards, rows and loading on scroll as the library. The summary shows the total when the provider gives it, the active filter values and the order. An unsaved result shows Add title instead of the personal controls. A swipe on a saved result shows Edit and Delete.
 

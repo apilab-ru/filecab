@@ -210,6 +210,26 @@ export function WorkspaceEditor({ draft, fullScreen = false }: WorkspaceEditorPr
     close();
   };
 
+  // The desktop and popup editor show progress next to the poster. The mobile editor keeps a
+  // labeled Progress section.
+  const progress = (
+    <>
+      <ProgressControl
+        live
+        className={`workspace-editor__progress${mobile ? '' : ' workspace-editor__progress--heading'}`}
+        value={values.fields.progress}
+        total={total}
+        describedBy={total === null ? progressHint : undefined}
+        onChange={(next) => change(progressChange(values.fields.status, next))}
+      />
+      {total === null && (
+        <p id={progressHint} className="workspace-editor__hint workspace-editor__progress-hint">
+          {t('episodeTotalUnknown')}
+        </p>
+      )}
+    </>
+  );
+
   return (
     <ConfirmDialog
       open
@@ -332,6 +352,7 @@ export function WorkspaceEditor({ draft, fullScreen = false }: WorkspaceEditorPr
                   </>
                 )}
               </p>
+              {!mobile && <div className="workspace-editor__heading-progress">{progress}</div>}
             </div>
           </div>
           <div className="workspace-editor__field">
@@ -345,37 +366,16 @@ export function WorkspaceEditor({ draft, fullScreen = false }: WorkspaceEditorPr
             disabled={values.busy}
             onChange={(rating) => change({ rating })}
           />
-          <div className="workspace-editor__progress-field">
-            <span className="workspace-editor__progress-label">
+          {mobile && (
+            <div className="workspace-editor__progress-field">
               <span className="workspace-editor__label" aria-hidden="true">
                 {t('Progress')}
               </span>
-              {total !== null && total > 0 && (
-                <span className="workspace-editor__percent">
-                  {new Intl.NumberFormat(locale, { style: 'percent' }).format(
-                    Math.min(1, values.fields.progress / total),
-                  )}
-                </span>
-              )}
-            </span>
-            <ProgressControl
-              live
-              className="workspace-editor__progress"
-              value={values.fields.progress}
-              total={total}
-              describedBy={total === null ? progressHint : undefined}
-              onChange={(progress) => change(progressChange(values.fields.status, progress))}
-            />
-            {total === null && (
-              <p
-                id={progressHint}
-                className="workspace-editor__hint workspace-editor__progress-hint"
-              >
-                {t('episodeTotalUnknown')}
-              </p>
-            )}
-          </div>
-          {commentOpen || values.fields.comment ? (
+              {progress}
+            </div>
+          )}
+          {/* The mobile editor always shows the comment field. */}
+          {mobile || commentOpen || values.fields.comment ? (
             <div className="workspace-editor__field">
               <label className="workspace-editor__label" htmlFor={commentId}>
                 {t('Comment')}
@@ -384,8 +384,10 @@ export function WorkspaceEditor({ draft, fullScreen = false }: WorkspaceEditorPr
                 id={commentId}
                 className="workspace-editor__input workspace-editor__comment"
                 maxLength={100000}
+                rows={mobile ? 3 : undefined}
+                placeholder={mobile ? t('addNote') : undefined}
                 // The owner opened the field to write, so it gets the focus.
-                autoFocus={!values.fields.comment}
+                autoFocus={commentOpen && !values.fields.comment}
                 value={values.fields.comment}
                 onChange={(event) => change({ comment: event.target.value })}
               />

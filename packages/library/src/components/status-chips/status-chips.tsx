@@ -18,6 +18,7 @@ export function StatusChips({ value, disabled, onChange }: StatusChipsProps) {
           key={status ?? 'none'}
           type="button"
           className="status-chips__chip"
+          data-status={status ?? 'none'}
           aria-pressed={value === status}
           disabled={disabled}
           onClick={() => {

@@ -1,0 +1,9 @@
+// The color of each status, for status dots and chip edges. `none` is No status.
+$colors: (
+  none: var(--fc-muted),
+  planned: #8b9cff,
+  process: #f0a33a,
+  complete: #3fbf7f,
+  drop: #f06a6a,
+  hide: #4b5263,
+);
