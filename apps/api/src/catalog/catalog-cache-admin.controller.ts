@@ -7,7 +7,7 @@ import { CatalogCacheClearQueryDto, CatalogCacheClearResponseDto } from './catal
 import { CatalogCacheService } from './catalog-cache.service';
 import { CatalogOperatorGuard } from './catalog-operator';
 
-/** Lets catalog operators clear cached search pages and metadata. */
+/** Lets catalog operators clear cached search pages. */
 @ApiTags('Catalog administration')
 @ApiBearerAuth()
 @UseGuards(CatalogOperatorGuard)
@@ -19,7 +19,7 @@ export class CatalogCacheAdminController {
   @ApiOperation({
     summary: 'Clear the catalog cache (operator only; no sign-in in development)',
     description:
-      'Removes cached search pages and metadata of one provider, or of all providers when provider is omitted. Catalog identities and owner libraries do not change. The next search reads the provider again.',
+      'Removes cached search pages of one provider, or of all providers when provider is omitted. Catalog identities and owner libraries do not change. The next search reads the provider again.',
   })
   @ApiResponse({ status: 200, type: CatalogCacheClearResponseDto })
   @ApiResponse({ status: 400, type: ApiErrorDto, description: 'Unknown provider' })

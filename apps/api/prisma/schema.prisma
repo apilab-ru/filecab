@@ -67,16 +67,14 @@ model Session {
 
 /// Shared catalog identity, independent of any owner library or provider ID.
 model CatalogItem {
-  id                String                 @id @db.Uuid
+  id                String             @id @db.Uuid
   category          String
-  granularity       String                 @default("unknown")
+  granularity       String             @default("unknown")
   /// Shared-contract Snapshot: localized metadata, references, genres and provider scores.
   snapshot          Json
   /// Other provider names of the title, for the catalog match job only. Not in the snapshot.
-  alternativeTitles String[]               @default([])
+  alternativeTitles String[]           @default([])
   references        CatalogReference[]
-  translations      CatalogTranslation[]
-  metadataCache     CatalogMetadataCache[]
   entries           LibraryEntry[]
 }
 
@@ -98,25 +96,6 @@ model CatalogSearchCache {
   @@index([provider])
 }
 
-/// Locale-specific normalized metadata cached independently of private library fields.
-model CatalogMetadataCache {
-  catalogId  String      @db.Uuid
-  catalog    CatalogItem @relation(fields: [catalogId], references: [id], onDelete: Cascade)
-  locale     String
-  schema     Int
-  /// Catalog provider of the search that stored this metadata.
-  provider   String
-  record     Json
-  provenance Json
-  fetchedAt  DateTime    @db.Timestamptz(3)
-  expiresAt  DateTime    @db.Timestamptz(3)
-
-  @@id([catalogId, locale, schema])
-  @@index([expiresAt])
-  @@index([provider])
-}
-
-/// Namespaced provider identity mapped to one internal catalog item.
 /// A provider reference `{ source, id }` that identifies one catalog item. A TMDB ID keeps
 /// the kind: `movie/603` or `tv/1399`. IDs are exact strings, including leading zeros.
 model CatalogReference {
@@ -126,19 +105,6 @@ model CatalogReference {
   catalog    CatalogItem @relation(fields: [catalogId], references: [id], onDelete: Cascade)
 
   @@id([source, externalId])
-}
-
-/// Catalog text with its actual language, field name and source provenance.
-model CatalogTranslation {
-  id         String      @id @db.Uuid
-  catalogId  String      @db.Uuid
-  catalog    CatalogItem @relation(fields: [catalogId], references: [id], onDelete: Cascade)
-  /// Actual metadata language, including unknown; not the requested interface locale.
-  language   String
-  field      String
-  text       String
-  /// Shared-contract Provenance: source, retrievedAt and verified.
-  provenance Json
 }
 
 /// Stable internal genre identity with Russian and English labels.

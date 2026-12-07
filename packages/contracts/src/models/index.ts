@@ -223,7 +223,6 @@ export interface CatalogCacheClearResponse {
   schemaVersion: 1;
   provider: string | null;
   searchPages: number;
-  metadata: number;
 }
 
 /** Summarizes one protected provider genre refresh. */

@@ -25,5 +25,4 @@ export class CatalogCacheClearResponseDto implements CatalogCacheClearResponse {
   })
   provider!: string | null;
   @ApiProperty({ type: Number, minimum: 0 }) searchPages!: number;
-  @ApiProperty({ type: Number, minimum: 0 }) metadata!: number;
 }

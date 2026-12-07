@@ -7,7 +7,6 @@ import {
 } from '@filecab/contracts';
 import { expect, test } from 'vitest';
 import type { AuthService } from '../auth/auth.service';
-import type { CatalogCacheService } from './catalog-cache.service';
 import { CatalogController } from './catalog.controller';
 import type { CatalogGenreService } from './catalog-genre.service';
 import type { CatalogSearchService } from './catalog-search.service';
@@ -35,12 +34,7 @@ function controller(): CatalogController {
     details: async () => record,
   } as unknown as CatalogSearchService;
 
-  return new CatalogController(
-    {} as AuthService,
-    catalog,
-    {} as CatalogCacheService,
-    {} as CatalogGenreService,
-  );
+  return new CatalogController({} as AuthService, catalog, {} as CatalogGenreService);
 }
 
 test('catalog responses do not include the other names that only the server uses', async () => {

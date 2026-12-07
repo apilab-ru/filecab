@@ -267,8 +267,8 @@ async function expire(provider: string, pastStaleWindow = false) {
 }
 
 describe('catalog search cache', () => {
-  test('a fresh page and locale metadata come from the cache, keyed by locale', async () => {
-    const { provider, search, service, cache } = fixtureProvider();
+  test('a fresh page comes from the cache, keyed by locale', async () => {
+    const { provider, search, service } = fixtureProvider();
     const record = await observe(identityService(), snapshot(randomUUID()));
     search.mockImplementation(async (request) => page(request, [record, record]));
 
@@ -280,9 +280,6 @@ describe('catalog search cache', () => {
     expect(cached).toMatchObject({ stale: false, results: [{ catalogId: record.catalogId }] });
     expect(cached.cachedAt).toEqual(expect.any(String));
     expect(search).toHaveBeenCalledTimes(2);
-    expect((await cache.getMetadata(record.catalogId, Locale.En))?.record.catalogId).toBe(
-      record.catalogId,
-    );
   });
 
   test('a retryable failure returns a stale page only inside the stale window', async () => {
@@ -345,8 +342,8 @@ describe('catalog search cache', () => {
     second.search.mockImplementation(async (request) => page(request, [record]));
     await second.service.search(searchRequest(second.provider, Locale.Ru));
 
-    expect(await first.cache.clear(first.provider)).toEqual({ searchPages: 1, metadata: 0 });
-    expect(await second.cache.clear(second.provider)).toEqual({ searchPages: 2, metadata: 1 });
+    expect(await first.cache.clear(first.provider)).toEqual({ searchPages: 1 });
+    expect(await second.cache.clear(second.provider)).toEqual({ searchPages: 2 });
     expect(await database.catalogItem.count({ where: { id: record.catalogId } })).toBe(1);
   });
 });

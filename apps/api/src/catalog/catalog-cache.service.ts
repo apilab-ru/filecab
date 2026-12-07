@@ -1,18 +1,10 @@
 import { createHash } from 'node:crypto';
-import type {
-  CatalogRecord,
-  CatalogSearchRequest,
-  CatalogSearchResponse,
-  Provenance,
-  Snapshot,
-} from '@filecab/contracts';
+import type { CatalogSearchRequest, CatalogSearchResponse } from '@filecab/contracts';
 import type { Prisma, PrismaClient } from '../generated/prisma/client';
 
 const SEARCH_STALE_MS = 24 * 60 * 60 * 1000;
 const SEARCH_CACHE_MAX_ROWS = 5000;
 const SEARCH_CACHE_MAX_PAGES_PER_IDENTITY = 20;
-const METADATA_FRESH_MS = 24 * 60 * 60 * 1000;
-const METADATA_CACHE_MAX_ROWS = 10000;
 
 /** Sorts JSON object keys recursively to make request hashes deterministic. */
 function canonicalize(value: unknown): unknown {
@@ -27,40 +19,12 @@ function canonicalize(value: unknown): unknown {
   );
 }
 
-/** Extracts provider provenance attached to normalized metadata fields. */
-function metadataProvenance(snapshot: Snapshot): Provenance[] {
-  const provenance = snapshot.providerRatings.map((rating) => rating.provenance);
-
-  return [
-    ...new Map(
-      provenance.map((item) => [`${item.source}\u0000${item.retrievedAt}`, item]),
-    ).values(),
-  ];
-}
-
-/** Stores bounded search pages and locale-specific normalized metadata snapshots. */
+/** Stores bounded search pages. */
 export class CatalogCacheService {
   constructor(
     private readonly database: PrismaClient,
     private readonly searchTtlSeconds: number,
   ) {}
-
-  /** Reads a fresh locale-specific metadata projection without owner-private fields. */
-  async getMetadata(
-    catalogId: string,
-    locale: string,
-  ): Promise<{ record: CatalogRecord; fetchedAt: Date } | null> {
-    const cached = await this.database.catalogMetadataCache.findUnique({
-      where: { catalogId_locale_schema: { catalogId, locale, schema: 1 } },
-    });
-
-    if (!cached || cached.expiresAt <= new Date()) return null;
-
-    return {
-      record: cached.record as unknown as CatalogRecord,
-      fetchedAt: cached.fetchedAt,
-    };
-  }
 
   /** Reads a cached page and reports whether its configured freshness window elapsed. */
   async getSearch(
@@ -101,9 +65,6 @@ export class CatalogCacheService {
       stale: false,
       cachedAt: now.toISOString(),
     };
-    const metadataRows = response.results.map((record) =>
-      this.metadataRow(record, response.locale, request.provider, now),
-    );
 
     await this.database.$transaction(
       async (transaction) => {
@@ -131,25 +92,6 @@ export class CatalogCacheService {
           },
         });
 
-        for (const metadata of metadataRows)
-          await transaction.catalogMetadataCache.upsert({
-            where: {
-              catalogId_locale_schema: {
-                catalogId: metadata.catalogId,
-                locale: metadata.locale,
-                schema: metadata.schema,
-              },
-            },
-            create: metadata,
-            update: {
-              provider: metadata.provider,
-              record: metadata.record,
-              provenance: metadata.provenance,
-              fetchedAt: metadata.fetchedAt,
-              expiresAt: metadata.expiresAt,
-            },
-          });
-
         const identityPages = await transaction.catalogSearchCache.findMany({
           where: { identityKey: keys.identityKey },
           orderBy: { fetchedAt: 'desc' },
@@ -172,37 +114,18 @@ export class CatalogCacheService {
           await transaction.catalogSearchCache.deleteMany({
             where: { requestKey: { in: excessPages.map((page) => page.requestKey) } },
           });
-
-        const excessMetadata = await transaction.catalogMetadataCache.findMany({
-          orderBy: { fetchedAt: 'desc' },
-          select: { catalogId: true, locale: true, schema: true },
-          skip: METADATA_CACHE_MAX_ROWS,
-        });
-
-        if (excessMetadata.length)
-          await transaction.catalogMetadataCache.deleteMany({
-            where: {
-              OR: excessMetadata.map(({ catalogId, locale, schema }) => ({
-                catalogId,
-                locale,
-                schema,
-              })),
-            },
-          });
       },
       { isolationLevel: 'Serializable' },
     );
   }
 
-  /** Removes cached search pages and metadata of one provider, or of all providers. */
-  async clear(provider?: string): Promise<{ searchPages: number; metadata: number }> {
-    const where = provider ? { provider } : {};
-    const [searchPages, metadata] = await this.database.$transaction([
-      this.database.catalogSearchCache.deleteMany({ where }),
-      this.database.catalogMetadataCache.deleteMany({ where }),
-    ]);
+  /** Removes cached search pages of one provider, or of all providers. */
+  async clear(provider?: string): Promise<{ searchPages: number }> {
+    const searchPages = await this.database.catalogSearchCache.deleteMany({
+      where: provider ? { provider } : {},
+    });
 
-    return { searchPages: searchPages.count, metadata: metadata.count };
+    return { searchPages: searchPages.count };
   }
 
   /** Hashes full request identity separately from its bounded page mapping identity. */
@@ -227,19 +150,5 @@ export class CatalogCacheService {
     return createHash('sha256')
       .update(JSON.stringify(canonicalize(value)))
       .digest('hex');
-  }
-
-  /** Builds a cache row that retains provider attribution and requested locale. */
-  private metadataRow(record: CatalogRecord, locale: string, provider: string, now: Date) {
-    return {
-      catalogId: record.catalogId,
-      locale,
-      provider,
-      schema: record.schemaVersion,
-      record: record as unknown as Prisma.InputJsonValue,
-      provenance: metadataProvenance(record.snapshot) as unknown as Prisma.InputJsonValue,
-      fetchedAt: now,
-      expiresAt: new Date(now.getTime() + METADATA_FRESH_MS),
-    };
   }
 }

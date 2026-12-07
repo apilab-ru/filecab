@@ -138,7 +138,9 @@ entries and devices do not copy them.
 - Keep secrets on the server.
 - Keep these errors separate: unavailable, credentials, quota, capability, missing record, malformed response, timeout and mapping conflict. Do not show secrets or upstream payloads.
 
-### Metadata cache
+### Search cache
+
+Catalog details by `catalogId` read the catalog item. There is no separate metadata cache.
 
 The cache key includes provider, reference or query, category, locale, filters, order,
 page size, page and adapter schema version. Any change of input gives a separate cache page.
@@ -148,14 +150,13 @@ page size, page and adapter schema version. Any change of input gives a separate
 | Search freshness            | `CATALOG_SEARCH_CACHE_TTL_SECONDS`, default 86400 (24 h), maximum 2592000 (30 d) |
 | Stale fallback after expiry | 24 hours                                                                         |
 | Search pages                | 5,000 total, 20 for each request identity                                        |
-| Locale metadata snapshots   | 10,000 rows, 24-hour freshness                                                   |
 
 - A successful empty page replaces the cached page.
 - A failed refresh can return an expired page only with a stale marker and the cache time.
 - Never use stale data to hide an empty result or an explicit removal.
 - Exclude private fields.
-- Store the provider with each search page and metadata row.
-- `DELETE /api/v1/catalog/admin/cache` removes the search pages and metadata of all providers. The optional `provider` query (`smotret` or `kinopoisk`) removes only that provider. An unknown provider gives a validation error.
+- Store the provider with each search page.
+- `DELETE /api/v1/catalog/admin/cache` removes the search pages of all providers. The optional `provider` query (`smotret` or `kinopoisk`) removes only that provider. An unknown provider gives a validation error.
 - Only an account in `CATALOG_OPERATOR_ACCOUNT_IDS` can clear the cache. A clear does not change catalog identities or owner libraries.
 
 ### API boundaries

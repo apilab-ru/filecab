@@ -62,14 +62,6 @@ export class CatalogRecordDto implements CatalogRecord {
   @ApiPropertyOptional({ type: String, format: 'date-time' }) cachedAt?: string;
 }
 
-/** Validates the optional locale projection for internal catalog details. */
-export class CatalogDetailsQueryDto {
-  @ApiPropertyOptional({ enum: Locale })
-  @IsOptional()
-  @IsEnum(Locale)
-  locale?: Locale;
-}
-
 /** Requires the presentation locale for provider-owned detail and reference reads. */
 export class CatalogProviderDetailsQueryDto {
   @ApiProperty({ enum: Locale })
