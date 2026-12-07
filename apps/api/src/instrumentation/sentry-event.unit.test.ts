@@ -35,6 +35,16 @@ function collectEvents(): Sentry.ErrorEvent[] {
   return events;
 }
 
+/** Lets the test finish an operation after it advances the clock. */
+function deferredOperation(): { promise: Promise<void>; resolve: () => void } {
+  let resolve!: () => void;
+  const promise = new Promise<void>((done) => {
+    resolve = done;
+  });
+
+  return { promise, resolve };
+}
+
 test('handled provider schema failures produce a sanitized event through the real SDK transport', async () => {
   const events = collectEvents();
   const response = {
@@ -98,7 +108,7 @@ test('slow production requests report safe timing across overlapping work and di
   fast.emit('finish');
 
   const slow = Object.assign(new EventEmitter(), { statusCode: 200, writableFinished: true });
-  const upstream = Promise.withResolvers<void>();
+  const upstream = deferredOperation();
   let provider!: Promise<void>;
   let postgres!: Promise<void>;
   observeRequest(
@@ -125,7 +135,7 @@ test('slow production requests report safe timing across overlapping work and di
   slow.emit('close');
 
   const aborted = new EventEmitter();
-  const pending = Promise.withResolvers<void>();
+  const pending = deferredOperation();
   let unfinished!: Promise<void>;
   observeRequest(
     request,
