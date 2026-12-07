@@ -46,8 +46,7 @@ function record(
     snapshot: {
       ...emptySnapshot(),
       year,
-      titles: titles.map((text) => ({ text, language: 'ru', provenance: PROVENANCE })),
-      originalTitle: original ? { text: original, language: 'en', provenance: PROVENANCE } : null,
+      titles: { ru: titles[0], ...(original ? { en: original } : {}) },
     },
   };
 }

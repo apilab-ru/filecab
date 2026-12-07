@@ -70,9 +70,8 @@ import {
 /** Constructs manual metadata without accepting client-supplied catalog snapshots. */
 function manualSnapshot(): Snapshot {
   return {
-    originalTitle: null,
-    titles: [],
-    descriptions: [],
+    titles: {},
+    descriptions: {},
     posterUrl: null,
     year: null,
     genres: [],

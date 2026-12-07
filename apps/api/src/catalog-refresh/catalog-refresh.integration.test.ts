@@ -90,7 +90,7 @@ async function request<T>(owner: SessionTokens, path: string, method = 'GET', bo
 function seriesSnapshot(seriesId: string, values: Partial<Snapshot> = {}): Snapshot {
   return {
     ...emptySnapshot(),
-    titles: [{ text: `Series ${seriesId}`, language: 'ru', provenance }],
+    titles: { ru: `Series ${seriesId}` },
     references: [
       {
         namespace: 'smotret',
@@ -203,7 +203,7 @@ test('the job reads incomplete series again and refreshes the linked entries', a
   const owner = await login('refresh');
   const airing = await storedSeries({ episodeCount: 12, availableEpisodeCount: 5 });
   const complete = await storedSeries({
-    descriptions: [{ text: 'Готово', language: 'und', provenance }],
+    descriptions: { ru: 'Готово' },
     episodeCount: 12,
     availableEpisodeCount: 12,
   });
@@ -219,7 +219,7 @@ test('the job reads incomplete series again and refreshes the linked entries', a
       Category.Anime,
       Granularity.Series,
       seriesSnapshot(id, {
-        descriptions: [{ text: 'Описание', language: 'und', provenance }],
+        descriptions: { ru: 'Описание' },
         episodeCount: 12,
         availableEpisodeCount: 12,
       }),
@@ -237,7 +237,7 @@ test('the job reads incomplete series again and refreshes the linked entries', a
   expect(calls).not.toContain(complete.id);
 
   const after = await request<ServerEntry>(owner, `/library/entries/${before.entryId}`);
-  expect(after.snapshot.descriptions.map((value) => value.text)).toEqual(['Описание']);
+  expect(after.snapshot.descriptions).toEqual({ ru: 'Описание' });
   expect(after.snapshot.availableEpisodeCount).toBe(12);
   expect(after.comment).toBe('Моя заметка');
   expect(after.updatedAt).toBe(before.updatedAt);

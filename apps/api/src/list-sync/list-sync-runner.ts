@@ -141,9 +141,8 @@ function importedSnapshot(record: RemoteListRecord, adapter: ListSyncAdapter): S
   };
 
   return {
-    originalTitle: null,
-    titles: record.titles.map((title) => ({ ...title, provenance })),
-    descriptions: [],
+    titles: record.titles,
+    descriptions: {},
     posterUrl: record.posterUrl,
     year: record.year,
     genres: [],

@@ -303,7 +303,7 @@ export class CatalogRefreshRunner implements OnApplicationBootstrap, OnModuleDes
         AND r."entity" = ${target.entity}
         AND r."catalogId" > ${cursor}::uuid
         AND (
-          jsonb_array_length(COALESCE(c."snapshot" -> 'descriptions', '[]'::jsonb)) = 0
+          COALESCE(c."snapshot" -> 'descriptions', '{}'::jsonb) = '{}'::jsonb
           OR c."snapshot" ->> 'episodeCount' IS NULL
           OR c."snapshot" ->> 'availableEpisodeCount' IS NULL
           OR (c."snapshot" ->> 'availableEpisodeCount')::numeric

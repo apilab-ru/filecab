@@ -67,9 +67,9 @@ can have format `movie`, `tv`, `special`, `ova`, `ona` or `music` and stay in th
 
 **MODEL-02.** Keep provider namespaces and string IDs separate. Keep prefixes and leading zeros, for example IMDb `tt1234567`. IMDb, TMDB, MAL, Shikimori, Kinopoisk and internal IDs are not interchangeable.
 
-**MODEL-03.** An entry keeps category, user title, at most one viewing link, status, rating, progress, comment, added and modified times, references and a snapshot. The snapshot has original and localized titles, poster, description, year, genre IDs, format and an optional episode total.
+**MODEL-03.** An entry keeps category, user title, at most one viewing link, status, rating, progress, comment, added and modified times, references and a snapshot. The snapshot has titles, descriptions, poster, year, genre keys, format and an optional episode total. See [Titles and descriptions](domain-contract.md#titles-and-descriptions).
 
-**MODEL-04.** A manual entry requires a category and a nonblank user title. A catalog entry needs a fallback title for display. Missing descriptions, posters, original titles, genres, years and totals must display safely.
+**MODEL-04.** A manual entry requires a category and a nonblank user title. A catalog entry needs a fallback title for display. Missing titles, descriptions, posters, genres, years and totals must display safely.
 
 **MODEL-05.** Rating is an integer 0–10. Rating 0 means unrated, with a Clear action. Progress is a nonnegative safe integer. Progress above a known total is valid. Do not warn and do not truncate it. An unknown or zero total means unknown.
 
@@ -179,19 +179,17 @@ can have format `movie`, `tv`, `special`, `ova`, `ona` or `music` and stay in th
 
 **LANG-03.** Use the requested locale for titles, descriptions and genres.
 
-| Field       | Fallback order                                          |
-| ----------- | ------------------------------------------------------- |
-| Title       | Original, another translation, localized "unavailable"  |
-| Description | Another translation, card comment, localized empty text |
-| Genre       | Another label, stable key                               |
-
-The original title is not automatically English.
+| Field       | Fallback order                                                                   |
+| ----------- | -------------------------------------------------------------------------------- |
+| Title       | A regional variant of the locale, the first other title, localized "unavailable" |
+| Description | The other locale, card comment, localized empty text                             |
+| Genre       | Another label, stable key                                                        |
 
 An entry with a catalog link shows the catalog title in the requested locale. Its user title shows only when the snapshot has no title. An entry without a catalog link shows its user title first, then the snapshot title.
 
-**LANG-04.** Catalog search and details require `locale: en | ru`. The genre list has no locale. It returns Russian and English labels. Reject a missing or unsupported value. Return the requested locale and the actual field language, including unknown. Machine translation is optional.
+**LANG-04.** Catalog search and details require `locale: en | ru`. The genre list has no locale. It returns Russian and English labels. Reject a missing or unsupported value. Return the requested locale. Machine translation is optional.
 
-**LANG-05.** Keep several translations or locale-keyed projections under stable media and genre IDs. A Russian refresh must not overwrite English. Snapshots keep provenance for titles, descriptions, scores and references. Snapshots keep only genre keys. Genre labels are `{ ru, en }` without provenance in the genre list. An unknown language is not the current UI locale.
+**LANG-05.** Keep several translations or locale-keyed projections under stable media and genre IDs. A Russian refresh must not overwrite English. Snapshot titles and descriptions are language maps without provenance. Snapshots keep provenance for scores and references. Snapshots keep only genre keys. Genre labels are `{ ru, en }` without provenance in the genre list. An unknown language is not the current UI locale.
 
 **LANG-06.** Send query text unchanged. Cross-language remote search is not guaranteed. Local search reads all available translations. A locale switch keeps identities, user fields, timestamps, sources and filter keys. Offline fallbacks never erase data.
 

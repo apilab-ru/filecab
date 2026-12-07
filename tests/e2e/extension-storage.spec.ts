@@ -834,7 +834,7 @@ test('history reset blocks uploads and preserves intent before any replacement, 
   }
 });
 
-test('an entry of storage schema 0 with genre objects migrates to genre keys', async () => {
+test('an entry of storage schema 0 migrates to genre keys and language maps', async () => {
   const profile = await mkdtemp(join(tmpdir(), 'filecab-genre-labels-'));
   const { context, origin } = await launch(profile);
   try {
@@ -848,10 +848,15 @@ test('an entry of storage schema 0 with genre objects migrates to genre keys', a
       const rows = await module.readCollection(repository.database.entries);
       await repository.close();
 
-      return rows.find((row) => row.entryId === entryId)?.entry.snapshot.genres;
+      return rows.find((row) => row.entryId === entryId)?.entry.snapshot;
     }, `${origin}/storage-test.js`);
 
-    expect(stored).toEqual(['adventure']);
+    expect(stored).toMatchObject({
+      genres: ['adventure'],
+      titles: { ru: 'Атака титанов', en: 'Attack on Titan', 'ja-Latn': 'Shingeki no Kyojin' },
+      descriptions: { ru: 'Описание' },
+    });
+    expect(stored).not.toHaveProperty('originalTitle');
   } finally {
     await context.close();
     await rm(profile, { recursive: true, force: true });

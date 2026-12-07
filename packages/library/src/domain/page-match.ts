@@ -1,5 +1,6 @@
 import {
   normalizeSourceUrl,
+  snapshotTitles,
   type Category,
   type Locale,
   type PageExtraction,
@@ -61,7 +62,7 @@ export function matchPage(
     ? active.filter(
         ({ entry }) =>
           (!category || entry.category === category) &&
-          [entry.userTitle, ...entry.snapshot.titles.map(({ text }) => text)].some(
+          [entry.userTitle, ...snapshotTitles(entry.snapshot)].some(
             (text) => titleKey(text, locale) === key,
           ),
       )

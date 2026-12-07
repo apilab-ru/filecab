@@ -7,7 +7,6 @@ import {
   type Entry,
   type Genre,
   type ListSyncImportPreview,
-  type LocalizedText,
   type Provenance,
   type Snapshot,
 } from '@filecab/contracts';
@@ -25,11 +24,6 @@ function poster(from: string, to: string): string {
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
-/** Builds one localized text with story provenance. */
-function text(value: string, language: string): LocalizedText {
-  return { text: value, language, provenance: PROVENANCE };
-}
-
 /** Builds one genre with English and Russian labels. */
 function genre(key: string, en: string, ru: string): Genre {
   return { genreId: `genre-${key}`, key, labels: { en, ru } };
@@ -44,15 +38,11 @@ export const GENRES: Genre[] = [
 ];
 
 export const SNAPSHOT: Snapshot = {
-  originalTitle: text('Hoshi no Kaze', 'ja'),
-  titles: [text('Wind of the Stars', 'en'), text('Звёздный ветер', 'ru')],
-  descriptions: [
-    text('A courier crosses a quiet planet to deliver the last letter of a lost crew.', 'en'),
-    text(
-      'Курьер пересекает тихую планету, чтобы доставить последнее письмо пропавшего экипажа.',
-      'ru',
-    ),
-  ],
+  titles: { en: 'Wind of the Stars', ru: 'Звёздный ветер', 'ja-Latn': 'Hoshi no Kaze' },
+  descriptions: {
+    en: 'A courier crosses a quiet planet to deliver the last letter of a lost crew.',
+    ru: 'Курьер пересекает тихую планету, чтобы доставить последнее письмо пропавшего экипажа.',
+  },
   posterUrl: poster('#3b5bdb', '#0ca678'),
   year: 2024,
   genres: GENRES.slice(0, 3).map(({ key }) => key),

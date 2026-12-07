@@ -114,7 +114,7 @@ async function catalogTitle(
 ): Promise<CatalogRecord> {
   const record = await identity.observe(category, Granularity.Unknown, {
     ...emptySnapshot(),
-    titles: [{ text: title, language: 'ru', provenance }],
+    titles: { ru: title },
     year,
     posterUrl: `https://example.com/${randomUUID()}.jpg`,
     references: [

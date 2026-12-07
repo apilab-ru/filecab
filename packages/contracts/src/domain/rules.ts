@@ -4,13 +4,13 @@ import type {
   Entry,
   EntryPatch,
   Genre,
+  Descriptions,
   GenreLabels,
-  LocalizedText,
   ProviderReference,
   ProviderRating,
   Snapshot,
-  Provenance,
   RemoteListIdentity,
+  Titles,
 } from '../models/index';
 
 /**
@@ -32,9 +32,8 @@ export function mergedLink(
 /** Creates a snapshot with no known catalog metadata. */
 export function emptySnapshot(): Snapshot {
   return {
-    originalTitle: null,
-    titles: [],
-    descriptions: [],
+    titles: {},
+    descriptions: {},
     posterUrl: null,
     year: null,
     genres: [],
@@ -48,15 +47,6 @@ export function emptySnapshot(): Snapshot {
 
 /** Safely enriches metadata while retaining fields omitted from a partial refresh. */
 export function mergeCatalogSnapshots(existing: Snapshot, incoming: Snapshot): Snapshot {
-  const mergeLocalized = (known: LocalizedText[], fresh: LocalizedText[]) => {
-    const merged = new Map(
-      known.map((text) => [`${text.language}\u0000${text.provenance.source}`, text]),
-    );
-
-    for (const text of fresh) merged.set(`${text.language}\u0000${text.provenance.source}`, text);
-
-    return [...merged.values()];
-  };
   const mergeReferences = (known: ProviderReference[], fresh: ProviderReference[]) => {
     const merged = new Map(known.map((reference) => [referenceKey(reference), reference]));
 
@@ -73,9 +63,8 @@ export function mergeCatalogSnapshots(existing: Snapshot, incoming: Snapshot): S
   };
 
   return {
-    originalTitle: incoming.originalTitle ?? existing.originalTitle,
-    titles: mergeLocalized(existing.titles, incoming.titles),
-    descriptions: mergeLocalized(existing.descriptions, incoming.descriptions),
+    titles: { ...existing.titles, ...incoming.titles },
+    descriptions: { ...existing.descriptions, ...incoming.descriptions },
     posterUrl: incoming.posterUrl ?? existing.posterUrl,
     year: incoming.year ?? existing.year,
     genres: incoming.genres.length
@@ -94,37 +83,28 @@ export function normalizeEpisodeTotal(value: unknown): number | null {
   return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : null;
 }
 
-/** Describes selected display text with its language, provenance and origin. */
+/** Describes selected display text with its language and origin. */
 export interface DisplayText {
   text: string;
   requestedLocale: Locale;
   language: string | null;
-  provenance: Provenance | null;
   origin: 'catalog' | 'user' | 'fallback';
 }
 
-/** Builds display text from catalog metadata and its provenance. */
-function localized(value: LocalizedText, locale: Locale): DisplayText {
-  return {
-    text: value.text,
-    requestedLocale: locale,
-    language: value.language,
-    provenance: { ...value.provenance },
-    origin: 'catalog',
-  };
+/** A catalog text and the language key that it has in a snapshot map. */
+interface KeyedText {
+  language: string;
+  text: string;
 }
 
-/** Builds user or fallback display text without catalog provenance. */
+/** Builds display text from a catalog title or description. */
+function localized(value: KeyedText, locale: Locale): DisplayText {
+  return { text: value.text, requestedLocale: locale, language: value.language, origin: 'catalog' };
+}
+
+/** Builds user or fallback display text. */
 function ownText(text: string, locale: Locale, origin: 'user' | 'fallback'): DisplayText {
-  return { text, requestedLocale: locale, language: null, provenance: null, origin };
-}
-
-/** Selects localized text matching the requested locale or a regional variant. */
-function preferred(values: LocalizedText[], locale: Locale): LocalizedText | undefined {
-  return (
-    values.find((value) => value.language === locale) ??
-    values.find((value) => value.language.startsWith(`${locale}-`))
-  );
+  return { text, requestedLocale: locale, language: null, origin };
 }
 
 /** Selects a user title, catalog title or supplied fallback for display. */
@@ -141,9 +121,15 @@ export function titleFor(
   return value ? localized(value, locale) : ownText(unavailableLabel, locale, 'fallback');
 }
 
-/** Selects the snapshot title for a locale, then the original title, then any translation. */
-function catalogTitle(snapshot: Snapshot, locale: Locale): LocalizedText | undefined {
-  return preferred(snapshot.titles, locale) ?? snapshot.originalTitle ?? snapshot.titles[0];
+/** Selects the snapshot title for a locale, then a regional variant, then the first other title. */
+function catalogTitle(snapshot: Snapshot, locale: Locale): KeyedText | undefined {
+  const entries = Object.entries(snapshot.titles);
+  const match =
+    entries.find(([language]) => language === locale) ??
+    entries.find(([language]) => language.startsWith(`${locale}-`)) ??
+    entries[0];
+
+  return match ? { language: match[0], text: match[1] } : undefined;
 }
 
 /**
@@ -170,9 +156,11 @@ export function descriptionFor(
   comment: string,
   emptyLabel: string,
 ): DisplayText {
-  const value = preferred(snapshot.descriptions, locale) ?? snapshot.descriptions[0];
+  const other = locale === Locale.Ru ? Locale.En : Locale.Ru;
+  const language = snapshot.descriptions[locale] ? locale : other;
+  const text = snapshot.descriptions[language];
 
-  if (value) return localized(value, locale);
+  if (text) return localized({ language, text }, locale);
 
   return comment.trim()
     ? ownText(comment, locale, 'user')
@@ -228,6 +216,78 @@ export function genreLabelsFrom(values: { text: string; language?: string }[]): 
   }
 
   return labels;
+}
+
+const TITLE_TAG = /^([a-z]{2,3})(?:-([a-z]{4}))?(?:-([a-z]{2}))?$/;
+
+/** Language aliases that providers send instead of a language code. */
+const TITLE_ALIASES: Record<string, string> = { jp: 'ja' };
+
+/**
+ * Returns the title key of a provider language tag, for example `ja-Latn` for `JA-LATN` and `ja`
+ * for `jp`. `und` and tags that are not language codes, such as `short`, return null.
+ */
+export function titleLanguage(tag: string): string | null {
+  const match = TITLE_TAG.exec(tag.trim().toLowerCase());
+
+  if (!match) return null;
+
+  const [, base = '', script, region] = match;
+  const language = TITLE_ALIASES[base] ?? base;
+
+  if (language === 'und') return null;
+
+  return [
+    language,
+    ...(script ? [script.charAt(0).toUpperCase() + script.slice(1)] : []),
+    ...(region ? [region.toUpperCase()] : []),
+  ].join('-');
+}
+
+/**
+ * Builds a title map from provider titles in their priority order. The first title of each
+ * language stays. Blank titles and tags that are not languages are skipped. A title without a
+ * language tag uses the script of its text, like a genre label.
+ */
+export function titlesFrom(values: { text: string; language?: string }[]): Titles {
+  const titles: Titles = {};
+
+  for (const { text, language = 'und' } of values) {
+    const value = text.trim();
+    const key = value ? (titleLanguage(language) ?? untaggedLanguage(value, language)) : null;
+
+    if (key && !(key in titles)) titles[key] = value;
+  }
+
+  return titles;
+}
+
+/** Returns the locale of a text with the unknown tag `und` from its script, or null. */
+function untaggedLanguage(text: string, language: string): Locale | null {
+  return language.trim().toLowerCase() === 'und' ? genreLabelLanguage(text) : null;
+}
+
+/**
+ * Builds a description map from provider descriptions in their priority order. Only Russian and
+ * English stay. A description without a language uses the script of its text. The first
+ * description of each locale stays.
+ */
+export function descriptionsFrom(values: { text: string; language?: string }[]): Descriptions {
+  const descriptions: Descriptions = {};
+
+  for (const { text, language } of values) {
+    const value = text.trim();
+    const locale = value ? genreLabelLanguage(value, language) : null;
+
+    if (locale && !descriptions[locale]) descriptions[locale] = value;
+  }
+
+  return descriptions;
+}
+
+/** Lists the catalog titles of a snapshot in all languages. */
+export function snapshotTitles(snapshot: Pick<Snapshot, 'titles'>): string[] {
+  return Object.values(snapshot.titles);
 }
 
 /** Builds an identity key scoped to the provider, account and remote entity. */
@@ -395,13 +455,6 @@ function mergeBy<T>(previous: T[], incoming: T[], key: (value: T) => string): T[
   return [...values.values()];
 }
 
-/** Merges localized text by language and provenance source. */
-function mergeText(previous: LocalizedText[], incoming: LocalizedText[]): LocalizedText[] {
-  return mergeBy(previous, incoming, (value) =>
-    JSON.stringify([value.language, value.provenance.source]),
-  );
-}
-
 /** Missing provider metadata never erases known values or other translations. */
 export function enrichSnapshot(previous: Snapshot, incoming: Snapshot): Snapshot {
   const references = mergeBy(previous.references, incoming.references, (value) =>
@@ -414,9 +467,8 @@ export function enrichSnapshot(previous: Snapshot, incoming: Snapshot): Snapshot
   );
 
   return {
-    originalTitle: incoming.originalTitle ?? previous.originalTitle,
-    titles: mergeText(previous.titles, incoming.titles),
-    descriptions: mergeText(previous.descriptions, incoming.descriptions),
+    titles: { ...previous.titles, ...incoming.titles },
+    descriptions: { ...previous.descriptions, ...incoming.descriptions },
     posterUrl: incoming.posterUrl ?? previous.posterUrl,
     year: incoming.year ?? previous.year,
     genres: [...new Set([...previous.genres, ...incoming.genres])],

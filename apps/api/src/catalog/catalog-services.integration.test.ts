@@ -108,7 +108,7 @@ describe('catalog identities', () => {
     const english = await observe(
       identity,
       snapshot(id, {
-        titles: [{ text: 'Frieren', language: 'en', provenance }],
+        titles: { en: 'Frieren' },
         year: 2023,
         genres: [
           providerGenre('smotret', '54'),
@@ -117,13 +117,10 @@ describe('catalog identities', () => {
         ],
       }),
     );
-    const russian = await observe(
-      identity,
-      snapshot(id, { titles: [{ text: 'Фрирен', language: 'ru', provenance }] }),
-    );
+    const russian = await observe(identity, snapshot(id, { titles: { ru: 'Фрирен' } }));
 
     expect(russian.catalogId).toBe(english.catalogId);
-    expect(russian.snapshot.titles.map(({ text }) => text)).toEqual(['Frieren', 'Фрирен']);
+    expect(russian.snapshot.titles).toEqual({ en: 'Frieren', ru: 'Фрирен' });
     expect(russian.snapshot.year).toBe(2023);
     expect(russian.snapshot.genres).toEqual(['martial-arts']);
     expect(await database.catalogReference.count({ where: { catalogId: english.catalogId } })).toBe(

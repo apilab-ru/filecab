@@ -102,10 +102,10 @@ descriptions and changed episode counts.
 
 ### Titles and descriptions
 
-- Keep localized titles, aliases and their actual languages. `titles.en` is not necessarily the original title.
-- An unknown original language stays unknown.
-- Keep description attribution. Select the requested language, then a documented fixed source order. Do not mislabel the language.
-- An empty array means missing metadata.
+- Keep one title for each language code: `ru`, `en`, `ja` and `ja-Latn` for romaji. `titles.en` is not necessarily the original title.
+- Ignore the `short`, `short-ja` and `other` titles. They are not languages.
+- Keep the first description of each language in a documented fixed source order. Descriptions have no language tag: Cyrillic text is `ru`, Latin text is `en`.
+- An empty map means missing metadata.
 
 ### Media and episodes
 

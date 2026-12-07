@@ -1,6 +1,6 @@
 import { useInterfacePreferences } from '../../hooks/use-interface-preferences';
 import { useTranslation } from 'react-i18next';
-import { entryTitleFor } from '@filecab/contracts';
+import { entryTitleFor, snapshotTitles } from '@filecab/contracts';
 import { useLocalStore } from '../../hooks/use-local-store';
 import { useSearchParams } from 'react-router-dom';
 import { LibraryLayout } from '../../models/library-layout';
@@ -47,12 +47,7 @@ export function useLibraryBrowserDatasource({
   /** Applies the text search and the given filters. The filter panel counts its draft with it. */
   const filterRows = (next: LibraryFilters) =>
     rows.filter((entry) => {
-      const texts = [
-        entry.userTitle,
-        entry.comment,
-        entry.snapshot.originalTitle?.text ?? '',
-        ...entry.snapshot.titles.map((title) => title.text),
-      ];
+      const texts = [entry.userTitle, entry.comment, ...snapshotTitles(entry.snapshot)];
 
       return (
         matchesLibraryFilters(entry, next) &&

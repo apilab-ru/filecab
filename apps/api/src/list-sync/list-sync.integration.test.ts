@@ -157,7 +157,7 @@ class FakeListAdapter implements ListSyncAdapter {
       reference: { namespace: 'fake', entity: 'anime', id },
       category: Category.Anime,
       title,
-      titles: [],
+      titles: {},
       year: 2020,
       posterUrl: null,
       episodeCount: null,
@@ -413,10 +413,7 @@ test('import previews additions and changes and applies only the selection', asy
   adapter.put('r-2', '2', { status: Status.Complete, rating: 0, progress: 10 });
   adapter.put('r-3', '3', { status: Status.Planned, rating: 0, progress: 0 }, 'New title');
   // Shikimori sends localized titles. An entry without a catalog item still needs its own title.
-  adapter.records.get('r-3')!.titles = [
-    { text: 'New title', language: 'ru' },
-    { text: 'Shin', language: 'en' },
-  ];
+  adapter.records.get('r-3')!.titles = { ru: 'New title', en: 'Shin' };
   adapter.put('r-4', '4', { status: null, rating: 0, progress: 0 }, 'On hold');
 
   await request('/list-sync/fake/import', 'POST');
@@ -469,7 +466,7 @@ test('import previews additions and changes and applies only the selection', asy
     catalogId: null,
   });
   expect(added?.snapshot.references[0]).toMatchObject({ namespace: 'fake', id: '3' });
-  expect(added?.snapshot.titles.map((title) => title.text)).toEqual(['New title', 'Shin']);
+  expect(added?.snapshot.titles).toEqual({ ru: 'New title', en: 'Shin' });
 
   // The preview is consumed. A second import shows the added record as linked.
   expect((await request('/list-sync/fake/import/preview')).status).toBe(404);

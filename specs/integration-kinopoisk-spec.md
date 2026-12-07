@@ -135,8 +135,9 @@ Ordered discovery uses the v1.5 cursor endpoint:
 ### Localization
 
 Use the requested `en` or `ru` for available fields with the shared fallbacks. Do not
-invent a language parameter, English descriptions or language provenance. Keep verified
-translations, references and user fields when incoming metadata is missing.
+invent a language parameter or English descriptions. A name without a known language uses the
+script of its text: Cyrillic is `ru`, Latin is `en`. Keep known titles, references and user
+fields when incoming metadata is missing.
 
 ### Failures and quotas
 

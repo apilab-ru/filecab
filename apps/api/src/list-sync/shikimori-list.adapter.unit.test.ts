@@ -183,10 +183,7 @@ describe('Shikimori list reads', () => {
     expect(rewatching).toMatchObject({
       reference: { namespace: 'shikimori', entity: 'anime', id: '1001' },
       title: 'Звезда',
-      titles: [
-        { text: 'Звезда', language: 'ru' },
-        { text: 'Hoshi', language: 'en' },
-      ],
+      titles: { ru: 'Звезда', en: 'Hoshi' },
       year: 2024,
       episodeCount: 12,
       posterUrl: 'https://shikimori.io/system/animes/original/1.jpg',

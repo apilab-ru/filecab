@@ -19,13 +19,7 @@ const record: CatalogRecord = {
   granularity: Granularity.Film,
   snapshot: {
     ...emptySnapshot(),
-    titles: [
-      {
-        text: 'The Matrix',
-        language: 'en',
-        provenance: { source: 'fixture', retrievedAt: '2026-11-20T00:00:00.000Z', verified: true },
-      },
-    ],
+    titles: { en: 'The Matrix' },
     references: [
       {
         namespace: 'kinopoisk',
@@ -146,14 +140,12 @@ async function entries(page: Page) {
           entry: {
             catalogId: string | null;
             userTitle: string;
-            snapshot: { titles: { text: string; language: string }[] };
+            snapshot: { titles: Record<string, string> };
             sources: { originalUrl: string }[];
           };
         }) => ({
           // A linked entry shows the catalog title. Its user title stays empty.
-          title: row.entry.catalogId
-            ? row.entry.snapshot.titles.find(({ language }) => language === 'en')?.text
-            : row.entry.userTitle,
+          title: row.entry.catalogId ? row.entry.snapshot.titles.en : row.entry.userTitle,
           link: row.entry.sources[0]?.originalUrl ?? null,
         }),
       );

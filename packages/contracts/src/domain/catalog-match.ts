@@ -1,5 +1,6 @@
 import type { CatalogRecord, Entry } from '../models/index';
 import { CatalogMatchOutcome } from '../models/catalog-match';
+import { snapshotTitles } from './rules';
 
 /** Quote characters that do not change a title. */
 const QUOTES = /["«»“”„'‘’`]/g;
@@ -24,20 +25,16 @@ export function normalizeTitleForMatch(value: string): string {
 
 /** Returns the title that the job searches for: the user title, else the first snapshot title. */
 export function catalogMatchTitle(entry: Entry): string {
-  return entry.userTitle.trim() || entry.snapshot.titles[0]?.text.trim() || '';
+  return entry.userTitle.trim() || snapshotTitles(entry.snapshot)[0]?.trim() || '';
 }
 
 /**
- * Lists the normalized titles of a catalog record, including the original title. With
+ * Lists the normalized titles of a catalog record in all languages. With
  * `alternative`, the other provider names of a search result count too.
  */
 function recordTitles(record: CatalogRecord, alternative = false): Set<string> {
   return new Set(
-    [
-      ...record.snapshot.titles.map((title) => title.text),
-      ...(record.snapshot.originalTitle ? [record.snapshot.originalTitle.text] : []),
-      ...(alternative ? (record.alternativeTitles ?? []) : []),
-    ]
+    [...snapshotTitles(record.snapshot), ...(alternative ? (record.alternativeTitles ?? []) : [])]
       .map(normalizeTitleForMatch)
       .filter(Boolean),
   );

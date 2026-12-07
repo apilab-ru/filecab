@@ -4,14 +4,16 @@ import {
   Format,
   Granularity,
   Locale,
+  descriptionsFrom,
+  titlesFrom,
   type CatalogRecord,
   type CatalogSearchRequest,
   type CatalogSearchResponse,
   type CatalogProviderCapability,
-  type LocalizedText,
   type ProviderReference,
   type Provenance,
   type Snapshot,
+  type Titles,
 } from '@filecab/contracts';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
@@ -187,8 +189,8 @@ function assertDetailCollectionLimits(series: SmotretSeriesDto, maxGenres: numbe
 }
 
 /** Returns the other provider names of a series that are not among its localized titles. */
-function alternativeTitlesOf(series: SmotretSeriesDto, titles: LocalizedText[]): string[] {
-  const known = new Set(titles.map((title) => title.text.trim()));
+function alternativeTitlesOf(series: SmotretSeriesDto, titles: Titles): string[] {
+  const known = new Set(Object.values(titles));
   const names = (series.allTitles ?? [])
     .map((name) => name.trim())
     .filter((name) => name && !known.has(name));
@@ -199,7 +201,6 @@ function alternativeTitlesOf(series: SmotretSeriesDto, titles: LocalizedText[]):
 /** Normalizes a validated provider record while retaining source attribution and namespaces. */
 function normalizeSeries(
   series: SmotretSeriesDto,
-  locale: Locale,
   origin: string,
   retrievedAt: string,
   detailed: boolean,
@@ -207,29 +208,19 @@ function normalizeSeries(
   const source = new URL('/api/series', origin).toString();
   const provenance: Provenance = { source, retrievedAt, verified: true };
   const granularity = granularityFor(series.type);
-  const titles: LocalizedText[] = Object.entries(series.titles ?? {}).flatMap(
-    ([language, value]) => {
-      if (typeof value !== 'string' || !value.trim()) return [];
-
-      return [{ text: value, language: SMOTRET_TITLE_LANGUAGES[language] ?? language, provenance }];
-    },
-  );
-  titles.sort(
-    (left, right) => Number(right.language === locale) - Number(left.language === locale),
+  // `short`, `short-ja` and `other` are not languages, so the title map skips them.
+  const titles = titlesFrom(
+    Object.entries(series.titles ?? {}).map(([language, value]) => ({
+      text: typeof value === 'string' ? value : '',
+      language: SMOTRET_TITLE_LANGUAGES[language] ?? language,
+    })),
   );
   // The resolver maps each provider key to an internal genre key.
   const genres = (series.genres ?? []).map((genre) => `provider:smotret:${genre.id}`);
-  const descriptions: LocalizedText[] = (series.descriptions ?? []).flatMap((description) => {
-    if (!description.value.trim()) return [];
-
-    return [
-      {
-        text: description.value,
-        language: 'und',
-        provenance: { ...provenance, source: description.source || source },
-      },
-    ];
-  });
+  // Descriptions have no language tag. The script of the text gives Russian or English.
+  const descriptions = descriptionsFrom(
+    (series.descriptions ?? []).map((description) => ({ text: description.value })),
+  );
   const references: ProviderReference[] = [
     {
       namespace: 'smotret',
@@ -291,9 +282,8 @@ function normalizeSeries(
     category: Category.Anime,
     granularity,
     snapshot: {
-      originalTitle: null,
       titles,
-      descriptions: detailed ? descriptions : [],
+      descriptions: detailed ? descriptions : {},
       posterUrl: posterUrl(series.posterUrl) ?? posterUrl(series.posterUrlSmall),
       year:
         series.year !== undefined && Number.isSafeInteger(series.year) && series.year > 0
@@ -479,13 +469,7 @@ export class SmotretAnimeAdapter implements CatalogSearchAdapter {
 
       const detail = details.get(row.id);
       const series = detail ?? row;
-      const normalized = normalizeSeries(
-        series,
-        request.locale,
-        this.origin,
-        retrievedAt,
-        detail !== undefined,
-      );
+      const normalized = normalizeSeries(series, this.origin, retrievedAt, detail !== undefined);
 
       const record = await this.identity.observe(
         normalized.category,
@@ -506,12 +490,7 @@ export class SmotretAnimeAdapter implements CatalogSearchAdapter {
   }
 
   /** Resolves exact Smotret or MAL references before returning a persisted catalog identity. */
-  async resolveReference(
-    namespace: string,
-    entity: string,
-    id: string,
-    locale: Locale,
-  ): Promise<CatalogRecord> {
+  async resolveReference(namespace: string, entity: string, id: string): Promise<CatalogRecord> {
     const numericId = Number(id);
 
     if (
@@ -567,7 +546,7 @@ export class SmotretAnimeAdapter implements CatalogSearchAdapter {
     assertDetailCollectionLimits(series, this.environment.budgets.maxGenres);
 
     const retrievedAt = new Date().toISOString();
-    const normalized = normalizeSeries(series, locale, this.origin, retrievedAt, true);
+    const normalized = normalizeSeries(series, this.origin, retrievedAt, true);
 
     if (namespace === 'myanimelist') {
       normalized.snapshot.references = normalized.snapshot.references.map((reference) =>
@@ -581,7 +560,7 @@ export class SmotretAnimeAdapter implements CatalogSearchAdapter {
   }
 
   /** Reads one series detail and safely enriches its previously observed catalog identity. */
-  async details(id: string, locale: Locale): Promise<CatalogRecord> {
+  async details(id: string): Promise<CatalogRecord> {
     const numericId = Number(id);
 
     if (
@@ -596,7 +575,7 @@ export class SmotretAnimeAdapter implements CatalogSearchAdapter {
     assertDetailCollectionLimits(series, this.environment.budgets.maxGenres);
 
     const retrievedAt = new Date().toISOString();
-    const normalized = normalizeSeries(series, locale, this.origin, retrievedAt, true);
+    const normalized = normalizeSeries(series, this.origin, retrievedAt, true);
 
     return this.identity.observe(normalized.category, normalized.granularity, normalized.snapshot);
   }

@@ -47,7 +47,7 @@ function request(overrides: Partial<CatalogSearchRequest> = {}) {
 }
 
 describe('Kinopoisk normalization and reference contracts', () => {
-  it('uses series URLs and real language tags without inventing original-title provenance', async () => {
+  it('uses series URLs, real language tags and the script of names without a known language', async () => {
     const { adapter, fetcher } = fixture({
       id: 7,
       type: 'tv-series',
@@ -67,12 +67,12 @@ describe('Kinopoisk normalization and reference contracts', () => {
         { number: 3 },
       ],
     });
-    const { snapshot } = await adapter.details('7', Locale.En);
+    const { snapshot } = await adapter.details('7');
 
-    expect(snapshot.titles[0]).toMatchObject({ text: 'English title', language: 'en' });
-    expect(snapshot.titles.find(({ text }) => text === 'Country alias')?.language).toBe('und');
-    expect(snapshot.originalTitle).toBeNull();
-    expect(snapshot.descriptions[0].language).toBe('und');
+    // The main name has no language tag and is Cyrillic. A later English name does not replace
+    // the tagged English title.
+    expect(snapshot.titles).toEqual({ ru: 'Русское название', en: 'English title' });
+    expect(snapshot.descriptions).toEqual({ ru: 'Описание' });
     expect(snapshot.references[0].provenance.source).toBe('https://www.kinopoisk.ru/series/7/');
     expect(snapshot).toMatchObject({
       format: Format.TvSeries,
@@ -97,10 +97,10 @@ describe('Kinopoisk normalization and reference contracts', () => {
       },
       { id: 8, type: 'movie', genres: [{ name: 'драма', slug: 'drama' }] },
     );
-    const first = await adapter.details('7', Locale.Ru);
-    const second = await adapter.details('8', Locale.En);
+    const first = await adapter.details('7');
+    const second = await adapter.details('8');
 
-    expect(first.snapshot.titles[0]).toMatchObject({ text: 'Fallback', language: 'und' });
+    expect(first.snapshot.titles).toEqual({ en: 'Fallback' });
     expect(first.snapshot.genres).toEqual([
       'provider:kinopoisk:драма',
       'provider:kinopoisk:unknown genre',
@@ -115,7 +115,7 @@ describe('Kinopoisk normalization and reference contracts', () => {
       rating: { kp: 0, imdb: 8, tmdb: 9 },
       externalId: { imdb: 'bad', tmdb: 0, kpHD: 'abcdef' },
     });
-    const { snapshot } = await adapter.details('7', Locale.En);
+    const { snapshot } = await adapter.details('7');
 
     expect(snapshot.providerRatings).toEqual([]);
     expect(snapshot.references.map(({ namespace }) => namespace)).toEqual(['kinopoisk']);
@@ -128,7 +128,7 @@ describe('Kinopoisk normalization and reference contracts', () => {
       rating: { kp: 8, imdb: 9, tmdb: 7.5 },
       externalId: { imdb: 'tt00042', tmdb: 42 },
     });
-    const { snapshot } = await adapter.details('7', Locale.En);
+    const { snapshot } = await adapter.details('7');
 
     expect(snapshot.references).toEqual(
       expect.arrayContaining([
@@ -153,13 +153,13 @@ describe('Kinopoisk normalization and reference contracts', () => {
   ])('keeps unavailable or unsafe posters null: %j', async (poster) => {
     const { adapter } = fixture({ id: 7, type: 'movie', poster });
 
-    expect((await adapter.details('7', Locale.En)).snapshot.posterUrl).toBeNull();
+    expect((await adapter.details('7')).snapshot.posterUrl).toBeNull();
   });
 
   it('rejects a detail response with another title ID before persistence', async () => {
     const { adapter, observe } = fixture({ id: 8, type: 'movie' });
 
-    await expect(adapter.details('7', Locale.En)).rejects.toMatchObject({
+    await expect(adapter.details('7')).rejects.toMatchObject({
       code: ApiErrorCode.InvalidResponse,
     });
     expect(observe).not.toHaveBeenCalled();
@@ -176,9 +176,9 @@ describe('Kinopoisk normalization and reference contracts', () => {
       { id: 7, type: 'movie', externalId: { imdb: 'tt00043' } },
     );
 
-    await expect(
-      adapter.resolveReference('imdb', 'title', 'tt00042', Locale.En),
-    ).rejects.toMatchObject({ code: ApiErrorCode.InvalidResponse });
+    await expect(adapter.resolveReference('imdb', 'title', 'tt00042')).rejects.toMatchObject({
+      code: ApiErrorCode.InvalidResponse,
+    });
     expect(observe).not.toHaveBeenCalled();
   });
 
@@ -190,7 +190,7 @@ describe('Kinopoisk normalization and reference contracts', () => {
   ])('rejects invalid references without an upstream search', async (namespace, entity, id) => {
     const { adapter, fetcher } = fixture();
 
-    await expect(adapter.resolveReference(namespace, entity, id, Locale.En)).rejects.toMatchObject({
+    await expect(adapter.resolveReference(namespace, entity, id)).rejects.toMatchObject({
       httpStatus: 400,
     });
     expect(fetcher).not.toHaveBeenCalled();
@@ -202,7 +202,7 @@ describe('Kinopoisk normalization and reference contracts', () => {
       { page: 1, limit: 2, total: 1, docs: [movie] },
       movie,
     );
-    const record = await adapter.resolveReference('imdb', 'title', 'tt00042', Locale.En);
+    const record = await adapter.resolveReference('imdb', 'title', 'tt00042');
 
     expect(record.catalogId).toBe('stable-id');
     expect(new URL(String(fetcher.mock.calls[0][0])).searchParams.get('externalId.imdb')).toBe(
@@ -223,9 +223,9 @@ describe('Kinopoisk normalization and reference contracts', () => {
   ])('rejects missing or ambiguous external matches: $status', async ({ docs, status }) => {
     const { adapter, fetcher, observe } = fixture({ page: 1, limit: 2, docs });
 
-    await expect(
-      adapter.resolveReference('imdb', 'title', 'tt00042', Locale.En),
-    ).rejects.toMatchObject({ httpStatus: status });
+    await expect(adapter.resolveReference('imdb', 'title', 'tt00042')).rejects.toMatchObject({
+      httpStatus: status,
+    });
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(observe).not.toHaveBeenCalled();
   });
@@ -235,7 +235,7 @@ describe('Kinopoisk normalization and reference contracts', () => {
     async ({ body }) => {
       const { adapter } = fixture(body);
 
-      await expect(adapter.details('7', Locale.En)).rejects.toMatchObject({
+      await expect(adapter.details('7')).rejects.toMatchObject({
         code: ApiErrorCode.InvalidResponse,
       });
     },

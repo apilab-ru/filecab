@@ -410,7 +410,7 @@ test('OpenAPI describes complete snapshots, nullable metadata, versions and prot
     components: {
       schemas: {
         SnapshotDto: {
-          properties: { episodeCount: { nullable: true }, originalTitle: { nullable: true } },
+          properties: { episodeCount: { nullable: true }, titles: { type: 'object' } },
         },
         ServerEntryDto: {
           properties: {

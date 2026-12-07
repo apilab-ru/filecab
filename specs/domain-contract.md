@@ -96,6 +96,34 @@ formats. Product rules are in [Backup and restore](functionality.md#8-backup-and
 
 Snapshot genres are genre keys, for example `["adventure", "comedy"]`. Import also accepts the
 genre objects of earlier backups, `{ genreId, key, labels }`, and keeps only their keys.
+Import rejects the title and description lists of earlier backups. Export the backup again.
+
+## Titles and descriptions
+
+A snapshot keeps one title for each language code and one description for each app locale:
+
+```json
+{
+  "titles": {
+    "en": "Attack on Titan OAD",
+    "ru": "Атака титанов OVA",
+    "ja-Latn": "Shingeki no Kyojin OAD"
+  },
+  "descriptions": { "ru": "Описание", "en": "Description" }
+}
+```
+
+- A title key is a language code: a lowercase language, an optional script in title case and an
+  optional region in uppercase, for example `ru`, `ja`, `ja-Latn` or `pt-BR`. Use `ja` for `jp`.
+- A title with the unknown tag `und` uses the script of its text: Cyrillic is `ru`, Latin is
+  `en`. Drop it for other scripts.
+- `short`, `short-ja`, `other` and other tags that are not languages are not title keys.
+- A description key is `ru` or `en`. A description without a known language uses the script of
+  its text: Cyrillic is `ru`, Latin is `en`. Drop other descriptions.
+- When a provider gives several values for one key, keep the first value. Values are trimmed and
+  not empty.
+- A refresh replaces the values of the keys that it supplies and keeps the other keys.
+- Titles and descriptions have no provenance. A snapshot has no separate original title.
 
 `toBackup` builds a backup from active entries. `compareBackup` reports the counts and
 conflicts of a replacement for the server and the extension. Neither is a parser.

@@ -16,12 +16,14 @@ export interface Provenance {
   verified: boolean;
 }
 
-/** Stores text with its actual language and source. */
-export interface LocalizedText {
-  text: string;
-  language: string;
-  provenance: Provenance;
-}
+/**
+ * Holds one title for each language code, for example
+ * `{ en: 'Attack on Titan OAD', ru: 'Атака титанов OVA', 'ja-Latn': 'Shingeki no Kyojin OAD' }`.
+ */
+export type Titles = Record<string, string>;
+
+/** Holds one description for each app locale, for example `{ ru: 'Описание', en: 'Description' }`. */
+export type Descriptions = Partial<Record<Locale, string>>;
 
 /** Identifies a provider entity without conflating namespaces or installments. */
 export interface ProviderReference {
@@ -60,9 +62,8 @@ export interface ProviderRating {
 
 /** Retains catalog metadata for display without a provider request. */
 export interface Snapshot {
-  originalTitle: LocalizedText | null;
-  titles: LocalizedText[];
-  descriptions: LocalizedText[];
+  titles: Titles;
+  descriptions: Descriptions;
   posterUrl: string | null;
   year: number | null;
   /** Internal genre keys, for example `adventure`. The genre list API supplies their labels. */

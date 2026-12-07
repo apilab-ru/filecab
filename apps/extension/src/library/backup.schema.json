@@ -90,108 +90,33 @@
           "snapshot": {
             "type": "object",
             "properties": {
-              "originalTitle": {
-                "anyOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "text": {
-                        "type": "string"
-                      },
-                      "language": {
-                        "type": "string"
-                      },
-                      "provenance": {
-                        "type": "object",
-                        "properties": {
-                          "source": {
-                            "type": "string"
-                          },
-                          "retrievedAt": {
-                            "type": "string",
-                            "format": "date-time"
-                          },
-                          "verified": {
-                            "type": "boolean"
-                          }
-                        },
-                        "required": ["source", "retrievedAt", "verified"],
-                        "additionalProperties": false
-                      }
-                    },
-                    "required": ["text", "language", "provenance"],
-                    "additionalProperties": false
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
               "titles": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "text": {
-                      "type": "string"
-                    },
-                    "language": {
-                      "type": "string"
-                    },
-                    "provenance": {
-                      "type": "object",
-                      "properties": {
-                        "source": {
-                          "type": "string"
-                        },
-                        "retrievedAt": {
-                          "type": "string",
-                          "format": "date-time"
-                        },
-                        "verified": {
-                          "type": "boolean"
-                        }
-                      },
-                      "required": ["source", "retrievedAt", "verified"],
-                      "additionalProperties": false
-                    }
-                  },
-                  "required": ["text", "language", "provenance"],
-                  "additionalProperties": false
+                "type": "object",
+                "maxProperties": 100,
+                "propertyNames": {
+                  "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-[A-Z]{2})?$"
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100000
                 }
               },
               "descriptions": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "text": {
-                      "type": "string"
-                    },
-                    "language": {
-                      "type": "string"
-                    },
-                    "provenance": {
-                      "type": "object",
-                      "properties": {
-                        "source": {
-                          "type": "string"
-                        },
-                        "retrievedAt": {
-                          "type": "string",
-                          "format": "date-time"
-                        },
-                        "verified": {
-                          "type": "boolean"
-                        }
-                      },
-                      "required": ["source", "retrievedAt", "verified"],
-                      "additionalProperties": false
-                    }
+                "type": "object",
+                "properties": {
+                  "ru": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100000
                   },
-                  "required": ["text", "language", "provenance"],
-                  "additionalProperties": false
-                }
+                  "en": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100000
+                  }
+                },
+                "additionalProperties": false
               },
               "posterUrl": {
                 "anyOf": [
@@ -410,7 +335,6 @@
               }
             },
             "required": [
-              "originalTitle",
               "titles",
               "descriptions",
               "posterUrl",

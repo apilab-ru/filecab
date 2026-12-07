@@ -49,9 +49,9 @@ A database uniqueness constraint, scoped to the owner, protects active catalog a
 A deleted entry keeps its complete document but releases its active catalog claim. Restore
 fails atomically if another entry now claims the same catalog identity.
 
-Catalog references are unique by namespace, entity and exact string ID. Catalog
-translations and genre mappings keep their language and provenance. Snapshots keep only
-genre keys. Genre labels are `{ ru, en }` in the genre list.
+Catalog references are unique by namespace, entity and exact string ID. Genre mappings keep
+their language and provenance. Snapshots keep titles and descriptions as language maps and
+only genre keys. Genre labels are `{ ru, en }` in the genre list.
 
 `User` owns account identity and sessions. A separate one-to-one `UserLibrary`, keyed by
 owner UUID, owns the revision, entries and change history. Account creation creates the

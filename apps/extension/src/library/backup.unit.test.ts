@@ -75,6 +75,26 @@ describe('device backup validation', () => {
     expect(issuePaths(backup([{ genreId: 'g-1' }])).length).toBeGreaterThan(0);
   });
 
+  it('accepts title and description maps and rejects the lists of earlier backups', () => {
+    const backup = (snapshot: Record<string, unknown>) => ({
+      schemaVersion: 1,
+      entries: [{ ...entry(first), snapshot: { ...emptySnapshot(), ...snapshot } }],
+    });
+    const maps = backup({
+      titles: { en: 'Attack on Titan OAD', ru: 'Атака титанов OVA', 'ja-Latn': 'Shingeki' },
+      descriptions: { ru: 'Описание' },
+    });
+    const provenance = { source: 'x', retrievedAt: '2026-01-01T00:00:00.000Z', verified: true };
+
+    expect(parseBackup(JSON.stringify(maps))).toEqual(maps);
+    expect(
+      issuePaths(backup({ titles: [{ text: 'Title', language: 'en', provenance }] })).length,
+    ).toBeGreaterThan(0);
+    expect(issuePaths(backup({ originalTitle: null })).length).toBeGreaterThan(0);
+    expect(issuePaths(backup({ titles: { short: 'AoT' } })).length).toBeGreaterThan(0);
+    expect(issuePaths(backup({ descriptions: { ja: '説明' } })).length).toBeGreaterThan(0);
+  });
+
   it('rejects invalid JSON, old formats and unknown fields', () => {
     expect(issuePaths('{')).toEqual([[]]);
     expect(issuePaths([entry(first)]).length).toBeGreaterThan(0);

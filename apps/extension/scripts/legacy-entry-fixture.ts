@@ -3,7 +3,10 @@ import { getRxStorageDexie } from 'rxdb/plugins/storage-dexie';
 import { Category, emptySnapshot } from '@filecab/contracts';
 import oldEntrySchema from '../src/library/entry-v0.schema.json';
 
-/** Stores an entry of schema 0. Its genres have label arrays, which the current types reject. */
+/**
+ * Stores an entry of schema 0. Its genres have label arrays and its titles and descriptions are
+ * lists, which the current types reject.
+ */
 interface LegacyEntry {
   entryId: string;
   [field: string]: unknown;
@@ -11,7 +14,7 @@ interface LegacyEntry {
 
 const provenance = { source: 'filecab', retrievedAt: '2026-11-11T00:00:00.000Z', verified: true };
 
-/** Creates an entry written by an extension build with genre label arrays (entry schema 0). */
+/** Creates an entry written by an extension build of entry schema 0. */
 export async function writeLegacyEntry(entryId: string): Promise<void> {
   const database = await createRxDatabase<{ entries: RxCollection<LegacyEntry> }>({
     name: 'filecab-local',
@@ -37,6 +40,13 @@ export async function writeLegacyEntry(entryId: string): Promise<void> {
         sources: [],
         snapshot: {
           ...emptySnapshot(),
+          originalTitle: { text: 'Shingeki no Kyojin', language: 'ja-Latn', provenance },
+          titles: [
+            { text: 'Атака титанов', language: 'ru', provenance },
+            { text: 'Attack on Titan', language: 'en', provenance },
+            { text: 'AoT', language: 'short', provenance },
+          ],
+          descriptions: [{ text: 'Описание', language: 'und', provenance }],
           genres: [
             {
               genreId: 'genre-adventure',

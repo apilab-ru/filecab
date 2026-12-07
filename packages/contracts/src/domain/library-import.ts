@@ -11,7 +11,7 @@ import { LibraryImportIssueCode } from '../models/library-import-issue-code';
 import { LibraryImportOutcome, LibraryImportReason } from '../models/library-import-outcome';
 import { Status } from '../models/status';
 import { normalizeTitleForMatch } from './catalog-match';
-import { emptySnapshot, normalizeSourceUrl } from './rules';
+import { emptySnapshot, normalizeSourceUrl, snapshotTitles } from './rules';
 
 /** A file can be at most 10 MiB. */
 export const LIBRARY_IMPORT_MAX_BYTES = 10 * 1024 * 1024;
@@ -443,9 +443,7 @@ export function planLibraryImport(
 
   for (const entry of active)
     for (const title of new Set(
-      [entry.userTitle, ...entry.snapshot.titles.map((item) => item.text)].filter((text) =>
-        text.trim(),
-      ),
+      [entry.userTitle, ...snapshotTitles(entry.snapshot)].filter((text) => text.trim()),
     ))
       addTitle(titles, titleKey(entry.category, title), entry.snapshot.year);
 

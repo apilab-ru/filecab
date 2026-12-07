@@ -90,11 +90,10 @@ automatic installment grouping are not in scope.
 
 ### Localization
 
-- Return the requested locale and the actual language and source of each field, including unknown.
-- Title fallback: requested translation, then original, then another translation, then a localized "unavailable" label.
+- Return the requested locale. Titles and descriptions use the language maps in [Titles and descriptions](domain-contract.md#titles-and-descriptions).
+- Title fallback: the title of the locale, then a regional variant of the locale, then the first other title, then a localized "unavailable" label.
 - Descriptions and genres use their own fallbacks. See [LANG-03](functionality.md#10-english-and-russian).
-- The original title is not automatically English.
-- Keep translations under stable IDs or locale-specific projections. Refreshing one locale never overwrites another locale or user text.
+- Refreshing one language replaces only the value of that language. It never removes another language or changes user text.
 - Machine translation and cross-language search are optional.
 
 ### Genres

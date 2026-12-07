@@ -1,5 +1,6 @@
 import {
   ListSyncJobKind,
+  snapshotTitles,
   type ListSyncImportAddition,
   type ListSyncImportChange,
   type ListSyncImportPreview,
@@ -96,7 +97,7 @@ export function entryValues(entry: ServerEntry): ListSyncValues {
 
 /** Returns a display title of an entry. */
 export function entryTitle(entry: ServerEntry): string {
-  return entry.userTitle.trim() || entry.snapshot.titles[0]?.text || entry.entryId;
+  return entry.userTitle.trim() || snapshotTitles(entry.snapshot)[0] || entry.entryId;
 }
 
 /** Reads the active entries of the owner in the categories of the adapter. */

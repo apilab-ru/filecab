@@ -29,13 +29,7 @@ function record(title = 'Catalog title'): CatalogRecord {
     granularity: Granularity.Film,
     snapshot: {
       ...emptySnapshot(),
-      titles: [
-        {
-          text: title,
-          language: 'en',
-          provenance: { source: 'fixture', retrievedAt: timestamp, verified: true },
-        },
-      ],
+      titles: { en: title },
     },
   };
 }
@@ -562,12 +556,9 @@ test('a catalog data item opens a dialog that links the entry through the editor
   const state = await backend(context, [manual]);
   const result = record('Двойник');
   result.snapshot.posterUrl = 'https://posters.test/match.svg';
-  result.snapshot.descriptions = [
-    {
-      ...result.snapshot.titles[0]!,
-      text: 'A catalog description longer than the card. '.repeat(20),
-    },
-  ];
+  result.snapshot.descriptions = {
+    en: 'A catalog description longer than the card. '.repeat(20).trim(),
+  };
   state.records = [result];
   await context.route(result.snapshot.posterUrl, (route) =>
     route.fulfill({
@@ -812,17 +803,13 @@ test('a linked entry shows the catalog title in the interface language and the e
   page,
   context,
 }) => {
-  const provenance = { source: 'fixture', retrievedAt: timestamp, verified: true };
   const entry = {
     ...saved(manualId, catalogId),
     // An earlier save stored the Russian title as the user title.
     userTitle: 'Фрирен',
     snapshot: {
       ...emptySnapshot(),
-      titles: [
-        { text: 'Frieren', language: 'en', provenance },
-        { text: 'Фрирен', language: 'ru', provenance },
-      ],
+      titles: { en: 'Frieren', ru: 'Фрирен' },
     },
   };
   await backend(context, [entry]);
@@ -1038,12 +1025,9 @@ test('library details open and close for bright, dark, missing and failed poster
       const entry = saved(`poster-${index}`);
       entry.userTitle = title;
       entry.snapshot.posterUrl = url;
-      entry.snapshot.descriptions = [
-        {
-          ...entry.snapshot.titles[0]!,
-          text: 'A synopsis with enough text to scroll. '.repeat(50),
-        },
-      ];
+      entry.snapshot.descriptions = {
+        en: 'A synopsis with enough text to scroll. '.repeat(50).trim(),
+      };
 
       return entry;
     }),

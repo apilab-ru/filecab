@@ -4,6 +4,8 @@ import {
   Format,
   Granularity,
   Locale,
+  descriptionsFrom,
+  titlesFrom,
   type CatalogRecord,
   type CatalogSearchRequest,
   type CatalogSearchResponse,
@@ -137,39 +139,18 @@ function providerRating(value: number | null | undefined, source: string, retrie
 function normalizeMovie(
   movie: KinopoiskMovieDto,
   category: Category.Films | Category.Tv,
-  locale: Locale,
   retrievedAt: string,
 ) {
   const source = `https://www.kinopoisk.ru/${CATALOG_PATHS[category]}/${movie.id}/`;
-  const titles = (movie.names ?? []).flatMap(({ name, language }) =>
-    name?.trim()
-      ? [
-          {
-            text: name,
-            language: TITLE_LANGUAGES[language?.toUpperCase() ?? ''] ?? 'und',
-            provenance: { source, retrievedAt, verified: true },
-          },
-        ]
-      : [],
-  );
-
-  if (movie.name?.trim() && !titles.some(({ text }) => text === movie.name))
-    titles.unshift({
-      text: movie.name,
-      language: 'und',
-      provenance: { source, retrievedAt, verified: true },
-    });
-
-  if (movie.alternativeName?.trim() && !titles.some(({ text }) => text === movie.alternativeName))
-    titles.push({
-      text: movie.alternativeName,
-      language: 'und',
-      provenance: { source, retrievedAt, verified: true },
-    });
-
-  titles.sort(
-    (left, right) => Number(right.language === locale) - Number(left.language === locale),
-  );
+  // The main name comes first. A name without a known language uses the script of its text.
+  const titles = titlesFrom([
+    { text: movie.name ?? '', language: 'und' },
+    ...(movie.names ?? []).map(({ name, language }) => ({
+      text: name ?? '',
+      language: TITLE_LANGUAGES[language?.toUpperCase() ?? ''] ?? 'und',
+    })),
+    { text: movie.alternativeName ?? '', language: 'und' },
+  ]);
   const granularity = category === Category.Films ? Granularity.Film : Granularity.Series;
   const references = [
     {
@@ -200,17 +181,8 @@ function normalizeMovie(
     });
 
   const snapshot: Snapshot = {
-    originalTitle: null,
     titles,
-    descriptions: movie.description?.trim()
-      ? [
-          {
-            text: movie.description,
-            language: 'und',
-            provenance: { source, retrievedAt, verified: true },
-          },
-        ]
-      : [],
+    descriptions: descriptionsFrom([{ text: movie.description ?? '' }]),
     posterUrl:
       typeof movie.poster?.url === 'string' &&
       URL.canParse(movie.poster.url) &&
@@ -411,7 +383,7 @@ export class KinopoiskDevAdapter implements CatalogSearchAdapter {
     const records: CatalogRecord[] = [];
 
     for (const movie of [...eligible.values()].slice(start, end)) {
-      const normalized = normalizeMovie(movie, category, request.locale, new Date().toISOString());
+      const normalized = normalizeMovie(movie, category, new Date().toISOString());
       records.push(
         await this.identity.observe(
           normalized.category,
@@ -432,12 +404,7 @@ export class KinopoiskDevAdapter implements CatalogSearchAdapter {
   }
 
   /** Resolves exact KinoPoisk, IMDb or TMDB references without converting HD IDs. */
-  async resolveReference(
-    namespace: string,
-    entity: string,
-    id: string,
-    locale: Locale,
-  ): Promise<CatalogRecord> {
+  async resolveReference(namespace: string, entity: string, id: string): Promise<CatalogRecord> {
     let movie: KinopoiskMovieDto;
 
     if (namespace === 'kinopoisk' && entity === 'title' && /^\d+$/.test(id)) {
@@ -462,14 +429,14 @@ export class KinopoiskDevAdapter implements CatalogSearchAdapter {
     )
       throw new ApiException(404, ApiErrorCode.NotFound, 'Provider catalog record was not found');
 
-    const normalized = normalizeMovie(movie, category, locale, new Date().toISOString());
+    const normalized = normalizeMovie(movie, category, new Date().toISOString());
 
     return this.identity.observe(normalized.category, normalized.granularity, normalized.snapshot);
   }
 
   /** Reads one provider detail and persists its stable verified identity. */
-  async details(id: string, locale: Locale): Promise<CatalogRecord> {
-    return this.resolveReference('kinopoisk', 'title', id, locale);
+  async details(id: string): Promise<CatalogRecord> {
+    return this.resolveReference('kinopoisk', 'title', id);
   }
 
   /** Resolves a single external identifier and rejects absent or ambiguous matches. */

@@ -89,10 +89,8 @@ describe('SmotretAnimeAdapter fixtures', () => {
     await adapter.search(searchRequest);
 
     expect(paths).toEqual(['/api/series', '/api/series/13']);
-    expect(observed[0]!.descriptions).toEqual([]);
-    expect(observed[1]!.descriptions.map((value: { text: string }) => value.text)).toEqual([
-      'Описание',
-    ]);
+    expect(observed[0]!.descriptions).toEqual({});
+    expect(observed[1]!.descriptions).toEqual({ ru: 'Описание' });
     expect(observed[1]!.availableEpisodeCount).toBe(1);
   });
 
@@ -111,8 +109,8 @@ describe('SmotretAnimeAdapter fixtures', () => {
     const response = await adapter.search(searchRequest);
 
     expect(response.results).toHaveLength(1);
-    expect(observed[0]!.titles[0].text).toBe('Строка поиска');
-    expect(observed[0]!.descriptions).toEqual([]);
+    expect(observed[0]!.titles).toEqual({ ru: 'Строка поиска' });
+    expect(observed[0]!.descriptions).toEqual({});
   });
 
   it('returns the other provider names of a search result outside the snapshot', async () => {
@@ -136,9 +134,7 @@ describe('SmotretAnimeAdapter fixtures', () => {
       filters: {},
     });
     expect(response.results[0]!.alternativeTitles).toEqual(['Эльф не может похудеть', 'Elyase']);
-    expect(observed[0]!.titles.map((title: { text: string }) => title.text)).toEqual([
-      'Эльф не может сидеть на диете',
-    ]);
+    expect(observed[0]!.titles).toEqual({ ru: 'Эльф не может сидеть на диете' });
   });
 
   it.each([
@@ -189,9 +185,7 @@ describe('SmotretAnimeAdapter fixtures', () => {
       filters: {},
     } as any);
 
-    expect(observed[0].titles).toEqual([
-      { text: 'Series 12', language: 'en', provenance: expect.any(Object) },
-    ]);
+    expect(observed[0].titles).toEqual({ en: 'Series 12' });
     expect(observed[0].episodeCount).toBeNull();
     expect(observed[0].availableEpisodeCount).toBeNull();
     expect(
@@ -212,7 +206,7 @@ describe('SmotretAnimeAdapter fixtures', () => {
       jsonResponse({ data: series(13, { aniDbId: 0, myAnimeListId: 0 }) }),
     );
 
-    await adapter.details('13', Locale.Ru);
+    await adapter.details('13');
 
     expect(observed[0].references.map(({ namespace }: any) => namespace)).toEqual(['smotret']);
   });
@@ -317,7 +311,7 @@ describe('SmotretAnimeAdapter fixtures', () => {
       }),
     );
 
-    await adapter.details('21', Locale.En);
+    await adapter.details('21');
 
     expect(observed[0].episodeCount).toBe(24);
     expect(observed[0].availableEpisodeCount).toBe(1);
@@ -345,7 +339,7 @@ describe('SmotretAnimeAdapter fixtures', () => {
   ])('maps %s to its structured provider error', async (_name, status, code) => {
     const { adapter } = fixture(async () => jsonResponse({}, Number(status)));
 
-    await expect(adapter.details('1', Locale.En)).rejects.toMatchObject({
+    await expect(adapter.details('1')).rejects.toMatchObject({
       code,
     });
   });

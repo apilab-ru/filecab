@@ -7,13 +7,6 @@ export class ProvenanceDto {
   @ApiProperty({ type: Boolean }) verified!: boolean;
 }
 
-/** Documents text with its actual language and provenance. */
-export class LocalizedTextDto {
-  @ApiProperty({ type: String }) text!: string;
-  @ApiProperty({ type: String }) language!: string;
-  @ApiProperty({ type: () => ProvenanceDto }) provenance!: ProvenanceDto;
-}
-
 /** Documents provider identity without conflating numerical string namespaces. */
 export class ProviderReferenceDto {
   @ApiProperty({ type: String }) namespace!: string;
@@ -42,10 +35,24 @@ export class ProviderRatingDto {
 
 /** Documents the complete retained catalog snapshot, including nullable unknown metadata. */
 export class SnapshotDto {
-  @ApiProperty({ type: () => LocalizedTextDto, nullable: true })
-  originalTitle!: LocalizedTextDto | null;
-  @ApiProperty({ type: [LocalizedTextDto] }) titles!: LocalizedTextDto[];
-  @ApiProperty({ type: [LocalizedTextDto] }) descriptions!: LocalizedTextDto[];
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: { type: 'string' },
+    description: 'One title for each language code',
+    example: {
+      en: 'Attack on Titan OAD',
+      ru: 'Атака титанов OVA',
+      'ja-Latn': 'Shingeki no Kyojin OAD',
+    },
+  })
+  titles!: Record<string, string>;
+  @ApiProperty({
+    type: 'object',
+    properties: { ru: { type: 'string' }, en: { type: 'string' } },
+    description: 'One description for each app locale',
+    example: { ru: 'Описание', en: 'Description' },
+  })
+  descriptions!: Partial<Record<'ru' | 'en', string>>;
   @ApiProperty({ type: String, nullable: true, format: 'uri' }) posterUrl!: string | null;
   @ApiProperty({ type: 'integer', nullable: true }) year!: number | null;
   @ApiProperty({ type: [String], example: ['adventure', 'comedy'] }) genres!: string[];

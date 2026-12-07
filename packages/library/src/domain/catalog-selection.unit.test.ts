@@ -16,7 +16,7 @@ const catalog: CatalogRecord = {
   granularity: Granularity.Film,
   snapshot: {
     ...emptySnapshot(),
-    titles: [{ text: 'Exact title', language: 'en', provenance }],
+    titles: { en: 'Exact title' },
     references: [
       {
         namespace: 'imdb',

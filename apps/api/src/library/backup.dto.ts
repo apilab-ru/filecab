@@ -17,10 +17,13 @@ import {
   Max,
   MaxLength,
   Min,
+  Validate,
   ValidateIf,
   ValidateNested,
+  ValidatorConstraint,
+  type ValidatorConstraintInterface,
 } from 'class-validator';
-import { Category, Format, Granularity, Status } from '@filecab/contracts';
+import { Category, Format, Granularity, Locale, Status, titleLanguage } from '@filecab/contracts';
 
 /** UTC timestamp with milliseconds, as the shared contract requires. */
 const UTC_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
@@ -37,16 +40,50 @@ export class BackupProvenanceDto {
   @ApiProperty({ type: Boolean }) @IsBoolean() verified!: boolean;
 }
 
-/** Validates text with its actual language and provenance. */
-export class BackupLocalizedTextDto {
-  @ApiProperty({ type: String, maxLength: 100000 }) @IsString() @MaxLength(100000) text!: string;
-  @ApiProperty({ type: String, maxLength: 35 }) @IsString() @MaxLength(35) language!: string;
-  @ApiProperty({ type: () => BackupProvenanceDto })
-  @IsDefined()
-  @IsObject()
-  @ValidateNested()
-  @Type(() => BackupProvenanceDto)
-  provenance!: BackupProvenanceDto;
+/** At most this many languages fit in the title map of one snapshot. */
+const MAX_TITLE_LANGUAGES = 100;
+
+/** Tells whether a value is a language map of trimmed, nonblank texts with valid keys. */
+function isTextMap(value: unknown, validKey: (key: string) => boolean): boolean {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+
+  const entries = Object.entries(value);
+
+  return (
+    entries.length <= MAX_TITLE_LANGUAGES &&
+    entries.every(
+      ([key, text]) =>
+        validKey(key) &&
+        typeof text === 'string' &&
+        text.length <= 100000 &&
+        text.trim() === text &&
+        text !== '',
+    )
+  );
+}
+
+/** Accepts a title map such as `{ "en": "Title", "ja-Latn": "Romaji" }`. Rejects title lists. */
+@ValidatorConstraint({ name: 'titles', async: false })
+class TitlesConstraint implements ValidatorConstraintInterface {
+  validate(value: unknown): boolean {
+    return isTextMap(value, (key) => titleLanguage(key) === key);
+  }
+
+  defaultMessage(): string {
+    return 'titles must be a map of language codes to titles';
+  }
+}
+
+/** Accepts a description map with the keys `ru` and `en`. Rejects description lists. */
+@ValidatorConstraint({ name: 'descriptions', async: false })
+class DescriptionsConstraint implements ValidatorConstraintInterface {
+  validate(value: unknown): boolean {
+    return isTextMap(value, (key) => key === Locale.Ru || key === Locale.En);
+  }
+
+  defaultMessage(): string {
+    return 'descriptions must be a map of ru and en descriptions';
+  }
 }
 
 /**
@@ -98,25 +135,20 @@ export class BackupProviderReferenceDto {
 
 /** Validates the shape of a backup snapshot. The server stores its own catalog snapshot. */
 export class BackupSnapshotDto {
-  @ApiProperty({ type: () => BackupLocalizedTextDto, nullable: true })
-  @ValidateIf((_, value) => value !== null)
-  @IsDefined()
-  @IsObject()
-  @ValidateNested()
-  @Type(() => BackupLocalizedTextDto)
-  originalTitle!: BackupLocalizedTextDto | null;
-  @ApiProperty({ type: [BackupLocalizedTextDto] })
-  @IsArray()
-  @ArrayMaxSize(100)
-  @ValidateNested({ each: true })
-  @Type(() => BackupLocalizedTextDto)
-  titles!: BackupLocalizedTextDto[];
-  @ApiProperty({ type: [BackupLocalizedTextDto] })
-  @IsArray()
-  @ArrayMaxSize(100)
-  @ValidateNested({ each: true })
-  @Type(() => BackupLocalizedTextDto)
-  descriptions!: BackupLocalizedTextDto[];
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: { type: 'string' },
+    example: { en: 'Attack on Titan OAD', ru: 'Атака титанов OVA' },
+  })
+  @Validate(TitlesConstraint)
+  titles!: Record<string, string>;
+  @ApiProperty({
+    type: 'object',
+    properties: { ru: { type: 'string' }, en: { type: 'string' } },
+    example: { ru: 'Описание', en: 'Description' },
+  })
+  @Validate(DescriptionsConstraint)
+  descriptions!: Partial<Record<Locale, string>>;
   @ApiProperty({ type: String, nullable: true, maxLength: 8192 })
   @ValidateIf((_, value) => value !== null)
   @IsString()

@@ -1,4 +1,4 @@
-import type { Category, ListSyncField, ListSyncValues, Status } from '@filecab/contracts';
+import type { Category, ListSyncField, ListSyncValues, Status, Titles } from '@filecab/contracts';
 
 /** Identifies a title in the provider namespace that the adapter writes. */
 export interface ListSyncReference {
@@ -28,8 +28,8 @@ export interface RemoteListRecord {
   category: Category;
   /** A display title for previews and reports. */
   title: string;
-  /** Titles with their languages for the snapshot of an imported entry. */
-  titles: Array<{ text: string; language: string }>;
+  /** One title for each language code, for the snapshot of an imported entry. */
+  titles: Titles;
   year: number | null;
   posterUrl: string | null;
   episodeCount: number | null;

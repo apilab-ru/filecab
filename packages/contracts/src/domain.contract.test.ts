@@ -18,6 +18,8 @@ import {
   descriptionFor,
   genreLabelFor,
   genreLabelsFrom,
+  titlesFrom,
+  descriptionsFrom,
   enrichSnapshot,
   refreshEntrySnapshot,
   type Entry,
@@ -34,8 +36,6 @@ const id1 = '24fe2300-f3f1-4c3f-b318-e5e0b914f847';
 const id2 = '606b293a-bc5c-4eb8-8747-a24f6343aa61';
 
 const provenance = { source: 'fixture', retrievedAt: time, verified: true };
-
-const text = (value: string, language: string) => ({ text: value, language, provenance });
 
 const reference = (namespace = 'imdb', id = '001', entity = 'title'): ProviderReference => ({
   namespace,
@@ -233,7 +233,7 @@ describe('user edit semantics', () => {
     expect(
       hasSemanticChange(before, {
         ...before,
-        snapshot: { ...emptySnapshot(), titles: [text('Title', 'en')] },
+        snapshot: { ...emptySnapshot(), titles: { en: 'Title' } },
       }),
     ).toBe(false);
   });
@@ -265,7 +265,7 @@ describe('language fallback and metadata enrichment', () => {
   test('a linked entry shows the catalog title for the locale and an unlinked entry its user title', () => {
     const snapshot: Snapshot = {
       ...emptySnapshot(),
-      titles: [text('Frieren', 'en'), text('Фрирен', 'ru')],
+      titles: { en: 'Frieren', ru: 'Фрирен' },
     };
     const linked = { catalogId: id1, snapshot, userTitle: 'Фрирен' };
 
@@ -283,31 +283,27 @@ describe('language fallback and metadata enrichment', () => {
     });
   });
 
-  test('selects requested language, then original, then other, without guessing unknown text language', () => {
+  test('selects the requested language, then a regional variant, then the first other title', () => {
     const snapshot: Snapshot = {
       ...emptySnapshot(),
-      originalTitle: text('原作', 'ja'),
-      titles: [text('Unknown title', 'unknown'), text('Название', 'ru')],
+      titles: { ja: '原作', 'en-GB': 'Original', ru: 'Название' },
     };
     expect(titleFor(snapshot, Locale.Ru, 'Нет')).toMatchObject({
       text: 'Название',
       requestedLocale: 'ru',
       language: 'ru',
-      provenance,
       origin: 'catalog',
     });
     expect(titleFor(snapshot, Locale.En, 'Unavailable')).toMatchObject({
-      text: '原作',
-      language: 'ja',
+      text: 'Original',
+      language: 'en-GB',
     });
-    expect(titleFor({ ...snapshot, originalTitle: null }, Locale.En, 'Unavailable')).toMatchObject({
-      text: 'Unknown title',
-      language: 'unknown',
-    });
+    expect(
+      titleFor({ ...snapshot, titles: { ja: '原作', ru: 'Название' } }, Locale.En, 'Unavailable'),
+    ).toMatchObject({ text: '原作', language: 'ja' });
     expect(titleFor(emptySnapshot(), Locale.En, 'Unavailable')).toMatchObject({
       text: 'Unavailable',
       language: null,
-      provenance: null,
       origin: 'fallback',
     });
     expect(titleFor(snapshot, Locale.En, 'Unavailable', '  My name ')).toMatchObject({
@@ -320,12 +316,7 @@ describe('language fallback and metadata enrichment', () => {
       origin: 'user',
     });
     expect(
-      descriptionFor(
-        { ...snapshot, descriptions: [text('Описание', 'ru')] },
-        Locale.En,
-        'Note',
-        'Empty',
-      ),
+      descriptionFor({ ...snapshot, descriptions: { ru: 'Описание' } }, Locale.En, 'Note', 'Empty'),
     ).toMatchObject({ text: 'Описание', language: 'ru', origin: 'catalog' });
     expect(descriptionFor(emptySnapshot(), Locale.Ru, '  ', 'Пусто')).toMatchObject({
       text: 'Пусто',
@@ -338,6 +329,36 @@ describe('language fallback and metadata enrichment', () => {
     expect(genreLabelFor('drama', genres, Locale.En)).toBe('Drama');
     expect(genreLabelFor('comedy', genres, Locale.En)).toBe('Комедия');
     expect(genreLabelFor('unknown', genres, Locale.En)).toBe('unknown');
+  });
+
+  test('title maps keep the first title of each language code and skip tags that are not languages', () => {
+    expect(
+      titlesFrom([
+        { text: ' Shingeki no Kyojin ', language: 'JA-LATN' },
+        { text: '進撃の巨人', language: 'jp' },
+        { text: 'Атака титанов', language: 'RU' },
+        { text: 'Атака на титанов', language: 'ru' },
+        { text: 'AoT', language: 'short' },
+        { text: 'Attack on Titan', language: 'und' },
+        { text: '進撃', language: 'und' },
+        { text: '  ', language: 'en' },
+        { text: 'Ataque a los titanes', language: 'es-mx' },
+      ]),
+    ).toEqual({
+      'ja-Latn': 'Shingeki no Kyojin',
+      ja: '進撃の巨人',
+      ru: 'Атака титанов',
+      en: 'Attack on Titan',
+      'es-MX': 'Ataque a los titanes',
+    });
+    expect(
+      descriptionsFrom([
+        { text: 'Описание', language: 'und' },
+        { text: 'Другое описание' },
+        { text: 'English text' },
+        { text: 'Texte', language: 'fr' },
+      ]),
+    ).toEqual({ ru: 'Описание', en: 'English text' });
   });
 
   test('genre labels keep Russian and English, and read the language of untagged text from its script', () => {
@@ -356,7 +377,7 @@ describe('language fallback and metadata enrichment', () => {
     const before = entry({
       snapshot: {
         ...emptySnapshot(),
-        titles: [text('English', 'en')],
+        titles: { en: 'English' },
         year: 2020,
         episodeCount: 12,
         genres: ['drama'],
@@ -368,11 +389,11 @@ describe('language fallback and metadata enrichment', () => {
     expect(JSON.stringify(before)).toBe(original);
     const incoming = {
       ...emptySnapshot(),
-      titles: [text('Русский', 'ru')],
+      titles: { ru: 'Русский', en: 'English refreshed' },
       genres: ['drama', 'comedy'],
     };
     const after = refreshEntrySnapshot(before, incoming);
-    expect(after.snapshot.titles.map((value) => value.language)).toEqual(['en', 'ru']);
+    expect(after.snapshot.titles).toEqual({ en: 'English refreshed', ru: 'Русский' });
     expect(after.snapshot.genres).toEqual(['drama', 'comedy']);
     expect(after.snapshot.year).toBe(2020);
     expect(after.snapshot.episodeCount).toBe(12);

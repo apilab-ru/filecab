@@ -22,6 +22,7 @@ import type { SyncBinding, SyncIssue } from './models/sync-models';
 import { libraryConflictHandler } from './sync-recovery';
 import { validatorBySchema } from './generated-validators.mjs';
 import { migrateGenreKeys } from './genre-migration';
+import { migrateLanguageMaps } from './language-migration';
 
 /** Stores a single durable entry mutation and its recoverable deletion state. */
 export interface LocalEntry {
@@ -114,11 +115,13 @@ async function createLocalDatabase(name: string): Promise<LocalDatabase> {
           // Versions 3 and 4 changed genre labels, then kept only genre keys.
           3: migrateGenreKeys,
           4: migrateGenreKeys,
+          // Version 5 keeps titles and descriptions as language maps.
+          5: migrateLanguageMaps,
         },
       },
       entries: {
         schema: entrySchema as RxJsonSchema<LocalEntry>,
-        migrationStrategies: { 1: migrateGenreKeys, 2: migrateGenreKeys },
+        migrationStrategies: { 1: migrateGenreKeys, 2: migrateGenreKeys, 3: migrateLanguageMaps },
         conflictHandler: libraryConflictHandler(() => database),
       },
       binding: {
@@ -127,7 +130,12 @@ async function createLocalDatabase(name: string): Promise<LocalDatabase> {
       },
       issues: {
         schema: issueSchema as RxJsonSchema<SyncIssue>,
-        migrationStrategies: { 1: (issue) => issue, 2: migrateGenreKeys, 3: migrateGenreKeys },
+        migrationStrategies: {
+          1: (issue) => issue,
+          2: migrateGenreKeys,
+          3: migrateGenreKeys,
+          4: migrateLanguageMaps,
+        },
       },
       settings: { schema: settingsSchema as RxJsonSchema<LocalSettings>, migrationStrategies: {} },
     });

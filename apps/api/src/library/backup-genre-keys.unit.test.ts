@@ -24,3 +24,29 @@ test('backup snapshot genres are keys, and genres of an earlier backup become ke
   expect(check([{ genreId: 'g-1' }]).errors).toBeGreaterThan(0);
   expect(check('adventure').errors).toBeGreaterThan(0);
 });
+
+/** Validates one backup snapshot with the given fields as the request pipe does. */
+function errors(fields: Record<string, unknown>): number {
+  const snapshot = plainToInstance(BackupSnapshotDto, { ...emptySnapshot(), ...fields });
+
+  return validateSync(snapshot, OPTIONS).length;
+}
+
+test('backup snapshots accept title and description maps and reject the lists of earlier backups', () => {
+  const provenance = { source: 'x', retrievedAt: '2026-01-01T00:00:00.000Z', verified: true };
+
+  expect(
+    errors({
+      titles: { en: 'Attack on Titan OAD', ru: 'Атака титанов OVA', 'ja-Latn': 'Shingeki' },
+      descriptions: { ru: 'Описание', en: 'Description' },
+    }),
+  ).toBe(0);
+  expect(errors({ titles: [{ text: 'Title', language: 'en', provenance }] })).toBeGreaterThan(0);
+  expect(
+    errors({ descriptions: [{ text: 'Описание', language: 'und', provenance }] }),
+  ).toBeGreaterThan(0);
+  expect(errors({ originalTitle: null })).toBeGreaterThan(0);
+  expect(errors({ titles: { short: 'AoT' } })).toBeGreaterThan(0);
+  expect(errors({ titles: { en: ' padded ' } })).toBeGreaterThan(0);
+  expect(errors({ descriptions: { ja: '説明' } })).toBeGreaterThan(0);
+});

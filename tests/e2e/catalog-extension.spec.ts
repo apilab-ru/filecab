@@ -17,13 +17,7 @@ const catalog: CatalogRecord = {
   granularity: Granularity.Film,
   snapshot: {
     ...emptySnapshot(),
-    titles: [
-      {
-        text: 'Catalog title',
-        language: 'en',
-        provenance: { source: 'fixture', retrievedAt: '2026-11-14T00:00:00.000Z', verified: true },
-      },
-    ],
+    titles: { en: 'Catalog title' },
   },
 };
 

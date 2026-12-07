@@ -26,6 +26,9 @@ for (const [index, name] of [
   'entry-v1',
   'issue-v2',
   'merge-v3',
+  'entry-v2',
+  'issue-v3',
+  'merge-v4',
 ].entries()) {
   const schema = JSON.parse(readFileSync(new URL(`${name}.schema.json`, directory), 'utf8'));
   const jsonSchema = createRxSchema(schema).jsonSchema;

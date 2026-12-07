@@ -1,6 +1,12 @@
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
-import { Category, ListSyncField, Status, type ListSyncValues } from '@filecab/contracts';
+import {
+  Category,
+  ListSyncField,
+  Status,
+  titlesFrom,
+  type ListSyncValues,
+} from '@filecab/contracts';
 import {
   ListSyncAuthorizationError,
   ListSyncProviderError,
@@ -458,16 +464,16 @@ export class ShikimoriListAdapter implements ListSyncAdapter {
   /** Converts an anime list record. */
   private listRecord(rate: ShikimoriAnimeRateDto): RemoteListRecord {
     const anime = rate.anime!;
-    const titles = [
-      ...(anime.russian?.trim() ? [{ text: anime.russian.trim(), language: 'ru' }] : []),
-      ...(anime.name?.trim() ? [{ text: anime.name.trim(), language: 'en' }] : []),
-    ];
+    const titles = titlesFrom([
+      { text: anime.russian ?? '', language: 'ru' },
+      { text: anime.name ?? '', language: 'en' },
+    ]);
 
     return {
       recordId: String(rate.id),
       reference: { namespace: this.namespace, entity: this.entity, id: String(anime.id) },
       category: Category.Anime,
-      title: titles[0]?.text ?? `Shikimori ${anime.id}`,
+      title: titles.ru ?? titles.en ?? `Shikimori ${anime.id}`,
       titles,
       year: airedYear(anime.aired_on),
       posterUrl: this.poster(anime.image?.original ?? anime.image?.preview ?? null),
@@ -489,7 +495,7 @@ export class ShikimoriListAdapter implements ListSyncAdapter {
       reference: { namespace: this.namespace, entity: this.entity, id: String(rate.target_id) },
       category: Category.Anime,
       title: `Shikimori ${rate.target_id}`,
-      titles: [],
+      titles: {},
       year: null,
       posterUrl: null,
       episodeCount: null,

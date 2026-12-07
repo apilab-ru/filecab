@@ -35,7 +35,7 @@ describe('Kinopoisk provider failure diagnostics', () => {
       page: 1,
       pageSize: 1,
     });
-    const detail = await adapter.details('1', Locale.En);
+    const detail = await adapter.details('1');
 
     expect(search.results[0].snapshot.year).toBe(2001);
     expect(detail.snapshot.year).toBe(2001);
@@ -60,7 +60,7 @@ describe('Kinopoisk provider failure diagnostics', () => {
       fetcher,
     );
 
-    await expect(adapter.details('1', Locale.En)).rejects.toMatchObject({
+    await expect(adapter.details('1')).rejects.toMatchObject({
       safeMessage: 'Kinopoisk returned an invalid catalog response',
     });
     expect(observe).not.toHaveBeenCalled();
@@ -80,7 +80,7 @@ describe('Kinopoisk provider failure diagnostics', () => {
       fetcher,
     );
 
-    await expect(adapter.details('1', Locale.En)).rejects.toMatchObject({
+    await expect(adapter.details('1')).rejects.toMatchObject({
       safeMessage: message,
       providerDiagnostic: {
         provider: 'kinopoisk',
@@ -105,7 +105,7 @@ describe('Kinopoisk provider failure diagnostics', () => {
       fetcher,
     );
 
-    await expect(adapter.details('1', Locale.En)).rejects.toMatchObject({
+    await expect(adapter.details('1')).rejects.toMatchObject({
       safeMessage: 'Kinopoisk API connection failed',
       providerDiagnostic: { stage: 'transport', networkCode: 'ENOTFOUND' },
       cause: undefined,
@@ -163,7 +163,7 @@ describe('Kinopoisk unknown release years', () => {
     expect(response.results).toHaveLength(1);
     expect(response.results[0].snapshot.year).toBe(2023);
     expect(response.results[0].category).toBe(Category.Tv);
-    expect((await adapter.details('51', Locale.Ru)).snapshot.year).toBeNull();
+    expect((await adapter.details('51')).snapshot.year).toBeNull();
   });
 
   it('accepts a title or genre without a name and attaches the invalid search item', async () => {
@@ -212,7 +212,7 @@ describe('Kinopoisk unknown release years', () => {
     };
 
     const { results } = await adapter.search(request);
-    expect(results[0]!.snapshot.titles.map((title) => title.text)).toEqual([
+    expect(Object.values(results[0]!.snapshot.titles)).toEqual([
       '$50 и девушки по вызову: Любовная история',
     ]);
     expect(results[0]!.snapshot.genres).toHaveLength(1);
@@ -239,7 +239,7 @@ describe('Kinopoisk unknown release years', () => {
           ),
         ),
     );
-    await expect(adapter.details('1', Locale.En)).rejects.toMatchObject({
+    await expect(adapter.details('1')).rejects.toMatchObject({
       providerDiagnostic: {
         provider: 'kinopoisk',
         operation: 'details',
