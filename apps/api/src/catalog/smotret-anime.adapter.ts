@@ -1,3 +1,4 @@
+import { measureRequestPart } from '../instrumentation/request-timing';
 import {
   ApiErrorCode,
   Category,
@@ -614,7 +615,11 @@ export class SmotretAnimeAdapter implements CatalogSearchAdapter {
   }
 
   /** Applies request concurrency, timeout, retry, response-size and provider-status budgets. */
-  private async requestJson(path: string): Promise<unknown> {
+  private requestJson(path: string): Promise<unknown> {
+    return measureRequestPart('smotret', () => this.fetchJson(path));
+  }
+
+  private async fetchJson(path: string): Promise<unknown> {
     const release = await this.acquire();
 
     try {

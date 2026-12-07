@@ -2,11 +2,15 @@ import type { ErrorEvent } from '@sentry/nestjs';
 
 /** Removes private request and exception content before a Sentry event leaves the API. */
 export function sanitizeSentryEvent(event: ErrorEvent): ErrorEvent {
-  const safeMessage =
+  let safeMessage =
     typeof event.contexts?.api_error?.message === 'string'
       ? event.contexts.api_error.message
       : 'Unhandled API error';
   const apiRequest = event.contexts?.api_request;
+  const apiTiming = event.contexts?.api_timing;
+
+  if (apiTiming) safeMessage = 'Slow API request';
+
   event.request =
     typeof apiRequest?.method === 'string' && typeof apiRequest?.route === 'string'
       ? { method: apiRequest.method, url: apiRequest.route }
@@ -19,6 +23,7 @@ export function sanitizeSentryEvent(event: ErrorEvent): ErrorEvent {
     runtime: event.contexts?.runtime,
     api_error: event.contexts?.api_error,
     api_request: apiRequest,
+    api_timing: apiTiming,
     provider_failure: event.contexts?.provider_failure,
   };
   event.message = safeMessage;

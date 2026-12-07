@@ -8,7 +8,7 @@ import { IsInt, Max, Min } from 'class-validator';
 import { validateEnvironment } from '../config/environment';
 import { AppModule } from '../app.module';
 import { configureApiApplication, createApiApplication } from './application';
-import type { RequestDiagnostic } from './api-error';
+import type { RequestDiagnostic } from '../instrumentation/request-timing';
 import { StrictValidationPipe } from './validation';
 
 const secret = 'private-note-oauth-code-token';

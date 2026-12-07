@@ -15,13 +15,8 @@ import type { ApiEnvironment } from '../config/environment';
 import { COOKIE_NAMES } from '../auth/credentials';
 import type { GoogleIdentityProvider } from '../auth/google';
 import type { DatabaseReadiness } from '../health/readiness';
-import {
-  ApiException,
-  ApiExceptionFilter,
-  isUnsafe,
-  sendApiError,
-  type RequestDiagnostic,
-} from './api-error';
+import { ApiException, ApiExceptionFilter, isUnsafe, sendApiError } from './api-error';
+import { observeRequest, type RequestDiagnostic } from '../instrumentation/request-timing';
 import { StrictValidationPipe } from './validation';
 import { publicRouteMiddleware } from './public-rate-limit';
 
@@ -58,25 +53,21 @@ export function configureApiApplication(
   app.useGlobalPipes(new StrictValidationPipe());
   app.use((request: Request, response: Response, next: NextFunction) => {
     const correlationId = randomUUID();
-    const started = performance.now();
     response.setHeader('X-Correlation-ID', correlationId);
     response.setHeader('Cache-Control', 'no-store');
     response.setHeader('X-Content-Type-Options', 'nosniff');
     response.setHeader('Referrer-Policy', 'no-referrer');
     response.setHeader('X-Frame-Options', 'DENY');
-    response.on('finish', () => {
-      diagnostic({
-        correlationId,
-        method: ['GET', 'HEAD', 'OPTIONS', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(
-          request.method,
-        )
-          ? request.method
-          : 'OTHER',
-        status: response.statusCode,
-        elapsedMs: Math.round(performance.now() - started),
-      });
-    });
-
+    observeRequest(
+      request,
+      response,
+      correlationId,
+      environment.mode === 'production',
+      diagnostic,
+      next,
+    );
+  });
+  app.use((request: Request, response: Response, next: NextFunction) => {
     if (environment.mode === 'production') {
       response.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
 

@@ -168,14 +168,6 @@ function isReportableError(error: unknown): boolean {
   return publicError(error).httpStatus >= 500;
 }
 
-/** Records only operational fields; request paths, content, credentials and exceptions are omitted. */
-export interface RequestDiagnostic {
-  correlationId: string;
-  method: string;
-  status: number;
-  elapsedMs: number;
-}
-
 /** Identifies unsafe methods independently of request authentication. */
 export function isUnsafe(request: Request): boolean {
   return !['GET', 'HEAD', 'OPTIONS'].includes(request.method);

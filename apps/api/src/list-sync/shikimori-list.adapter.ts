@@ -1,3 +1,4 @@
+import { measureRequestPart } from '../instrumentation/request-timing';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import {
@@ -523,7 +524,11 @@ export class ShikimoriListAdapter implements ListSyncAdapter {
    * methods because the provider did not process it. Other failures are retried only for
    * reads: an uncertain write goes back to the job, which reads the list again first.
    */
-  private async send(request: ShikimoriRequest): Promise<unknown> {
+  private send(request: ShikimoriRequest): Promise<unknown> {
+    return measureRequestPart('shikimori', () => this.sendWithRetries(request));
+  }
+
+  private async sendWithRetries(request: ShikimoriRequest): Promise<unknown> {
     let rateRetries = 0;
     let readRetries = 0;
 

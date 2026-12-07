@@ -64,14 +64,20 @@ catalog services.
 
 ### Logging and error reporting
 
-Request logs contain only the correlation ID, method, status and elapsed time. Never log
-URLs, query strings, headers, bodies, exception objects, credentials, codes, tokens,
-notes or page content.
+Request logs contain the correlation ID, method, status and elapsed time. If a production
+request takes more than three seconds, include the route template and the elapsed time for
+PostgreSQL, each upstream provider and the rest of the request. Count overlapping work
+once within each part. Times for different parts can overlap. The time for the rest of the
+request excludes time with any measured work in progress. Also record slow requests that
+end before the API sends the full response. Never log full URLs, query strings, headers,
+bodies, exception objects, credentials, codes, tokens, notes or page content.
 
 The API can report failures to Sentry when `SENTRY_DSN` is set. A missing DSN disables
 reporting and does not stop startup.
 
-- Report only unexpected errors and 5xx responses. Do not report expected client errors.
+- Report unexpected errors and 5xx responses. Do not report expected client errors as errors.
+- Send one warning with the timing breakdown for each slow production request. Group the
+  warnings by HTTP method and route template. Use the correlation ID to find the request log.
 - Also report a missing catalog genre mapping as a warning. See [Catalog genres](catalog-spec.md#genres).
 - Also report a list sync job that stops with an unexpected error or a final provider failure, and the first rejected import entry of a job. Do not report expected stops: lost authorization, an incomplete scan or a changed connection. Tags give the provider, the job kind and the error code. Titles and provider values stay out of the event.
 - Report each response once, through one common path for controllers and middleware.

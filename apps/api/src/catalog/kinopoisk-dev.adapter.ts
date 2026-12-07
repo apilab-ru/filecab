@@ -1,3 +1,4 @@
+import { measureRequestPart } from '../instrumentation/request-timing';
 import {
   ApiErrorCode,
   Category,
@@ -574,7 +575,11 @@ export class KinopoiskDevAdapter implements CatalogSearchAdapter {
   }
 
   /** Sends authenticated requests and preserves safe operational failure diagnostics. */
-  private async request(path: string): Promise<unknown> {
+  private request(path: string): Promise<unknown> {
+    return measureRequestPart('kinopoisk', () => this.fetchJson(path));
+  }
+
+  private async fetchJson(path: string): Promise<unknown> {
     const started = performance.now();
     const url = new URL(path, this.origin);
     let operation: 'search' | 'details' | 'discovery' = 'discovery';

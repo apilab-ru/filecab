@@ -1,3 +1,4 @@
+import { measureRequestPart } from '../instrumentation/request-timing';
 import { ApiErrorCode } from '@filecab/contracts';
 import { createRemoteJWKSet, customFetch, jwtVerify, type JWTVerifyGetKey } from 'jose';
 import type { ApiEnvironment } from '../config/environment';
@@ -19,7 +20,14 @@ export interface GoogleIdentityProvider {
 }
 
 /** Bounds Google token and signing-key downloads without logging their private contents. */
-async function boundedGoogleFetch(...args: Parameters<typeof fetch>): ReturnType<typeof fetch> {
+function boundedGoogleFetch(...args: Parameters<typeof fetch>): ReturnType<typeof fetch> {
+  return measureRequestPart('google', () => fetchAndBufferGoogleResponse(...args));
+}
+
+/** Reads the Google response within the existing network and size limits. */
+async function fetchAndBufferGoogleResponse(
+  ...args: Parameters<typeof fetch>
+): ReturnType<typeof fetch> {
   try {
     const response = await fetch(args[0], {
       ...args[1],
