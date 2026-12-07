@@ -29,8 +29,10 @@ export function CatalogResult({ record, readOnly = false, mobileLayout }: Catalo
   const save = async (fields: EntryPatch) => {
     if (locked.current || blocked || !state.repository) return;
 
-    locked.current = true;
-    setters.busy(true);
+    // An optimistic repository shows the entry at once, so the card stays available.
+    const optimistic = Boolean(state.repository.optimistic);
+    locked.current = !optimistic;
+    setters.busy(!optimistic);
     setters.error('');
     try {
       await state.repository.save(

@@ -41,6 +41,7 @@ export function StoryWorkspace({ entries: initial, children, importer }: StoryWo
       reconcile: () => {},
       open: () => {},
       close: () => {},
+      reopen: () => {},
       rebase: () => {},
       deletions: [],
       notice: '',

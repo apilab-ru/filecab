@@ -3,11 +3,13 @@ import { useTranslation, useInterfacePreferences } from '@filecab/library';
 import { useWorkspace } from '@filecab/library';
 import { onlineWorkspaceRepository } from '../../workspace-repository';
 import { useEffect, useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutationState, useQuery } from '@tanstack/react-query';
 import type { OwnerSnapshot } from '@filecab/contracts';
 import { LibraryBrowser, LibraryNoticeKind, useSyncSettings } from '@filecab/library';
 import type { LibraryContentProps, LibraryNotice } from '@filecab/library';
 import { API_ORIGIN, currentAccount } from '../../../auth/session';
+import { applyPendingChanges } from '../../pending-changes';
+import type { PendingChange } from '../../models/pending-change';
 
 /** Reads the complete owner snapshot online without creating a second local library. */
 export function OnlineLibrary({ category }: LibraryContentProps) {
@@ -34,6 +36,23 @@ export function OnlineLibrary({ category }: LibraryContentProps) {
     },
   });
 
+  // Entry mutations carry their change as variables. Other mutations carry none.
+  const pending = useMutationState({
+    filters: { mutationKey: ['library', account.data?.ownerId], status: 'pending' },
+    select: (mutation) => mutation.state.variables as PendingChange | undefined,
+  });
+  // The mutation state keeps equal results, so the rows change only when a change does.
+  const entries = useMemo(
+    () =>
+      library.data
+        ? applyPendingChanges(
+            library.data.entries,
+            pending.filter((change): change is PendingChange => Boolean(change)),
+          )
+        : [],
+    [library.data, pending],
+  );
+
   const adapter = useMemo(
     () => (account.data ? onlineWorkspaceRepository(account.data.ownerId) : null),
     [account.data?.ownerId],
@@ -41,10 +60,10 @@ export function OnlineLibrary({ category }: LibraryContentProps) {
   useEffect(() => {
     workspace.register({
       scope: `website:${account.data?.ownerId ?? 'guest'}`,
-      rows: library.data?.entries.map((entry) => ({ entry, version: entry.serverVersion })) ?? [],
+      rows: entries.map((entry) => ({ entry, version: entry.serverVersion })),
       repository: library.data ? adapter : null,
     });
-  }, [account.data?.ownerId, library.data, adapter, workspace.register]);
+  }, [account.data?.ownerId, entries, library.data, adapter, workspace.register]);
 
   useEffect(() => {
     let description: string = t('syncSignIn');

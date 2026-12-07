@@ -9,7 +9,10 @@ import type {
   Backup,
   BackupPreview,
   CatalogAssociationRequest,
+  CatalogRecord,
+  Category,
   AccountInfo,
+  EntryPatch,
   LibraryImportPreview,
   LibraryImportSummary,
   LibraryMutationResult,
@@ -17,8 +20,10 @@ import type {
   OwnerSnapshot,
   ServerEntry,
 } from '@filecab/contracts';
+import { emptySnapshot, previewEntryPatch } from '@filecab/contracts';
 import { fetchOwnerRequest, queryClient } from '../auth/session';
 import { patchSnapshot } from './patch-snapshot';
+import { OPTIMISTIC_VERSION, PendingChangeKind, type PendingChange } from './models/pending-change';
 
 /** Carries the HTTP status of a rejected library request without its response body. */
 class LibraryRequestError extends Error {
@@ -53,7 +58,39 @@ async function ownerRequest<T>(
   return (await response.json()) as T;
 }
 
-/** Keeps website writes online and puts acknowledged entries into the cached owner snapshot. */
+/** Builds the entry that a pending create shows until the server returns the stored entry. */
+function optimisticEntry(
+  entryId: string,
+  category: Category,
+  fields: EntryPatch,
+  catalog: CatalogRecord | undefined,
+  now: string,
+): ServerEntry {
+  const empty: ServerEntry = {
+    schemaVersion: 1,
+    entryId,
+    catalogId: catalog?.catalogId ?? null,
+    category,
+    userTitle: '',
+    status: null,
+    rating: 0,
+    progress: 0,
+    comment: '',
+    sources: [],
+    snapshot: catalog?.snapshot ?? emptySnapshot(),
+    createdAt: now,
+    updatedAt: now,
+    serverVersion: OPTIMISTIC_VERSION,
+    deleted: false,
+  };
+
+  return { ...previewEntryPatch(empty, fields), serverVersion: OPTIMISTIC_VERSION };
+}
+
+/**
+ * Keeps website writes online and puts acknowledged entries into the cached owner snapshot.
+ * Entry mutations carry a `PendingChange` as their variables, so the library shows them at once.
+ */
 export function onlineWorkspaceRepository(ownerId: string): WorkspaceRepository {
   const refresh = () => queryClient.refetchQueries({ queryKey: ['library', ownerId], exact: true });
 
@@ -66,64 +103,115 @@ export function onlineWorkspaceRepository(ownerId: string): WorkspaceRepository 
       current ? patchSnapshot(current, entries) : current,
     );
   };
-  const mutate = <T>(action: () => Promise<T>) =>
-    new MutationObserver(queryClient, {
+  const mutate = <T>(action: () => Promise<T>, change?: PendingChange) =>
+    new MutationObserver<T, Error, PendingChange | undefined>(queryClient, {
       mutationKey: ['library', ownerId],
       mutationFn: action,
-    }).mutate();
+    }).mutate(change);
+  // Maps `${entryId} ${expectedVersion}` to the version that this page's acknowledged request
+  // returned, so a queued request does not conflict with an earlier request of the same page.
+  const acknowledged = new Map<string, string>();
+  const latestVersion = (entryId: string, version: string) => {
+    let latest = version;
+
+    for (let next = acknowledged.get(`${entryId} ${latest}`); next;) {
+      latest = next;
+      next = acknowledged.get(`${entryId} ${latest}`);
+    }
+
+    return latest;
+  };
+  // Holds the last entry request. Requests go out in order, so a create never passes the delete
+  // of an entry that claims the same catalog item.
+  let queue: Promise<unknown> = Promise.resolve();
+  const mutateEntry = (
+    change: PendingChange,
+    expectedVersion: string,
+    send: (expectedVersion: string) => Promise<ServerEntry>,
+  ) => {
+    const { entryId } = change;
+    const previous = queue;
+    const request = mutate(async () => {
+      await previous;
+      const version = latestVersion(entryId, expectedVersion);
+      const entry = await send(version);
+      acknowledged.set(`${entryId} ${version}`, entry.serverVersion);
+      // The cache holds the entry before the pending change stops, so the display never flickers.
+      await accept([entry]);
+
+      return entry;
+    }, change);
+    queue = request.catch(() => {});
+
+    return request;
+  };
 
   return {
     async save(entryId, category, fields, row, catalog) {
-      const committed = await mutate(async () => {
-        if (row)
-          return ownerRequest<ServerEntry>(
-            ownerId,
-            `/entries/${row.entry.entryId}`,
-            { ...fields, expectedVersion: row.version },
-            'PATCH',
-          );
+      const now = new Date().toISOString();
 
-        try {
-          return await ownerRequest<ServerEntry>(ownerId, '/entries', {
-            ...fields,
-            entryId,
-            category,
-            catalogId: catalog?.catalogId ?? null,
-          });
-        } catch (error) {
-          // Only a lost response, a duplicate create or a server failure can hide a saved entry.
-          if (error instanceof LibraryRequestError && error.status < 500) throw error;
-
-          let saved: ServerEntry | undefined;
-          try {
-            saved = await ownerRequest<ServerEntry>(
+      if (row) {
+        await mutateEntry(
+          { kind: PendingChangeKind.Update, entryId, patch: fields, at: now },
+          row.version,
+          (expectedVersion) =>
+            ownerRequest<ServerEntry>(
               ownerId,
               `/entries/${entryId}`,
-              undefined,
-              'GET',
-            );
-          } catch {
-            /* Preserve the original failure when a durable acknowledgement cannot be established. */
-          }
+              { ...fields, expectedVersion },
+              'PATCH',
+            ),
+        );
 
-          if (
-            !saved ||
-            saved.deleted ||
-            saved.category !== category ||
-            saved.catalogId !== (catalog?.catalogId ?? null) ||
-            Object.entries(fields).some(([key, value]) =>
-              key === 'sourceUrls'
-                ? JSON.stringify(saved!.sources.map((source) => source.originalUrl)) !==
-                  JSON.stringify(value)
-                : saved![key as keyof ServerEntry] !== value,
+        return;
+      }
+
+      const entry = optimisticEntry(entryId, category, fields, catalog, now);
+      await mutateEntry(
+        { kind: PendingChangeKind.Create, entryId, entry },
+        OPTIMISTIC_VERSION,
+        async () => {
+          try {
+            return await ownerRequest<ServerEntry>(ownerId, '/entries', {
+              ...fields,
+              entryId,
+              category,
+              catalogId: catalog?.catalogId ?? null,
+            });
+          } catch (error) {
+            // Only a lost response, a duplicate create or a server failure can hide a saved entry.
+            if (error instanceof LibraryRequestError && error.status < 500) throw error;
+
+            let saved: ServerEntry | undefined;
+            try {
+              saved = await ownerRequest<ServerEntry>(
+                ownerId,
+                `/entries/${entryId}`,
+                undefined,
+                'GET',
+              );
+            } catch {
+              /* Preserve the original failure when a durable acknowledgement cannot be established. */
+            }
+
+            if (
+              !saved ||
+              saved.deleted ||
+              saved.category !== category ||
+              saved.catalogId !== (catalog?.catalogId ?? null) ||
+              Object.entries(fields).some(([key, value]) =>
+                key === 'sourceUrls'
+                  ? JSON.stringify(saved!.sources.map((source) => source.originalUrl)) !==
+                    JSON.stringify(value)
+                  : saved![key as keyof ServerEntry] !== value,
+              )
             )
-          )
-            throw error;
+              throw error;
 
-          return saved;
-        }
-      });
-      await accept([committed]);
+            return saved;
+          }
+        },
+      );
     },
     async preview(row, catalog, other, fields) {
       const input: CatalogAssociationRequest = {
@@ -155,27 +243,28 @@ export function onlineWorkspaceRepository(ownerId: string): WorkspaceRepository 
       };
     },
     async remove(row) {
-      const tombstone = await mutate(() =>
-        ownerRequest<ServerEntry>(
-          ownerId,
-          `/entries/${row.entry.entryId}`,
-          { expectedVersion: row.version },
-          'DELETE',
-        ),
+      const { entryId } = row.entry;
+      const tombstone = await mutateEntry(
+        { kind: PendingChangeKind.Delete, entryId },
+        row.version,
+        (expectedVersion) =>
+          ownerRequest<ServerEntry>(ownerId, `/entries/${entryId}`, { expectedVersion }, 'DELETE'),
       );
-      await accept([tombstone]);
 
       return { entry: tombstone, version: tombstone.serverVersion };
     },
     async restore(tombstone) {
-      const restored = await mutate(() =>
-        ownerRequest<ServerEntry>(ownerId, `/entries/${tombstone.entry.entryId}/restore`, {
-          expectedVersion: tombstone.version,
-        }),
+      const { entryId } = tombstone.entry;
+      const entry = { ...tombstone.entry, serverVersion: tombstone.version, deleted: false };
+      await mutateEntry(
+        { kind: PendingChangeKind.Restore, entryId, entry },
+        tombstone.version,
+        (expectedVersion) =>
+          ownerRequest<ServerEntry>(ownerId, `/entries/${entryId}/restore`, { expectedVersion }),
       );
-      await accept([restored]);
     },
     refresh,
+    optimistic: true,
     importer: {
       async previewImport(text) {
         const preview = await ownerRequest<LibraryImportPreview>(ownerId, '/import/preview', {

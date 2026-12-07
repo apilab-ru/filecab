@@ -89,19 +89,39 @@ export function WorkspaceProvider({
     async (row: WorkspaceRow) => {
       if (!repository) return;
 
-      setters.notice('');
-      try {
-        const tombstone = await repository.remove(row);
-        const title = entryTitleFor(row.entry, locale, t('Untitled')).text;
-        setters.notice('');
+      const { entryId } = row.entry;
+      const title = entryTitleFor(row.entry, locale, t('Untitled')).text;
+      const show = (deletion: WorkspaceDeletion) =>
         setters.deletions((current) =>
           [
-            ...current.filter(({ tombstone }) => tombstone.entry.entryId !== row.entry.entryId),
-            { tombstone, title, until: Date.now() + UNDO_PERIOD },
+            ...current.filter(({ tombstone }) => tombstone.entry.entryId !== entryId),
+            deletion,
           ].slice(-MAX_TOASTS),
         );
+      // An optimistic repository restores this placeholder after its delete is acknowledged.
+      const optimistic: WorkspaceDeletion | null = repository.optimistic
+        ? {
+            tombstone: { entry: { ...row.entry, deleted: true }, version: row.version },
+            title,
+            until: Date.now() + UNDO_PERIOD,
+          }
+        : null;
+
+      setters.notice('');
+
+      if (optimistic) show(optimistic);
+
+      try {
+        const tombstone = await repository.remove(row);
+
+        if (!optimistic) {
+          setters.notice('');
+          show({ tombstone, title, until: Date.now() + UNDO_PERIOD });
+        }
       } catch {
-        setters.deletions((current) => current.slice(-(MAX_TOASTS - 1)));
+        setters.deletions((current) =>
+          current.filter((deletion) => deletion !== optimistic).slice(-(MAX_TOASTS - 1)),
+        );
         setters.notice('deleteFailed');
         void repository.refresh().catch(() => {});
       }
@@ -134,6 +154,19 @@ export function WorkspaceProvider({
       ].slice(-MAX_TOASTS),
     );
   }, []);
+  const reopen = useCallback(
+    (failed: WorkspaceDraft) => {
+      let shown = false;
+      setters.draft((current) => {
+        shown = !current;
+
+        return current ?? failed;
+      });
+
+      if (!shown) toast(t('catalogSaveFailed'), true);
+    },
+    [toast, t],
+  );
   const dismissToast = useCallback(
     (id: string) => setters.toasts((current) => current.filter((item) => item.id !== id)),
     [],
@@ -171,6 +204,7 @@ export function WorkspaceProvider({
       reconciling,
       register,
       close,
+      reopen,
       rebase,
       open,
       reconcile: setters.reconciling,
@@ -189,6 +223,7 @@ export function WorkspaceProvider({
       reconciling,
       register,
       close,
+      reopen,
       rebase,
       open,
       deletions,

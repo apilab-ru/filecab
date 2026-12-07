@@ -1,5 +1,5 @@
 import { createContext } from 'react';
-import type { CatalogRecord, Category, Entry, EntryPatch } from '@filecab/contracts';
+import type { CatalogRecord, Category, Entry, EntryPatch, Status } from '@filecab/contracts';
 import type { BackupRepository } from './backup';
 import type { LibraryImportRepository } from './library-import';
 
@@ -46,6 +46,12 @@ export interface WorkspaceRepository {
   /** Restores a tombstone that `remove` returned. */
   restore(tombstone: WorkspaceRow): Promise<void>;
   refresh(): Promise<void>;
+  /**
+   * The rows show a save, a delete and a restore before the platform acknowledges it, and the
+   * promise reports the later result. The editor then closes at once and the controls stay
+   * available while requests run.
+   */
+  optimistic?: boolean;
   /** Exports and restores the complete library. */
   backup?: BackupRepository;
   /** Adds entries from a CSV file. */
@@ -59,6 +65,20 @@ export interface WorkspaceState {
   repository: WorkspaceRepository | null;
 }
 
+/** Keeps the editor input of a rejected optimistic save, so the editor can offer Retry. */
+export interface WorkspaceDraftFailure {
+  fields: {
+    userTitle: string;
+    status: Status | null;
+    rating: number;
+    progress: number;
+    comment: string;
+  };
+  category: Category;
+  link: string;
+  conflict: boolean;
+}
+
 /** Keeps an unsaved editor separate from persisted library data. */
 export interface WorkspaceDraft {
   id: string;
@@ -70,6 +90,8 @@ export interface WorkspaceDraft {
   link?: string;
   /** The title that a new manual entry starts with. */
   title?: string;
+  /** The input and the error of a rejected optimistic save. */
+  failed?: WorkspaceDraftFailure;
 }
 
 /** Carries popup Page tab data into a new editor. */
@@ -117,6 +139,8 @@ export interface WorkspaceContextValue {
     options?: WorkspaceOpenOptions,
   ): void;
   close(id?: string): void;
+  /** Opens a draft again after a rejected optimistic save, or shows an error toast. */
+  reopen(draft: WorkspaceDraft): void;
   rebase(): void;
   deletions: WorkspaceDeletion[];
   notice: '' | 'deleteFailed' | 'undoFailed';

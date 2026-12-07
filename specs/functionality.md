@@ -107,7 +107,7 @@ can have format `movie`, `tv`, `special`, `ova`, `ona` or `music` and stay in th
 
 **EDIT-01.** Show status, a clearable rating, comment and episode progress. Rating and progress work the same in the popup, the full page and the website. Localize unknown totals. Hidden controls and status changes keep values. Reaching the total never marks the entry as watched, because the total of a series that is not complete can change. A progress change to a value above 0 on an entry with no status or the `planned` status sets the status to `process` (Watching), on a card and in the editor. Other statuses stay.
 
-**EDIT-02.** Enable Save only for a valid new or changed entry. Keep popup Save at the bottom without covering content. Block duplicate submissions. Clear the dirty state only after confirmed persistence. An error keeps the input and offers Retry.
+**EDIT-02.** Enable Save only for a valid new or changed entry. Keep popup Save at the bottom without covering content. Block duplicate submissions. Clear the dirty state only after confirmed persistence. An error keeps the input and offers Retry. On the website, Save closes the editor at once. See [DATA-07](#7-persistence-offline-behavior-and-concurrency).
 
 **EDIT-03.** Only three operations add the viewing link: a save from the popup Page tab, a click on a saved card in the popup Page tab and an import. A Page tab save always adds the page URL to a new entry or to an existing entry. It replaces a different link of that entry. The Page tab editor does not show the page URL. A search save and a manual entry have no link. The editor shows the link as read-only and offers only Remove. Accept only HTTP and HTTPS links. Never run a URL as code.
 
@@ -127,7 +127,7 @@ can have format `movie`, `tv`, `special`, `ova`, `ona` or `music` and stay in th
 
 **LIB-06.** Store filters, sort and page size for each category and for Library and Catalog mode. A change of query, filter, sort, category or size resets to page one. A deletion clamps the page. Show Previous, Next and Last only when the pagination data supports them. In the mobile layout, the library loads the next entries when the owner scrolls to the end, instead of pages.
 
-**LIB-07.** Delete by entry UUID with a 10-second Undo. Undo restores the data and timestamps. Cancel or failure affects no other entries. Bulk deletion is optional.
+**LIB-07.** Delete by entry UUID with a 10-second Undo. Undo restores the data and timestamps. Cancel or failure affects no other entries. Bulk deletion is optional. On the website, the entry disappears and Undo shows at once. See [DATA-07](#7-persistence-offline-behavior-and-concurrency).
 
 ## 7. Persistence, offline behavior and concurrency
 
@@ -142,6 +142,8 @@ can have format `movie`, `tv`, `special`, `ova`, `ona` or `music` and stay in th
 **DATA-05.** Offline extension workflows support browse, search, edit, delete, export, import and manual creation of saved data. Website failures keep input and offer Retry. They never claim a save. Catalog operations show offline. Failed requests never clear entries or metadata.
 
 **DATA-06.** Acknowledged changes survive interface closure and worker suspension or restart. Cached genres and metadata stay readable after a failed refresh.
+
+**DATA-07.** The website shows a create, an update, a delete and an Undo at once, before the server acknowledges it. Card controls stay available while requests run. If the server rejects a change, the website removes the change from the display, shows the acknowledged data and reads the library again. A rejected card change shows an error toast. A rejected editor save opens the editor again with the input, the error and Retry. If another editor is open, an error toast shows instead. A rejected delete brings the entry back, removes its Undo and shows the delete failure. Catalog association, merge, import and backup restore wait for the server. The extension keeps acknowledged saves only, because its writes are local.
 
 ## 8. Backup and restore
 
@@ -236,6 +238,7 @@ contract or fixture checks, and live checks when available.
 | AC23 | Restore nullable metadata and separate provider sources. Reject missing or invalid timestamps and old backup formats without library changes.                                                          | MODEL-02–07, BACKUP-02–03  |
 | AC24 | On the signed-in website without extension APIs, search, add, edit, delete, export and import work. A network failure keeps unsaved input and offers Retry.                                            | NAV-03, DATA-01            |
 | AC25 | Keyboard-only editing, 200% zoom, poster failure and malicious imported text do not block core workflows or run content.                                                                               | PLAT-03, UX-01             |
+| AC26 | On the website, slow the API. Add, edit, delete and Undo show at once. Two quick changes of one entry both persist in order. A rejected change rolls back and the editor opens again with the input.   | DATA-07, EDIT-02, LIB-07   |
 
 Incomplete core requirements must not be described as working features. Record provider
 exclusions before release.

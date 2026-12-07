@@ -90,6 +90,13 @@ version is not older. A tombstone removes the entry. The cache revision becomes 
 returned version. An import reads the library again. A backup restore uses the returned library.
 A failed mutation reads the library again.
 
+The website shows optimistic changes. See [DATA-07](functionality.md#7-persistence-offline-behavior-and-concurrency).
+
+- The cache keeps only acknowledged data. The display applies the pending creates, updates, deletes and restores over the cache, in the order of the requests.
+- A pending change stops when its request fails or when the returned entry is in the cache. A read of the library does not remove pending changes.
+- The website sends the entry requests one at a time, in order. A create never passes the delete of an entry with the same catalog item.
+- An optimistic create has the version `0`. A later request uses the version that the previous acknowledged request of the same page returned for this entry. A change from another device still causes a conflict.
+
 ### Create
 
 `POST /library/entries` accepts editable fields, a required category, an optional entry

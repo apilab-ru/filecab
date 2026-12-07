@@ -36,7 +36,7 @@ import './workspace-editor.scss';
 export function WorkspaceEditor({ draft, fullScreen = false }: WorkspaceEditorProps) {
   const { t } = useTranslation();
   const { locale } = useInterfacePreferences();
-  const { state, close: closeDraft, rebase, reconcile, remove } = useWorkspace();
+  const { state, close: closeDraft, reopen, rebase, reconcile, remove } = useWorkspace();
   // The popup has its own full-window editor. The mobile layout is for the full page only.
   const mobile = useMobileLayout() && !fullScreen;
   const full = fullScreen || mobile;
@@ -50,28 +50,32 @@ export function WorkspaceEditor({ draft, fullScreen = false }: WorkspaceEditorPr
   const commentId = useId();
   const locked = useRef(false);
   const entry = draft.row?.entry;
+  const { failed } = draft;
   const [values, setters] = useLocalStore(() => ({
-    fields: entry
-      ? retainedFields(entry)
-      : {
-          // A catalog title follows the locale, so a catalog draft keeps the user title empty.
-          userTitle: draft.catalog ? '' : (draft.title ?? ''),
-          status: draft.catalog ? Status.Planned : null,
-          rating: 0,
-          progress: 0,
-          comment: '',
-        },
-    category: entry?.category ?? draft.category,
+    fields:
+      failed?.fields ??
+      (entry
+        ? retainedFields(entry)
+        : {
+            // A catalog title follows the locale, so a catalog draft keeps the user title empty.
+            userTitle: draft.catalog ? '' : (draft.title ?? ''),
+            status: draft.catalog ? Status.Planned : null,
+            rating: 0,
+            progress: 0,
+            comment: '',
+          }),
+    category: failed?.category ?? entry?.category ?? draft.category,
     // The link is read-only. An edit can only remove it. A Page tab save sets `draft.link`.
-    link: entry?.sources[0]?.originalUrl ?? '',
+    link: failed?.link ?? entry?.sources[0]?.originalUrl ?? '',
     dirty: Boolean(
+      failed ||
       draft.catalog ||
       draft.title ||
       (draft.link && entry?.sources[0]?.normalizedUrl !== normalizeSourceUrl(draft.link)),
     ),
     busy: false,
-    error: '',
-    conflict: false,
+    error: failed ? 'catalogSaveFailed' : '',
+    conflict: failed?.conflict ?? false,
     preview: null as WorkspacePreview | null,
   }));
   const association = Boolean(draft.row && draft.catalog);
@@ -116,13 +120,28 @@ export function WorkspaceEditor({ draft, fullScreen = false }: WorkspaceEditorPr
           await values.preview.confirm();
         }
       } else {
-        await state.repository.save(
+        const { repository } = state;
+        const saved = repository.save(
           draft.row?.entry.entryId ?? draft.id,
           values.category,
           fields,
           draft.row,
           draft.catalog,
         );
+
+        // The library shows the change at once. A rejected save opens this draft again.
+        if (repository.optimistic) {
+          const input = { fields: values.fields, category: values.category, link: values.link };
+          saved.catch((error: unknown) => {
+            reopen({
+              ...draft,
+              failed: { ...input, conflict: error instanceof WorkspaceConflictError },
+            });
+            void repository.refresh().catch(() => {});
+          });
+        } else {
+          await saved;
+        }
       }
 
       setters.dirty(false);

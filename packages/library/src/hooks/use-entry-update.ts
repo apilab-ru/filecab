@@ -7,7 +7,7 @@ import { useWorkspace } from './use-workspace';
 /** Saves one direct entry change with the current owner revision and keeps the failure message. */
 export function useEntryUpdate(entry?: Entry) {
   const { t } = useTranslation();
-  const { state, draft } = useWorkspace();
+  const { state, draft, toast } = useWorkspace();
   const [{ busy, error }, setters] = useLocalStore(() => ({ busy: false, error: '' }));
   const locked = useRef(false);
   const row = state.rows.find((row) => row.entry.entryId === entry?.entryId && !row.entry.deleted);
@@ -15,16 +15,30 @@ export function useEntryUpdate(entry?: Entry) {
   const update = async (patch: EntryPatch): Promise<boolean> => {
     if (locked.current || disabled || !row || !state.repository) return false;
 
+    const { repository } = state;
+
+    // The rows show the change at once, so the control closes. A rejection rolls the row back
+    // and shows a toast, because the control that started the change can be closed.
+    if (repository.optimistic) {
+      setters.error('');
+      repository.save(row.entry.entryId, row.entry.category, patch, row).catch(() => {
+        toast(t('catalogSaveFailed'), true);
+        void repository.refresh().catch(() => {});
+      });
+
+      return true;
+    }
+
     locked.current = true;
     setters.busy(true);
     setters.error('');
     try {
-      await state.repository.save(row.entry.entryId, row.entry.category, patch, row);
+      await repository.save(row.entry.entryId, row.entry.category, patch, row);
 
       return true;
     } catch {
       setters.error(t('catalogSaveFailed'));
-      void state.repository.refresh().catch(() => {});
+      void repository.refresh().catch(() => {});
 
       return false;
     } finally {

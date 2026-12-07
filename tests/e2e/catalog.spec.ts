@@ -71,6 +71,8 @@ async function backend(context: BrowserContext, initial: Entry[] = []) {
     searches: [] as URL[],
     saves: 0,
     failSave: false,
+    /** Entry updates wait for this promise before the server handles them. */
+    hold: null as Promise<void> | null,
     conflictOnce: false,
     reads: 0,
     lostCreateResponse: false,
@@ -218,6 +220,8 @@ async function backend(context: BrowserContext, initial: Entry[] = []) {
     }
 
     if (route.request().method() === 'PATCH' && url.pathname.includes('/library/entries/')) {
+      await state.hold;
+
       if (state.failSave) return json({ code: 'SERVICE_UNAVAILABLE' }, 503);
 
       const input = route.request().postDataJSON();
@@ -313,11 +317,13 @@ test('website editor keeps a conflicted draft, removes the link, deletes with Un
   await page.getByRole('button', { name: 'Use current versions and keep my draft' }).click();
   await save.click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  expect(state.entries[0]).toMatchObject({
-    comment: 'Changed on the website',
-    rating: 0,
-    serverVersion: '3',
-  });
+  await expect
+    .poll(() => state.entries[0])
+    .toMatchObject({
+      comment: 'Changed on the website',
+      rating: 0,
+      serverVersion: '3',
+    });
   // Saves, deletes and Undo put the returned entry into the cache without a library read.
   const readsAfterConflict = state.reads;
   await card.getByRole('button', { name: 'Edit', exact: true }).press('Enter');
@@ -326,7 +332,7 @@ test('website editor keeps a conflicted draft, removes the link, deletes with Un
   await expect(page.getByText('No link', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  expect(state.entries[0].sources).toEqual([]);
+  await expect.poll(() => state.entries[0].sources).toEqual([]);
   await cardAction(page, 'Delete');
   await expect(page.getByRole('status').filter({ hasText: 'Deleted:' })).toHaveText(
     /Deleted: Catalog title/,
@@ -334,9 +340,49 @@ test('website editor keeps a conflicted draft, removes the link, deletes with Un
   await expect(page.locator('.library-card:visible')).toHaveCount(0);
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(page.locator('.library-card__title:visible')).toHaveText('Catalog title');
-  expect(state.entries[0]).toMatchObject({ deleted: false, serverVersion: '6' });
+  await expect.poll(() => state.entries[0]).toMatchObject({ deleted: false, serverVersion: '6' });
   await page.waitForTimeout(300);
   expect(state.reads).toBe(readsAfterConflict);
+});
+
+test('website changes show before the server answers and a rejected save opens the editor again', async ({
+  page,
+  context,
+}) => {
+  const state = await backend(context, [saved()]);
+  await page.goto('/library/films');
+  const card = page.locator('.library-card:visible').first();
+  const trigger = card.getByRole('button', { name: 'Rating', exact: true });
+  const picker = page.getByRole('dialog', { name: 'Your rating', exact: true });
+  await expect(trigger).toHaveText('9 / 10');
+  let release = () => {};
+  state.hold = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await trigger.click();
+  await picker.getByRole('button', { name: '8', exact: true }).click();
+  await expect(trigger).toHaveText('8 / 10');
+  await trigger.click();
+  await picker.getByRole('button', { name: '7', exact: true }).click();
+  await expect(trigger).toHaveText('7 / 10');
+  expect(state.entries[0].rating).toBe(9);
+  state.hold = null;
+  release();
+  // The second change waits for the first and uses the version that the first returned.
+  await expect.poll(() => state.entries[0]).toMatchObject({ rating: 7, serverVersion: '3' });
+  await expect(trigger).toHaveText('7 / 10');
+
+  state.failSave = true;
+  await card.locator('.library-card__artwork').click();
+  const editor = page.getByRole('dialog', { name: 'Edit entry', exact: true });
+  await editor.getByLabel('Comment', { exact: true }).fill('Kept after a failure');
+  await editor.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(editor.getByRole('alert')).toContainText('Save failed');
+  await expect(editor.getByLabel('Comment', { exact: true })).toHaveValue('Kept after a failure');
+  state.failSave = false;
+  await editor.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(editor).toHaveCount(0);
+  await expect.poll(() => state.entries[0].comment).toBe('Kept after a failure');
 });
 
 test('entry editor stacks its fields and keeps actions visible in a short viewport', async ({
@@ -449,7 +495,7 @@ test('selecting a result prepares an unsaved editor, changes the status and save
   await expect(editor).toBeVisible();
   await editor.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  expect(state.entries).toHaveLength(1);
+  await expect.poll(() => state.entries).toHaveLength(1);
   expect(state.entries[0]).toMatchObject({ status: Status.Process, progress: 3, sources: [] });
 });
 
@@ -470,18 +516,22 @@ test('direct Add retries failures and switches the retained result to personal r
   await expect(card.getByLabel('Rating', { exact: true })).toHaveText('Unrated');
   await expect(card.getByRole('button', { name: 'Add title', exact: true })).toHaveCount(0);
   await expect(card.locator('.library-card__title')).toHaveText('Catalog title');
-  expect(state.entries).toHaveLength(1);
+  // The card shows the entry before the server stores it.
+  await expect.poll(() => state.entries).toHaveLength(1);
   expect(state.entries[0]).toMatchObject({ status: Status.Planned, rating: 0, progress: 0 });
   state.failSave = true;
   await card.getByLabel('Rating', { exact: true }).click();
   const picker = page.getByRole('dialog', { name: 'Your rating', exact: true });
   await picker.getByRole('button', { name: '8', exact: true }).click();
-  await expect(picker.getByRole('alert')).toContainText('Save failed');
+  // The picker closes at once. A rejected change rolls back and shows an error toast.
+  await expect(picker).toHaveCount(0);
+  await expect(page.getByRole('alert').filter({ hasText: 'Save failed' })).toBeVisible();
   await expect(card.getByLabel('Rating', { exact: true })).toHaveText('Unrated');
   state.failSave = false;
+  await card.getByLabel('Rating', { exact: true }).click();
   await picker.getByRole('button', { name: '8', exact: true }).click();
   await expect(card.getByLabel('Rating', { exact: true })).toHaveText('8 / 10');
-  expect(state.entries[0].rating).toBe(8);
+  await expect.poll(() => state.entries[0].rating).toBe(8);
   expect(state.entries).toHaveLength(1);
 });
 
@@ -494,22 +544,23 @@ test('a saved catalog result can be deleted and restored in place', async ({ pag
   await expect(trash).toHaveCount(0);
   await add.click();
   await expect(trash.locator('[data-icon="trash"]')).toBeVisible();
+  // The card shows each change before the server stores it.
+  await expect.poll(() => state.entries).toHaveLength(1);
   const entryId = state.entries[0].entryId;
   await trash.click();
   await expect(add).toBeVisible();
   await expect(trash).toHaveCount(0);
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  expect(state.entries[0].deleted).toBe(true);
+  await expect.poll(() => state.entries[0].deleted).toBe(true);
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(trash).toBeVisible();
   await expect(add).toHaveCount(0);
-  expect(state.entries[0]).toMatchObject({ entryId, deleted: false });
+  await expect.poll(() => state.entries[0]).toMatchObject({ entryId, deleted: false });
   await trash.click();
   await add.click();
   await expect(trash).toBeVisible();
-  const active = state.entries.filter((entry) => !entry.deleted);
-  expect(active).toHaveLength(1);
-  expect(active[0].entryId).not.toBe(entryId);
+  const active = () => state.entries.filter((entry) => !entry.deleted);
+  await expect.poll(() => active().map((entry) => entry.entryId === entryId)).toEqual([false]);
 });
 
 test('manual-to-saved catalog merge requires preview, keeps the manual UUID and the latest link', async ({
@@ -907,7 +958,7 @@ test('library rating popup selects, highlights, clears and restores focus in gri
   await expect(picker).toHaveCount(0);
   await expect(trigger).toHaveText('8 / 10');
   await expect(trigger).toBeFocused();
-  expect(state.entries[0].rating).toBe(8);
+  await expect.poll(() => state.entries[0].rating).toBe(8);
   await trigger.click();
   await expect(picker.getByRole('button', { name: '8', exact: true })).toHaveAttribute(
     'aria-pressed',
@@ -916,7 +967,7 @@ test('library rating popup selects, highlights, clears and restores focus in gri
   await page.screenshot({ path: testInfo.outputPath('library-rating-picker-light.png') });
   await picker.getByRole('button', { name: 'Clear', exact: true }).click();
   await expect(trigger).toHaveText('Unrated');
-  expect(state.entries[0].rating).toBe(0);
+  await expect.poll(() => state.entries[0].rating).toBe(0);
   await trigger.click();
   await page.keyboard.press('Escape');
   await expect(picker).toHaveCount(0);
@@ -924,12 +975,12 @@ test('library rating popup selects, highlights, clears and restores focus in gri
   await trigger.click();
   await page.locator('.full-page__brand').click();
   await expect(picker).toHaveCount(0);
-  expect(state.entries[0].rating).toBe(0);
+  await expect.poll(() => state.entries[0].rating).toBe(0);
   await page.getByRole('button', { name: 'List view', exact: true }).click();
   await trigger.click();
   await picker.getByRole('button', { name: '7', exact: true }).click();
   await expect(trigger).toHaveText('7 / 10');
-  expect(state.entries[0].rating).toBe(7);
+  await expect.poll(() => state.entries[0].rating).toBe(7);
 });
 
 test('card details cover the grid card and keep list controls available', async ({
