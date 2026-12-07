@@ -37,23 +37,6 @@ function create(owner: string = owners[0], urls: string[] = []) {
   });
 }
 
-test('concurrent saves of one link leave one holder and keep owners isolated', async () => {
-  const url = `https://example.com/${randomUUID()}`;
-  const entries = await Promise.all([create(owners[0], [url]), create(owners[0], [url])]);
-  const claims = await database.sourceAssociation.findMany({
-    where: { ownerId: owners[0], normalizedUrl: url },
-  });
-  expect(claims).toHaveLength(1);
-  const holders = await Promise.all(entries.map((entry) => service.get(owners[0], entry.entryId)));
-  expect(holders.filter((entry) => entry.sources.length)).toHaveLength(1);
-  await expect(create(owners[1], [url])).resolves.toMatchObject({
-    sources: [{ normalizedUrl: url }],
-  });
-  expect(
-    await database.sourceAssociation.count({ where: { ownerId: owners[0], normalizedUrl: url } }),
-  ).toBe(1);
-});
-
 test('owner lock prevents a later change from committing ahead of an earlier allocated revision', async () => {
   const owner = owners[0];
   let release!: () => void;
@@ -191,15 +174,6 @@ test('same UUID across owners cannot overwrite either owner and bigint cursors r
   }
 });
 
-test('long valid source URLs fit database uniqueness keys', async () => {
-  const url = `https://example.com/${Array.from({ length: 100 }, () => randomUUID()).join('')}`;
-  const entry = await create(owners[0], [url]);
-  expect(entry.sources[0].originalUrl).toBe(url);
-  const next = await create(owners[0], [url]);
-  expect(next.sources[0].originalUrl).toBe(url);
-  expect((await service.get(owners[0], entry.entryId)).sources).toEqual([]);
-});
-
 test('library edits proceed while the account row is locked', async () => {
   const entry = await create();
   let release!: () => void;
@@ -234,6 +208,5 @@ test('account deletion cascades through its library, entries, sources and histor
   await database.user.delete({ where: { id } });
   expect(await database.userLibrary.findUnique({ where: { ownerId: id } })).toBeNull();
   expect(await database.libraryEntry.findUnique({ where: { id: entry.entryId } })).toBeNull();
-  expect(await database.sourceAssociation.count({ where: { ownerId: id } })).toBe(0);
   expect(await database.entryChange.count({ where: { ownerId: id } })).toBe(0);
 });

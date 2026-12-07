@@ -201,33 +201,12 @@ model LibraryEntry {
   library   UserLibrary         @relation(fields: [ownerId], references: [ownerId], onDelete: Cascade)
   catalogId String?             @db.Uuid
   catalog   CatalogItem?        @relation(fields: [catalogId], references: [id])
-  /// Tombstones retain identity and full data while releasing active catalog/source claims.
+  /// Tombstones retain identity and full data while releasing active catalog and link claims.
   deleted   Boolean             @default(false)
   /// Complete shared-contract ServerEntry; the service keeps indexed columns in sync.
   document  Json
-  sources   SourceAssociation[]
 
   @@index([ownerId, deleted])
-}
-
-/// Ordered source claim for an active entry; deleted entries retain sources only in document JSON.
-/// The mutation service keeps ownerId aligned with the entry owner and releases claims on delete.
-/// The composite primary key prevents duplicate normalized source claims within one owner.
-model SourceAssociation {
-  /// Lowercase SHA-256 hex digest of normalizedUrl, keeping long URLs out of index keys.
-  /// SourceAssociation_hash_matches_url checks the digest in the step 4 SQL migration.
-  normalizedHash String
-  ownerId        String       @db.Uuid
-  normalizedUrl  String
-  entryId        String       @db.Uuid
-  entry          LibraryEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
-  /// Exact user input, preserved independently of URL normalization.
-  originalUrl    String
-  /// Zero-based source order within the entry, maintained by the mutation service.
-  position       Int
-
-  @@id([ownerId, normalizedHash])
-  @@unique([entryId, position])
 }
 
 /// Full server-document history ordered by owner revision, including deletion tombstones.

@@ -225,7 +225,7 @@ test('ownership, request allowlists and canonical versions reject unauthorized o
   ).toBe(400);
 });
 
-test('concurrent edits have one winner and conflicting restore rolls back the library revision', async () => {
+test('concurrent edits of one entry have one winner', async () => {
   const url = `https://example.com/${randomUUID()}`;
   const entry = await create({ sourceUrls: [url] });
   const results = await Promise.all([
@@ -239,20 +239,6 @@ test('concurrent edits have one winner and conflicting restore rolls back the li
     }),
   ]);
   expect(results.map((response) => response.status).sort()).toEqual([200, 409]);
-  const current = (await (await request(`/entries/${entry.entryId}`)).json()) as ServerEntry;
-  const deleted = (await (
-    await request(`/entries/${entry.entryId}`, 'DELETE', { expectedVersion: current.serverVersion })
-  ).json()) as ServerEntry;
-  await create({ sourceUrls: [url] });
-  const before = (await (await request('')).json()) as OwnerSnapshot;
-  expect(
-    (
-      await request(`/entries/${entry.entryId}/restore`, 'POST', {
-        expectedVersion: deleted.serverVersion,
-      })
-    ).status,
-  ).toBe(409);
-  expect(await (await request('')).json()).toEqual(before);
 });
 
 test('merge previews have no side effects and bind ownership, choices and both versions', async () => {
@@ -319,7 +305,7 @@ test('merge previews have no side effects and bind ownership, choices and both v
   ).toBe(409);
 });
 
-test('an entry keeps at most one link that an update can add, replace, move or remove', async () => {
+test('an entry keeps at most one link that an update can add, replace or remove', async () => {
   const link = `https://example.com/${randomUUID()}`;
   expect(
     (
@@ -353,25 +339,6 @@ test('an entry keeps at most one link that an update can add, replace, move or r
     })
   ).json()) as ServerEntry;
   expect(added.sources.map((source) => source.originalUrl)).toEqual([link]);
-
-  // A Page tab save to another entry moves the link in one transaction.
-  const target = await create({ userTitle: 'Link target' });
-  const moved = await request(`/entries/${target.entryId}`, 'PATCH', {
-    expectedVersion: target.serverVersion,
-    sourceUrls: [link],
-  });
-  expect(moved.status).toBe(200);
-  const winner = (await moved.json()) as ServerEntry;
-  const loser = (await (await request(`/entries/${linked.entryId}`)).json()) as ServerEntry;
-  expect(winner.sources.map((source) => source.originalUrl)).toEqual([link]);
-  expect(loser).toMatchObject({ deleted: false, sources: [] });
-  expect(BigInt(loser.serverVersion)).toBeGreaterThan(BigInt(added.serverVersion));
-  expect(BigInt(winner.serverVersion)).toBeGreaterThan(BigInt(loser.serverVersion));
-  const created = await create({ userTitle: 'New owner', sourceUrls: [link] });
-  expect(created.sources.map((source) => source.originalUrl)).toEqual([link]);
-  expect(
-    ((await (await request(`/entries/${target.entryId}`)).json()) as ServerEntry).sources,
-  ).toEqual([]);
 });
 
 test('snapshot revision and entries stay consistent while a later mutation commits between queries', async () => {
@@ -595,7 +562,7 @@ test('replication retries, stale intent, tombstones and account collisions prese
   expect(await restoration.json()).toEqual({ schemaVersion: 1, conflicts: [] });
 });
 
-test('replication creates are retry safe, cannot inject metadata and move a duplicate link', async () => {
+test('replication creates are retry safe and cannot inject metadata', async () => {
   const template = await create({ sourceUrls: ['https://example.com/replication-source'] });
   const proposed = { ...template, entryId: randomUUID(), serverVersion: null, sources: [] };
   const batch = { schemaVersion: 1, rows: [{ assumedMaster: null, proposed }] };
@@ -608,21 +575,6 @@ test('replication creates are retry safe, cannot inject metadata and move a dupl
     schemaVersion: 1,
     conflicts: [],
   });
-  expect(await app.get(LibraryMutationService).get(first.ownerId, proposed.entryId)).toEqual(
-    current,
-  );
-  const duplicate = { ...template, entryId: randomUUID(), serverVersion: null };
-  const moved = await replicate('push', {
-    schemaVersion: 1,
-    rows: [{ assumedMaster: null, proposed: duplicate }],
-  });
-  expect(await moved.json()).toEqual({ schemaVersion: 1, conflicts: [] });
-  expect(
-    (await app.get(LibraryMutationService).get(first.ownerId, duplicate.entryId)).sources,
-  ).toEqual(template.sources);
-  expect(
-    (await app.get(LibraryMutationService).get(first.ownerId, template.entryId)).sources,
-  ).toEqual([]);
   expect(await app.get(LibraryMutationService).get(first.ownerId, proposed.entryId)).toEqual(
     current,
   );

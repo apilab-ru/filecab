@@ -147,41 +147,6 @@ export class LibraryMutationService {
     return entry;
   }
 
-  /**
-   * Moves a link for a create, an update or a replicated write: removes the entry's normalized
-   * links from other active entries of the owner. Restore, merge and association never move links.
-   * Each changed entry gets its own version and change record before the entry that takes the link.
-   */
-  private async releaseSources(
-    tx: Prisma.TransactionClient,
-    ownerId: string,
-    entry: ServerEntry,
-  ): Promise<void> {
-    if (entry.deleted || !entry.sources.length) return;
-
-    const hashes = entry.sources.map((source) =>
-      createHash('sha256').update(source.normalizedUrl).digest('hex'),
-    );
-    const claims = await tx.sourceAssociation.findMany({
-      where: { ownerId, normalizedHash: { in: hashes }, entryId: { not: entry.entryId } },
-    });
-    const normalized = new Set(entry.sources.map((source) => source.normalizedUrl));
-
-    for (const entryId of new Set(claims.map((claim) => claim.entryId))) {
-      const row = await tx.libraryEntry.findFirst({ where: { id: entryId, ownerId } });
-
-      if (!row) continue;
-
-      const other = row.document as unknown as ServerEntry;
-
-      await this.publish(tx, ownerId, {
-        ...other,
-        sources: other.sources.filter((source) => !normalized.has(source.normalizedUrl)),
-        updatedAt: new Date(Math.max(Date.now(), Date.parse(other.updatedAt))).toISOString(),
-      });
-    }
-  }
-
   private async publish(
     tx: Prisma.TransactionClient,
     ownerId: string,
@@ -193,7 +158,7 @@ export class LibraryMutationService {
       data: { revision: { increment: 1 } },
     });
     const entry = { ...document, serverVersion: library.revision.toString() };
-    await tx.sourceAssociation.deleteMany({ where: { entryId: entry.entryId, ownerId } });
+
     const data = { catalogId: entry.catalogId, deleted: entry.deleted, document: json(entry) };
 
     if (creating) {
@@ -201,18 +166,6 @@ export class LibraryMutationService {
     } else {
       await tx.libraryEntry.update({ where: { id: entry.entryId, ownerId }, data });
     }
-
-    if (!entry.deleted && entry.sources.length)
-      await tx.sourceAssociation.createMany({
-        data: entry.sources.map((source, position) => ({
-          originalUrl: source.originalUrl,
-          normalizedUrl: source.normalizedUrl,
-          normalizedHash: createHash('sha256').update(source.normalizedUrl).digest('hex'),
-          ownerId,
-          entryId: entry.entryId,
-          position,
-        })),
-      });
 
     await tx.entryChange.create({
       data: { ownerId, revision: library.revision, entryId: entry.entryId, document: json(entry) },
@@ -399,7 +352,6 @@ export class LibraryMutationService {
         };
 
         validateEntry(document, ['proposed']);
-        await this.releaseSources(tx, ownerId, document);
         await this.publish(tx, ownerId, document, !current);
 
         return null;
@@ -448,7 +400,6 @@ export class LibraryMutationService {
       );
       await this.checkCatalog(tx, entry.catalogId, entry.category);
       validateEntry(entry);
-      await this.releaseSources(tx, ownerId, entry);
 
       return this.publish(tx, ownerId, entry, true);
     });
@@ -510,8 +461,6 @@ export class LibraryMutationService {
           )
       )
         return before;
-
-      await this.releaseSources(tx, ownerId, after);
 
       return this.publish(tx, ownerId, {
         ...after,
@@ -891,8 +840,7 @@ export class LibraryMutationService {
           }),
         ];
 
-        // Release link and catalog claims first, so entries can exchange them in any order.
-        await tx.sourceAssociation.deleteMany({ where: { ownerId, entryId: { in: released } } });
+        // Release catalog claims first, so entries can exchange them in any order.
         await tx.libraryEntry.updateMany({
           where: { ownerId, id: { in: released } },
           data: { deleted: true },

@@ -31,10 +31,9 @@ An owner can have only one active entry for each internal catalog item.
 Keep viewing sources separate from catalog links. Normalize them with
 [Source normalization](domain-contract.md#viewing-source-normalization).
 An entry has at most one link. One normalized link can belong to only one active entry
-for each owner. A create, a replicated create, a PATCH and a replicated update can add,
-replace or remove the link. If another active entry of the owner has the same normalized
-link, remove the link from that entry in the same transaction. Give that entry a new
-version and a change record. Do not delete it.
+for each owner. The extension applies this rule in its local database: it removes the link
+from the other entry and sends both changes. The website cannot add a link. It can only
+remove one. The server stores the links in the entry documents and does not check them.
 
 ### Transactional persistence
 
@@ -45,13 +44,10 @@ version and a change record. Do not delete it.
 - No-op edits keep the timestamps and the revision.
 - Any failure rolls back documents, claims, history and revisions together.
 
-Database uniqueness constraints, scoped to the owner, protect active catalog associations
-and normalized source claims. The source claim index uses the SHA-256 digest of the
-normalized URL. PostgreSQL checks the digest against the stored URL. URLs up to 8192
-characters therefore fit the index key.
+A database uniqueness constraint, scoped to the owner, protects active catalog associations.
 
-A deleted entry keeps its complete document but releases its active claims. Restore fails
-atomically if another entry now claims the same catalog identity or source.
+A deleted entry keeps its complete document but releases its active catalog claim. Restore
+fails atomically if another entry now claims the same catalog identity.
 
 Catalog references are unique by namespace, entity and exact string ID. Catalog
 translations and genre mappings keep their language and provenance. Snapshots keep only
@@ -118,7 +114,7 @@ UUID and an optional internal catalog UUID.
 only `expectedVersion`. They return the complete resulting document, including the tombstone.
 
 Delete writes a tombstone. Undo follows [LIB-07](functionality.md#6-library-browsing). Restore checks ownership,
-version and the current catalog and source claims. It restores the exact entry.
+version and the current catalog claim. It restores the exact entry.
 
 Semantic edits update the modification time. No-ops and catalog refresh do not.
 Client timestamps never set the replication order.
@@ -142,7 +138,7 @@ Apply rules:
 
 - Accept the same input and the preview token.
 - Check the signature, expiry, owner, choices and current versions inside the library transaction that applies the change.
-- Fail atomically on changed choices, stale versions, conflicting identities or new source claims.
+- Fail atomically on changed choices, stale versions or conflicting identities.
 - A merge keeps the survivor UUID and publishes the removed entry as a tombstone.
 
 Preview tokens appear only in request and response bodies. Never log them.

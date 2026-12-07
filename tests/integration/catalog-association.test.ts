@@ -118,12 +118,6 @@ test('merge commits donor deletion and keeps the latest viewing link in one tran
   });
   expect(tombstone?.deleted).toBe(true);
   expect(BigInt(survivor!.serverVersion)).toBeGreaterThan(BigInt(tombstone!.serverVersion));
-  expect(
-    await database.sourceAssociation.findMany({ where: { ownerId, entryId: survivor!.entryId } }),
-  ).toHaveLength(1);
-  expect(
-    await database.sourceAssociation.count({ where: { ownerId, entryId: donor.entryId } }),
-  ).toBe(0);
 });
 
 test('stale previews, category changes and cross-owner access do not mutate entries', async () => {
