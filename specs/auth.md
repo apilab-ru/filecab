@@ -123,6 +123,18 @@ exception messages, authorization or callback URLs, codes, state, nonce, verifie
 tokens or response bodies. The UI shows safe guidance. It also shows collapsed public
 connection details: extension ID and origin, callback URL and API origin.
 
+## Account deletion
+
+`DELETE /account` deletes the authenticated account and all its data. It uses the
+authenticated credential. It never uses a submitted owner ID.
+
+- Lock the account row. Then delete the account in the same transaction.
+- The database cascade removes the sessions, the library, the entries, the change history, the username, the external list connections and the catalog data jobs.
+- Return 204. For the website, clear the session cookies.
+- After the deletion, the API rejects every credential of the account with 401.
+- A later Google login with the same Google account creates a new empty account.
+- The website sends the `X-Filecab-Owner` header. If a different account is signed in, the API returns 409 and deletes nothing.
+
 ## Account changes
 
 An account change clears in-memory website queries and client account state.
@@ -135,5 +147,5 @@ Guest adoption and library replication are separate from login. See [Guest adopt
 ## Verification
 
 Test idle and absolute expiry, rotation, replay, concurrent refresh, logout and all-session
-revocation. Test OAuth replay and account switching. Live Google consent and the Chrome
+revocation. Test account deletion and its cascade. Test OAuth replay and account switching. Live Google consent and the Chrome
 identity window need a separate manual check.

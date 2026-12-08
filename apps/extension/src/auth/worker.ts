@@ -57,6 +57,7 @@ const AUTH_ACTION_STAGES: Partial<Record<string, AuthStage>> = {
   'auth.login': AuthStage.BrowserLogin,
   'auth.logout': AuthStage.Logout,
   'auth.logoutAll': AuthStage.Logout,
+  'auth.deleteAccount': AuthStage.AccountDeletion,
 };
 
 /** Stores durable refresh credentials only in the trusted extension local area. */
@@ -80,7 +81,7 @@ export interface AuthReply {
   debug?: AuthDebugContext;
 }
 
-/** Fetches auth endpoints with a bounded wait and only safe HTTP error metadata. */
+/** Fetches API v1 endpoints with a bounded wait and only safe HTTP error metadata. */
 async function authFetch(
   stage: AuthStage,
   path: string,
@@ -89,7 +90,7 @@ async function authFetch(
 ): Promise<Response> {
   let response: Response;
   try {
-    response = await fetch(`${API_ORIGIN}/api/v1/auth/${path}`, {
+    response = await fetch(`${API_ORIGIN}/api/v1/${path}`, {
       ...init,
       credentials: 'omit',
       signal: AbortSignal.timeout(10000),
@@ -117,7 +118,7 @@ async function checkConfiguration(): Promise<void> {
   await authStep(AuthStage.Configuration, async () => {
     const response = await authFetch(
       AuthStage.Configuration,
-      `extension/config?${new URLSearchParams({ extensionId: browser.runtime.id })}`,
+      `auth/extension/config?${new URLSearchParams({ extensionId: browser.runtime.id })}`,
     );
     const config = (await response.json()) as ExtensionLoginConfig;
 
@@ -207,7 +208,7 @@ async function accessCredential(): Promise<StoredAccess | null> {
   await clearCredentials();
   const response = await authFetch(
     AuthStage.Refresh,
-    'refresh',
+    'auth/refresh',
     {
       method: 'POST',
       credentials: 'omit',
@@ -239,7 +240,7 @@ async function accountState(): Promise<AccountInfo | null> {
   const request = (token: string) =>
     authFetch(
       AuthStage.Account,
-      'me',
+      'auth/me',
       {
         credentials: 'omit',
         headers: { Authorization: `Bearer ${token}` },
@@ -326,7 +327,7 @@ async function login(): Promise<AccountInfo> {
     )
       throw new AuthFailure({ stage: AuthStage.Callback, code: AuthFailureCode.CallbackMismatch });
 
-    const response = await authFetch(AuthStage.Exchange, 'exchange', {
+    const response = await authFetch(AuthStage.Exchange, 'auth/exchange', {
       method: 'POST',
       credentials: 'omit',
       headers: { 'Content-Type': 'application/json' },
@@ -357,7 +358,7 @@ async function logout(all: boolean): Promise<void> {
 
     const response = await authFetch(
       AuthStage.Logout,
-      all ? 'logout-all' : 'logout',
+      all ? 'auth/logout-all' : 'auth/logout',
       {
         method: 'POST',
         credentials: 'omit',
@@ -370,6 +371,24 @@ async function logout(all: boolean): Promise<void> {
   } finally {
     await clearCredentials();
   }
+}
+
+/** Deletes the signed-in account on the server, then clears the stored credentials. */
+async function deleteAccount(): Promise<void> {
+  const access = await accessCredential();
+
+  if (!access)
+    throw new AuthFailure({
+      stage: AuthStage.AccountDeletion,
+      code: AuthFailureCode.SessionRejected,
+    });
+
+  await authFetch(AuthStage.AccountDeletion, 'account', {
+    method: 'DELETE',
+    credentials: 'omit',
+    headers: { Authorization: `Bearer ${access.accessToken}` },
+  });
+  await clearCredentials();
 }
 
 /** Allows the extension UI pages, including query/fragment variants used during debugging. */
@@ -564,6 +583,7 @@ export function registerAuthWorker(): void {
         'auth.login',
         'auth.logout',
         'auth.logoutAll',
+        'auth.deleteAccount',
         'auth.diagnostics',
         'sync.request',
       ].includes(String(action))
@@ -586,6 +606,12 @@ export function registerAuthWorker(): void {
 
       if (action === 'auth.logout' || action === 'auth.logoutAll') {
         await logout(action === 'auth.logoutAll');
+
+        return { account: null };
+      }
+
+      if (action === 'auth.deleteAccount') {
+        await deleteAccount();
 
         return { account: null };
       }

@@ -104,3 +104,15 @@ test('turns a missing worker response into safe shared messaging diagnostics', a
     log.mockRestore();
   }
 });
+
+test('account deletion reports a server failure and does not touch the device library', async () => {
+  const repository = new ExtensionAuthRepository();
+  mocks.sendMessage.mockResolvedValue({ account: { schemaVersion: 1, ownerId: 'owner' } });
+  repository.subscribe(() => {});
+  await vi.waitFor(() => expect(repository.getSnapshot().account?.ownerId).toBe('owner'));
+  mocks.sendMessage.mockResolvedValue({ account: null, error: 'The API rejected this operation.' });
+
+  await expect(repository.deleteAccount()).rejects.toMatchObject({ failure: 'server' });
+  expect(mocks.sendMessage).toHaveBeenLastCalledWith({ action: 'auth.deleteAccount' });
+  expect(repository.getSnapshot().busy).toBe(false);
+});

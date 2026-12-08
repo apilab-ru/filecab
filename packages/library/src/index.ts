@@ -27,6 +27,7 @@ export type {
   AuthDiagnostic,
   AuthConnectionDetail,
 } from './models/auth-repository';
+export { AccountDeletionError, AccountDeletionFailure } from './models/account-deletion';
 
 export { FullPage } from './pages/full-page/full-page';
 export { useInterfacePreferences } from './hooks/use-interface-preferences';

@@ -1,4 +1,10 @@
-import type { AuthError, AuthRepository, AuthState } from '@filecab/library';
+import {
+  AccountDeletionError,
+  AccountDeletionFailure,
+  type AuthError,
+  type AuthRepository,
+  type AuthState,
+} from '@filecab/library';
 import { browser } from 'wxt/browser';
 import type { AuthReply } from './worker';
 import { AuthFailureCode, AuthStage, logAuthStage } from './diagnostics';
@@ -60,6 +66,33 @@ export class ExtensionAuthRepository implements AuthRepository {
   signOut = (): Promise<void> => this.run('auth.logout');
 
   signOutAll = (): Promise<void> => this.run('auth.logoutAll');
+
+  deleteAccount = async (): Promise<void> => {
+    const ownerId = this.state.account?.ownerId;
+
+    if (!ownerId) throw new AccountDeletionError(AccountDeletionFailure.Server);
+
+    await this.run('auth.deleteAccount');
+
+    if (this.state.error) throw new AccountDeletionError(AccountDeletionFailure.Server);
+
+    this.update({ ...this.state, busy: true });
+    try {
+      // Load the local storage only for this rare operation.
+      const { closeLocalDatabase, openLocalDatabase } = await import('../library/database');
+      const { clearDeviceLibrary } = await import('../library/sync-session');
+      const database = await openLocalDatabase();
+      try {
+        await clearDeviceLibrary(database, ownerId);
+      } finally {
+        await closeLocalDatabase();
+      }
+    } catch {
+      throw new AccountDeletionError(AccountDeletionFailure.Device);
+    } finally {
+      this.update({ ...this.state, busy: false });
+    }
+  };
 
   private changed = (message: unknown): void => {
     if (

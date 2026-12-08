@@ -313,6 +313,42 @@ test('replication requests are owner-bound, route-allowlisted and unavailable to
   expect(fetch).not.toHaveBeenCalled();
 });
 
+test('account deletion keeps credentials after a server failure and clears them after success', async () => {
+  const access = {
+    ownerId: tokens.ownerId,
+    accessToken: tokens.accessToken,
+    accessExpiresAt: tokens.accessExpiresAt,
+  };
+  mocks.session['filecab.auth.access'] = access;
+  mocks.local['filecab.auth.refresh'] = {
+    ownerId: tokens.ownerId,
+    refreshToken: tokens.refreshToken,
+  };
+  vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 503 }));
+  const handler = await worker();
+  expect(
+    handler({ action: 'auth.deleteAccount' }, { id: 'fixture', url: 'https://example.com/' }),
+  ).toBeUndefined();
+  expect(await handler({ action: 'auth.deleteAccount' }, sender)).toMatchObject({
+    account: null,
+    diagnostic: { stage: 'account-deletion', status: 503 },
+  });
+  expect(mocks.session['filecab.auth.access']).toEqual(access);
+  expect(mocks.local['filecab.auth.refresh']).toBeDefined();
+
+  vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 204 }));
+  expect(await handler({ action: 'auth.deleteAccount' }, sender)).toEqual({ account: null });
+  expect(fetch).toHaveBeenLastCalledWith(
+    expect.stringMatching(/\/api\/v1\/account$/),
+    expect.objectContaining({
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${tokens.accessToken}` },
+    }),
+  );
+  expect(mocks.session['filecab.auth.access']).toBeUndefined();
+  expect(mocks.local['filecab.auth.refresh']).toBeUndefined();
+});
+
 test('list requests need a valid provider key and build only allowlisted paths', async () => {
   mocks.session['filecab.auth.access'] = {
     ownerId: tokens.ownerId,

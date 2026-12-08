@@ -41,4 +41,9 @@ export interface AuthRepository {
   signIn: () => Promise<void>;
   signOut: () => Promise<void>;
   signOutAll: () => Promise<void>;
+  /**
+   * Deletes the signed-in account and all its data, then signs out. Rejects with
+   * `AccountDeletionError` when a step fails.
+   */
+  deleteAccount: () => Promise<void>;
 }

@@ -1,0 +1,38 @@
+.account-deletion-settings {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+
+  &__message {
+    margin: 0;
+    color: var(--fc-muted);
+    font-size: 13px;
+  }
+
+  &__delete {
+    border-color: var(--fc-danger);
+    color: var(--fc-danger);
+
+    .popup & {
+      justify-self: stretch;
+    }
+  }
+
+  &__result {
+    margin: 0;
+    font-size: 13px;
+  }
+
+  &__error {
+    flex: 1 1 100%;
+    margin: 0;
+    color: var(--fc-danger);
+    font-size: 13px;
+  }
+
+  &__confirm {
+    border-color: var(--fc-danger);
+    background: var(--fc-danger);
+    color: var(--fc-surface);
+  }
+}

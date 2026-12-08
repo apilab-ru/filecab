@@ -7,6 +7,7 @@ export enum AuthStage {
   Refresh = 'refresh',
   Account = 'account',
   Logout = 'logout',
+  AccountDeletion = 'account-deletion',
   Messaging = 'messaging',
 }
 
@@ -57,6 +58,7 @@ const DEFAULT_FAILURES: Record<AuthStage, AuthFailureCode> = {
   refresh: AuthFailureCode.HttpRejected,
   account: AuthFailureCode.HttpRejected,
   logout: AuthFailureCode.HttpRejected,
+  'account-deletion': AuthFailureCode.HttpRejected,
   messaging: AuthFailureCode.WorkerUnavailable,
 };
 

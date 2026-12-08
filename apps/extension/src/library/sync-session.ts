@@ -181,3 +181,31 @@ export async function reconcileReset(
     }),
   );
 }
+
+/**
+ * Deletes the device library of a deleted account after replication stops: merge journals,
+ * entries, recovery issues and the binding. A library bound to another account stays.
+ */
+export async function clearDeviceLibrary(database: LocalDatabase, ownerId: string): Promise<void> {
+  await navigator.locks.request(SYNC_RUN_LOCK, () =>
+    navigator.locks.request(`${database.name}:write`, async () => {
+      const [binding] = await readCollection(database.binding);
+
+      if (binding && binding.ownerId !== ownerId) return;
+
+      // The binding goes last, so an interrupted run keeps the library linked to the account.
+      await database.merges.find().remove();
+      await database.entries.find().remove();
+      await database.issues.find().remove();
+      await database.binding.find().remove();
+      const left = await Promise.all([
+        readCollection(database.merges),
+        readCollection(database.entries),
+        readCollection(database.issues),
+        readCollection(database.binding),
+      ]);
+
+      if (left.some((rows) => rows.length)) throw new SyncError(SyncErrorCode.StorageUnavailable);
+    }),
+  );
+}

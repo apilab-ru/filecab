@@ -115,6 +115,7 @@ deletion intent in a separate issue collection.
 - Record the switch or merge before it starts. Complete an interrupted switch or merge before another device write.
 - Start a new replication generation from the downloaded snapshot. Do not upload the downloaded rows as local edits.
 - After a restart, replication continues from RxDB metadata. Partial network results use retry-safe server writes.
+- After the server deletes the account, stop replication. Then delete the device entries, merge journals, recovery issues and the binding when the binding belongs to the deleted account. Keep the interface settings. If the binding belongs to another account, keep the device library.
 
 ### Worker bridge
 

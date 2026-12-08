@@ -297,6 +297,14 @@ export class AuthService implements OnModuleDestroy {
     return result;
   }
 
+  /** Deletes the account. The database cascade removes its sessions and all its data. */
+  async deleteAccount(identity: AuthIdentity): Promise<void> {
+    await this.database.$transaction(async (tx) => {
+      await this.lockOwner(tx, identity.ownerId);
+      await tx.user.deleteMany({ where: { id: identity.ownerId } });
+    });
+  }
+
   async logout(identity: AuthIdentity, all: boolean): Promise<void> {
     await this.database.$transaction(async (tx) => {
       await this.lockOwner(tx, identity.ownerId);

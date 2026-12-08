@@ -1,5 +1,16 @@
 import { ApiErrorCode, type AccountUsername } from '@filecab/contracts';
-import { Body, Controller, Get, Inject, Put, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Inject,
+  Put,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
+import type { Response } from 'express';
 import {
   ApiBearerAuth,
   ApiBody,
@@ -14,6 +25,8 @@ import { RequestDtoPipe } from '../http/validation';
 import { AccountUsernameDto, UsernameDto } from './account.dto';
 import { AuthGuard, CurrentAccount } from './auth.guard';
 import { AuthService, type AuthIdentity } from './auth.service';
+import { AuthClient } from './credentials';
+import { clearSessionCookies } from './session-cookies';
 
 @ApiTags('Account')
 @ApiBearerAuth()
@@ -23,6 +36,24 @@ import { AuthService, type AuthIdentity } from './auth.service';
 @Controller('account')
 export class AccountController {
   constructor(@Inject(AuthService) private readonly auth: AuthService) {}
+
+  @Delete()
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Delete the account and all its data',
+    description:
+      'Deletes the account with its sessions, library, change history, username, external list connections and catalog data jobs. Clears the website session cookies.',
+  })
+  @ApiResponse({ status: 204, description: 'Account deleted; website cookies cleared' })
+  @ApiResponse({ status: 409, type: ApiErrorDto, description: 'A different account is signed in' })
+  async deleteAccount(
+    @CurrentAccount() account: AuthIdentity,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    await this.auth.deleteAccount(account);
+
+    if (account.client === AuthClient.Website) clearSessionCookies(response, this.auth.environment);
+  }
 
   @Get('username')
   @ApiOperation({ summary: 'Read the public library username. Null means public access is off.' })

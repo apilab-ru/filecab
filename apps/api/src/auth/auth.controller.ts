@@ -22,7 +22,8 @@ import {
 } from '@nestjs/swagger';
 import type { Request, Response, CookieOptions } from 'express';
 import { AuthService, type AuthIdentity, type SessionTokens } from './auth.service';
-import { AuthClient, COOKIE_NAMES } from './credentials';
+import { AuthClient } from './credentials';
+import { clearSessionCookies, sessionCookieNames, sessionCookieOptions } from './session-cookies';
 import { AuthGuard, CurrentAccount, readCookie } from './auth.guard';
 import {
   AccountDto,
@@ -74,16 +75,11 @@ export class AuthController {
   ) {}
 
   private get names() {
-    return COOKIE_NAMES[this.auth.environment.mode === 'production' ? 'production' : 'development'];
+    return sessionCookieNames(this.auth.environment);
   }
 
   private cookieOptions(): CookieOptions {
-    return {
-      httpOnly: true,
-      secure: this.auth.environment.mode === 'production',
-      sameSite: 'lax',
-      path: '/',
-    };
+    return sessionCookieOptions(this.auth.environment);
   }
 
   private writeTokens(response: Response, tokens: SessionTokens): void {
@@ -269,8 +265,7 @@ export class AuthController {
   }
 
   private clearCookies(response: Response): void {
-    response.clearCookie(this.names.access, this.cookieOptions());
-    response.clearCookie(this.names.refresh, this.cookieOptions());
+    clearSessionCookies(response, this.auth.environment);
   }
 
   @Post('logout')

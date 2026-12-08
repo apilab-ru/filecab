@@ -4,6 +4,7 @@ const actions = vi.hoisted(() => ({
   currentAccount: vi.fn(),
   login: vi.fn(),
   logout: vi.fn(),
+  deleteAccount: vi.fn(),
 }));
 
 vi.mock('./session', async () => {
@@ -80,5 +81,13 @@ test('keeps controls busy until sign-out-all completes and reuses its existing s
   expect(actions.logout).toHaveBeenCalledWith(true);
   complete();
   await pending;
+  expect(repository.getSnapshot().busy).toBe(false);
+});
+
+test('a failed account deletion reports a server failure and clears the busy state', async () => {
+  const repository = new WebsiteAuthRepository();
+  actions.deleteAccount.mockRejectedValue(new Error('Account deletion failed'));
+
+  await expect(repository.deleteAccount()).rejects.toMatchObject({ failure: 'server' });
   expect(repository.getSnapshot().busy).toBe(false);
 });

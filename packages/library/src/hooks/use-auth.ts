@@ -21,5 +21,6 @@ export function useAuth() {
     signIn: repository.signIn,
     signOut: repository.signOut,
     signOutAll: repository.signOutAll,
+    deleteAccount: repository.deleteAccount,
   };
 }

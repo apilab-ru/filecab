@@ -49,6 +49,56 @@ test('signing out clears account state across website tabs', async ({ page, cont
   await expect(second.getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
 });
 
+test('deleting all data needs a confirmation, keeps data after a failure and signs out', async ({
+  page,
+  context,
+}) => {
+  let signedIn = true;
+  let deleteStatus = 503;
+  const headers = {
+    'Access-Control-Allow-Origin': 'http://127.0.0.1:5173',
+    'Access-Control-Allow-Credentials': 'true',
+    'Access-Control-Allow-Headers': 'X-Filecab-Request,X-Filecab-Owner,Content-Type',
+    'Access-Control-Allow-Methods': 'GET,POST,DELETE,OPTIONS',
+  };
+  await context.route('http://127.0.0.1:3001/api/v1/account', async (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+
+    if (deleteStatus === 204) signedIn = false;
+
+    return route.fulfill({ status: deleteStatus, headers });
+  });
+  await context.route('http://127.0.0.1:3001/api/v1/auth/**', async (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+
+    return route.fulfill({
+      status: signedIn ? 200 : 401,
+      headers,
+      json: signedIn ? { schemaVersion: 1, ownerId: 'fixture-owner' } : { code: 'UNAUTHORIZED' },
+    });
+  });
+  await page.goto('/settings');
+  const remove = page.getByRole('button', { name: 'Delete all data', exact: true });
+  await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible();
+  await expect(remove).toBeEnabled();
+  await remove.click();
+  const dialog = page.getByRole('dialog', { name: 'Delete all your data?' });
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible();
+  await remove.click();
+  await dialog.getByRole('button', { name: 'Delete all data', exact: true }).click();
+  await expect(dialog.getByRole('alert')).toHaveText(
+    'Your data could not be deleted. Nothing changed. Please try again.',
+  );
+  deleteStatus = 204;
+  await dialog.getByRole('button', { name: 'Delete all data', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText('Your account and all your data are deleted.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
+  await expect(remove).toBeDisabled();
+});
+
 test('language/theme preferences propagate across tabs, persist, and retain URL filters', async ({
   page,
   context,

@@ -6,6 +6,7 @@ import { LibraryImportSettings } from '../../components/library-import-settings/
 import { CatalogMatchSettings } from '../../components/catalog-match-settings/catalog-match-settings';
 import { PublicLibrarySettings } from '../../components/public-library-settings/public-library-settings';
 import { ListSyncSettings } from '../../components/list-sync-settings/list-sync-settings';
+import { AccountDeletionSettings } from '../../components/account-deletion-settings/account-deletion-settings';
 import '../../styles/interface-controls.scss';
 import './settings-page.scss';
 
@@ -120,6 +121,10 @@ export function SettingsPage({ popup, restoreUrl }: SettingsPageProps) {
           />
         </section>
       )}
+      <section className="settings-card">
+        <h2 className="settings-card__title">{t('accountDeletion')}</h2>
+        <AccountDeletionSettings />
+      </section>
     </>
   );
   const themeCard = (

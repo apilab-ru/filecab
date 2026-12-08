@@ -144,3 +144,16 @@ export async function logout(all = false): Promise<void> {
 
   await clearAccountCache();
 }
+
+/** Deletes the signed-in account on the server and clears account caches in every open tab. */
+export async function deleteAccount(): Promise<void> {
+  const account = await currentAccount();
+
+  if (!account) throw new Error('Not signed in');
+
+  const response = await fetchOwnerRequest(account.ownerId, '/account', 'DELETE');
+
+  if (!response.ok) throw new Error('Account deletion failed');
+
+  await clearAccountCache();
+}

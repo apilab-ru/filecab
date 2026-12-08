@@ -203,6 +203,8 @@ An entry with a catalog link shows the catalog title in the requested locale. It
 
 **PLAT-03.** Treat provider, page and import text as untrusted. Render it safely. Sanitize supported rich content. Validate link schemes. Never evaluate content or rules as code.
 
+**PLAT-04.** A signed-in user can delete the account and all its data from Settings after a confirmation. The extension also clears the device library of that account. See [Account deletion](auth.md#account-deletion) and [Account deletion settings](library-ui.md#account-deletion-settings).
+
 **UX-01.** Support keyboard operation, visible focus, semantic labels, error and result announcements and 200% zoom on all surfaces and dialogs. Keep context during loading and errors. Handle poster failures and give suitable alt text.
 
 ## 12. Release acceptance

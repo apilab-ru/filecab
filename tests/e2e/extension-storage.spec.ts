@@ -975,6 +975,35 @@ test('an interrupted account replacement resumes after restart, merge keeps devi
   }
 });
 
+test('account deletion clears the device library of that account and keeps a library of another account', async () => {
+  const profile = await mkdtemp(join(tmpdir(), 'filecab-account-deletion-'));
+  const { context, origin } = await launch(profile);
+  try {
+    const page = await context.newPage();
+    await page.goto(`${origin}/wish-list-icon.png`);
+    const result = await page.evaluate(async (url) => {
+      const module = await import(url);
+      const repository = await module.LocalLibraryRepository.open();
+      const database = repository.database;
+      const ownerId = crypto.randomUUID();
+      await repository.create(module.Category.Anime, { userTitle: 'Kept entry' });
+      await module.linkDevice(database, ownerId);
+      await module.clearDeviceLibrary(database, crypto.randomUUID());
+      const kept = (await repository.snapshot()).rows.length;
+      await module.clearDeviceLibrary(database, ownerId);
+      const left = (await repository.snapshot()).rows.length;
+      const bindings = (await module.readCollection(database.binding)).length;
+      await repository.close();
+
+      return { kept, left, bindings };
+    }, `${origin}/storage-test.js`);
+    expect(result).toEqual({ kept: 1, left: 0, bindings: 0 });
+  } finally {
+    await context.close();
+    await rm(profile, { recursive: true, force: true });
+  }
+});
+
 test('collapsed pull pages reach the latest master and missing-master conflicts retain the rejected create', async () => {
   const profile = await mkdtemp(join(tmpdir(), 'filecab-pull-conflict-'));
   const { context, origin } = await launch(profile);

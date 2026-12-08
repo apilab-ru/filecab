@@ -430,3 +430,29 @@ test('OpenAPI describes the exchange bounds, refresh variants and actual cookie/
   });
   expect(JSON.stringify(document)).not.toContain(environment.google.clientSecret);
 });
+
+test('account deletion removes the account data and rejects its credentials', async () => {
+  const subject = `deleted-${randomUUID()}`;
+  const first = await login(subject);
+  const other = await login(subject);
+  const bearer = { Authorization: `Bearer ${first.accessToken}` };
+  await auth.database.user.update({
+    where: { id: first.ownerId },
+    data: { username: `del-${randomUUID().slice(0, 8)}` },
+  });
+
+  const response = await fetch(`${base}/api/v1/account`, { method: 'DELETE', headers: bearer });
+
+  expect(response.status).toBe(204);
+  expect(await auth.database.user.findUnique({ where: { id: first.ownerId } })).toBeNull();
+  expect(
+    await auth.database.userLibrary.findUnique({ where: { ownerId: first.ownerId } }),
+  ).toBeNull();
+  expect(await auth.database.session.count({ where: { ownerId: first.ownerId } })).toBe(0);
+  expect((await fetch(`${base}/api/v1/auth/me`, { headers: bearer })).status).toBe(401);
+  expect((await post('refresh', { refreshToken: other.refreshToken })).status).toBe(401);
+
+  const again = await login(subject);
+
+  expect(again.ownerId).not.toBe(first.ownerId);
+});

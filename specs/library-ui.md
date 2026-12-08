@@ -360,6 +360,19 @@ Settings shows a Backup section on the website and in the extension.
 - A changed library after the preview shows a conflict message. The owner must preview again.
 - In the popup, Restore opens the full-page settings.
 
+## Account deletion settings
+
+Settings shows a Delete account card in the Your data group on the website and in the extension.
+
+- The Delete all data button is enabled only when a user is signed in.
+- The button opens a confirmation dialog. The dialog tells the user that the deletion is permanent. It names the account, the server library, the public username, the external list connections and the device library. It offers Cancel and Delete all data.
+- Cancel and Escape close the dialog. They change nothing.
+- While the request runs, disable the dialog buttons.
+- After the deletion, the user is signed out. The card shows that the data is deleted.
+- If the server request fails, the dialog stays open and shows an error. The data does not change. The user can try again.
+- If the server deletes the account but the extension cannot clear the device library, close the dialog and show this result in the card.
+- The server rules are in [Account deletion](auth.md#account-deletion).
+
 ## Public library settings
 
 Show the Public library section in Settings only after the user signs in.

@@ -1,6 +1,11 @@
-import type { AuthRepository, AuthState } from '@filecab/library';
+import {
+  AccountDeletionError,
+  AccountDeletionFailure,
+  type AuthRepository,
+  type AuthState,
+} from '@filecab/library';
 import { QueryObserver } from '@tanstack/react-query';
-import { currentAccount, login, logout, queryClient } from './session';
+import { currentAccount, deleteAccount, login, logout, queryClient } from './session';
 import { publicLibraryRepository } from './public-library-repository';
 import { listSyncRepository } from './list-sync-repository';
 import { catalogMatchRepository } from './catalog-match-repository';
@@ -56,6 +61,20 @@ export class WebsiteAuthRepository implements AuthRepository {
   signOut = (): Promise<void> => this.run(() => logout());
 
   signOutAll = (): Promise<void> => this.run(() => logout(true));
+
+  deleteAccount = async (): Promise<void> => {
+    this.state = { ...this.state, busy: true };
+    this.failure = '';
+    this.update();
+    try {
+      await deleteAccount();
+    } catch {
+      throw new AccountDeletionError(AccountDeletionFailure.Server);
+    } finally {
+      this.state = { ...this.state, busy: false };
+      this.update();
+    }
+  };
 
   private update(): void {
     const result = this.observer.getCurrentResult();

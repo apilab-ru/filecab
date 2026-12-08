@@ -479,6 +479,16 @@ export const EN = {
   backupEmptyDescription:
     'The backup has no entries. Restore removes all {{count, number}} entries from the library.',
   backupEmptyConfirm: 'Clear library',
+  accountDeletion: 'Delete account',
+  accountDeletionDescription: 'Delete your account and all your data. You cannot undo this.',
+  accountDeletionButton: 'Delete all data',
+  accountDeletionTitle: 'Delete all your data?',
+  accountDeletionWarning:
+    'This permanently deletes your account, your library on the server, your public username, your external list connections and the library on this device. Download a backup first if you want to keep a copy.',
+  accountDeletionFailed: 'Your data could not be deleted. Nothing changed. Please try again.',
+  accountDeletionDone: 'Your account and all your data are deleted.',
+  accountDeletionDeviceFailed:
+    'Your account is deleted. The library on this device could not be cleared.',
   backupStale: 'The library changed after the preview. Select the file again.',
   backupFailed: 'The backup could not be restored. The library has not changed.',
   backupRestored: 'The library was restored.',

@@ -11,6 +11,7 @@ export {
 
 export { startLibraryReplication } from '../../../apps/extension/src/library/replication';
 export {
+  clearDeviceLibrary,
   linkDevice,
   reconcileReset,
   switchAccount,
