@@ -78,8 +78,9 @@ automatic installment grouping are not in scope.
 - A missing field keeps the known value. Removal of a value needs an explicit refresh policy.
 - Refresh never changes entry UUIDs or user titles, notes, status, rating, progress or links.
 - Refresh never deletes saved entries or snapshots.
-- A catalog refresh enriches the snapshot of each library entry that links to the catalog item. This is a metadata refresh, not a user edit. See [Domain contract](domain-contract.md).
-- An entry that changes gets a new server version and a change record. Its `updatedAt` does not change. An entry without a change keeps its version. Deleted entries do not change.
+- A library entry with a catalog link shows the snapshot of its catalog item. It stores no copy. See [Transactional persistence](library-api.md#transactional-persistence).
+- A catalog refresh publishes each active library entry whose stored catalog hash is different from the hash of the catalog snapshot. This is a metadata refresh, not a user edit. Devices get the new snapshot with the next pull.
+- A published entry gets a new server version and a change record. Its `updatedAt` does not change. An entry with the same hash keeps its version. Deleted entries do not change.
 
 ### Other names
 
@@ -116,7 +117,7 @@ entries and devices do not copy them.
 - A snapshot keeps only the keys of its internal genres, for example `["adventure", "comedy"]`. It keeps no labels, IDs or categories.
 - `GET /api/v1/catalog/genres` returns all public genres with their keys, IDs, labels and categories. It has no locale parameter. Clients map snapshot keys to labels in the interface language. A key that is not in the list shows the key.
 - Clients read the genre list one time in each session and keep the last list in local storage. They show the stored list offline and when the request fails.
-- A label change needs no snapshot change. After a change of genre mappings, `POST /api/v1/catalog/admin/refresh/entries` gives each linked library entry the stored snapshot of its catalog item. It sends no provider requests. An unchanged entry keeps its version.
+- A label change needs no snapshot change. After a change of genre mappings, `POST /api/v1/catalog/admin/refresh/entries` publishes each linked library entry whose stored catalog hash is different. It sends no provider requests. An unchanged entry keeps its version.
 - An unknown genre does not reject the record.
 - Library filters use genre keys.
 - Adapters send provider genre keys, `provider:<namespace>:<external ID>`. Before you store a catalog snapshot, replace each provider key with the key of its internal genre from `GenreMapping`. Use verified and unverified mappings. Operator review can correct a mapping.

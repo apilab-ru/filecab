@@ -39,7 +39,13 @@ remove one. The server stores the links in the entry documents and does not chec
 
 - Each library write locks the owner `UserLibrary` row until commit.
 - The same transaction increments a bigint owner revision for each changed document.
-- The transaction stores the complete server document in the change history.
+- The transaction stores the server document in the change history.
+- An entry with a catalog link stores no snapshot, in the entry and in the change history.
+  Reads take the snapshot from its `CatalogItem`. An entry without a catalog link stores its
+  own snapshot.
+- The entry row keeps the hash of the catalog snapshot that it was last published with. A
+  catalog refresh publishes the entries whose hash is different. See
+  [Details and safe enrichment](catalog-spec.md).
 - Versions and revisions cross the service boundary as decimal strings.
 - No-op edits keep the timestamps and the revision.
 - Any failure rolls back documents, claims, history and revisions together.
@@ -77,6 +83,16 @@ transaction. The revision and the entries are from the same committed snapshot.
 - Include hidden entries. Exclude tombstones.
 - Sort by entry UUID for a stable transport order. This order is not a display order.
 - Reject request bodies and all query parameters, including filters, order and pagination.
+
+Reads return complete entries with snapshots: `GET /library`, `GET /library/entries/:entryId`,
+the public library and the replication pull.
+
+Mutations return compact entries. A compact entry with a catalog link has no `snapshot`. The
+client keeps the snapshot that it already has: from its cache, from the catalog record of a
+create or an association, or from its local database. A compact entry without a catalog link
+has its snapshot. Mutations are create, update, delete, restore, catalog and merge apply and the
+replication push. A backup restore returns the complete library, because the client has no
+snapshots of the restored entries.
 
 `GET /library/entries/:entryId` returns an active owned entry. Otherwise it returns a
 404 that does not show if the entry exists.

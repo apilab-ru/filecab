@@ -17,10 +17,12 @@ import type {
   LibraryImportSummary,
   LibraryMutationResult,
   LibraryMutationPreview,
+  CompactServerEntry,
   OwnerSnapshot,
   ServerEntry,
+  Snapshot,
 } from '@filecab/contracts';
-import { emptySnapshot, previewEntryPatch } from '@filecab/contracts';
+import { emptySnapshot, previewEntryPatch, withSnapshot } from '@filecab/contracts';
 import { fetchOwnerRequest, queryClient } from '../auth/session';
 import { patchSnapshot } from './patch-snapshot';
 import { OPTIMISTIC_VERSION, PendingChangeKind, type PendingChange } from './models/pending-change';
@@ -103,6 +105,18 @@ export function onlineWorkspaceRepository(ownerId: string): WorkspaceRepository 
       current ? patchSnapshot(current, entries) : current,
     );
   };
+  /**
+   * Restores the snapshot of a compact mutation response. A linked entry keeps the given
+   * snapshot or the snapshot in the cache. See specs/library-api.md#read-the-library.
+   */
+  const complete = (entry: CompactServerEntry, known?: Snapshot): ServerEntry =>
+    withSnapshot(
+      entry,
+      known ??
+        queryClient
+          .getQueryData<OwnerSnapshot>(['library', ownerId])
+          ?.entries.find((cached) => cached.entryId === entry.entryId)?.snapshot,
+    );
   const mutate = <T>(action: () => Promise<T>, change?: PendingChange) =>
     new MutationObserver<T, Error, PendingChange | undefined>(queryClient, {
       mutationKey: ['library', ownerId],
@@ -127,14 +141,20 @@ export function onlineWorkspaceRepository(ownerId: string): WorkspaceRepository 
   const mutateEntry = (
     change: PendingChange,
     expectedVersion: string,
-    send: (expectedVersion: string) => Promise<ServerEntry>,
+    send: (expectedVersion: string) => Promise<CompactServerEntry>,
   ) => {
     const { entryId } = change;
     const previous = queue;
     const request = mutate(async () => {
       await previous;
       const version = latestVersion(entryId, expectedVersion);
-      const entry = await send(version);
+      // A create and an Undo hold the entry, so they know its snapshot. Other changes use the cache.
+      const entry = complete(
+        await send(version),
+        change.kind === PendingChangeKind.Create || change.kind === PendingChangeKind.Restore
+          ? change.entry.snapshot
+          : undefined,
+      );
       acknowledged.set(`${entryId} ${version}`, entry.serverVersion);
       // The cache holds the entry before the pending change stops, so the display never flickers.
       await accept([entry]);
@@ -155,7 +175,7 @@ export function onlineWorkspaceRepository(ownerId: string): WorkspaceRepository 
           { kind: PendingChangeKind.Update, entryId, patch: fields, at: now },
           row.version,
           (expectedVersion) =>
-            ownerRequest<ServerEntry>(
+            ownerRequest<CompactServerEntry>(
               ownerId,
               `/entries/${entryId}`,
               { ...fields, expectedVersion },
@@ -172,7 +192,7 @@ export function onlineWorkspaceRepository(ownerId: string): WorkspaceRepository 
         OPTIMISTIC_VERSION,
         async () => {
           try {
-            return await ownerRequest<ServerEntry>(ownerId, '/entries', {
+            return await ownerRequest<CompactServerEntry>(ownerId, '/entries', {
               ...fields,
               entryId,
               category,
@@ -238,7 +258,12 @@ export function onlineWorkspaceRepository(ownerId: string): WorkspaceRepository 
               previewToken: preview.previewToken,
             }),
           );
-          await accept(result.entries);
+          // The survivor shows the snapshot of the chosen catalog record.
+          await accept(
+            result.entries.map((entry) =>
+              complete(entry, entry.entryId === row.entry.entryId ? catalog.snapshot : undefined),
+            ),
+          );
         },
       };
     },
@@ -248,7 +273,12 @@ export function onlineWorkspaceRepository(ownerId: string): WorkspaceRepository 
         { kind: PendingChangeKind.Delete, entryId },
         row.version,
         (expectedVersion) =>
-          ownerRequest<ServerEntry>(ownerId, `/entries/${entryId}`, { expectedVersion }, 'DELETE'),
+          ownerRequest<CompactServerEntry>(
+            ownerId,
+            `/entries/${entryId}`,
+            { expectedVersion },
+            'DELETE',
+          ),
       );
 
       return { entry: tombstone, version: tombstone.serverVersion };
@@ -260,7 +290,9 @@ export function onlineWorkspaceRepository(ownerId: string): WorkspaceRepository 
         { kind: PendingChangeKind.Restore, entryId, entry },
         tombstone.version,
         (expectedVersion) =>
-          ownerRequest<ServerEntry>(ownerId, `/entries/${entryId}/restore`, { expectedVersion }),
+          ownerRequest<CompactServerEntry>(ownerId, `/entries/${entryId}/restore`, {
+            expectedVersion,
+          }),
       );
     },
     refresh,

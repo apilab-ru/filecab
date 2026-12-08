@@ -4,6 +4,8 @@ import {
   ApiErrorCode,
   SyncErrorCode,
   ConflictReason,
+  compactEntry,
+  withSnapshot,
   type Checkpoint,
   type Entry,
   type ReplicationPullResponse,
@@ -201,9 +203,10 @@ export function startLibraryReplication(
               const baseline = binding.seedRevision === undefined ? null : proposed;
               const assumedMaster = knownMaster?.serverVersion ? knownMaster : baseline;
 
+              // The server owns the snapshot of a linked entry, so the push omits it.
               return {
-                assumedMaster: assumedMaster?.serverVersion ? assumedMaster : null,
-                proposed,
+                assumedMaster: assumedMaster?.serverVersion ? compactEntry(assumedMaster) : null,
+                proposed: compactEntry(proposed),
               };
             }),
           });
@@ -230,10 +233,20 @@ export function startLibraryReplication(
             ),
           );
 
-        for (const conflict of result.conflicts) {
+        for (const compact of result.conflicts) {
           const row = rows.find(
-            (candidate) => candidate.newDocumentState.entryId === conflict.entryId,
+            (candidate) => candidate.newDocumentState.entryId === compact.entryId,
           )!;
+          // A compact server document of a linked entry takes the local snapshot until the pull.
+          const conflict = {
+            ...compact,
+            serverDocument:
+              compact.serverDocument &&
+              withSnapshot(
+                compact.serverDocument,
+                (row.assumedMasterState ?? row.newDocumentState).entry.snapshot,
+              ),
+          };
           await retainIntent(database, binding.ownerId, row.newDocumentState.entry, conflict);
           conflicts.push(
             masterRow(

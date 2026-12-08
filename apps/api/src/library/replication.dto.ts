@@ -12,6 +12,7 @@ import {
   IsInt,
   IsISO8601,
   IsObject,
+  IsOptional,
   IsString,
   IsUUID,
   Matches,
@@ -22,7 +23,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { Category, Status, type Snapshot } from '@filecab/contracts';
-import { EntryDto, ServerEntryDto, SnapshotDto } from './response.dto';
+import { CompactServerEntryDto, ServerEntryDto, SnapshotDto } from './response.dto';
 import { ValidationIssueDto } from '../http/openapi.dto';
 
 /** Validates one original URL and its versioned normalized representation. */
@@ -42,7 +43,7 @@ export class ReplicationSourceDto {
   policyVersion!: 'generic-v1';
 }
 
-/** Validates the full transport document; snapshots are compared with authoritative metadata. */
+/** Validates the compact transport document. The server owns the snapshot of a linked entry. */
 export class ReplicationEntryDto {
   @ApiProperty({ type: Number, enum: [1] }) @Equals(1) schemaVersion!: 1;
   @ApiProperty({ type: String, format: 'uuid' }) @IsUUID('all') entryId!: string;
@@ -70,10 +71,12 @@ export class ReplicationEntryDto {
   sources!: ReplicationSourceDto[];
   @ApiProperty({
     type: () => SnapshotDto,
-    description: 'Must equal server-authoritative metadata.',
+    required: false,
+    description: 'Omitted when the entry has a catalog link. The server owns the snapshot.',
   })
+  @IsOptional()
   @IsObject()
-  snapshot!: Snapshot;
+  snapshot?: Snapshot;
   @ApiProperty({ type: String, format: 'date-time' })
   @IsISO8601({ strict: true })
   createdAt!: string;
@@ -159,7 +162,8 @@ export class ReplicationConflictDto {
   @ApiProperty({ type: String, format: 'uuid' }) entryId!: string;
   @ApiProperty({ type: String, enum: ['VERSION', 'IDENTITY', 'SOURCE', 'CATEGORY'] })
   reason!: string;
-  @ApiProperty({ type: () => EntryDto, nullable: true }) serverDocument!: ServerEntryDto | null;
+  @ApiProperty({ type: () => CompactServerEntryDto, nullable: true })
+  serverDocument!: CompactServerEntryDto | null;
 }
 
 /** Returns rejected rows; accepted states arrive through checkpoint pull. */

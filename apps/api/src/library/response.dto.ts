@@ -126,6 +126,19 @@ export class ServerEntryDto extends EntryDto {
   declare serverVersion: string;
 }
 
+/**
+ * Documents a committed document of a mutation response. An entry with a catalog link has no
+ * snapshot: the client keeps the snapshot that it has. See specs/library-api.md.
+ */
+export class CompactServerEntryDto extends ServerEntryDto {
+  @ApiProperty({
+    type: () => SnapshotDto,
+    required: false,
+    description: 'Omitted when the entry has a catalog link.',
+  })
+  declare snapshot: SnapshotDto;
+}
+
 /** Documents the entire private active library at one consistent server revision. */
 export class OwnerSnapshotDto {
   @ApiProperty({ type: Number, enum: [1] }) schemaVersion!: 1;
@@ -151,5 +164,5 @@ export class MutationPreviewDto {
 /** Documents every committed entry affected by a two-entry mutation. */
 export class MutationResultDto {
   @ApiProperty({ type: Number, enum: [1] }) schemaVersion!: 1;
-  @ApiProperty({ type: [ServerEntryDto] }) entries!: ServerEntryDto[];
+  @ApiProperty({ type: [CompactServerEntryDto] }) entries!: CompactServerEntryDto[];
 }

@@ -19,6 +19,7 @@ import {
   type LibraryImportPlanRow,
   type LibraryImportRow,
   type LibraryImportSummary,
+  withSnapshot,
 } from '@filecab/contracts';
 import {
   assertStoredRecords,
@@ -547,7 +548,8 @@ export class LocalLibraryRepository {
           current &&
           !hasServerVersion(current.entry, serverDocument.serverVersion)
         ) {
-          await this.save(serverDocument, rows);
+          // A stored conflict keeps a snapshot, but an older compact one takes the local snapshot.
+          await this.save(withSnapshot(serverDocument, current.entry.snapshot), rows);
         } else if (!serverDocument && current && !current.entry.deleted) {
           await this.save(
             {

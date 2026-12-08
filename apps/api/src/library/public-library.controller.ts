@@ -1,10 +1,11 @@
-import { ApiErrorCode, type Entry, type PublicLibrary } from '@filecab/contracts';
+import { ApiErrorCode, type PublicLibrary } from '@filecab/contracts';
 import { Controller, Get, Inject, Param } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiProperty, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AuthService } from '../auth/auth.service';
 import { ApiException } from '../http/api-error';
 import { ApiErrorDto } from '../http/openapi.dto';
 import { SnapshotDto } from './response.dto';
+import { readEntries } from './entry-storage';
 import { publicEntries, STORED_USERNAME } from './public-library';
 
 /** Documents one public entry without notes, links or identities. */
@@ -62,7 +63,12 @@ export class PublicLibraryController {
     return {
       schemaVersion: 1,
       username,
-      entries: publicEntries(rows.map((row) => row.document as unknown as Entry)),
+      entries: publicEntries(
+        await readEntries(
+          this.auth.database,
+          rows.map((row) => row.document),
+        ),
+      ),
     };
   }
 }

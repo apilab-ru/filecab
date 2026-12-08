@@ -155,5 +155,9 @@ test('missing donor and metadata changes invalidate association confirmation', a
     code: 'CONFLICT',
   });
   expect(await service.get(ownerId, manual.entryId)).toEqual(manual);
-  expect(await service.get(ownerId, donor.entryId)).toEqual(donor);
+  // A linked entry stores no snapshot, so it shows the current catalog snapshot.
+  expect(await service.get(ownerId, donor.entryId)).toEqual({
+    ...donor,
+    snapshot: { ...emptySnapshot(), year: 2021 },
+  });
 });

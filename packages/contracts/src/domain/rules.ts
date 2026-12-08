@@ -491,6 +491,28 @@ export function enrichSnapshot(previous: Snapshot, incoming: Snapshot): Snapshot
   };
 }
 
+/** Removes the snapshot of an entry with a catalog link. Its catalog item supplies the snapshot. */
+export function compactEntry<T extends Entry>(
+  entry: T,
+): Omit<T, 'snapshot'> & { snapshot?: Snapshot } {
+  if (entry.catalogId === null) return entry;
+
+  const { snapshot: _snapshot, ...compact } = entry;
+
+  return compact;
+}
+
+/**
+ * Restores the snapshot of a compact entry. A compact entry with a catalog link takes the given
+ * snapshot, which the client already has. An entry with a snapshot keeps it.
+ */
+export function withSnapshot<T extends { snapshot?: Snapshot }>(
+  entry: T,
+  known: Snapshot | undefined,
+): T & { snapshot: Snapshot } {
+  return { ...entry, snapshot: entry.snapshot ?? known ?? emptySnapshot() };
+}
+
 /** Enriches an entry snapshot while preserving entry fields. */
 export function refreshEntrySnapshot(entry: Entry, incoming: Snapshot): Entry {
   return { ...entry, snapshot: enrichSnapshot(entry.snapshot, incoming) };

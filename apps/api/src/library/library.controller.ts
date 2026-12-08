@@ -5,6 +5,8 @@ import {
   type LibraryMutationPreview,
   type LibraryMutationResult,
   type OwnerSnapshot,
+  type CompactServerEntry,
+  compactEntry,
   type ServerEntry,
   type Snapshot,
 } from '@filecab/contracts';
@@ -55,6 +57,7 @@ import {
 import {
   MutationPreviewDto,
   MutationResultDto,
+  CompactServerEntryDto,
   OwnerSnapshotDto,
   ServerEntryDto,
 } from './response.dto';
@@ -163,11 +166,11 @@ export class LibraryController {
 
   @Post('entries')
   @ApiBody({ type: CreateLibraryEntryDto })
-  @ApiResponse({ status: 201, type: ServerEntryDto })
+  @ApiResponse({ status: 201, type: CompactServerEntryDto })
   async create(
     @CurrentAccount() account: AuthIdentity,
     @Body(new RequestDtoPipe(CreateLibraryEntryDto)) input: CreateLibraryEntryDto,
-  ): Promise<ServerEntry> {
+  ): Promise<CompactServerEntry> {
     const { entryId, catalogId, ...fields } = input;
     let snapshot = manualSnapshot();
 
@@ -180,27 +183,31 @@ export class LibraryController {
       snapshot = catalog.snapshot as unknown as Snapshot;
     }
 
-    return this.mutations.create(account.ownerId, {
-      entryId: entryId ?? randomUUID(),
-      category: input.category,
-      catalogId: catalogId ?? null,
-      snapshot,
-      fields: { ...fields },
-    });
+    return compactEntry(
+      await this.mutations.create(account.ownerId, {
+        entryId: entryId ?? randomUUID(),
+        category: input.category,
+        catalogId: catalogId ?? null,
+        snapshot,
+        fields: { ...fields },
+      }),
+    );
   }
 
   @Patch('entries/:entryId')
   @ApiParam({ name: 'entryId', format: 'uuid' })
   @ApiBody({ type: UpdateLibraryEntryDto })
-  @ApiResponse({ status: 200, type: ServerEntryDto })
-  update(
+  @ApiResponse({ status: 200, type: CompactServerEntryDto })
+  async update(
     @CurrentAccount() account: AuthIdentity,
     @Param('entryId', new ParseUUIDPipe({ version: 'all' })) entryId: string,
     @Body(new RequestDtoPipe(UpdateLibraryEntryDto)) input: UpdateLibraryEntryDto,
-  ): Promise<ServerEntry> {
+  ): Promise<CompactServerEntry> {
     const { expectedVersion, ...fields } = input;
 
-    return this.mutations.update(account.ownerId, entryId, expectedVersion, { ...fields });
+    return compactEntry(
+      await this.mutations.update(account.ownerId, entryId, expectedVersion, { ...fields }),
+    );
   }
 
   @Delete('entries/:entryId')
@@ -208,28 +215,32 @@ export class LibraryController {
   @ApiBody({ type: ExpectedVersionDto })
   @ApiResponse({
     status: 200,
-    type: ServerEntryDto,
+    type: CompactServerEntryDto,
     description: 'Complete deletion tombstone for Undo/version tracking',
   })
-  delete(
+  async delete(
     @CurrentAccount() account: AuthIdentity,
     @Param('entryId', new ParseUUIDPipe({ version: 'all' })) entryId: string,
     @Body(new RequestDtoPipe(ExpectedVersionDto)) input: ExpectedVersionDto,
-  ): Promise<ServerEntry> {
-    return this.mutations.setDeleted(account.ownerId, entryId, input.expectedVersion, true);
+  ): Promise<CompactServerEntry> {
+    return compactEntry(
+      await this.mutations.setDeleted(account.ownerId, entryId, input.expectedVersion, true),
+    );
   }
 
   @Post('entries/:entryId/restore')
   @HttpCode(200)
   @ApiParam({ name: 'entryId', format: 'uuid' })
   @ApiBody({ type: ExpectedVersionDto })
-  @ApiResponse({ status: 200, type: ServerEntryDto })
-  restore(
+  @ApiResponse({ status: 200, type: CompactServerEntryDto })
+  async restore(
     @CurrentAccount() account: AuthIdentity,
     @Param('entryId', new ParseUUIDPipe({ version: 'all' })) entryId: string,
     @Body(new RequestDtoPipe(ExpectedVersionDto)) input: ExpectedVersionDto,
-  ): Promise<ServerEntry> {
-    return this.mutations.setDeleted(account.ownerId, entryId, input.expectedVersion, false);
+  ): Promise<CompactServerEntry> {
+    return compactEntry(
+      await this.mutations.setDeleted(account.ownerId, entryId, input.expectedVersion, false),
+    );
   }
 
   @Post('catalog/preview')
@@ -261,7 +272,7 @@ export class LibraryController {
       previewToken,
     )) as ServerEntry[];
 
-    return { schemaVersion: 1, entries };
+    return { schemaVersion: 1, entries: entries.map(compactEntry) };
   }
 
   @Post('merges/preview')
@@ -293,7 +304,7 @@ export class LibraryController {
       input.previewToken,
     );
 
-    return { schemaVersion: 1, entries };
+    return { schemaVersion: 1, entries: entries.map(compactEntry) };
   }
 
   @Get('backup')

@@ -13,6 +13,7 @@ import {
   type ServerEntry,
 } from '@filecab/contracts';
 import type { Prisma, PrismaClient } from '../generated/prisma/client';
+import { readEntries } from '../library/entry-storage';
 import {
   referenceKey,
   type ListSyncAdapter,
@@ -108,9 +109,12 @@ export async function activeEntries(
 ): Promise<ServerEntry[]> {
   const rows = await database.libraryEntry.findMany({ where: { ownerId, deleted: false } });
 
-  return rows
-    .map((row) => row.document as unknown as ServerEntry)
-    .filter((entry) => adapter.categories.includes(entry.category));
+  return (
+    await readEntries(
+      database,
+      rows.map((row) => row.document),
+    )
+  ).filter((entry) => adapter.categories.includes(entry.category));
 }
 
 /**

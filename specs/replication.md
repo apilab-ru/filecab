@@ -43,9 +43,10 @@ Row results:
 | UUID owned by another account           | Conflict. Never show the other owner's document.                      |
 
 A row can propose only editable fields, deletion state and an existing catalog
-association. Snapshots belong to the server. The server ignores a proposed snapshot and
-stores its own snapshot for the proposed catalog association. The client gets that
-snapshot with the next pull.
+association. Snapshots belong to the server. A proposed entry or an assumed master with a catalog link
+has no snapshot. The server ignores a proposed snapshot and uses the snapshot of the
+catalog item. A proposed entry without a catalog link sends its snapshot. A conflict returns a
+compact server document. The client gets the snapshot with the next pull.
 
 Accepted changes keep the creation time and get a server modification time and version.
 `deleted` is the transport deletion field.

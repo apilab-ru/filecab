@@ -164,19 +164,23 @@ model GenreMappingConflict {
   @@index([externalId, namespace])
 }
 
-/// Owner library identity with its complete current server document, including tombstones.
+/// Owner library identity with its current server document, including tombstones.
 /// Active owner/catalog uniqueness is enforced by LibraryEntry_active_catalog_key
 /// in migration 20261104000000_library_transactions (a partial SQL index).
 model LibraryEntry {
-  id        String       @id @db.Uuid
-  ownerId   String       @db.Uuid
-  library   UserLibrary  @relation(fields: [ownerId], references: [ownerId], onDelete: Cascade)
-  catalogId String?      @db.Uuid
-  catalog   CatalogItem? @relation(fields: [catalogId], references: [id])
+  id                  String       @id @db.Uuid
+  ownerId             String       @db.Uuid
+  library             UserLibrary  @relation(fields: [ownerId], references: [ownerId], onDelete: Cascade)
+  catalogId           String?      @db.Uuid
+  catalog             CatalogItem? @relation(fields: [catalogId], references: [id])
   /// Tombstones retain identity and full data while releasing active catalog and link claims.
-  deleted   Boolean      @default(false)
-  /// Complete shared-contract ServerEntry; the service keeps indexed columns in sync.
-  document  Json
+  deleted             Boolean      @default(false)
+  /// Shared-contract CompactServerEntry: an entry with a catalog link has no snapshot, the
+  /// service reads it from the CatalogItem. The service keeps indexed columns in sync.
+  document            Json
+  /// md5 of the CatalogItem snapshot text when the service last published the entry, or null.
+  /// A catalog refresh publishes the entry when it differs. See specs/catalog-spec.md.
+  catalogSnapshotHash String?
 
   @@index([ownerId, deleted])
 }
@@ -190,7 +194,7 @@ model EntryChange {
   /// Commit-safe per-owner ordering; serialized as a decimal string by the service.
   revision    BigInt
   entryId     String      @db.Uuid
-  /// Complete ServerEntry at this revision, not a patch.
+  /// CompactServerEntry at this revision, not a patch. Pull adds the current catalog snapshot.
   document    Json
   /// PostgreSQL transaction timestamp for retention; never used as the replication order.
   committedAt DateTime    @default(now()) @db.Timestamptz(3)

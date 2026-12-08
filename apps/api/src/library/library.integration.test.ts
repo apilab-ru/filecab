@@ -449,7 +449,9 @@ test('catalog association uses server metadata and merge keeps the manual identi
   expect(response.status).toBe(201);
   const linked = (await response.json()) as ServerEntry;
   expect(linked.userTitle).toBe('');
-  expect(linked.snapshot).toEqual(snapshot);
+  // A mutation returns a compact entry. A read adds the catalog snapshot.
+  expect(linked).not.toHaveProperty('snapshot');
+  expect((await (await request(`/entries/${linked.entryId}`)).json()).snapshot).toEqual(snapshot);
   expect((await request('/entries', 'POST', { category: 'anime', catalogId })).status).toBe(409);
   const input = {
     survivorId: manual.entryId,
@@ -473,9 +475,10 @@ test('catalog association uses server metadata and merge keeps the manual identi
     createdAt: manual.createdAt,
     userTitle: manual.userTitle,
     catalogId,
-    snapshot,
     sources: linked.sources,
   });
+  expect(entries[0]).not.toHaveProperty('snapshot');
+  expect((await (await request(`/entries/${manual.entryId}`)).json()).snapshot).toEqual(snapshot);
   expect(
     (
       await request(`/entries/${linked.entryId}/restore`, 'POST', {
@@ -783,8 +786,9 @@ test('catalog association HTTP preview validates input and confirms canonical me
     entryId: manual.entryId,
     createdAt: manual.createdAt,
     catalogId,
-    snapshot,
   });
+  expect(result.entries[0]).not.toHaveProperty('snapshot');
+  expect((await (await request(`/entries/${manual.entryId}`)).json()).snapshot).toEqual(snapshot);
   expect(
     (await request('/catalog/apply', 'POST', { ...input, previewToken: preview.previewToken }))
       .status,
@@ -1267,4 +1271,60 @@ test('CSV import reports line errors and refuses stale previews and changed file
   // Files up to 10 MiB reach the parser, which checks the size in bytes.
   const large = await previewImport(`category,title\nfilms,${'я'.repeat(5_300_000)}\n`, owner);
   expect(large.issues).toEqual([{ line: 0, column: null, code: 'file-too-large' }]);
+});
+
+test('a linked entry stores no snapshot and reads, pulls and compact pushes use the catalog item', async () => {
+  const catalogId = randomUUID();
+  catalogIds.push(catalogId);
+  const snapshot = { ...emptySnapshot(), titles: { en: 'Stored once' }, year: 2015 };
+  await auth.database.catalogItem.create({
+    data: { id: catalogId, category: 'anime', snapshot: JSON.parse(JSON.stringify(snapshot)) },
+  });
+  const created = await request('/entries', 'POST', { category: 'anime', catalogId });
+  const linked = (await created.json()) as ServerEntry;
+  const manual = await create({ userTitle: 'Manual title' });
+
+  const stored = async (entryId: string) => ({
+    entry: (await auth.database.libraryEntry.findUniqueOrThrow({ where: { id: entryId } }))
+      .document as Record<string, unknown>,
+    changes: (
+      await auth.database.entryChange.findMany({ where: { ownerId: first.ownerId, entryId } })
+    ).map((change) => change.document as Record<string, unknown>),
+  });
+  const linkedRows = await stored(linked.entryId);
+  expect(linkedRows.entry).not.toHaveProperty('snapshot');
+  expect(linkedRows.changes.some((change) => 'snapshot' in change)).toBe(false);
+  expect((await stored(manual.entryId)).entry).toHaveProperty('snapshot');
+
+  // A read shows the current catalog snapshot.
+  const changed = { ...snapshot, year: 2016 };
+  await auth.database.catalogItem.update({
+    where: { id: catalogId },
+    data: { snapshot: JSON.parse(JSON.stringify(changed)) },
+  });
+  expect((await (await request(`/entries/${linked.entryId}`)).json()).snapshot).toEqual(changed);
+  const pulled = (await (
+    await replicate('pull', {
+      schemaVersion: 1,
+      checkpoint: { cursor: (BigInt(linked.serverVersion) - 1n).toString(), entryId: null },
+      limit: 1,
+    })
+  ).json()) as { documents: ServerEntry[] };
+  expect(pulled.documents[0]).toMatchObject({ entryId: linked.entryId, snapshot: changed });
+
+  // A compact push of a linked entry is accepted, and a conflict returns a compact document.
+  const { snapshot: _snapshot, ...compact } = linked;
+  const pushed = await replicate('push', {
+    schemaVersion: 1,
+    rows: [{ assumedMaster: compact, proposed: { ...compact, comment: 'Compact push' } }],
+  });
+  expect(await pushed.json()).toEqual({ schemaVersion: 1, conflicts: [] });
+  const conflict = (await (
+    await replicate('push', {
+      schemaVersion: 1,
+      rows: [{ assumedMaster: compact, proposed: { ...compact, comment: 'Stale push' } }],
+    })
+  ).json()) as { conflicts: { serverDocument: Record<string, unknown> }[] };
+  expect(conflict.conflicts[0]!.serverDocument).toMatchObject({ comment: 'Compact push' });
+  expect(conflict.conflicts[0]!.serverDocument).not.toHaveProperty('snapshot');
 });

@@ -3,7 +3,6 @@ import {
   associateCatalog,
   CatalogAssociationConflictError,
   mergeCatalogSnapshots,
-  refreshEntrySnapshot,
   type CatalogAssociationRequest,
   type CatalogRecord,
   ConflictReason,
@@ -15,6 +14,8 @@ import {
   type EntryPatch,
   type FieldPath,
   type ServerEntry,
+  type CompactServerEntry,
+  compactEntry,
   type Snapshot,
   type Category,
   type OwnerSnapshot,
@@ -42,6 +43,7 @@ import type { PrismaClient, Prisma } from '../generated/prisma/client';
 import { MutationError, patchDocument, validateEntry, proposeMerge } from './proposals';
 import { canonical, LibraryPreviewSigner } from './preview';
 import { backupIssues } from './backup-validation';
+import { readEntries, readEntry, storedDocument } from './entry-storage';
 
 export { MutationError } from './proposals';
 
@@ -52,11 +54,6 @@ export interface CreateEntry {
   catalogId: string | null;
   snapshot: Snapshot;
   fields: EntryPatch;
-}
-
-/** Converts a validated domain document to Prisma JSON storage. */
-function json(value: unknown): Prisma.InputJsonValue {
-  return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
 }
 
 /** Gives a complete restore more time than an ordinary single-entry write. */
@@ -140,7 +137,7 @@ export class LibraryMutationService {
 
     if (!row) throw new MutationError(ApiErrorCode.NotFound);
 
-    const entry = row.document as unknown as ServerEntry;
+    const entry = await readEntry(tx, row.document);
 
     if (entry.serverVersion !== expectedVersion) throw new MutationError(ApiErrorCode.Conflict);
 
@@ -159,7 +156,8 @@ export class LibraryMutationService {
     });
     const entry = { ...document, serverVersion: library.revision.toString() };
 
-    const data = { catalogId: entry.catalogId, deleted: entry.deleted, document: json(entry) };
+    const stored = storedDocument(entry);
+    const data = { catalogId: entry.catalogId, deleted: entry.deleted, document: stored };
 
     if (creating) {
       await tx.libraryEntry.create({ data: { ...data, id: entry.entryId, ownerId } });
@@ -167,8 +165,14 @@ export class LibraryMutationService {
       await tx.libraryEntry.update({ where: { id: entry.entryId, ownerId }, data });
     }
 
+    // A catalog refresh compares this hash with the catalog snapshot. See specs/catalog-spec.md.
+    await tx.$executeRaw`
+      UPDATE "LibraryEntry" e
+      SET "catalogSnapshotHash" =
+        (SELECT md5(c."snapshot"::text) FROM "CatalogItem" c WHERE c."id" = e."catalogId")
+      WHERE e."id" = ${entry.entryId}::uuid`;
     await tx.entryChange.create({
-      data: { ownerId, revision: library.revision, entryId: entry.entryId, document: json(entry) },
+      data: { ownerId, revision: library.revision, entryId: entry.entryId, document: stored },
     });
 
     return entry;
@@ -199,7 +203,7 @@ export class LibraryMutationService {
           take: input.limit,
         });
         let consumed = cursor;
-        const documents = new Map<string, ServerEntry>();
+        const documents = new Map<string, unknown>();
         for (const change of changes) {
           if (change.revision !== consumed + 1n)
             throw new ApiException(
@@ -210,7 +214,7 @@ export class LibraryMutationService {
 
           consumed = change.revision;
           documents.delete(change.entryId);
-          documents.set(change.entryId, change.document as unknown as ServerEntry);
+          documents.set(change.entryId, change.document);
         }
 
         if (consumed < library.revision && changes.length < input.limit)
@@ -222,7 +226,8 @@ export class LibraryMutationService {
 
         return {
           schemaVersion: 1,
-          documents: [...documents.values()],
+          // The current catalog snapshot, from the same RepeatableRead snapshot.
+          documents: await readEntries(tx, [...documents.values()]),
           checkpoint: {
             cursor: consumed.toString(),
             entryId: changes.at(-1)?.entryId ?? input.checkpoint?.entryId ?? null,
@@ -250,8 +255,7 @@ export class LibraryMutationService {
     try {
       return await this.transaction(ownerId, async (tx) => {
         const stored = await tx.libraryEntry.findUnique({ where: { id: proposed.entryId } });
-        const current =
-          stored?.ownerId === ownerId ? (stored.document as unknown as ServerEntry) : null;
+        const current = stored?.ownerId === ownerId ? await readEntry(tx, stored.document) : null;
 
         if (stored && !current)
           return {
@@ -272,6 +276,7 @@ export class LibraryMutationService {
         const normalized = patchDocument(
           current ?? {
             ...proposed,
+            snapshot: emptySnapshot(),
             serverVersion: '0',
           },
           fields,
@@ -300,7 +305,11 @@ export class LibraryMutationService {
             {
               ...normalized,
               catalogId: proposed.catalogId,
-              snapshot: proposed.snapshot,
+              // The server owns the snapshot of a linked entry, so a compact proposal omits it.
+              snapshot:
+                proposed.catalogId === null && proposed.snapshot
+                  ? proposed.snapshot
+                  : current.snapshot,
               deleted: proposed.deleted,
             },
             current,
@@ -312,7 +321,7 @@ export class LibraryMutationService {
           return {
             entryId: proposed.entryId,
             reason: ConflictReason.Version,
-            serverDocument: current,
+            serverDocument: current ? compactEntry(current) : null,
           };
 
         if (
@@ -366,7 +375,7 @@ export class LibraryMutationService {
       return {
         entryId: proposed.entryId,
         reason: proposed.catalogId ? ConflictReason.Identity : ConflictReason.Source,
-        serverDocument: current ? (current.document as unknown as ServerEntry) : null,
+        serverDocument: current ? (current.document as unknown as CompactServerEntry) : null,
       };
     }
   }
@@ -503,7 +512,10 @@ export class LibraryMutationService {
         return {
           schemaVersion: 1,
           revision: library.revision.toString(),
-          entries: rows.map((row) => row.document as unknown as ServerEntry),
+          entries: await readEntries(
+            tx,
+            rows.map((row) => row.document),
+          ),
         };
       },
       { isolationLevel: 'RepeatableRead' },
@@ -511,36 +523,30 @@ export class LibraryMutationService {
   }
 
   /**
-   * Enriches the snapshots of active entries that link to a catalog item. This is a metadata
-   * refresh, not a user edit: a changed entry gets a new version and a change record, and keeps
-   * its `updatedAt`. Returns how many entries changed.
+   * Publishes the active entries of a catalog item whose stored catalog hash differs from the
+   * hash of the catalog snapshot, so devices pull the new snapshot. This is a metadata refresh,
+   * not a user edit: a published entry gets a new version and a change record, and keeps its
+   * `updatedAt`. Returns how many entries were published.
    */
   async refreshCatalogEntries(catalogId: string): Promise<number> {
-    const catalog = await this.database.catalogItem.findUnique({ where: { id: catalogId } });
-
-    if (!catalog) return 0;
-
-    const incoming = catalog.snapshot as unknown as Snapshot;
-    const rows = await this.database.libraryEntry.findMany({
-      where: { catalogId, deleted: false },
-      select: { id: true, ownerId: true },
-    });
+    const rows = await this.database.$queryRaw<Array<{ id: string; ownerId: string }>>`
+      SELECT e."id", e."ownerId"
+      FROM "LibraryEntry" e
+      JOIN "CatalogItem" c ON c."id" = e."catalogId"
+      WHERE e."catalogId" = ${catalogId}::uuid
+        AND NOT e."deleted"
+        AND e."catalogSnapshotHash" IS DISTINCT FROM md5(c."snapshot"::text)`;
     let changed = 0;
 
     for (const row of rows) {
       const refreshed = await this.transaction(row.ownerId, async (tx) => {
         const current = await tx.libraryEntry.findFirst({
-          where: { id: row.id, ownerId: row.ownerId },
+          where: { id: row.id, ownerId: row.ownerId, catalogId, deleted: false },
         });
-        const entry = current?.document as unknown as ServerEntry | undefined;
 
-        if (!entry || entry.deleted || entry.catalogId !== catalogId) return false;
+        if (!current) return false;
 
-        const { snapshot } = refreshEntrySnapshot(entry, incoming);
-
-        if (isDeepStrictEqual(snapshot, entry.snapshot)) return false;
-
-        await this.publish(tx, row.ownerId, { ...entry, snapshot });
+        await this.publish(tx, row.ownerId, await readEntry(tx, current.document));
 
         return true;
       });
@@ -558,7 +564,7 @@ export class LibraryMutationService {
 
     if (!entry) throw new MutationError(ApiErrorCode.NotFound);
 
-    return entry.document as unknown as ServerEntry;
+    return readEntry(this.database, entry.document);
   }
 
   async previewMerge(ownerId: string, input: MergeEntriesRequest): Promise<LibraryMutationPreview> {
@@ -776,7 +782,10 @@ export class LibraryMutationService {
           expiresAt,
           revision,
           comparison: compareBackup(
-            rows.map((row) => row.document as unknown as ServerEntry),
+            await readEntries(
+              tx,
+              rows.map((row) => row.document),
+            ),
             backup,
           ),
         };
@@ -819,10 +828,12 @@ export class LibraryMutationService {
         await this.checkBackup(tx, ownerId, backup);
 
         const current = new Map(
-          (await tx.libraryEntry.findMany({ where: { ownerId } })).map((row) => [
-            row.id,
-            row.document as unknown as ServerEntry,
-          ]),
+          (
+            await readEntries(
+              tx,
+              (await tx.libraryEntry.findMany({ where: { ownerId } })).map((row) => row.document),
+            )
+          ).map((entry) => [entry.entryId, entry]),
         );
         const incoming = new Set(backup.entries.map((entry) => entry.entryId.toLowerCase()));
         const removed = [...current.entries()].filter(
@@ -930,7 +941,10 @@ export class LibraryMutationService {
           issues: [],
           rows: planLibraryImport(
             parsed.rows,
-            rows.map((row) => row.document as unknown as ServerEntry),
+            await readEntries(
+              tx,
+              rows.map((row) => row.document),
+            ),
           ),
           confirmationToken: token,
           expiresAt,
@@ -976,7 +990,10 @@ export class LibraryMutationService {
         const current = await tx.libraryEntry.findMany({ where: { ownerId, deleted: false } });
         const plan = planLibraryImport(
           parsed.rows,
-          current.map((row) => row.document as unknown as ServerEntry),
+          await readEntries(
+            tx,
+            current.map((row) => row.document),
+          ),
         );
         const now = new Date().toISOString();
 

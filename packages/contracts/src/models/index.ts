@@ -103,6 +103,16 @@ export interface Entry {
 
 export type ServerEntry = Entry & { serverVersion: string };
 
+/**
+ * An entry without the catalog snapshot. An entry with a catalog link has no `snapshot`: its
+ * catalog item supplies it. An entry without a catalog link keeps its snapshot. Mutation
+ * responses and replication pushes use it.
+ */
+export type CompactEntry = Omit<Entry, 'snapshot'> & { snapshot?: Snapshot };
+
+/** A compact entry that the server stored. */
+export type CompactServerEntry = CompactEntry & { serverVersion: string };
+
 /** Allows ordinary user edits without changing identity or catalog metadata. */
 export interface EntryPatch {
   category?: Category;
@@ -339,8 +349,8 @@ export interface Checkpoint {
 
 /** Pairs a proposed document with its assumed server state. */
 export interface ReplicationRow {
-  assumedMaster: ServerEntry | null;
-  proposed: Entry;
+  assumedMaster: CompactServerEntry | null;
+  proposed: CompactEntry;
 }
 
 /** Submits a bounded batch of proposed library changes. */
@@ -353,7 +363,7 @@ export interface ReplicationPush {
 export interface Conflict {
   entryId: string;
   reason: ConflictReason;
-  serverDocument: ServerEntry | null;
+  serverDocument: CompactServerEntry | null;
 }
 
 /** Returns conflicts and rejected rows from a replication push. */
@@ -446,5 +456,5 @@ export interface LibraryMutationPreview {
 /** Returns all committed documents affected by a merge or catalog association. */
 export interface LibraryMutationResult {
   schemaVersion: 1;
-  entries: ServerEntry[];
+  entries: CompactServerEntry[];
 }
