@@ -54,52 +54,97 @@
 
     <h2 id="english">English</h2>
     <p>
-      Filecab is a Chrome extension for tracking what you watch and plan to watch. It collects only
-      what it needs to keep your watchlist in sync across your devices. It does not sell your data
-      or use it for advertising.
+      Filecab helps you track what you watch and plan to watch. This policy covers the Filecab
+      Chrome extension and the Filecab website. Filecab collects only what it needs to save your
+      watchlist and sync it between your devices. It does not sell your data or use it for
+      advertising.
     </p>
     <h3>Data we collect</h3>
     <ul>
       <li>
         <p>
-          <strong>Google account identifier.</strong> When you sign in with Google, we receive your
-          Google account subject ID (<code>sub</code>). We use it only to identify your account. We
-          do not receive or store your password.
+          <strong>Google account identifier.</strong> When you sign in with Google, we receive only
+          your Google account subject ID (<code>sub</code>). We do not request your name, email
+          address or profile photo. We use this ID only to identify your account. We do not receive
+          or store your password.
         </p>
       </li>
       <li>
         <p>
-          <strong>Watchlist data.</strong> The titles you add, their status (for example, watching
-          or plan to watch) and your progress.
+          <strong>Sign-in data.</strong> To keep you signed in, the extension stores session tokens
+          in browser storage, and the website uses a session cookie. Our server stores only hashes
+          of these tokens. Signing out or deleting your account ends the session.
+        </p>
+      </li>
+      <li>
+        <p>
+          <strong>Watchlist data.</strong> The titles you add and the details you give them: status
+          (for example, watching or plan to watch), progress, rating, comments, your own title and
+          source links.
+        </p>
+      </li>
+      <li>
+        <p>
+          <strong>The current page, only when you add it.</strong> When you open the Filecab popup,
+          the extension reads the tab that you are viewing to fill in the form: the page address,
+          the page title, the text that you selected and catalog IDs on the page (for example, a
+          film database link). This happens only after you click the Filecab button, and only for
+          that one tab. If you save the item, its page address is stored with it as a source link.
+          If you do not save it, the page data is discarded. The extension does not read other tabs
+          or record the sites that you visit.
+        </p>
+      </li>
+      <li>
+        <p>
+          <strong>Public library name (optional).</strong> If you choose a public username, we store
+          it. See "Public library" below.
+        </p>
+      </li>
+      <li>
+        <p>
+          <strong>Shikimori connection (optional).</strong> If you connect your Shikimori account,
+          we store its account ID, account name and access tokens. The tokens are encrypted on our
+          server.
         </p>
       </li>
     </ul>
-    <p>We do not collect your browsing history, location, payment details or analytics data.</p>
+    <p>
+      We do not track your browsing activity, and we do not collect your location, payment details
+      or analytics data.
+    </p>
     <h3>How we use it</h3>
     <p>
-      We use this data only to save your watchlist and sync it between your devices. We do not use
-      it for advertising, profiling or credit decisions, and we do not transfer it to anyone for
-      those purposes.
+      We use this data only to provide Filecab's features: to save your watchlist, sync it between
+      your devices, fill in items from the page that you add, show your public library if you turn
+      it on, and sync with Shikimori if you connect it. We do not use your data for advertising,
+      profiling or credit decisions, and we do not transfer it to anyone for those purposes.
     </p>
     <h3>Where it is stored</h3>
     <ul>
       <li>
         <p>
-          <strong>On your device.</strong> The extension keeps a local copy of your watchlist in
-          browser storage.
+          <strong>On your device.</strong> The extension keeps a local copy of your watchlist and
+          your settings in browser storage.
         </p>
       </li>
       <li>
         <p>
-          <strong>On our server.</strong> A copy is stored on the filecab server so you can sync it
-          across devices.
+          <strong>On our server.</strong> A copy of your account and watchlist is stored on the
+          Filecab server, which our hosting provider runs for us, so that you can sync it between
+          devices.
         </p>
       </li>
     </ul>
+    <h3>Public library</h3>
+    <p>
+      Your library is private by default. If you set a public username, anyone with the link to your
+      public library can see the titles in it. To make it private again, remove the username in the
+      settings.
+    </p>
     <h3>Third-party services</h3>
     <p>
-      To show posters, descriptions and other details about movies, series and anime, filecab
-      requests metadata from these services:
+      <strong>Catalog data.</strong> To show posters, descriptions and other details about films,
+      series and anime, Filecab requests metadata from these services:
     </p>
     <ul>
       <li>
@@ -113,30 +158,53 @@
       </li>
     </ul>
     <p>
-      These requests contain only the title name or its ID. We do not send your Google account
-      identifier or any other personal data to these services.
+      These requests contain only a title name or its ID. They do not contain your account
+      identifier or other personal data.
     </p>
     <p>
-      Sign-in uses Google. Google's own
+      <strong>Shikimori list sync (optional).</strong> This works only if you connect your Shikimori
+      account in the settings. When you export or import your list, Filecab sends to and receives
+      from Shikimori the fields that you select: status, rating and progress. Comments are not sent.
+      You can disconnect Shikimori at any time. Filecab then revokes its access, where Shikimori
+      supports this, and deletes the stored connection.
+      <a href="https://shikimori.io">Shikimori's</a> own terms cover data that you keep on
+      Shikimori.
+    </p>
+    <p>
+      <strong>Sign-in.</strong> Sign-in uses Google. Google's own
       <a href="https://policies.google.com/privacy">privacy policy</a> covers that process.
+    </p>
+    <p>
+      <strong>Error reports.</strong> Our server sends error reports to
+      <a href="https://sentry.io/privacy/">Sentry</a>, so that we can find and fix problems. Before
+      an error report is sent, we remove user details and request content from it. A report has only
+      the type of request and the error.
     </p>
     <h3>Selling and sharing</h3>
     <p>
-      We do not sell, rent or share your data with third parties, except as needed to run the
-      features above or when required by law.
+      We do not sell or rent your data. We share it only with the services above, only as needed to
+      run the features that you use, or when the law requires it.
+    </p>
+    <h3>How long we keep data</h3>
+    <p>
+      We keep your account and watchlist on our server until you delete your account. Expired
+      sign-in sessions stop working and are not used again.
     </p>
     <h3>Deleting your data</h3>
     <p>
-      You can delete your data and your account at any time in the extension's settings. This
-      removes your watchlist and account identifier from our server. Uninstalling the extension
-      removes the local copy from your browser.
+      You can delete your account at any time in the settings. This removes your account identifier,
+      watchlist, public library name, sessions and Shikimori connection from our server.
+      Uninstalling the extension removes the local copy from your browser.
     </p>
-    <h3>Limited Use</h3>
+    <h3>Google API data and Limited Use</h3>
     <p>
-      The use of information received from Google APIs follows the
-      <a href="https://developer.chrome.com/docs/webstore/program-policies/"
+      Filecab's use and transfer of information received from Google APIs follows the
+      <a href="https://developers.google.com/terms/api-services-user-data-policy"
+        >Google API Services User Data Policy</a
+      >, including the Limited Use requirements. The extension also follows the
+      <a href="https://developer.chrome.com/docs/webstore/program-policies/user-data-faq"
         >Chrome Web Store User Data Policy</a
-      >, including the Limited Use requirements.
+      >.
     </p>
     <h3>Changes to this policy</h3>
     <p>If we change this policy, we will update the effective date at the top of this page.</p>
@@ -146,52 +214,98 @@
     <h2 id="russian" lang="ru">Русский</h2>
     <div lang="ru">
       <p>
-        Filecab — расширение Chrome для учёта того, что вы смотрите и планируете посмотреть. Оно
-        собирает только данные, нужные для синхронизации вашего списка между устройствами. Мы не
-        продаём ваши данные и не используем их для рекламы.
+        Filecab помогает вести учёт того, что вы смотрите и планируете посмотреть. Эта политика
+        относится к расширению Filecab для Chrome и к сайту Filecab. Filecab собирает только данные,
+        нужные для хранения вашего списка и его синхронизации между устройствами. Мы не продаём ваши
+        данные и не используем их для рекламы.
       </p>
       <h3>Какие данные мы собираем</h3>
       <ul>
         <li>
           <p>
             <strong>Идентификатор аккаунта Google.</strong> При входе через Google мы получаем
-            идентификатор вашего аккаунта (<code>sub</code>). Он нужен только для того, чтобы
+            только идентификатор вашего аккаунта (<code>sub</code>). Мы не запрашиваем ваше имя,
+            адрес электронной почты или фото профиля. Идентификатор нужен только для того, чтобы
             определить ваш аккаунт. Ваш пароль мы не получаем и не храним.
           </p>
         </li>
         <li>
           <p>
-            <strong>Данные списка просмотра.</strong> Добавленные вами тайтлы, их статус (например,
-            «смотрю» или «буду смотреть») и ваш прогресс.
+            <strong>Данные входа.</strong> Чтобы вы оставались в системе, расширение хранит токены
+            сессии в хранилище браузера, а сайт использует cookie сессии. На нашем сервере хранятся
+            только хеши этих токенов. Выход из аккаунта или его удаление завершает сессию.
+          </p>
+        </li>
+        <li>
+          <p>
+            <strong>Данные списка просмотра.</strong> Добавленные вами тайтлы и указанные для них
+            сведения: статус (например, «смотрю» или «буду смотреть»), прогресс, оценка,
+            комментарии, ваше название и ссылки на источники.
+          </p>
+        </li>
+        <li>
+          <p>
+            <strong>Текущая страница — только когда вы её добавляете.</strong> Когда вы открываете
+            окно Filecab, расширение читает открытую вкладку, чтобы заполнить форму: адрес и
+            заголовок страницы, выделенный вами текст и идентификаторы каталогов на странице
+            (например, ссылку на базу фильмов). Это происходит только после нажатия на кнопку
+            Filecab и только для этой вкладки. Если вы сохраните запись, адрес страницы сохраняется
+            в ней как ссылка на источник. Если вы её не сохраните, данные страницы не сохраняются.
+            Расширение не читает другие вкладки и не записывает посещаемые вами сайты.
+          </p>
+        </li>
+        <li>
+          <p>
+            <strong>Имя публичной библиотеки (по желанию).</strong> Если вы выберете публичное имя
+            пользователя, мы его храним. См. раздел «Публичная библиотека» ниже.
+          </p>
+        </li>
+        <li>
+          <p>
+            <strong>Подключение Shikimori (по желанию).</strong> Если вы подключите аккаунт
+            Shikimori, мы храним его идентификатор, имя аккаунта и токены доступа. Токены хранятся
+            на нашем сервере в зашифрованном виде.
           </p>
         </li>
       </ul>
-      <p>Мы не собираем историю браузера, местоположение, платёжные данные и аналитику.</p>
+      <p>
+        Мы не отслеживаем ваши действия в браузере и не собираем ваше местоположение, платёжные
+        данные и аналитику.
+      </p>
       <h3>Как мы их используем</h3>
       <p>
-        Данные используются только для сохранения вашего списка и его синхронизации между
-        устройствами. Мы не используем их для рекламы, профилирования или оценки кредитоспособности
-        и не передаём их никому для этих целей.
+        Данные используются только для работы функций Filecab: чтобы сохранять ваш список,
+        синхронизировать его между устройствами, заполнять записи по добавляемой странице,
+        показывать вашу публичную библиотеку, если вы её включили, и синхронизировать список с
+        Shikimori, если вы его подключили. Мы не используем ваши данные для рекламы, профилирования
+        или оценки кредитоспособности и не передаём их никому для этих целей.
       </p>
       <h3>Где хранятся данные</h3>
       <ul>
         <li>
           <p>
-            <strong>На вашем устройстве.</strong> Расширение хранит локальную копию списка в
-            хранилище браузера.
+            <strong>На вашем устройстве.</strong> Расширение хранит локальную копию списка и ваши
+            настройки в хранилище браузера.
           </p>
         </li>
         <li>
           <p>
-            <strong>На нашем сервере.</strong> Копия хранится на сервере filecab, чтобы список
-            синхронизировался между устройствами.
+            <strong>На нашем сервере.</strong> Копия вашего аккаунта и списка хранится на сервере
+            Filecab, который для нас обслуживает хостинг-провайдер, чтобы список синхронизировался
+            между устройствами.
           </p>
         </li>
       </ul>
+      <h3>Публичная библиотека</h3>
+      <p>
+        По умолчанию ваша библиотека закрыта. Если вы зададите публичное имя пользователя, тайтлы из
+        вашей библиотеки сможет увидеть любой, у кого есть ссылка на неё. Чтобы снова закрыть
+        библиотеку, удалите имя пользователя в настройках.
+      </p>
       <h3>Сторонние сервисы</h3>
       <p>
-        Чтобы показывать постеры, описания и другие сведения о фильмах, сериалах и аниме, filecab
-        запрашивает метаданные у этих сервисов:
+        <strong>Данные каталога.</strong> Чтобы показывать постеры, описания и другие сведения о
+        фильмах, сериалах и аниме, Filecab запрашивает метаданные у этих сервисов:
       </p>
       <ul>
         <li>
@@ -205,30 +319,54 @@
         </li>
       </ul>
       <p>
-        В запросах передаётся только название тайтла или его ID. Мы не передаём этим сервисам
-        идентификатор вашего аккаунта Google и другие личные данные.
+        В этих запросах передаётся только название тайтла или его ID. В них нет идентификатора
+        вашего аккаунта и других личных данных.
       </p>
       <p>
-        Вход выполняется через Google. Этот процесс регулируется
+        <strong>Синхронизация списка с Shikimori (по желанию).</strong> Работает, только если вы
+        подключите аккаунт Shikimori в настройках. При экспорте или импорте списка Filecab передаёт
+        в Shikimori и получает из него выбранные вами поля: статус, оценку и прогресс. Комментарии
+        не передаются. Вы можете отключить Shikimori в любой момент. Тогда Filecab отзывает свой
+        доступ, если Shikimori это поддерживает, и удаляет сохранённое подключение. Данные, которые
+        вы храните на Shikimori, регулируются условиями
+        <a href="https://shikimori.io">Shikimori</a>.
+      </p>
+      <p>
+        <strong>Вход.</strong> Вход выполняется через Google. Этот процесс регулируется
         <a href="https://policies.google.com/privacy">политикой конфиденциальности Google</a>.
+      </p>
+      <p>
+        <strong>Отчёты об ошибках.</strong> Наш сервер отправляет отчёты об ошибках в
+        <a href="https://sentry.io/privacy/">Sentry</a>, чтобы мы могли находить и исправлять
+        проблемы. Перед отправкой мы удаляем из отчёта сведения о пользователе и содержимое запроса.
+        В отчёте остаются только тип запроса и ошибка.
       </p>
       <h3>Продажа и передача данных</h3>
       <p>
-        Мы не продаём, не сдаём в аренду и не передаём ваши данные третьим лицам, кроме случаев,
-        когда это нужно для работы описанных выше функций или требуется по закону.
+        Мы не продаём и не сдаём в аренду ваши данные. Мы передаём их только перечисленным выше
+        сервисам и только в объёме, нужном для работы используемых вами функций, или если этого
+        требует закон.
+      </p>
+      <h3>Сколько мы храним данные</h3>
+      <p>
+        Мы храним ваш аккаунт и список на сервере, пока вы не удалите аккаунт. Истёкшие сессии входа
+        перестают действовать и больше не используются.
       </p>
       <h3>Удаление данных</h3>
       <p>
-        Вы можете в любой момент удалить свои данные и аккаунт в настройках расширения. Это удалит
-        ваш список и идентификатор аккаунта с нашего сервера. При удалении расширения локальная
-        копия удаляется из браузера.
+        Вы можете в любой момент удалить аккаунт в настройках. Это удалит с нашего сервера
+        идентификатор аккаунта, список, имя публичной библиотеки, сессии и подключение Shikimori.
+        При удалении расширения локальная копия удаляется из браузера.
       </p>
-      <h3>Ограниченное использование</h3>
+      <h3>Данные API Google и Limited Use</h3>
       <p>
-        Использование информации, полученной через API Google, соответствует
-        <a href="https://developer.chrome.com/docs/webstore/program-policies/"
-          >Политике пользовательских данных Chrome Web Store</a
-        >, включая требования Limited Use.
+        Использование и передача информации, полученной через API Google, соответствуют
+        <a href="https://developers.google.com/terms/api-services-user-data-policy"
+          >Политике пользовательских данных Google API Services</a
+        >, включая требования Limited Use. Расширение также соблюдает
+        <a href="https://developer.chrome.com/docs/webstore/program-policies/user-data-faq"
+          >Политику пользовательских данных Chrome Web Store</a
+        >.
       </p>
       <h3>Изменения политики</h3>
       <p>При изменении политики мы обновим дату вступления в силу в начале этой страницы.</p>
