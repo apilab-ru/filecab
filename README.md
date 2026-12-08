@@ -6,6 +6,10 @@ Save a title from any page in one click, track status, progress and rating, and 
 library in sync between devices. The extension works fully offline; signing in with Google
 adds cloud sync and a website with the same library.
 
+Extension: https://chromewebstore.google.com/detail/poiackckjbminlmppejhfkmjkfpfegkd
+
+Suite: https://filecab.apilab.ru
+
 <div style="display: flex">
     <img src="specs/screens/light.png" height="300">
     <img src="specs/screens/popup.png" height="300">
