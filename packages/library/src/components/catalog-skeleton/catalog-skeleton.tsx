@@ -1,13 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import { TitleResults } from '../title-results/title-results';
-import type { CatalogSkeletonProps } from './model-catalog-skeleton';
+import { DEFAULT_PLACEHOLDERS, type CatalogSkeletonProps } from './model-catalog-skeleton';
 import './catalog-skeleton.scss';
 
-const PLACEHOLDERS = Array.from({ length: 9 }, (_, index) => index);
-
 /** Reserves catalog result geometry while the current request is pending. */
-export function CatalogSkeleton({ layout }: CatalogSkeletonProps) {
+export function CatalogSkeleton({ layout, count = DEFAULT_PLACEHOLDERS }: CatalogSkeletonProps) {
   const { t } = useTranslation();
+  const placeholders = Array.from({ length: count }, (_, index) => index);
 
   return (
     <div className="title-results-region" aria-busy="true">
@@ -22,7 +21,7 @@ export function CatalogSkeleton({ layout }: CatalogSkeletonProps) {
             { key: 'rating', label: t('Rating') },
           ]}
         >
-          {PLACEHOLDERS.map((index) => (
+          {placeholders.map((index) => (
             <li key={index} className="catalog-skeleton">
               <div className="catalog-skeleton__cover" />
               <div className="catalog-skeleton__body">

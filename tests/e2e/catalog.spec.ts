@@ -1230,8 +1230,12 @@ test('catalog loading skeletons match grid and list layouts and keep pagination 
 
     if (view === 'list') await page.reload();
 
+    // The skeletons fill one page of the selected size.
     const skeletons = page.locator('.catalog-skeleton');
-    await expect(skeletons).toHaveCount(9);
+    const size = page.getByRole('combobox', { name: 'Per page', exact: true });
+    // The select text also has its arrow, so read the number from it.
+    const count = Number((await size.textContent())?.match(/\d+/)?.[0]);
+    await expect(skeletons).toHaveCount(count);
     const pagination = page.locator('.catalog-page .library-browser__pagination');
     await expect(pagination).toBeVisible();
     await expect(page.getByRole('button', { name: 'Next page', exact: true })).toBeDisabled();

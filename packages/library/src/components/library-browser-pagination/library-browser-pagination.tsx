@@ -6,7 +6,8 @@ import '../../styles/library-pagination.scss';
 import { Button, Icon, IconName } from '@filecab/ui';
 import { SortDirection } from '../../models/sort-direction';
 import { SortControls } from '../sort-controls/sort-controls';
-import { PAGE_SIZE, SORT_ORDER_LABELS } from '../library-browser/model-library-browser';
+import { SORT_ORDER_LABELS } from '../library-browser/model-library-browser';
+import { PageSizeSelect } from '../page-size-select/page-size-select';
 import {
   SORT_FIELDS,
   type LibraryBrowserPaginationProps,
@@ -18,11 +19,14 @@ export function LibraryBrowserPagination({
   start,
   current,
   pages,
+  pageSize,
+  pageSizes,
   sort,
   order,
   onSortChange,
   onOrderChange,
   onPageChange,
+  onPageSizeChange,
 }: LibraryBrowserPaginationProps) {
   const { t } = useTranslation();
   const { locale } = useInterfacePreferences();
@@ -34,10 +38,11 @@ export function LibraryBrowserPagination({
     <div className="library-browser__pagination">
       <span>
         {total
-          ? `${numberFormat.format(start + 1)}–${numberFormat.format(Math.min(start + PAGE_SIZE, total))}`
+          ? `${numberFormat.format(start + 1)}–${numberFormat.format(Math.min(start + pageSize, total))}`
           : '0'}{' '}
         {t('of')} {numberFormat.format(total)}
       </span>
+      <PageSizeSelect size={pageSize} options={pageSizes} onChange={onPageSizeChange} />
       <SortControls
         field={sort}
         fields={SORT_FIELDS.map(({ value, label }) => ({ value, label: t(label) }))}

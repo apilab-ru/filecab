@@ -123,11 +123,11 @@ can have format `movie`, `tv`, `special`, `ova`, `ona` or `music` and stay in th
 
 **LIB-04.** Hide hidden entries and their counts by default. An included status replaces the default hidden exclusion. An excluded status does not. Provide an accessible Hidden filter.
 
-**LIB-05.** Sort by added date, modified date, displayed title, year, rating, status or episode count, in each direction. The default is added date, descending, with 20 entries. Page sizes are 12, 20, 50 and 100. Title order follows the locale. Unknown values sort last in both directions. Ties use the entry ID. Totals count all matches, not only the page.
+**LIB-05.** Sort by added date, modified date, displayed title, year, rating, status or episode count, in each direction. The default is added date, descending. The page size follows the result region, see [Page size](library-ui.md#page-size). Title order follows the locale. Unknown values sort last in both directions. Ties use the entry ID. Totals count all matches, not only the page.
 
-**LIB-06.** Keep the search text, filters, sort and page of the Library and Catalog screens in URL parameters. Omit default values. Ignore a parameter with a value that is not valid. A change of query, filter, sort, category or size resets to page one.
+**LIB-06.** Keep the search text, filters, sort, page and page size of the Library and Catalog screens in URL parameters. Omit default values. Ignore a parameter with a value that is not valid. A change of query, filter, sort, category or size resets to page one.
 
-A change of mode or category in the full page keeps the layout and the filters that the next screen supports. It never keeps the sort, the order or the page. The next screen shows the first page in the default order.
+A change of mode or category in the full page keeps the layout, the page size and the filters that the next screen supports. It never keeps the sort, the order or the page. The next screen shows the first page in the default order.
 
 | Change              | Kept filters                                                       |
 | ------------------- | ------------------------------------------------------------------ |

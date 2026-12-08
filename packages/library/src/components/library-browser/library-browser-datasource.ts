@@ -12,7 +12,7 @@ import { readLibraryRoute, writeLibraryRoute, type LibraryRoute } from '../../do
 import { LibrarySort } from '../../models/library-sort';
 import { SortDirection } from '../../models/sort-direction';
 import type { LibraryBrowserDatasourceInput } from './model-library-browser';
-import { PAGE_SIZE } from './model-library-browser';
+import { selectPageSize } from '../../domain/page-size';
 
 /**
  * Keeps browser filters in the URL and derives the visible, sorted and paginated entries. The
@@ -23,6 +23,7 @@ export function useLibraryBrowserDatasource({
   category,
   mobile = false,
   ready = true,
+  pageSizes,
 }: LibraryBrowserDatasourceInput) {
   const { t } = useTranslation();
   const { locale } = useInterfacePreferences();
@@ -80,7 +81,8 @@ export function useLibraryBrowserDatasource({
     return result * (order === SortDirection.Asc ? 1 : -1) || a.entryId.localeCompare(b.entryId);
   });
 
-  const size = mobile ? MOBILE_BATCH_SIZE : PAGE_SIZE;
+  const pageSize = selectPageSize(pageSizes, route.size).size;
+  const size = mobile ? MOBILE_BATCH_SIZE : pageSize;
   const pages = Math.max(1, Math.ceil(matches.length / size));
   const current = Math.min(page, pages);
   const start = mobile ? 0 : (current - 1) * size;
@@ -122,6 +124,8 @@ export function useLibraryBrowserDatasource({
     matches,
     order,
     pages,
+    pageSize,
+    pageSizes,
     query,
     rows,
     // A click on a card genre shows only the titles of that genre.
@@ -130,6 +134,8 @@ export function useLibraryBrowserDatasource({
     setLayout,
     setOrder: (value: SortDirection) => update({ order: value }),
     setPage: (value: number) => update({ page: value }),
+    // The first option is the default, so the URL omits it.
+    setPageSize: (value: number) => update({ size: value === pageSizes[0] ? null : value }),
     setQuery: (value: string) => update({ query: value }),
     setSort: (value: LibrarySort) => update({ sort: value }),
     /** Applies the filter panel in one URL change, so that the values do not replace each other. */

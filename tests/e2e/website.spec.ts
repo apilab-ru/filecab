@@ -199,6 +199,17 @@ test('mockup library renders actual snapshot cards, filters, pagination and post
       : { schemaVersion: 1, ownerId: 'mockup-owner' };
     await route.fulfill({ headers, json: data });
   });
+  // The default page size fills the result region: two rows of three cards at a height of 733.
+  await page.setViewportSize({ width: 1280, height: 733 });
+  await page.goto('/');
+  await expect(page.locator('.library-browser__pagination')).toContainText('1–6 of 14');
+  await expect(page.locator('.library-card')).toHaveCount(6);
+  await page.getByRole('combobox', { name: 'Per page', exact: true }).click();
+  await expect(page.getByRole('option')).toHaveText([/^6/, /^9/, /^12/]);
+  await page.getByRole('option', { name: '9', exact: true }).click();
+  await expect(page.locator('.library-card')).toHaveCount(9);
+  await expect(page).toHaveURL(/[?&]size=9(&|$)/);
+  // A larger window has larger options. Nine is now the default and fills three rows.
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto('/');
   await expect(page.locator('.library-browser__pagination')).toContainText('1–9 of 14');

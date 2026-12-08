@@ -133,6 +133,7 @@ export const EN = {
   searchLibrary: 'Search your library',
   genres: 'Genres',
   sortBy: 'Sort by',
+  perPage: 'Per page',
   order: 'Order',
   ascending: 'A–Z',
   descending: 'Z–A',

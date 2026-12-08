@@ -24,6 +24,7 @@ import { ResultsNoticeTone } from '../results-notice/model-results-notice';
 import { useLibraryBrowserDatasource } from './library-browser-datasource';
 import { useMobileLayout } from '../../hooks/use-mobile-layout';
 import { useWorkspace } from '../../hooks/use-workspace';
+import { usePageSizeOptions } from '../../hooks/use-page-sizes';
 import type { LibraryBrowserProps } from './model-library-browser';
 
 /**
@@ -41,6 +42,8 @@ export function LibraryBrowser({
   const mobile = useMobileLayout();
   const [panel, setPanel] = useState(false);
   const region = useRef<HTMLDivElement>(null);
+  const section = useRef<HTMLElement>(null);
+  const pageSizes = usePageSizeOptions(section);
   const readOnly = readOnlyEntries !== undefined;
   const available = !readOnly && Boolean(state.repository);
   const entries = readOnlyEntries ?? state.rows.map(({ entry }) => entry);
@@ -57,12 +60,14 @@ export function LibraryBrowser({
     matches,
     order,
     pages,
+    pageSize,
     query,
     rows,
     setGenre,
     setLayout,
     setOrder,
     setPage,
+    setPageSize,
     setQuery,
     setSort,
     setView,
@@ -75,6 +80,7 @@ export function LibraryBrowser({
     mobile,
     // A notice or the loading skeletons replace the results, so the entries are not known.
     ready: !notice && !loading && (available || readOnly),
+    pageSizes,
   });
 
   // A notice or the loading skeletons replace the results, the summary and the pagination.
@@ -105,7 +111,7 @@ export function LibraryBrowser({
   );
 
   return (
-    <section className="library-browser" aria-label={t('library')}>
+    <section ref={section} className="library-browser" aria-label={t('library')}>
       {panel && (
         <LibraryFilterPanel
           open
@@ -150,7 +156,7 @@ export function LibraryBrowser({
         )}
         {loading && !notice && (
           <div role="status" aria-label={t('loadingLibrary')}>
-            <CatalogSkeleton layout={layout} />
+            <CatalogSkeleton layout={layout} count={pageSize} />
           </div>
         )}
         {!replaced && (available || readOnly) && displayed.length === 0 && (
@@ -218,11 +224,14 @@ export function LibraryBrowser({
           start={start}
           current={current}
           pages={pages}
+          pageSize={pageSize}
+          pageSizes={pageSizes}
           sort={sort}
           order={order}
           onSortChange={setSort}
           onOrderChange={setOrder}
           onPageChange={setPage}
+          onPageSizeChange={setPageSize}
         />
       )}
     </section>

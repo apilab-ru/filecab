@@ -139,6 +139,7 @@ export const RU = {
   searchLibrary: 'Поиск в библиотеке',
   genres: 'Жанры',
   sortBy: 'Сортировать',
+  perPage: 'На странице',
   order: 'Порядок',
   ascending: 'А–Я',
   descending: 'Я–А',

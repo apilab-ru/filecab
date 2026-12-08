@@ -1,11 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { Category, CatalogSearchRequest, Locale } from '@filecab/contracts';
+import { readPageSize, selectPageSize } from '../domain/page-size';
 import { useInterfacePreferences } from './use-interface-preferences';
 
 export const CATALOG_FILTER_FIELDS = ['year', 'format', 'type'];
 
-export const CATALOG_PAGE_SIZE = 12;
+/** The mobile catalog loads this many results at a time. */
+export const MOBILE_CATALOG_BATCH_SIZE = 12;
 
 const NUMERIC_FILTERS = new Set(['year']);
 
@@ -22,20 +24,26 @@ function readFilters(parameters: URLSearchParams) {
   );
 }
 
-/** Keeps catalog search options in the route query and resets the page when the scope changes. */
-export function useCatalogRoute(category: Category) {
+/**
+ * Keeps catalog search options in the route query and resets the page when the scope changes. The
+ * desktop layout requests pages of the selected size, one of the given options.
+ */
+export function useCatalogRoute(category: Category, pageSizes: number[], mobile: boolean) {
   const { locale } = useInterfacePreferences();
   const [parameters, setParameters] = useSearchParams();
   const previousScope = useRef({ locale, category });
   const query = parameters.get('q') ?? '';
   const page = Math.max(1, Number(parameters.get('page')) || 1);
   const order = parameters.get('order') || undefined;
+  const pageSize = mobile
+    ? MOBILE_CATALOG_BATCH_SIZE
+    : selectPageSize(pageSizes, readPageSize(parameters)).size;
   const request: CatalogSearchRequest = {
     category,
     query,
     locale: locale as Locale,
     page,
-    pageSize: CATALOG_PAGE_SIZE,
+    pageSize,
     filters: readFilters(parameters),
     order,
   };
@@ -92,7 +100,10 @@ export function useCatalogRoute(category: Category) {
     query,
     page,
     order,
+    pageSize,
     request,
+    // The first option is the default, so the URL omits it.
+    setPageSize: (value: number) => update('size', value === pageSizes[0] ? '' : String(value)),
     value: (key: string) => parameters.get(key) ?? '',
     update,
   };

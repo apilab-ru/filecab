@@ -20,11 +20,8 @@ import { LibraryLayout } from '../../models/library-layout';
 import { useWorkspace } from '../../hooks/use-workspace';
 import { useCatalogSearch } from '../../hooks/use-catalog-search';
 import { useCatalogOrderLabels } from '../../hooks/use-catalog-order-labels';
-import {
-  CATALOG_FILTER_FIELDS,
-  CATALOG_PAGE_SIZE,
-  useCatalogRoute,
-} from '../../hooks/use-catalog-route';
+import { CATALOG_FILTER_FIELDS, useCatalogRoute } from '../../hooks/use-catalog-route';
+import { usePageSizeOptions } from '../../hooks/use-page-sizes';
 import { useMobileLayout } from '../../hooks/use-mobile-layout';
 import { useOnline } from '../../hooks/use-online';
 import { allowedCatalogOptions, parseOrder } from '../../domain/catalog-order';
@@ -46,7 +43,9 @@ export function CatalogPage({ category }: CatalogPageProps) {
   const { t } = useTranslation();
   const { origin } = useWorkspace();
   const mobile = useMobileLayout();
-  const route = useCatalogRoute(category);
+  const section = useRef<HTMLElement>(null);
+  const pageSizes = usePageSizeOptions(section);
+  const route = useCatalogRoute(category, pageSizes, mobile);
   const online = useOnline();
   const [retry, setRetry] = useState(0);
   const [panel, setPanel] = useState(false);
@@ -63,8 +62,7 @@ export function CatalogPage({ category }: CatalogPageProps) {
   const { fieldLabel } = useCatalogOrderLabels();
   const allowed = allowedCatalogOptions(search.capability, route.query);
   const total = search.result?.total;
-  const lastPage =
-    total === undefined ? undefined : Math.max(1, Math.ceil(total / CATALOG_PAGE_SIZE));
+  const lastPage = total === undefined ? undefined : Math.max(1, Math.ceil(total / route.pageSize));
   const layout = route.view === 'list' ? LibraryLayout.List : LibraryLayout.Grid;
 
   useEffect(() => {
@@ -189,7 +187,7 @@ export function CatalogPage({ category }: CatalogPageProps) {
   );
 
   return (
-    <section className="catalog-page" aria-label={t('catalog')}>
+    <section ref={section} className="catalog-page" aria-label={t('catalog')}>
       {panel && (
         <CatalogFilterPanel
           open
@@ -225,7 +223,7 @@ export function CatalogPage({ category }: CatalogPageProps) {
           {search.result && (
             <CatalogResults records={search.result.results} view={route.view} columns={columns} />
           )}
-          {search.loading && online && <CatalogSkeleton layout={layout} />}
+          {search.loading && online && <CatalogSkeleton layout={layout} count={route.pageSize} />}
           {!search.result && (!search.loading || !online) && (
             <div className="title-results-region">{failure}</div>
           )}
@@ -241,7 +239,10 @@ export function CatalogPage({ category }: CatalogPageProps) {
           sortable={Boolean(search.capability?.ordering.length)}
           orders={allowed.orders}
           order={route.order}
+          pageSize={route.pageSize}
+          pageSizes={pageSizes}
           onOrderChange={(value) => route.update('order', value)}
+          onPageSizeChange={route.setPageSize}
           onPageChange={(value) => route.update('page', String(value))}
         />
       )}

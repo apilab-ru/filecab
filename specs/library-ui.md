@@ -260,7 +260,7 @@ Use the [library cards mockup](screens/library-cards.png) as the size reference.
 | Details button  | 22 px                                                                                           |
 | Trash button    | 28 px                                                                                           |
 | List thumbnail  | 40 × 40 px                                                                                      |
-| Library page    | 9 cards                                                                                         |
+| Page            | The page size that the owner selects. See [Page size](#page-size)                               |
 
 Library and catalog cards use the same sizes, also for unsaved results with Add.
 The link dialog uses the same card. Error text can increase the card height. List mode uses one column.
@@ -323,6 +323,20 @@ Do not show an exact page count when the total is unknown.
 - Hide skeleton shapes from assistive technology. Keep the loading status announcement.
 - Disable skeleton animation when the user requests reduced motion.
 - Remove skeletons on success, failure or offline state.
+- Show as many skeleton cards or rows as the page size.
+
+### Page size
+
+The Library and Catalog screens have a "Per page" select in the pagination panel, in the desktop layout.
+
+- Calculate the visible rows from the height of the result region: (region height − 20 + 12) / (202 + 12), rounded down, at least 1. 202 px is the card height, 12 px is the gap and 20 px is the vertical padding of the grid.
+- The options are the column count multiplied by the visible rows, by one more row and by two more rows. For example, with three columns and two visible rows, the options are 6, 9 and 12.
+- The default is the first option, so that the first page fills the result region without a scroll.
+- The largest option is 50, the limit of the catalog API. Reduce the rows when an option is larger.
+- The list layout uses the same options as the grid.
+- Keep a selected size in the `size` URL parameter. Omit the default. Ignore a size that is not an option for the current window, and use the default.
+- Recalculate the options when the window changes size. A selection of a page size returns to page one.
+- The mobile layout does not show the select. It loads 20 library entries or 12 catalog results at a time.
 
 ## Load failure and sign-in states
 

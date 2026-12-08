@@ -9,6 +9,7 @@ import {
   parseOrder,
 } from '../../domain/catalog-order';
 import { SortControls } from '../sort-controls/sort-controls';
+import { PageSizeSelect } from '../page-size-select/page-size-select';
 import { useCatalogOrderLabels } from '../../hooks/use-catalog-order-labels';
 import type { CatalogPaginationProps } from './model-catalog-pagination';
 
@@ -22,8 +23,11 @@ export function CatalogPagination({
   sortable,
   orders,
   order,
+  pageSize,
+  pageSizes,
   onOrderChange,
   onPageChange,
+  onPageSizeChange,
 }: CatalogPaginationProps) {
   const { t } = useTranslation();
   const field = order ? parseOrder(order).field : '';
@@ -36,6 +40,12 @@ export function CatalogPagination({
         {t('page')} {page}
         {lastPage !== undefined ? ` / ${lastPage}` : ''}
       </span>
+      <PageSizeSelect
+        size={pageSize}
+        options={pageSizes}
+        disabled={loading}
+        onChange={onPageSizeChange}
+      />
       {sortable && (
         <SortControls
           field={field}

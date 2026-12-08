@@ -7,11 +7,14 @@ export interface LibraryBrowserPaginationProps {
   start: number;
   current: number;
   pages: number;
+  pageSize: number;
+  pageSizes: number[];
   sort: LibrarySort;
   order: SortDirection;
   onSortChange: (value: LibrarySort) => void;
   onOrderChange: (value: SortDirection) => void;
   onPageChange: (value: number) => void;
+  onPageSizeChange: (value: number) => void;
 }
 
 export const SORT_FIELDS = [

@@ -3,14 +3,17 @@ import { EMPTY_LIBRARY_FILTERS, type LibraryFilters } from '../models/library-fi
 import { LibraryMode } from '../models/library-mode';
 import { LibrarySort } from '../models/library-sort';
 import { SortDirection } from '../models/sort-direction';
+import { readPageSize } from './page-size';
 
-/** The library search, filters, sort and page that the URL holds. See LIB-06. */
+/** The library search, filters, sort, page and page size that the URL holds. See LIB-06. */
 export interface LibraryRoute {
   query: string;
   filters: LibraryFilters;
   sort: LibrarySort;
   order: SortDirection;
   page: number;
+  /** The selected page size, or null for the default. The screen checks it against its options. */
+  size: number | null;
 }
 
 /** The URL parameter of each library filter list. A list repeats its parameter. */
@@ -38,7 +41,7 @@ const BOUND_LIMITS: Record<keyof typeof BOUND_PARAMETERS, number> = {
 };
 
 /** The library parameters that are not filters. They never move to another screen. */
-const LIBRARY_STATE_PARAMETERS = ['q', 'sort', 'order', 'page'];
+const LIBRARY_STATE_PARAMETERS = ['q', 'sort', 'order', 'page', 'size'];
 
 const LIBRARY_FILTER_PARAMETERS = [
   ...Object.values(LIST_PARAMETERS),
@@ -103,6 +106,7 @@ export function readLibraryRoute(parameters: URLSearchParams): LibraryRoute {
     sort: SORTS.has(sort) ? (sort as LibrarySort) : LibrarySort.Added,
     order: order === SortDirection.Asc ? SortDirection.Asc : SortDirection.Desc,
     page: readBound(parameters.get('page'), Number.MAX_SAFE_INTEGER) ?? 1,
+    size: readPageSize(parameters),
   };
 }
 
@@ -138,12 +142,15 @@ export function writeLibraryRoute(parameters: URLSearchParams, route: LibraryRou
 
   if (route.page > 1) next.set('page', String(route.page));
 
+  if (route.size !== null) next.set('size', String(route.size));
+
   return next;
 }
 
 /**
  * Builds the URL parameters of the next screen after a change of mode or category. It keeps the
- * list layout and the filters that the next mode supports, never the sort, the order or the page.
+ * list layout, the page size and the filters that the next mode supports, never the sort, the
+ * order or the page.
  */
 export function carriedParameters(
   parameters: URLSearchParams,
@@ -156,6 +163,10 @@ export function carriedParameters(
     for (const value of parameters.getAll(key)) if (value) next.append(key, value);
 
   if (parameters.get('view') === 'list') next.set('view', 'list');
+
+  const size = readPageSize(parameters);
+
+  if (size !== null) next.set('size', String(size));
 
   return next;
 }

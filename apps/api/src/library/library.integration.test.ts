@@ -451,7 +451,9 @@ test('catalog association uses server metadata and merge keeps the manual identi
   expect(linked.userTitle).toBe('');
   // A mutation returns a compact entry. A read adds the catalog snapshot.
   expect(linked).not.toHaveProperty('snapshot');
-  expect((await (await request(`/entries/${linked.entryId}`)).json()).snapshot).toEqual(snapshot);
+  expect(
+    ((await (await request(`/entries/${linked.entryId}`)).json()) as ServerEntry).snapshot,
+  ).toEqual(snapshot);
   expect((await request('/entries', 'POST', { category: 'anime', catalogId })).status).toBe(409);
   const input = {
     survivorId: manual.entryId,
@@ -478,7 +480,9 @@ test('catalog association uses server metadata and merge keeps the manual identi
     sources: linked.sources,
   });
   expect(entries[0]).not.toHaveProperty('snapshot');
-  expect((await (await request(`/entries/${manual.entryId}`)).json()).snapshot).toEqual(snapshot);
+  expect(
+    ((await (await request(`/entries/${manual.entryId}`)).json()) as ServerEntry).snapshot,
+  ).toEqual(snapshot);
   expect(
     (
       await request(`/entries/${linked.entryId}/restore`, 'POST', {
@@ -788,7 +792,9 @@ test('catalog association HTTP preview validates input and confirms canonical me
     catalogId,
   });
   expect(result.entries[0]).not.toHaveProperty('snapshot');
-  expect((await (await request(`/entries/${manual.entryId}`)).json()).snapshot).toEqual(snapshot);
+  expect(
+    ((await (await request(`/entries/${manual.entryId}`)).json()) as ServerEntry).snapshot,
+  ).toEqual(snapshot);
   expect(
     (await request('/catalog/apply', 'POST', { ...input, previewToken: preview.previewToken }))
       .status,
@@ -1302,7 +1308,9 @@ test('a linked entry stores no snapshot and reads, pulls and compact pushes use 
     where: { id: catalogId },
     data: { snapshot: JSON.parse(JSON.stringify(changed)) },
   });
-  expect((await (await request(`/entries/${linked.entryId}`)).json()).snapshot).toEqual(changed);
+  expect(
+    ((await (await request(`/entries/${linked.entryId}`)).json()) as ServerEntry).snapshot,
+  ).toEqual(changed);
   const pulled = (await (
     await replicate('pull', {
       schemaVersion: 1,

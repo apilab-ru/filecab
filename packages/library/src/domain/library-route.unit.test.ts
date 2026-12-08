@@ -20,6 +20,7 @@ describe('library route', () => {
       sort: LibrarySort.Title,
       order: SortDirection.Asc,
       page: 2,
+      size: 12,
     };
     const parameters = writeLibraryRoute(new URLSearchParams('view=list'), route);
 
@@ -33,7 +34,7 @@ describe('library route', () => {
   it('ignores values that are not valid', () => {
     const route = readLibraryRoute(
       new URLSearchParams(
-        'status=complete&status=unknown&ratingFrom=11&yearFrom=abc&sort=size&order=up&page=-1',
+        'status=complete&status=unknown&ratingFrom=11&yearFrom=abc&sort=size&order=up&page=-1&size=0',
       ),
     );
 
@@ -43,19 +44,20 @@ describe('library route', () => {
       sort: LibrarySort.Added,
       order: SortDirection.Desc,
       page: 1,
+      size: null,
     });
   });
 
   it('keeps only the filters that the next screen supports, never the sort, order or page', () => {
     const library = new URLSearchParams(
-      'q=diaries&status=complete&genre=drama&yearFrom=2010&sort=title&order=asc&page=2&view=list',
+      'q=diaries&status=complete&genre=drama&yearFrom=2010&sort=title&order=asc&page=2&view=list&size=12',
     );
 
     expect(carriedParameters(library, LibraryMode.Library, LibraryMode.Catalog).toString()).toBe(
-      'q=diaries&view=list',
+      'q=diaries&view=list&size=12',
     );
     expect(carriedParameters(library, LibraryMode.Library, LibraryMode.Library).toString()).toBe(
-      'q=diaries&status=complete&genre=drama&yearFrom=2010&view=list',
+      'q=diaries&status=complete&genre=drama&yearFrom=2010&view=list&size=12',
     );
 
     const catalog = new URLSearchParams('q=diaries&year=2015&format=tv&order=year-desc&page=3');

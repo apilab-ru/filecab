@@ -21,9 +21,9 @@ export interface LibraryBrowserDatasourceInput {
   mobile?: boolean;
   /** True when the entries are loaded, so that a missing genre is really missing. */
   ready?: boolean;
+  /** The page size options of the desktop layout. The first is the default. */
+  pageSizes: number[];
 }
-
-export const PAGE_SIZE = 9;
 
 export const RATING_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 

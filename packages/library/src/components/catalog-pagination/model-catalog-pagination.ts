@@ -11,8 +11,11 @@ export interface CatalogPaginationProps {
   sortable: boolean;
   orders: string[];
   order?: string;
+  pageSize: number;
+  pageSizes: number[];
   onOrderChange: (value: string) => void;
   onPageChange: (value: number) => void;
+  onPageSizeChange: (value: number) => void;
 }
 
 export const SORT_FIELD_LABELS = {
