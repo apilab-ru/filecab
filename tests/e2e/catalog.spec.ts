@@ -77,6 +77,8 @@ async function backend(context: BrowserContext, initial: Entry[] = []) {
     reads: 0,
     lostCreateResponse: false,
     failSearch: false,
+    holdCapabilities: null as Promise<void> | null,
+    holdSearch: null as Promise<void> | null,
     previews: 0,
     applies: 0,
     matchJobs: [] as CatalogMatchJob[],
@@ -97,7 +99,9 @@ async function backend(context: BrowserContext, initial: Entry[] = []) {
     if (url.pathname.endsWith('/auth/me'))
       return json({ schemaVersion: 1, ownerId: 'website-owner' });
 
-    if (url.pathname.endsWith('/catalog/capabilities'))
+    if (url.pathname.endsWith('/catalog/capabilities')) {
+      await state.holdCapabilities;
+
       return json({
         schemaVersion: 1,
         defaults: { films: 'fixture', tv: 'fixture', anime: 'fixture' },
@@ -116,12 +120,14 @@ async function backend(context: BrowserContext, initial: Entry[] = []) {
           },
         ],
       });
+    }
 
     if (url.pathname.endsWith('/catalog/genres'))
       return json({ schemaVersion: 1, genres: state.genres });
 
     if (url.pathname.endsWith('/catalog/search')) {
       state.searches.push(url);
+      await state.holdSearch;
 
       if (state.failSearch) return json({ code: 'PROVIDER_UNAVAILABLE' }, 503);
 
@@ -424,6 +430,40 @@ test('entry editor stacks its fields and keeps actions visible in a short viewpo
   await comment.scrollIntoViewIfNeeded();
   await expect(comment).toBeInViewport({ ratio: 1 });
   await expect(save).toBeInViewport({ ratio: 1 });
+});
+
+test('catalog skeletons cover the initial capabilities request and the first result page', async ({
+  page,
+  context,
+}) => {
+  const state = await backend(context);
+  let releaseCapabilities!: () => void;
+  let releaseSearch!: () => void;
+  state.holdCapabilities = new Promise<void>((resolve) => {
+    releaseCapabilities = resolve;
+  });
+  state.holdSearch = new Promise<void>((resolve) => {
+    releaseSearch = resolve;
+  });
+  try {
+    await page.goto('/catalog/films');
+    const skeleton = page.locator('.catalog-page .catalog-skeleton').first();
+    await expect(skeleton).toBeVisible();
+    expect(state.searches).toHaveLength(0);
+
+    releaseCapabilities();
+    await expect.poll(() => state.searches.length).toBe(1);
+    await expect(skeleton).toBeVisible();
+
+    releaseSearch();
+    await expect(page.locator('.catalog-page .library-card__title:visible')).toHaveText(
+      'Catalog title',
+    );
+    await expect(skeleton).toHaveCount(0);
+  } finally {
+    releaseCapabilities();
+    releaseSearch();
+  }
 });
 
 test('catalog debounce, late responses, errors and hasMore retain the latest search', async ({

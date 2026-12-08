@@ -70,6 +70,7 @@ export function useCatalogSearch(
     };
   }, [origin, key, canSearch, retry]);
   const result = state.result?.key === key && !state.error ? state.result.response : null;
+  const loadingCapabilities = !state.capabilities && !state.capabilityError;
 
   return {
     capabilities: state.capabilities,
@@ -78,6 +79,6 @@ export function useCatalogSearch(
     canSearch,
     result,
     failed: state.error === key,
-    loading: canSearch && !result && state.error !== key,
+    loading: enabled && (loadingCapabilities || (canSearch && !result && state.error !== key)),
   };
 }
