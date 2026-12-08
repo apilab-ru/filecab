@@ -102,7 +102,7 @@ entries and devices do not copy them.
 ### Localization
 
 - Return the requested locale. Titles and descriptions use the language maps in [Titles and descriptions](domain-contract.md#titles-and-descriptions).
-- Title fallback: the title of the locale, then a regional variant of the locale, then the first other title, then a localized "unavailable" label.
+- Title fallback: see the title row of [LANG-03](functionality.md#10-english-and-russian). A localized "unavailable" label shows when the snapshot has no title.
 - Descriptions and genres use their own fallbacks. See [LANG-03](functionality.md#10-english-and-russian).
 - Refreshing one language replaces only the value of that language. It never removes another language or changes user text.
 - Machine translation and cross-language search are optional.

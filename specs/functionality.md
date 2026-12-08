@@ -181,11 +181,20 @@ can have format `movie`, `tv`, `special`, `ova`, `ona` or `music` and stay in th
 
 **LANG-03.** Use the requested locale for titles, descriptions and genres.
 
-| Field       | Fallback order                                                                   |
-| ----------- | -------------------------------------------------------------------------------- |
-| Title       | A regional variant of the locale, the first other title, localized "unavailable" |
-| Description | The other locale, card comment, localized empty text                             |
-| Genre       | Another label, stable key                                                        |
+| Field       | Fallback order                                       |
+| ----------- | ---------------------------------------------------- |
+| Title       | See the title order below                            |
+| Description | The other locale, card comment, localized empty text |
+| Genre       | Another label, stable key                            |
+
+The title order for each locale. A title key with a script, for example `ja-Latn`, is a Latin title when the script is `Latn`.
+
+| Locale | Title order                                                                                                      |
+| ------ | ---------------------------------------------------------------------------------------------------------------- |
+| `en`   | `en`, a regional variant of `en`, a key with the `Latn` script, a title with only Latin letters, the first title |
+| `ru`   | `ru`, a regional variant of `ru`, `en`, a key with the `Latn` script, the first title                            |
+
+If the snapshot has no title, show a localized "unavailable" label.
 
 An entry with a catalog link shows the catalog title in the requested locale. Its user title shows only when the snapshot has no title. An entry without a catalog link shows its user title first, then the snapshot title.
 

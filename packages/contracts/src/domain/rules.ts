@@ -120,13 +120,43 @@ export function titleFor(
   return value ? localized(value, locale) : ownText(unavailableLabel, locale, 'fallback');
 }
 
-/** Selects the snapshot title for a locale, then a regional variant, then the first other title. */
+/** Tests one title of a snapshot: its language key and its text. */
+type TitleMatch = (language: string, text: string) => boolean;
+
+/** Finds a letter that is not Latin. */
+const NON_LATIN_LETTER = /[^\P{L}\p{Script=Latin}]/u;
+
+/** Matches a title key with the Latin script, for example `ja-Latn`. */
+const latinKey: TitleMatch = (language) => language.split('-').includes('Latn');
+
+/** The title order of each locale before the first title. See LANG-03. */
+const TITLE_ORDER: Readonly<Record<Locale, readonly TitleMatch[]>> = {
+  [Locale.En]: [
+    (language) => language === Locale.En,
+    (language) => language.startsWith(`${Locale.En}-`),
+    latinKey,
+    (_language, text) => LATIN.test(text) && !NON_LATIN_LETTER.test(text),
+  ],
+  [Locale.Ru]: [
+    (language) => language === Locale.Ru,
+    (language) => language.startsWith(`${Locale.Ru}-`),
+    (language) => language === Locale.En,
+    latinKey,
+  ],
+};
+
+/** Selects the snapshot title in the title order of the locale, then the first title. */
 function catalogTitle(snapshot: Snapshot, locale: Locale): KeyedText | undefined {
   const entries = Object.entries(snapshot.titles);
-  const match =
-    entries.find(([language]) => language === locale) ??
-    entries.find(([language]) => language.startsWith(`${locale}-`)) ??
-    entries[0];
+  let match: [string, string] | undefined;
+
+  for (const matches of TITLE_ORDER[locale]) {
+    match = entries.find(([language, text]) => matches(language, text));
+
+    if (match) break;
+  }
+
+  match ??= entries[0];
 
   return match ? { language: match[0], text: match[1] } : undefined;
 }
