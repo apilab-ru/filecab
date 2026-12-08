@@ -159,6 +159,12 @@ Git ignores the generated Prisma source. The API build and typecheck generate it
 
 Install Chromium once with `pnpm exec playwright install chromium`.
 
+`pnpm test:e2e` and `pnpm test:replication` build the extension in development mode with
+`build:dev`. This build reads `apps/extension/.env.development` when it exists, never
+`.env.production`. Without that file, the extension uses the local API at
+`http://127.0.0.1:3001`, which the browser tests mock. The tests start the website with the
+Vite development server.
+
 ### Database tests
 
 Database tests do not read `apps/api/.env`. In the shell, set `DATABASE_URL` to the

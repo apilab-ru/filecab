@@ -1,0 +1,123 @@
+@use '@filecab/library/styles/breakpoints.scss';
+
+.home-header {
+  position: relative;
+  border-bottom: 1px solid var(--fc-border);
+  background: var(--fc-surface);
+
+  &__inner {
+    display: flex;
+    align-items: center;
+    gap: 40px;
+    max-width: 1056px;
+    min-height: 72px;
+    margin: 0 auto;
+    padding: 0 24px;
+
+    @media #{breakpoints.$mobile} {
+      gap: 12px;
+      min-height: 48px;
+      padding: 0 12px;
+    }
+  }
+
+  &__brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--fc-text);
+    font-size: 22px;
+    font-weight: 800;
+    text-decoration: none;
+
+    @media #{breakpoints.$mobile} {
+      margin-right: auto;
+      font-size: 19px;
+    }
+  }
+
+  &__navigation {
+    display: flex;
+    gap: 24px;
+    margin-right: auto;
+
+    // The menu opens below the header and covers the page.
+    @media #{breakpoints.$mobile} {
+      display: none;
+      position: absolute;
+      top: 100%;
+      right: 0;
+      left: 0;
+      z-index: 10;
+      flex-direction: column;
+      gap: 0;
+      padding: 8px 12px 12px;
+      border-bottom: 1px solid var(--fc-border);
+      background: var(--fc-surface);
+      box-shadow: 0 12px 24px #0001;
+
+      .home-header[data-open] & {
+        display: flex;
+      }
+    }
+  }
+
+  &__link {
+    color: var(--fc-text);
+    font-size: 15px;
+    font-weight: 500;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--fc-accent);
+    }
+
+    @media #{breakpoints.$mobile} {
+      padding: 12px 4px;
+      font-size: 17px;
+    }
+  }
+
+  &__library {
+    display: none;
+    padding: 6px 12px;
+    border-radius: 8px;
+    background: var(--fc-selected);
+    color: var(--fc-accent);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+
+    @media #{breakpoints.$mobile} {
+      display: inline-flex;
+    }
+  }
+
+  &__chrome {
+    @media #{breakpoints.$mobile} {
+      display: none;
+    }
+  }
+
+  &__menu {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--fc-text);
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 3px solid var(--fc-accent);
+    }
+
+    @media #{breakpoints.$mobile} {
+      display: inline-flex;
+    }
+  }
+}

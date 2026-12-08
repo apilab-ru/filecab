@@ -40,7 +40,8 @@ describe target behavior, not implementation status.
 [Dark layout](screens/dark.png) · [Light colors](screens/light.png) · [Library cards](screens/library-cards.png) ·
 [Light list](screens/light-list.png) · [Popup](screens/popup.png) ·
 [Settings](screens/settings.png) · [Entry editor](screens/entry-editor.png) ·
-[Catalog match dialog](screens/catalog-match-resolve-dialog.png)
+[Catalog match dialog](screens/catalog-match-resolve-dialog.png) · [Website home](screens/home.png) ·
+[Website home, mobile](screens/home-mobile.png)
 
 Figma: https://www.figma.com/design/jeP8zMiyIcu38cg9yhp2uD/Filecab?node-id=0-1&t=R5cz4jW1bEjVudbf-1
 

@@ -28,4 +28,13 @@ export enum IconName {
   Edit = 'pencil',
   Alert = 'alert-triangle',
   User = 'user',
+  Forward = 'arrow-right',
+  Eye = 'eye',
+  Play = 'play',
+  Offline = 'wifi-off',
+  Download = 'download',
+  Users = 'users',
+  Copy = 'copy',
+  Menu = 'menu',
+  Extension = 'puzzle',
 }

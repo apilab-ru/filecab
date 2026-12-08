@@ -5,7 +5,7 @@ import { Category, Status, emptySnapshot } from '../../packages/contracts/src/in
 test('website bootstraps without extension APIs or console errors', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto('/');
+  await page.goto('/library/anime');
   await expect(page).toHaveTitle('Filecab');
   await expect(page.getByRole('button', { name: 'Library', exact: true })).toHaveAttribute(
     'aria-current',
@@ -201,7 +201,7 @@ test('mockup library renders actual snapshot cards, filters, pagination and post
   });
   // The default page size fills the result region: two rows of three cards at a height of 733.
   await page.setViewportSize({ width: 1280, height: 733 });
-  await page.goto('/');
+  await page.goto('/library/anime');
   await expect(page.locator('.library-browser__pagination')).toContainText('1–6 of 14');
   await expect(page.locator('.library-card')).toHaveCount(6);
   await page.getByRole('combobox', { name: 'Per page', exact: true }).click();
@@ -211,7 +211,7 @@ test('mockup library renders actual snapshot cards, filters, pagination and post
   await expect(page).toHaveURL(/[?&]size=9(&|$)/);
   // A larger window has larger options. Nine is now the default and fills three rows.
   await page.setViewportSize({ width: 1280, height: 1000 });
-  await page.goto('/');
+  await page.goto('/library/anime');
   await expect(page.locator('.library-browser__pagination')).toContainText('1–9 of 14');
   await expect(page.locator('.library-card')).toHaveCount(9);
   await expect(page.locator('.library-card__placeholder')).toHaveCount(9);
@@ -290,7 +290,7 @@ test('website snapshot errors remain distinct from an empty library and can be r
 
     await route.fulfill({ headers, json: { schemaVersion: 1, ownerId: 'retry-owner' } });
   });
-  await page.goto('/');
+  await page.goto('/library/anime');
   await expect(page.getByRole('alert')).toContainText('Can’t load data');
   await expect(page.getByText('Your library is empty.', { exact: false })).toHaveCount(0);
   await expect(page.getByRole('searchbox', { name: 'Search your library' })).toBeDisabled();
@@ -321,7 +321,7 @@ test('the website library shows skeleton cards while it loads, without a loading
 
     await route.fulfill({ headers, json: { schemaVersion: 1, ownerId: 'loading-owner' } });
   });
-  await page.goto('/');
+  await page.goto('/library/anime');
   const loading = page.getByRole('status', { name: 'Loading your library…' });
   await expect(loading.locator('.catalog-skeleton').first()).toBeVisible();
   await expect(page.getByText('Loading your library…', { exact: false })).toHaveCount(0);
@@ -346,7 +346,7 @@ test('a signed-out website library asks to sign in and opens Settings', async ({
       json: { code: 'UNAUTHORIZED' },
     });
   });
-  await page.goto('/');
+  await page.goto('/library/anime');
   await expect(page.getByRole('heading', { name: 'You’re not signed in' })).toBeVisible();
   await expect(page.getByText('Your library is empty.', { exact: false })).toHaveCount(0);
   await page.getByRole('button', { name: 'Go to Settings', exact: true }).click();

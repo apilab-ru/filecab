@@ -1,0 +1,319 @@
+@use '@filecab/library/styles/breakpoints.scss';
+
+// The section links of the home page scroll smoothly. The page scrolls the root element, so the
+// rule applies to it only while the home page is open.
+:root:has(.home-page) {
+  @media (prefers-reduced-motion: no-preference) {
+    scroll-behavior: smooth;
+  }
+}
+
+.home-page {
+  --home-primary: #3451cd;
+  --home-primary-hover: #2945bc;
+  min-height: 100dvh;
+  background: var(--fc-surface);
+  color: var(--fc-text);
+
+  &__section {
+    padding: 72px 0;
+    border-bottom: 1px solid var(--fc-border);
+
+    @media #{breakpoints.$mobile} {
+      padding: 32px 0;
+    }
+
+    &--tinted {
+      background: var(--fc-bg);
+    }
+  }
+
+  &__inner {
+    max-width: 1056px;
+    margin: 0 auto;
+    padding: 0 24px;
+
+    @media #{breakpoints.$mobile} {
+      padding: 0 12px;
+    }
+  }
+
+  &__heading {
+    margin: 0 0 12px;
+    font-size: 34px;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -1px;
+
+    @media #{breakpoints.$mobile} {
+      font-size: 24px;
+      letter-spacing: -0.5px;
+    }
+  }
+
+  &__lead {
+    margin: 0;
+    color: var(--fc-muted);
+    font-size: 18px;
+    line-height: 1.5;
+
+    @media #{breakpoints.$mobile} {
+      font-size: 16px;
+    }
+  }
+
+  &__steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 32px;
+    margin: 40px 0 0;
+    padding: 0;
+    list-style: none;
+
+    @media (max-width: 900px) {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+    }
+
+    @media #{breakpoints.$mobile} {
+      margin-top: 20px;
+    }
+  }
+
+  &__step {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+
+    @media (max-width: 900px) {
+      flex-direction: row;
+      gap: 16px;
+    }
+  }
+
+  &__step-number {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--home-primary);
+    color: #fff;
+    font-weight: 700;
+
+    @media #{breakpoints.$mobile} {
+      width: 26px;
+      height: 26px;
+      font-size: 14px;
+    }
+  }
+
+  &__item-title {
+    margin: 0 0 8px;
+    font-size: 19px;
+    font-weight: 700;
+
+    @media #{breakpoints.$mobile} {
+      margin-bottom: 4px;
+      font-size: 16px;
+    }
+  }
+
+  &__item-text {
+    margin: 0;
+    color: var(--fc-muted);
+    font-size: 15px;
+    line-height: 1.5;
+
+    @media #{breakpoints.$mobile} {
+      font-size: 14px;
+    }
+  }
+
+  &__features {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin: 36px 0 0;
+    padding: 0;
+    list-style: none;
+
+    @media (max-width: 900px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    @media #{breakpoints.$mobile} {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 8px;
+      margin-top: 20px;
+    }
+  }
+
+  &__feature {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 22px;
+    border: 1px solid var(--fc-border);
+    border-radius: 12px;
+    background: var(--fc-surface);
+
+    @media #{breakpoints.$mobile} {
+      flex-direction: row;
+      gap: 14px;
+      padding: 14px;
+    }
+  }
+
+  &__feature-icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background: var(--fc-selected);
+    color: var(--fc-accent);
+
+    @media #{breakpoints.$mobile} {
+      width: 32px;
+      height: 32px;
+
+      .fc-icon {
+        width: 16px;
+        height: 16px;
+      }
+    }
+  }
+
+  &__share {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 474px);
+    grid-template-areas:
+      'text examples'
+      'browse examples';
+    align-items: center;
+    gap: 24px 72px;
+
+    @media (max-width: 900px) {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        'text'
+        'examples'
+        'browse';
+    }
+  }
+
+  &__share-text {
+    grid-area: text;
+    align-self: end;
+  }
+
+  &__browse {
+    grid-area: browse;
+    align-self: start;
+    justify-self: start;
+
+    @media #{breakpoints.$mobile} {
+      justify-self: stretch;
+    }
+  }
+
+  .sample-libraries {
+    grid-area: examples;
+  }
+
+  &__cta-section {
+    padding: 80px 0;
+
+    @media #{breakpoints.$mobile} {
+      padding: 32px 0;
+    }
+  }
+
+  &__cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 48px 32px;
+    border-radius: 24px;
+    background: var(--home-primary);
+    color: #fff;
+
+    @media #{breakpoints.$mobile} {
+      padding: 28px 16px 16px;
+      border-radius: 18px;
+    }
+  }
+
+  &__cta-title {
+    margin: 0 0 8px;
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: -1px;
+
+    @media #{breakpoints.$mobile} {
+      font-size: 24px;
+    }
+  }
+
+  &__cta-lead {
+    margin: 0;
+    color: #fffd;
+    font-size: 18px;
+
+    @media #{breakpoints.$mobile} {
+      font-size: 16px;
+    }
+  }
+
+  &__cta-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+
+    @media #{breakpoints.$mobile} {
+      flex-basis: 100%;
+    }
+  }
+
+  &__cta-chrome {
+    border-color: #fff;
+    background: #fff;
+    color: var(--home-primary);
+
+    &:hover {
+      background: #eef2ff;
+    }
+
+    @media #{breakpoints.$mobile} {
+      display: none;
+    }
+  }
+
+  &__cta-library {
+    border-color: #fff;
+    background: transparent;
+    color: #fff;
+
+    &:hover {
+      background: #fff2;
+    }
+
+    // On a phone, Open web library is the only action. It takes the look of the main action.
+    @media #{breakpoints.$mobile} {
+      flex: 1;
+      background: #fff;
+      color: var(--home-primary);
+
+      &:hover {
+        background: #eef2ff;
+      }
+    }
+  }
+}

@@ -1,0 +1,50 @@
+// Link buttons of the home page. The header, the hero, the Share section and the call to action use them.
+.home-button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 1px solid var(--fc-border);
+  border-radius: 10px;
+  background: var(--fc-surface);
+  color: var(--fc-text);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--fc-selected);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--fc-accent);
+    outline-offset: 3px;
+  }
+
+  &--primary {
+    border-color: var(--home-primary);
+    background: var(--home-primary);
+    color: #fff;
+
+    &:hover {
+      background: var(--home-primary-hover);
+    }
+  }
+
+  &--small {
+    min-height: 42px;
+    padding: 0 16px;
+    font-size: 16px;
+  }
+
+  &--wide {
+    @media (max-width: 600px) {
+      width: 100%;
+    }
+  }
+}

@@ -39,13 +39,15 @@ Optional ideas are in the [Roadmap](roadmap.md#ideas). They are not in the relea
 
 **NAV-01.** The popup has Page, Search and Settings, and an external link that opens the full page in a new tab. The popup starts on Page. Search must work when page parsing fails.
 
-**NAV-02.** The full page and the website have Library and Catalog routes for anime, films and TV. They start on Library. Unknown and legacy paths go to the Anime Library. Popup Back follows [Popup routes](library-ui.md#popup-routes).
+**NAV-02.** The full page and the website have Library and Catalog routes for anime, films and TV. The extension full page starts on Library. Unknown and legacy paths go to the Anime Library. Popup Back follows [Popup routes](library-ui.md#popup-routes).
 
 **NAV-03.** The website supports the core library operations without extension APIs. Only the extension reads the active tab. The website adds titles from the catalog and from imports. Only the popup offers manual entry.
 
 **NAV-04.** Explain unavailable tabs, restricted URLs and parser failures. Offer Retry or manual entry. The Search tab stays available. Never show these failures as an empty search result.
 
 **NAV-05.** Navigation does not close an open editor and does not ask about unsaved changes. Cancel and Escape close the editor and discard its changes without a prompt. Reload and close do not warn. Do not promise popup draft recovery.
+
+**NAV-06.** The website root `/` shows the [home page](library-ui.md#website-home-page) to all visitors, also when they are signed in. The home page links to the Chrome Web Store, the web library and the public libraries page `/public-libs`.
 
 ## 3. Domain, identity and validation
 

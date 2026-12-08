@@ -1,0 +1,20 @@
+.popup-preview {
+  width: 380px;
+  max-width: 100%;
+  margin: 0;
+  border: 1px solid var(--fc-border);
+  border-radius: 16px;
+  background: var(--fc-surface);
+  box-shadow: 0 24px 60px #3451cd1f;
+  overflow: hidden;
+
+  &__popup {
+    display: grid;
+
+    // The popup fills the card. On narrow screens, it is narrower than in the extension.
+    .popup {
+      width: auto;
+      min-width: 0;
+    }
+  }
+}

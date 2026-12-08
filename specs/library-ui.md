@@ -18,7 +18,7 @@ and [SVG icons](../apps/extension/public/icons). Keep their data. Do not redraw 
 | Results      | Poster cards with status, year, progress and rating. Search and filter toolbar, status tabs, grid and list switch, pagination.                                                         |
 | Scrolling    | At a height of 732 CSS px or more, the page fits the viewport and only results scroll. Category and filter controls stay above. Sort by, Order and pagination stay below. No overlays. |
 | Cards        | At 732 px, four columns show two complete rows with metadata. Titles keep two lines. Badges leave space for the menu.                                                                  |
-| Data         | Show actual saved data. Never show bundled mockup samples. A poster failure keeps the actions.                                                                                         |
+| Data         | Show actual saved data. Never show bundled mockup samples, except in the home page popup preview. A poster failure keeps the actions.                                                  |
 | Availability | Keep extension edit, delete, Undo and recovery available. The website reads the complete owner library and shows signed-out, empty and unavailable states separately.                  |
 
 ## Settings
@@ -423,17 +423,19 @@ define the layout of the website root `/`. The extension full page has no home p
 | Section        | Required behavior                                                                                                                                         |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Header         | Logo, Features, Public libraries and Web library links, and Add to Chrome. On narrow screens, show the logo, Web library and a menu button for the links. |
-| Hero           | Title, description, Add to Chrome, Open web library, and a static popup preview. The preview is an illustration. It has no controls and no saved data.    |
+| Hero           | Title, description, Add to Chrome, Open web library, and the popup preview.                                                                               |
 | How it works   | Three numbered steps.                                                                                                                                     |
 | Features       | Six feature cards. Features and the menu link go to this section.                                                                                         |
-| Share          | Public library text, the example public libraries and Browse public libraries. Public libraries and the menu link go to this section.                     |
+| Share          | Public library text, the sample public libraries and Browse public libraries. Public libraries and the menu link go to this section.                      |
 | Call to action | Add to Chrome and Open web library on a colored panel.                                                                                                    |
 | Footer         | Logo, Web library, Public libraries and Settings links, and the language control.                                                                         |
 
+- The popup preview shows the real popup on the Page tab with sample data. The sample is one saved anime entry that holds the sample page link. The preview is read-only: it does not take focus or clicks, does not save and does not send catalog requests. It follows the selected language and theme.
 - Add to Chrome opens the [Chrome Web Store page](https://chromewebstore.google.com/detail/poiackckjbminlmppejhfkmjkfpfegkd) in a new tab.
 - Open web library and Web library open `/library/anime`. Settings opens `/settings`.
 - On narrow screens, replace Add to Chrome with a note: the extension runs in Chrome on a computer. Show Open web library and "Copy link to install on computer". The copy action puts the Chrome Web Store address on the clipboard and announces the result.
+- An address with a section anchor, such as `/#features` or `/#share`, opens the page at that section. Section links scroll smoothly. When the user asks for reduced motion, they jump.
 - The menu button shows and hides the header links. It sets `aria-expanded`. A link selection and Escape close the menu.
-- The example public libraries come from `VITE_FEATURED_PUBLIC_LIBRARIES`, in that order. Each example links to `/u/:username` and shows the first letter, the username and the number of shared titles. Read the number anonymously from the public library route. Hide an example that does not exist or is not public. Show the example without the number while the number loads or when the request fails.
-- Browse public libraries opens the first example. Without examples, hide the list and the button.
+- The Share section shows three sample public libraries: vik with 265 titles, mira with 148 titles and kenji with 93 titles. Each sample shows the first letter, the username and the number of titles. The samples are an illustration. They are not links and send no requests.
+- Browse public libraries opens `/public-libs`.
 - The language control changes the interface language, as in Settings. The page follows the selected theme.

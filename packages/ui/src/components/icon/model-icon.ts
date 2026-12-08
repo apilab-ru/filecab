@@ -34,4 +34,13 @@ export const ASSETS: Record<IconName, string> = {
   sliders: new URL('../../assets/icons/sliders.svg', import.meta.url).href,
   'alert-triangle': new URL('../../assets/icons/alert-triangle.svg', import.meta.url).href,
   user: new URL('../../assets/icons/user.svg', import.meta.url).href,
+  'arrow-right': new URL('../../assets/icons/arrow-right.svg', import.meta.url).href,
+  eye: new URL('../../assets/icons/eye.svg', import.meta.url).href,
+  play: new URL('../../assets/icons/play.svg', import.meta.url).href,
+  'wifi-off': new URL('../../assets/icons/wifi-off.svg', import.meta.url).href,
+  download: new URL('../../assets/icons/download.svg', import.meta.url).href,
+  users: new URL('../../assets/icons/users.svg', import.meta.url).href,
+  copy: new URL('../../assets/icons/copy.svg', import.meta.url).href,
+  menu: new URL('../../assets/icons/menu.svg', import.meta.url).href,
+  puzzle: new URL('../../assets/icons/puzzle.svg', import.meta.url).href,
 };

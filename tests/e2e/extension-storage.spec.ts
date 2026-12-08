@@ -1238,15 +1238,18 @@ test('popup uses the existing brand icon, compact header actions and Page/Search
     expect(iconResults.length).toBeGreaterThan(2);
     expect(iconResults.every(Boolean)).toBe(true);
     await page.screenshot({ path: 'test-results/settings-popup-light.png', fullPage: true });
-    await page
-      .getByRole('group', { name: 'Appearance' })
-      .getByRole('button', { name: 'Dark', exact: true })
-      .click();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await page.screenshot({ path: 'test-results/settings-popup-dark.png', fullPage: true });
+    // The popup uses the theme of the active page, so its Settings have no theme choice.
+    await expect(page.getByRole('group', { name: 'Appearance' })).toHaveCount(0);
     const full = await context.newPage();
     await full.setViewportSize({ width: 1100, height: 820 });
     await full.goto(`${origin}/full-page.html#/settings`);
+    await full
+      .getByRole('group', { name: 'Appearance' })
+      .getByRole('button', { name: 'Dark', exact: true })
+      .click();
+    // The popup page itself is the active tab here. It cannot be read, so the setting applies.
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await page.screenshot({ path: 'test-results/settings-popup-dark.png', fullPage: true });
     await expect(full.getByRole('heading', { name: 'Account', exact: true })).toBeVisible();
     await expect(full.getByRole('heading', { name: 'Public library' })).toHaveCount(0);
     await expect(full.getByRole('textbox', { name: 'Username' })).toHaveCount(0);

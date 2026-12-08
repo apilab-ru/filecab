@@ -4,7 +4,6 @@ import { createRoot } from 'react-dom/client';
 import {
   AuthProvider,
   ApplicationShell,
-  FullPage,
   RouterMode,
   WorkspaceProvider,
   websitePreferences,
@@ -12,8 +11,7 @@ import {
 import { QueryClientProvider } from '@tanstack/react-query';
 import { API_ORIGIN, queryClient } from './auth/session';
 import './styles.scss';
-import { OnlineLibrary } from './online-library/components/online-library/online-library';
-import { PublicLibrary } from './public-library/components/public-library/public-library';
+import { WebsiteContent } from './website-content/website-content';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -21,12 +19,7 @@ createRoot(document.getElementById('root')!).render(
       <AuthProvider repository={authRepository}>
         <ApplicationShell storage={websitePreferences} routerMode={RouterMode.Browser}>
           <WorkspaceProvider origin={API_ORIGIN}>
-            <FullPage
-              renderLibrary={(category) => <OnlineLibrary category={category} />}
-              renderPublicLibrary={(username, category) => (
-                <PublicLibrary username={username} category={category} />
-              )}
-            />
+            <WebsiteContent />
           </WorkspaceProvider>
         </ApplicationShell>
       </AuthProvider>

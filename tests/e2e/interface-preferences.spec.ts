@@ -56,7 +56,11 @@ test('composed extension layouts share preferences across surfaces and keep open
     await expect(fullPage.getByLabel('Название', { exact: true })).toHaveValue(
       'Keep this unsaved draft',
     );
-    await popup.getByRole('button', { name: 'Тёмное', exact: true }).click();
+    // The popup has no theme choice. The theme setting is in the full page Settings.
+    await expect(popup.getByRole('button', { name: 'Тёмное', exact: true })).toHaveCount(0);
+    const settings = await context.newPage();
+    await settings.goto(`${origin}/full-page.html#/settings`);
+    await settings.getByRole('button', { name: 'Тёмное', exact: true }).click();
     await expect(fullPage.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect(fullPage.getByLabel('Название', { exact: true })).toHaveValue(
       'Keep this unsaved draft',
@@ -67,10 +71,8 @@ test('composed extension layouts share preferences across surfaces and keep open
     await expect(popup.getByRole('combobox', { name: 'Язык', exact: true })).toContainText(
       'Русский',
     );
-    await expect(popup.getByRole('button', { name: 'Тёмное', exact: true })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    // The active tab is the popup page itself, which cannot be read, so the popup uses the setting.
+    await expect(popup.locator('html')).toHaveAttribute('data-theme', 'dark');
     await popup.getByRole('button', { name: 'Назад', exact: true }).click();
     await expect(popup).toHaveURL(/#\/page\/anime$/);
   } finally {

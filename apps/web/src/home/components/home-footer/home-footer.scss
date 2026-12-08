@@ -1,0 +1,67 @@
+@use '@filecab/library/styles/breakpoints.scss';
+
+.home-footer {
+  border-top: 1px solid var(--fc-border);
+  background: var(--fc-surface);
+
+  &__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    max-width: 1056px;
+    margin: 0 auto;
+    padding: 28px 24px;
+
+    @media #{breakpoints.$mobile} {
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 20px 12px 28px;
+    }
+  }
+
+  &__navigation {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 24px;
+
+    @media #{breakpoints.$mobile} {
+      gap: 12px 20px;
+    }
+  }
+
+  &__brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+
+    @media #{breakpoints.$mobile} {
+      flex-basis: 100%;
+    }
+  }
+
+  &__link {
+    color: var(--fc-text);
+    font-size: 14px;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--fc-accent);
+    }
+  }
+
+  &__language {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--fc-muted);
+
+    .fc-icon {
+      width: 16px;
+      height: 16px;
+    }
+  }
+}
