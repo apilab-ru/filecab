@@ -61,7 +61,6 @@ export function LibraryBrowserPagination({
         {pageNumbers.map((number) => (
           <Button
             key={number}
-            className={number === current ? 'library-browser__page' : undefined}
             aria-current={number === current ? 'page' : undefined}
             onClick={() => onPageChange(number)}
           >

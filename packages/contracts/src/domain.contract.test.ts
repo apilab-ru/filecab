@@ -322,6 +322,35 @@ describe('language fallback and metadata enrichment', () => {
     expect(genreLabelFor('unknown', genres, Locale.En)).toBe('unknown');
   });
 
+  test('prefers a Latin title to the first title when the locale has no title', () => {
+    const anime: Snapshot = {
+      ...emptySnapshot(),
+      titles: { ja: 'デス・パレード', 'ja-Latn': 'Death Parade', ru: 'Парад смерти' },
+    };
+    expect(titleFor(anime, Locale.En, 'Unavailable')).toMatchObject({
+      text: 'Death Parade',
+      language: 'ja-Latn',
+    });
+    expect(titleFor(anime, Locale.Ru, 'Нет')).toMatchObject({ text: 'Парад смерти' });
+
+    const noRussian = { ...anime, titles: { ja: 'デス・パレード', 'ja-Latn': 'Desu Parēdo' } };
+    expect(titleFor(noRussian, Locale.Ru, 'Нет')).toMatchObject({ text: 'Desu Parēdo' });
+    expect(
+      titleFor(
+        { ...anime, titles: { ja: 'ファイナルファンタジー', ko: 'Final Fantasy' } },
+        Locale.En,
+        'Unavailable',
+      ),
+    ).toMatchObject({ text: 'Final Fantasy', language: 'ko' });
+    expect(
+      titleFor(
+        { ...anime, titles: { ja: 'デス・パレード', en: 'Death Parade' } },
+        Locale.Ru,
+        'Нет',
+      ),
+    ).toMatchObject({ text: 'Death Parade', language: 'en' });
+  });
+
   test('title maps keep the first title of each language code and skip tags that are not languages', () => {
     expect(
       titlesFrom([

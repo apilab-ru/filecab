@@ -60,9 +60,7 @@ export function CatalogPagination({
         >
           <Icon name={IconName.Previous} />
         </Button>
-        <Button className="library-browser__page" aria-current="page">
-          {page}
-        </Button>
+        <Button aria-current="page">{page}</Button>
         <Button
           aria-label={t('nextPage')}
           disabled={loading || !hasMore}

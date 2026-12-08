@@ -49,6 +49,14 @@
     .fc-button {
       min-height: 30px;
       padding: 4px 8px;
+
+      &[aria-current='page'] {
+        border-color: var(--fc-accent);
+        background: var(--fc-accent);
+        color: var(--fc-surface);
+        font-weight: 600;
+        cursor: default;
+      }
     }
 
     @media (max-width: 1200px) {
