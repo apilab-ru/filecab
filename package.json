@@ -20,7 +20,7 @@
     "test": "vitest run --project unit",
     "test:contracts": "vitest run --project contracts",
     "test:integration": "pnpm --filter @filecab/api db:generate && vitest run --project integration",
-    "test:e2e": "nx build extension && playwright test",
+    "test:e2e": "nx run extension:build:dev && playwright test",
     "test:page-rules": "playwright test -c playwright.page-rules.config.ts --project live",
     "test:page-rules:sign-in": "playwright test -c playwright.page-rules.config.ts --project sign-in --reporter list",
     "typecheck:tools": "tsc -p tsconfig.tools.json --noEmit",
@@ -36,7 +36,7 @@
     "format:affected": "lint-staged --diff=HEAD",
     "format:check": "eslint . && prettier --check .",
     "prepare": "husky",
-    "test:replication": "nx build extension && vitest run --project replication"
+    "test:replication": "nx run extension:build:dev && vitest run --project replication"
   },
   "devDependencies": {
     "@playwright/test": "1.64.1",

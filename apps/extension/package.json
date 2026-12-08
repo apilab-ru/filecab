@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "pnpm storage:generate && wxt",
     "build": "pnpm storage:generate && wxt build",
+    "build:dev": "pnpm storage:generate && wxt build --mode development",
     "zip": "pnpm storage:generate && wxt zip",
     "prepare": "pnpm storage:generate && wxt prepare",
     "typecheck": "pnpm storage:generate && wxt prepare && tsc --noEmit",
