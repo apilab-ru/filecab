@@ -12,6 +12,7 @@ export { CatalogSkeleton } from './components/catalog-skeleton/catalog-skeleton'
 export { AccountCard } from './components/account-card/account-card';
 export type { SyncSettings } from './models/sync-settings';
 export type { LibraryContentProps } from './models/library-content';
+export type { MessageKey } from './models/message-key';
 
 export { useLocalStore } from './hooks/use-local-store';
 export { useSyncSettings } from './hooks/use-sync-settings';
@@ -30,11 +31,14 @@ export type {
 export { AccountDeletionError, AccountDeletionFailure } from './models/account-deletion';
 
 export { FullPage } from './pages/full-page/full-page';
+export { Popup } from './components/popup/popup';
+export { PopupLayout } from './components/popup-layout/popup-layout';
 export { useInterfacePreferences } from './hooks/use-interface-preferences';
 
 export { LibraryPage } from './pages/library-page/library-page';
 export { PopupSearchPage } from './pages/popup-search-page/popup-search-page';
 export { PageCapturePage } from './pages/page-capture-page/page-capture-page';
+export { PageCaptureView } from './components/page-capture-view/page-capture-view';
 export { PageReadStatus, type PageReadResult } from './models/page-read';
 export { SettingsPage } from './pages/settings-page/settings-page';
 

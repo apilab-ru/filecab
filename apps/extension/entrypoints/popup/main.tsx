@@ -1,9 +1,15 @@
-import { Popup } from '../../src/popup/components/popup/popup';
+import { PopupPage } from '../../src/popup/pages/popup-page/popup-page';
 import { authRepository } from '../../src/auth/auth-repository';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { browser } from 'wxt/browser';
-import { AuthProvider, WorkspaceProvider, ApplicationShell, RouterMode } from '@filecab/library';
+import {
+  AuthProvider,
+  WorkspaceProvider,
+  ApplicationShell,
+  Popup,
+  RouterMode,
+} from '@filecab/library';
 import { API_ORIGIN } from '../../src/auth/connection';
 import { extensionPreferences } from '../../src/models/interface-preferences';
 import { DeviceSync } from '../../src/library/components/device-sync/device-sync';
@@ -25,6 +31,7 @@ void activePageTheme().then((theme) =>
             <Popup
               iconUrl={browser.runtime.getURL('/wish-list-icon.png')}
               fullPageUrl={browser.runtime.getURL('/full-page.html')}
+              page={<PopupPage />}
             >
               <DeviceSync />
             </Popup>

@@ -23,7 +23,13 @@ export function useCatalogSearch(
   const key = JSON.stringify(request);
   const latest = useRef(key);
   latest.current = key;
+  // The capabilities load when the search is first enabled. A disabled search sends no request.
+  const capabilitiesNeeded = useRef(false);
+  capabilitiesNeeded.current ||= enabled;
+  const needed = capabilitiesNeeded.current;
   useEffect(() => {
+    if (!needed) return;
+
     const controller = new AbortController();
     setters.capabilityError(false);
     void catalogCapabilities(origin, controller.signal)
@@ -35,7 +41,7 @@ export function useCatalogSearch(
       });
 
     return () => controller.abort();
-  }, [origin, retry]);
+  }, [origin, retry, needed]);
   const selectedProvider = request.provider ?? state.capabilities?.defaults[request.category];
   const capability = state.capabilities?.providers.find(
     (provider) =>

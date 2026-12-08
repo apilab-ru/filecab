@@ -4,5 +4,3 @@ import type { PageReadResult } from '../../models/page-read';
 export interface PageCapturePageProps {
   read: () => Promise<PageReadResult>;
 }
-
-export const PAGE_RESULTS_SIZE = 5;
