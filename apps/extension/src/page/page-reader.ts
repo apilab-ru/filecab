@@ -32,30 +32,45 @@ function isExtraction(value: unknown): value is PageExtraction {
 }
 
 /**
- * Reads the active tab after the user opened the popup. The extension injects the bundled
- * engine only into this tab, through the `activeTab` grant. It reads no other tab and keeps
- * no page behavior after the read.
+ * Returns the active tab when the extension may read it, or null. See PAGE-01. The excluded
+ * hosts come from the page rules. Rejects when the browser cannot query the tabs.
  */
-export async function readActivePage(): Promise<PageReadResult> {
-  const rules = await loadPageRules();
-  let tab: { id?: number; url?: string } | undefined;
-
-  try {
-    [tab] = await browser.tabs.query({ active: true, currentWindow: true });
-  } catch {
-    return { status: PageReadStatus.Failed };
-  }
-
+export async function readableActiveTab(
+  excludedHosts: string[],
+): Promise<{ id: number; url: string; host: string } | null> {
+  // A failed tab query rejects, so that the caller can report a failure.
+  const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
   const host = tab?.url ? readableHost(tab.url) : null;
 
   if (
     !tab?.id ||
     !tab.url ||
     !host ||
-    rules.excludedHosts.some((excluded) => host === excluded || host.endsWith(`.${excluded}`))
+    excludedHosts.some((excluded) => host === excluded || host.endsWith(`.${excluded}`))
   )
-    return { status: PageReadStatus.Restricted };
+    return null;
 
+  return { id: tab.id, url: tab.url, host };
+}
+
+/**
+ * Reads the active tab after the user opened the popup. The extension injects the bundled
+ * engine only into this tab, through the `activeTab` grant. It reads no other tab and keeps
+ * no page behavior after the read.
+ */
+export async function readActivePage(): Promise<PageReadResult> {
+  const rules = await loadPageRules();
+  let tab: Awaited<ReturnType<typeof readableActiveTab>>;
+
+  try {
+    tab = await readableActiveTab(rules.excludedHosts);
+  } catch {
+    return { status: PageReadStatus.Failed };
+  }
+
+  if (!tab) return { status: PageReadStatus.Restricted };
+
+  const { host } = tab;
   const site = rules.sites.find((rule) => rule.hosts.includes(host)) ?? null;
 
   try {

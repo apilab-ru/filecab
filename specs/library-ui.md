@@ -78,6 +78,16 @@ Use the [popup mockup](screens/popup.png).
 - The Page tab always searches the catalog by the title text. The entry that holds the page URL comes first, then matching library entries, then catalog results. Each title appears once. The empty result message is hidden when a card is shown.
 - Add manual entry is at the bottom of the Page tab.
 
+### Popup theme
+
+The popup uses the theme of the active page. The full page and the website use the theme setting.
+
+- When the popup opens, read the background of the active tab. Read only a tab that the Page tab can read, see [PAGE-01](functionality.md#4-page-extraction-and-matching). The read gets only colors, not page text.
+- Find the background at six points near the left and right edges of the viewport, at 25 %, 50 % and 75 % of its height. At each point, go from the top element up to the first element with a background that is at least half opaque. The edges usually show the page background and not a video player or a poster.
+- A point is dark when the relative luminance of its background is less than 0.5. The page is dark when most points are dark. With an equal count, or with no background found, use the `color-scheme` of the page: dark only when it permits dark and not light. Otherwise the page is light.
+- Show the popup after the read, or after 300 ms. If the read fails or takes longer, use the theme setting.
+- The popup Settings do not show the theme choice. The popup does not change the theme setting.
+
 ## Status control
 
 Every card control that edits a status uses one status dropdown: the popup cards and the library and catalog cards on the full page and the website. The editor uses status chips, as specified in Entry editor layout.
@@ -403,3 +413,27 @@ Show the Public library section in Settings only after the user signs in.
 - Put the public library title before the category tabs in the top bar. On narrow screens, put the title above the tabs.
 - The public page uses the library browser in read-only mode: no Add, Edit, Delete or rating and status controls.
 - While the public library loads, show skeleton cards or rows in the selected layout. Hide the skeleton shapes from assistive technology. Announce the loading status.
+
+## Website home page
+
+The [desktop mockup](screens/home.png) and the [mobile mockup](screens/home-mobile.png)
+define the layout of the website root `/`. The extension full page has no home page.
+[NAV-06](functionality.md#2-surfaces-and-navigation) owns the route.
+
+| Section        | Required behavior                                                                                                                                         |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Header         | Logo, Features, Public libraries and Web library links, and Add to Chrome. On narrow screens, show the logo, Web library and a menu button for the links. |
+| Hero           | Title, description, Add to Chrome, Open web library, and a static popup preview. The preview is an illustration. It has no controls and no saved data.    |
+| How it works   | Three numbered steps.                                                                                                                                     |
+| Features       | Six feature cards. Features and the menu link go to this section.                                                                                         |
+| Share          | Public library text, the example public libraries and Browse public libraries. Public libraries and the menu link go to this section.                     |
+| Call to action | Add to Chrome and Open web library on a colored panel.                                                                                                    |
+| Footer         | Logo, Web library, Public libraries and Settings links, and the language control.                                                                         |
+
+- Add to Chrome opens the [Chrome Web Store page](https://chromewebstore.google.com/detail/poiackckjbminlmppejhfkmjkfpfegkd) in a new tab.
+- Open web library and Web library open `/library/anime`. Settings opens `/settings`.
+- On narrow screens, replace Add to Chrome with a note: the extension runs in Chrome on a computer. Show Open web library and "Copy link to install on computer". The copy action puts the Chrome Web Store address on the clipboard and announces the result.
+- The menu button shows and hides the header links. It sets `aria-expanded`. A link selection and Escape close the menu.
+- The example public libraries come from `VITE_FEATURED_PUBLIC_LIBRARIES`, in that order. Each example links to `/u/:username` and shows the first letter, the username and the number of shared titles. Read the number anonymously from the public library route. Hide an example that does not exist or is not public. Show the example without the number while the number loads or when the request fails.
+- Browse public libraries opens the first example. Without examples, hide the list and the button.
+- The language control changes the interface language, as in Settings. The page follows the selected theme.

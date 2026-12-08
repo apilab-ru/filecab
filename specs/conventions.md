@@ -64,6 +64,7 @@ Do not select the layout with a `popup` boolean. Do not forward layout-specific 
 - Each shell has one `useInterfacePreferences` provider for locale, theme and setters. Do not pass them as route props.
 - Preference storage is independent of accounts and replication.
 - Defaults are the first supported browser language and the system theme.
+- The extension popup uses the theme of the active page. See [Popup theme](library-ui.md#popup-theme).
 - Store explicit choices. Synchronize surfaces and document attributes. Keep mounted editors.
 - A storage failure must not stop live updates.
 

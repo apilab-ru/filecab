@@ -7,25 +7,30 @@ import { AuthProvider, WorkspaceProvider, ApplicationShell, RouterMode } from '@
 import { API_ORIGIN } from '../../src/auth/connection';
 import { extensionPreferences } from '../../src/models/interface-preferences';
 import { DeviceSync } from '../../src/library/components/device-sync/device-sync';
+import { activePageTheme } from '../../src/page/page-theme-reader';
 import '../../styles.scss';
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <AuthProvider repository={authRepository}>
-      <ApplicationShell
-        storage={extensionPreferences}
-        routerMode={RouterMode.Hash}
-        iconsBaseUrl={new URL('.', browser.runtime.getURL('/icons/library.svg')).href}
-      >
-        <WorkspaceProvider origin={API_ORIGIN} fullScreenEditor>
-          <Popup
-            iconUrl={browser.runtime.getURL('/wish-list-icon.png')}
-            fullPageUrl={browser.runtime.getURL('/full-page.html')}
-          >
-            <DeviceSync />
-          </Popup>
-        </WorkspaceProvider>
-      </ApplicationShell>
-    </AuthProvider>
-  </StrictMode>,
+// The popup uses the theme of the active page. It renders after the read, so it does not flash.
+void activePageTheme().then((theme) =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <AuthProvider repository={authRepository}>
+        <ApplicationShell
+          storage={extensionPreferences}
+          theme={theme ?? undefined}
+          routerMode={RouterMode.Hash}
+          iconsBaseUrl={new URL('.', browser.runtime.getURL('/icons/library.svg')).href}
+        >
+          <WorkspaceProvider origin={API_ORIGIN} fullScreenEditor>
+            <Popup
+              iconUrl={browser.runtime.getURL('/wish-list-icon.png')}
+              fullPageUrl={browser.runtime.getURL('/full-page.html')}
+            >
+              <DeviceSync />
+            </Popup>
+          </WorkspaceProvider>
+        </ApplicationShell>
+      </AuthProvider>
+    </StrictMode>,
+  ),
 );

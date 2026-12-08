@@ -30,6 +30,7 @@ function defaultTheme(): Theme {
 /** Shares live preferences, persistence and document updates across a shell's consumers. */
 export function InterfacePreferencesProvider({
   storage: preferenceStorage,
+  theme: fixedTheme,
   children,
 }: InterfacePreferencesProviderProps) {
   const [{ preferences, i18n }, { preferences: setPreferences }] = useLocalStore(() => ({
@@ -64,7 +65,7 @@ export function InterfacePreferencesProvider({
   }, [preferenceStorage]);
 
   const locale = preferences.locale ?? defaultLocale();
-  const theme = preferences.theme ?? defaultTheme();
+  const theme = fixedTheme ?? preferences.theme ?? defaultTheme();
 
   useLayoutEffect(() => {
     void i18n.changeLanguage(locale);

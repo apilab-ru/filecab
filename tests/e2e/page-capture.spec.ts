@@ -79,18 +79,20 @@ async function launch(profile: string): Promise<{ context: BrowserContext; origi
 
 /**
  * Opens the popup with a stubbed active tab. A test cannot grant `activeTab`, so the stub
- * replaces only the two browser calls. The page rule fixtures test the engine itself.
+ * replaces only the two browser calls. The page rule fixtures test the engine itself. The theme
+ * read has no arguments, so the stub answers it with the given page theme.
  */
 async function popup(
   context: BrowserContext,
   origin: string,
   tabUrl: string,
   result: PageExtraction | null,
+  theme?: 'dark' | 'light',
 ): Promise<Page> {
   const page = await context.newPage();
   await page.setViewportSize({ width: 380, height: 600 });
   await page.addInitScript(
-    ({ url, value }) => {
+    ({ url, value, pageTheme }) => {
       const scope = globalThis as unknown as Record<string, Record<string, object> | undefined>;
 
       // Chrome exposes the same APIs as `chrome` and `browser`. WXT uses either one.
@@ -101,7 +103,9 @@ async function popup(
         Object.defineProperty(api, 'scripting', {
           configurable: true,
           value: {
-            executeScript: async () => {
+            executeScript: async (options: { args?: unknown[] }) => {
+              if (!options.args) return [{ result: pageTheme }];
+
               if (!value) throw new Error('Cannot access contents of the page');
 
               return [{ result: value }];
@@ -110,7 +114,7 @@ async function popup(
         });
       }
     },
-    { url: tabUrl, value: result },
+    { url: tabUrl, value: result, pageTheme: theme },
   );
   await page.goto(`${origin}/popup.html#/page/anime`);
 
@@ -269,6 +273,42 @@ test('a restricted tab offers retry and manual entry after a category choice', a
     await editor.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     expect(await entries(page)).toEqual([{ title: 'Мой фильм', link: null }]);
+  } finally {
+    await context.close();
+    await rm(profile, { recursive: true, force: true });
+  }
+});
+
+test('the popup uses the theme of the active page and the full page uses the theme setting', async () => {
+  test.setTimeout(60000);
+  const profile = await mkdtemp(join(tmpdir(), 'filecab-page-theme-'));
+  const { context, origin } = await launch(profile);
+  try {
+    const dark = await popup(context, origin, pageUrl, extraction, 'dark');
+    await expect(dark.locator('html')).toHaveAttribute('data-theme', 'dark');
+    // The popup Settings have no theme choice.
+    await dark.getByRole('button', { name: 'Settings', exact: true }).click();
+    await expect(
+      dark
+        .getByRole('button', { name: 'Sign out', exact: true })
+        .or(dark.getByRole('heading', { name: 'Account', exact: true })),
+    ).toBeVisible();
+    await expect(dark.getByRole('group', { name: 'Appearance', exact: true })).toHaveCount(0);
+    const light = await popup(context, origin, pageUrl, extraction, 'light');
+    await expect(light.locator('html')).toHaveAttribute('data-theme', 'light');
+    // The full page keeps the theme setting. Its Dark choice does not change the popup.
+    const full = await context.newPage();
+    await full.goto(`${origin}/full-page.html#/settings`);
+    await full
+      .getByRole('group', { name: 'Appearance', exact: true })
+      .getByRole('button', { name: 'Dark', exact: true })
+      .click();
+    await expect(full.locator('html')).toHaveAttribute('data-theme', 'dark');
+    const page = await popup(context, origin, pageUrl, extraction, 'light');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    // A tab that cannot be read uses the theme setting.
+    const restricted = await popup(context, origin, 'chrome://extensions/', null);
+    await expect(restricted.locator('html')).toHaveAttribute('data-theme', 'dark');
   } finally {
     await context.close();
     await rm(profile, { recursive: true, force: true });

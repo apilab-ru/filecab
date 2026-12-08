@@ -72,5 +72,18 @@ export async function loadPageRules(): Promise<PageRulesConfig> {
     // An offline or failed request uses the last valid or the bundled configuration.
   }
 
+  return newest(known);
+}
+
+/** Returns the newer of the last valid configuration and the bundled default. */
+function newest(known: StoredPageRules | undefined): PageRulesConfig {
   return known && known.config.revision >= PAGE_RULES.revision ? known.config : PAGE_RULES;
+}
+
+/**
+ * Returns the configuration that the device already has, without a network request. A quick
+ * read, such as the popup theme, uses it.
+ */
+export async function cachedPageRules(): Promise<PageRulesConfig> {
+  return newest(await storedRules());
 }

@@ -167,7 +167,8 @@ export function SettingsPage({ popup, restoreUrl }: SettingsPageProps) {
         <Fragment key="account">{accountCards}</Fragment>,
         <Fragment key="sharing">{sharingCards}</Fragment>,
         <Fragment key="data">{dataCards}</Fragment>,
-        <Fragment key="theme">{themeCard}</Fragment>,
+        // The popup uses the theme of the active page, so it has no theme choice.
+        ...(popup ? [] : [<Fragment key="theme">{themeCard}</Fragment>]),
       ];
 
   return (

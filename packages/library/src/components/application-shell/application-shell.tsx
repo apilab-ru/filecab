@@ -23,6 +23,7 @@ export function ApplicationShell({
   storage: preferenceStorage,
   iconsBaseUrl,
   routerMode,
+  theme,
   children,
 }: ApplicationShellProps) {
   const router = useMemo(
@@ -32,7 +33,7 @@ export function ApplicationShell({
 
   return (
     <ApplicationShellContentContext.Provider value={children}>
-      <InterfacePreferencesProvider storage={preferenceStorage}>
+      <InterfacePreferencesProvider storage={preferenceStorage} theme={theme}>
         <SyncSettingsProvider>
           <IconProvider baseUrl={iconsBaseUrl}>
             <RouterProvider router={router} />
