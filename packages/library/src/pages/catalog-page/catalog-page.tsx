@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconName } from '@filecab/ui';
-import type { CatalogRecord } from '@filecab/contracts';
+import type { Category, CatalogRecord } from '@filecab/contracts';
 import { CatalogSkeleton } from '../../components/catalog-skeleton/catalog-skeleton';
 import { BrowserFilters } from '../../components/browser-filters/browser-filters';
 import type { BrowserFilter } from '../../components/browser-filters/model-browser-filters';
@@ -31,6 +31,15 @@ import { allowedCatalogOptions, parseOrder } from '../../domain/catalog-order';
 import { SORT_DIRECTIONS, SortDirection } from '../../models/sort-direction';
 import { CATALOG_COLUMNS, FORMATS, type CatalogPageProps } from './model-catalog-page';
 import './catalog-page.scss';
+
+/** Returns true when the provider supports a catalog filter and the category has its value. */
+function supportedFilter(key: string, value: string, allowed: string[], category: Category) {
+  if (!allowed.includes(key)) return false;
+
+  if (key === 'year') return /^\d{1,4}$/.test(value) && Number(value) > 0;
+
+  return FORMATS[category].includes(value);
+}
 
 /** Runs capability-aware catalog search while keeping the shared editor and owner library separate. */
 export function CatalogPage({ category }: CatalogPageProps) {
@@ -85,6 +94,19 @@ export function CatalogPage({ category }: CatalogPageProps) {
     // A later URL page needs the preceding pages before it can be shown on mobile.
     if (needsFirstPage) route.update('page', '1');
   }, [needsFirstPage, route.update]);
+
+  // A filter can come from another screen. Remove it when the provider does not support it.
+  const unsupported = search.capability
+    ? CATALOG_FILTER_FIELDS.filter((key) => {
+        const value = route.value(key);
+
+        return value && !supportedFilter(key, value, allowed.filters, category);
+      })
+    : [];
+
+  useEffect(() => {
+    if (unsupported.length) route.apply(Object.fromEntries(unsupported.map((key) => [key, ''])));
+  }, [unsupported.join()]);
 
   const filters = CATALOG_FILTER_FIELDS.filter((key) =>
     search.capability?.filters.includes(key),

@@ -13,6 +13,7 @@ import {
 import { useInterfacePreferences } from '../../hooks/use-interface-preferences';
 import { useMobileLayout } from '../../hooks/use-mobile-layout';
 import { LibraryMode } from '../../models/library-mode';
+import { carriedParameters } from '../../domain/library-route';
 import { LibraryPage } from '../library-page/library-page';
 import { CatalogPage } from '../catalog-page/catalog-page';
 import { SettingsPage } from '../settings-page/settings-page';
@@ -66,16 +67,17 @@ export function FullPage({
       return;
     }
 
-    // Keep the chosen layout; other query parameters belong to the previous screen.
-    const layout = view === 'list' ? '?view=list' : '';
+    // Keep the layout and the filters that the next screen supports. See LIB-06.
+    const kept = carriedParameters(parameters, mode, nextMode).toString();
+    const search = kept ? `?${kept}` : '';
 
     if (publicMode && nextMode === LibraryMode.Library) {
-      routerNavigate(`/u/${encodeURIComponent(username)}/${nextCategory}${layout}`);
+      routerNavigate(`/u/${encodeURIComponent(username)}/${nextCategory}${search}`);
 
       return;
     }
 
-    routerNavigate(`/${nextMode}/${nextCategory}${layout}`);
+    routerNavigate(`/${nextMode}/${nextCategory}${search}`);
   };
 
   const navigation = (

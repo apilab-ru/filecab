@@ -1,40 +1,40 @@
+import { useContext, useEffect } from 'react';
 import { useInterfacePreferences } from '../../hooks/use-interface-preferences';
 import { useTranslation } from 'react-i18next';
 import { entryTitleFor, snapshotTitles } from '@filecab/contracts';
-import { useLocalStore } from '../../hooks/use-local-store';
 import { useSearchParams } from 'react-router-dom';
 import { LibraryLayout } from '../../models/library-layout';
-import { EMPTY_LIBRARY_FILTERS, type LibraryFilters } from '../../models/library-filters';
+import type { LibraryFilters } from '../../models/library-filters';
+import { LibraryPageActiveContext } from '../../models/library-page-context';
 import { MOBILE_BATCH_SIZE } from '../../models/mobile-layout';
 import { matchesLibraryFilters } from '../../domain/library-filters';
+import { readLibraryRoute, writeLibraryRoute, type LibraryRoute } from '../../domain/library-route';
 import { LibrarySort } from '../../models/library-sort';
 import { SortDirection } from '../../models/sort-direction';
 import type { LibraryBrowserDatasourceInput } from './model-library-browser';
 import { PAGE_SIZE } from './model-library-browser';
 
 /**
- * Owns browser filters and derives the visible, sorted and paginated entries. The mobile layout
- * shows the first pages together and loads the next one at the end of the list.
+ * Keeps browser filters in the URL and derives the visible, sorted and paginated entries. The
+ * mobile layout shows the first pages together and loads the next one at the end of the list.
  */
 export function useLibraryBrowserDatasource({
   entries,
   category,
   mobile = false,
+  ready = true,
 }: LibraryBrowserDatasourceInput) {
   const { t } = useTranslation();
   const { locale } = useInterfacePreferences();
-  const [
-    { query, filters, sort, order, page },
-    { query: setQuery, filters: setFilters, sort: setSort, order: setOrder, page: setPage },
-  ] = useLocalStore(() => ({
-    query: '',
-    filters: EMPTY_LIBRARY_FILTERS as LibraryFilters,
-    sort: LibrarySort.Added,
-    order: SortDirection.Desc,
-    page: 1,
-  }));
-
+  const active = useContext(LibraryPageActiveContext);
   const [parameters, setParameters] = useSearchParams();
+  const route = readLibraryRoute(parameters);
+  const { query, filters, sort, order, page } = route;
+  /** Writes the changed route values. A change of anything but the page returns to page one. */
+  const update = (change: Partial<LibraryRoute>) =>
+    setParameters(writeLibraryRoute(parameters, { ...route, page: 1, ...change }), {
+      replace: true,
+    });
   const layout = parameters.get('view') === 'list' ? LibraryLayout.List : LibraryLayout.Grid;
   const setLayout = (value: LibraryLayout) => {
     const next = new URLSearchParams(parameters);
@@ -86,10 +86,28 @@ export function useLibraryBrowserDatasource({
   const start = mobile ? 0 : (current - 1) * size;
   const displayed = matches.slice(start, current * size);
 
-  const changeFilter = (action: () => void) => {
-    action();
-    setPage(1);
-  };
+  // A genre that no title of the category has stays from another category. Remove it from the URL.
+  const unknownGenres = [...filters.includedGenres, ...filters.excludedGenres].filter(
+    (genre) => !genres.includes(genre),
+  );
+
+  useEffect(() => {
+    if (!active || !ready || !unknownGenres.length) return;
+
+    const known = (list: string[]) => list.filter((genre) => genres.includes(genre));
+
+    setParameters(
+      writeLibraryRoute(parameters, {
+        ...route,
+        filters: {
+          ...filters,
+          includedGenres: known(filters.includedGenres),
+          excludedGenres: known(filters.excludedGenres),
+        },
+      }),
+      { replace: true },
+    );
+  }, [active, ready, unknownGenres.join('\n')]);
 
   return {
     countFor: (next: LibraryFilters) => filterRows(next).length,
@@ -100,21 +118,22 @@ export function useLibraryBrowserDatasource({
     // The mobile list loads the next page when its end becomes visible.
     hasMore: current < pages,
     layout,
-    loadMore: () => setPage(current + 1),
+    loadMore: () => update({ page: current + 1 }),
     matches,
     order,
     pages,
     query,
     rows,
-    setFilters: (value: LibraryFilters) => changeFilter(() => setFilters(value)),
     // A click on a card genre shows only the titles of that genre.
     setGenre: (genre: string) =>
-      changeFilter(() => setFilters({ ...filters, includedGenres: [genre], excludedGenres: [] })),
+      update({ filters: { ...filters, includedGenres: [genre], excludedGenres: [] } }),
     setLayout,
-    setOrder: (value: SortDirection) => changeFilter(() => setOrder(value)),
-    setPage,
-    setQuery: (value: string) => changeFilter(() => setQuery(value)),
-    setSort: (value: LibrarySort) => changeFilter(() => setSort(value)),
+    setOrder: (value: SortDirection) => update({ order: value }),
+    setPage: (value: number) => update({ page: value }),
+    setQuery: (value: string) => update({ query: value }),
+    setSort: (value: LibrarySort) => update({ sort: value }),
+    /** Applies the filter panel in one URL change, so that the values do not replace each other. */
+    setView: (value: Pick<LibraryRoute, 'filters' | 'sort' | 'order'>) => update(value),
     sort,
     start,
     t,

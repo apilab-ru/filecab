@@ -70,7 +70,7 @@ Do not select the layout with a `popup` boolean. Do not forward layout-specific 
 ## Local state
 
 - Use component-scoped Zustand stores. Surfaces do not share drafts or filters.
-- URLs can hold non-sensitive filters and sort. Keep query parameters in the current screen. A change of mode keeps only the layout.
+- URLs hold the non-sensitive filters, sort and page of the Library and Catalog screens. A change of mode or category keeps the layout and the filters that the next screen supports. See [LIB-06](functionality.md#6-library-browsing).
 - Publish sync settings through `useSyncSettings`, not through interface context or page props.
 - Store only serializable status. Callbacks stay in memory.
 - Restored state cannot enable refresh until a live adapter registers it.

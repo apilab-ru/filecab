@@ -1437,3 +1437,42 @@ test('a failed mobile catalog search does not display titles from the previous q
   await page.getByRole('button', { name: 'Refresh', exact: true }).click();
   await expect(titles).toHaveText(['Different search']);
 });
+
+test('navigation keeps the supported filters in the URL and starts at page one in the default order', async ({
+  page,
+  context,
+}) => {
+  const entries = Array.from({ length: 12 }, (_, index) => ({
+    ...saved(`ab13b77a-a016-4fe7-a0d8-25c1119af4${String(index).padStart(2, '0')}`),
+    userTitle: `Diaries ${index + 1}`,
+    status: Status.Complete,
+  }));
+  const state = await backend(context, entries);
+  await page.goto('/library/films?q=diaries&status=complete&sort=title&page=2');
+  const library = page.getByRole('region', { name: 'Library', exact: true });
+  await expect(library.getByRole('searchbox')).toHaveValue('diaries');
+  await expect(page.getByRole('button', { name: '2', exact: true })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+
+  await page.getByRole('button', { name: 'Catalog', exact: true }).click();
+  await expect(page).toHaveURL(/\/catalog\/films\?q=diaries(&page=1)?$/);
+  await expect(page.getByRole('searchbox', { name: 'Search catalog', exact: true })).toHaveValue(
+    'diaries',
+  );
+  await expect.poll(() => state.searches.at(-1)?.searchParams.get('query')).toBe('diaries');
+  expect(state.searches.at(-1)?.searchParams.get('page')).toBe('1');
+  expect(state.searches.at(-1)?.searchParams.get('order')).toBeNull();
+
+  // The provider supports only the year filter, and films have no `tv` format.
+  await page.goto('/catalog/films?year=2015&format=tv');
+  await expect(page).toHaveURL(/\/catalog\/films\?year=2015&page=1$/);
+
+  // The catalog year is not the year range of the library.
+  await page.getByRole('button', { name: 'Library', exact: true }).click();
+  await expect(page).toHaveURL(/\/library\/films$/);
+
+  await page.goto('/library/films?status=complete&genre=unknown-genre');
+  await expect(page).toHaveURL(/\/library\/films\?status=complete$/);
+});

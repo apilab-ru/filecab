@@ -125,7 +125,17 @@ can have format `movie`, `tv`, `special`, `ova`, `ona` or `music` and stay in th
 
 **LIB-05.** Sort by added date, modified date, displayed title, year, rating, status or episode count, in each direction. The default is added date, descending, with 20 entries. Page sizes are 12, 20, 50 and 100. Title order follows the locale. Unknown values sort last in both directions. Ties use the entry ID. Totals count all matches, not only the page.
 
-**LIB-06.** Store filters, sort and page size for each category and for Library and Catalog mode. A change of query, filter, sort, category or size resets to page one. A deletion clamps the page. Show Previous, Next and Last only when the pagination data supports them. In the mobile layout, the library loads the next entries when the owner scrolls to the end, instead of pages.
+**LIB-06.** Keep the search text, filters, sort and page of the Library and Catalog screens in URL parameters. Omit default values. Ignore a parameter with a value that is not valid. A change of query, filter, sort, category or size resets to page one.
+
+A change of mode or category in the full page keeps the layout and the filters that the next screen supports. It never keeps the sort, the order or the page. The next screen shows the first page in the default order.
+
+| Change              | Kept filters                                                       |
+| ------------------- | ------------------------------------------------------------------ |
+| Library to Library  | Search, statuses, rating, year and the genres of the next category |
+| Library and Catalog | Search                                                             |
+| Catalog to Catalog  | Search, year, format and type                                      |
+
+The next screen removes an unsupported filter from the URL. The library removes a genre when no title of the category has it. The catalog removes a filter that the provider does not support for the current search, and a format or type value that the category does not have. The year range of the library and the year of the catalog are different filters. A deletion clamps the page. Show Previous, Next and Last only when the pagination data supports them. In the mobile layout, the library loads the next entries when the owner scrolls to the end, instead of pages.
 
 **LIB-07.** Delete by entry UUID with a 10-second Undo. Undo restores the data and timestamps. Cancel or failure affects no other entries. Bulk deletion is optional. On the website, the entry disappears and Undo shows at once. See [DATA-07](#7-persistence-offline-behavior-and-concurrency).
 

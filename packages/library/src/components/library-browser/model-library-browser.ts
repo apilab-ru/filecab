@@ -19,6 +19,8 @@ export interface LibraryBrowserDatasourceInput {
   entries: Entry[];
   /** Shows all loaded pages together, for the mobile list. */
   mobile?: boolean;
+  /** True when the entries are loaded, so that a missing genre is really missing. */
+  ready?: boolean;
 }
 
 export const PAGE_SIZE = 9;

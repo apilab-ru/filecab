@@ -59,17 +59,23 @@ export function LibraryBrowser({
     pages,
     query,
     rows,
-    setFilters,
     setGenre,
     setLayout,
     setOrder,
     setPage,
     setQuery,
     setSort,
+    setView,
     sort,
     start,
     t,
-  } = useLibraryBrowserDatasource({ entries, category, mobile });
+  } = useLibraryBrowserDatasource({
+    entries,
+    category,
+    mobile,
+    // A notice or the loading skeletons replace the results, so the entries are not known.
+    ready: !notice && !loading && (available || readOnly),
+  });
 
   // A notice or the loading skeletons replace the results, the summary and the pagination.
   const replaced = Boolean(notice) || loading;
@@ -110,9 +116,7 @@ export function LibraryBrowser({
           genres={genres}
           countFor={countFor}
           onApply={(nextFilters, nextSort, nextOrder) => {
-            setFilters(nextFilters);
-            setSort(nextSort);
-            setOrder(nextOrder);
+            setView({ filters: nextFilters, sort: nextSort, order: nextOrder });
             setPanel(false);
             // New filters show their first matches.
             region.current?.scrollTo({ top: 0 });
@@ -187,10 +191,7 @@ export function LibraryBrowser({
               ...column,
               direction: sort === column.key ? order : undefined,
               directions: SORT_DIRECTIONS,
-              onSort: (direction) => {
-                setSort(column.key);
-                setOrder(direction);
-              },
+              onSort: (direction) => setView({ filters, sort: column.key, order: direction }),
             }))}
           >
             {displayed.map((entry) => {

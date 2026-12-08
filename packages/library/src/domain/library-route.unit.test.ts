@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest';
+import { Status } from '@filecab/contracts';
+import { EMPTY_LIBRARY_FILTERS } from '../models/library-filters';
+import { LibraryMode } from '../models/library-mode';
+import { LibrarySort } from '../models/library-sort';
+import { SortDirection } from '../models/sort-direction';
+import { carriedParameters, readLibraryRoute, writeLibraryRoute } from './library-route';
+
+describe('library route', () => {
+  it('writes only changed values and reads them back', () => {
+    const route = {
+      query: 'diaries',
+      filters: {
+        ...EMPTY_LIBRARY_FILTERS,
+        includedStatuses: [Status.Complete, Status.Process],
+        excludedGenres: ['provider:smotret:12'],
+        ratingFrom: 7,
+        yearTo: 2015,
+      },
+      sort: LibrarySort.Title,
+      order: SortDirection.Asc,
+      page: 2,
+    };
+    const parameters = writeLibraryRoute(new URLSearchParams('view=list'), route);
+
+    expect(parameters.get('view')).toBe('list');
+    expect(readLibraryRoute(parameters)).toEqual(route);
+    expect(
+      writeLibraryRoute(new URLSearchParams(), readLibraryRoute(new URLSearchParams())).toString(),
+    ).toBe('');
+  });
+
+  it('ignores values that are not valid', () => {
+    const route = readLibraryRoute(
+      new URLSearchParams(
+        'status=complete&status=unknown&ratingFrom=11&yearFrom=abc&sort=size&order=up&page=-1',
+      ),
+    );
+
+    expect(route).toEqual({
+      query: '',
+      filters: { ...EMPTY_LIBRARY_FILTERS, includedStatuses: [Status.Complete] },
+      sort: LibrarySort.Added,
+      order: SortDirection.Desc,
+      page: 1,
+    });
+  });
+
+  it('keeps only the filters that the next screen supports, never the sort, order or page', () => {
+    const library = new URLSearchParams(
+      'q=diaries&status=complete&genre=drama&yearFrom=2010&sort=title&order=asc&page=2&view=list',
+    );
+
+    expect(carriedParameters(library, LibraryMode.Library, LibraryMode.Catalog).toString()).toBe(
+      'q=diaries&view=list',
+    );
+    expect(carriedParameters(library, LibraryMode.Library, LibraryMode.Library).toString()).toBe(
+      'q=diaries&status=complete&genre=drama&yearFrom=2010&view=list',
+    );
+
+    const catalog = new URLSearchParams('q=diaries&year=2015&format=tv&order=year-desc&page=3');
+
+    expect(carriedParameters(catalog, LibraryMode.Catalog, LibraryMode.Library).toString()).toBe(
+      'q=diaries',
+    );
+    expect(carriedParameters(catalog, LibraryMode.Catalog, LibraryMode.Catalog).toString()).toBe(
+      'q=diaries&year=2015&format=tv',
+    );
+    expect(carriedParameters(catalog, LibraryMode.Catalog, LibraryMode.Settings).toString()).toBe(
+      '',
+    );
+  });
+});
