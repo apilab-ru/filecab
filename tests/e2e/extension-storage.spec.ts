@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { addLocalEntry, cardAction } from './fixtures/library';
 import { choose } from './fixtures/select';
 
-const extensionPath = resolve('apps/extension/output/chrome-mv3');
+const extensionPath = resolve('apps/extension/output/chrome-mv3-dev');
 
 /** Launches the real unpacked extension using a reusable isolated Chromium profile. */
 async function launch(profile: string): Promise<{ context: BrowserContext; origin: string }> {
@@ -309,8 +309,9 @@ test('repository commits revisions atomically across instances, shares one datab
     expect(result.claimConflict).toBe(true);
     expect(result.revisionAfterConflict).toBe(result.revisionBeforeConflict);
     await context.setOffline(true);
-    await page.getByRole('button', { name: 'TV series', exact: true }).click();
-    await second.getByRole('button', { name: 'TV series', exact: true }).click();
+    // The category tabs show the title counts.
+    await page.getByRole('button', { name: /^TV series \d+$/ }).click();
+    await second.getByRole('button', { name: /^TV series \d+$/ }).click();
     await expect(page.getByText('Shared device title', { exact: true })).toBeVisible();
     await expect(second.getByText('Shared device title', { exact: true })).toBeVisible();
     await context.close();
@@ -1138,7 +1139,7 @@ test('shared editor preserves drafts across locale changes and route changes and
     // Close discards the change at once. There is no unsaved-changes prompt.
     await full.keyboard.press('Escape');
     await expect(full.getByRole('dialog')).toHaveCount(0);
-    await full.getByRole('button', { name: 'Аниме', exact: true }).click();
+    await full.getByRole('button', { name: 'Аниме 1', exact: true }).click();
     await expect(full.locator('.local-library__entry-title')).toHaveText('Keep this draft');
     await full.getByRole('button', { name: 'Настройки', exact: true }).click();
     await full

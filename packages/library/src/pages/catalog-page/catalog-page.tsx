@@ -210,6 +210,7 @@ export function CatalogPage({ category }: CatalogPageProps) {
           {search.loading && online && !records.length && <CatalogSkeleton layout={layout} />}
           {activePages?.lastPage === route.page && search.result?.hasMore && (
             <LoadMore
+              layout={layout}
               onLoad={() => {
                 if (!search.loading) route.update('page', String(route.page + 1));
               }}

@@ -3,13 +3,30 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 0;
     border: 0;
     background: transparent;
     color: inherit;
     font: inherit;
     white-space: nowrap;
     cursor: pointer;
+
+    // The negative margin keeps the layout while the padding gives the hover a background.
+    margin: -2px -6px;
+    padding: 2px 6px;
+    border-radius: 6px;
+    transition:
+      background-color 0.15s,
+      color 0.15s,
+      border-color 0.15s;
+
+    &:hover:not(:disabled) {
+      background: var(--fc-selected);
+      color: var(--fc-accent);
+    }
+
+    &[data-popup-open] {
+      background: var(--fc-selected);
+    }
 
     &:focus-visible {
       outline: 2px solid var(--fc-accent);
@@ -25,11 +42,19 @@
     &--outlined {
       width: min(100%, 152px);
       min-height: 32px;
+      margin: 0;
       padding: 4px 8px;
       border: 1px solid var(--fc-border);
       border-radius: var(--fc-radius);
       background: var(--fc-surface);
       color: var(--fc-text);
+
+      &:hover:not(:disabled),
+      &[data-popup-open] {
+        border-color: var(--fc-accent);
+        background: var(--fc-surface);
+        color: var(--fc-text);
+      }
     }
   }
 
@@ -86,6 +111,11 @@
     color: var(--fc-accent);
     font-size: 14px;
     font-weight: 600;
+
+    &:hover:not(:disabled) {
+      background: transparent;
+      text-decoration: underline;
+    }
   }
 
   &__scores {
@@ -102,8 +132,19 @@
     background: var(--fc-surface);
     color: var(--fc-text);
     font-size: 14px;
+    transition:
+      background-color 0.15s,
+      border-color 0.15s,
+      color 0.15s;
 
-    &[aria-pressed='true'] {
+    &:hover:not(:disabled) {
+      border-color: var(--fc-accent);
+      background: var(--fc-selected);
+      color: var(--fc-accent);
+    }
+
+    &[aria-pressed='true'],
+    &[aria-pressed='true']:hover:not(:disabled) {
       border-color: var(--fc-accent);
       background: var(--fc-accent);
       color: #fff;

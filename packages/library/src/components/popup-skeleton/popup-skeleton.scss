@@ -1,0 +1,61 @@
+@use '../../styles/skeleton-pulse.scss';
+
+// The card matches the popup card: the poster at the left and the body at the right.
+.popup-skeleton {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &__card {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 12px;
+    padding: 10px;
+    border: 1px solid var(--fc-border);
+    border-radius: 12px;
+    background: var(--fc-surface);
+    animation: skeleton-pulse 1.5s ease-in-out infinite alternate;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+
+  &__poster {
+    height: 136px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--fc-border) 55%, var(--fc-surface));
+  }
+
+  &__body {
+    display: grid;
+    align-content: start;
+    gap: 10px;
+    padding-top: 2px;
+  }
+
+  &__line {
+    display: block;
+    height: 14px;
+    border-radius: 7px;
+    background: color-mix(in srgb, var(--fc-border) 70%, var(--fc-surface));
+  }
+
+  &__title {
+    width: 80%;
+    height: 16px;
+  }
+
+  &__year {
+    width: 30%;
+  }
+
+  &__action {
+    width: 45%;
+    height: 32px;
+    margin-top: 6px;
+    border-radius: 8px;
+  }
+}

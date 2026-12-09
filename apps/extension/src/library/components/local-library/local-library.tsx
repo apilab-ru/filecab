@@ -3,7 +3,12 @@ import '../../styles/library-controls-shared.scss';
 import './local-library.scss';
 
 import { useLocalStore } from '@filecab/library';
-import { LibraryBrowser, LibraryNoticeKind } from '@filecab/library';
+import {
+  CatalogSkeleton,
+  LibraryBrowser,
+  LibraryLayout,
+  LibraryNoticeKind,
+} from '@filecab/library';
 import type { LibraryContentProps } from '@filecab/library';
 import { useWorkspace } from '@filecab/library';
 import { localWorkspaceRepository } from '../../workspace-repository';
@@ -96,7 +101,9 @@ export function LocalLibrary({ category }: LibraryContentProps) {
         </div>
       )}
       {!failed && (!snapshot || !repository) && (
-        <p className="local-library__message">{t('Loading local data…')}</p>
+        <div role="status" aria-label={t('Loading local data…')}>
+          <CatalogSkeleton layout={LibraryLayout.Grid} />
+        </div>
       )}
       {!failed && snapshot && repository && (
         <>

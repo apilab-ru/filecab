@@ -18,7 +18,7 @@ import { addLocalEntry, cardAction } from '../e2e/fixtures/library';
 
 /** Verifies the production Chrome worker and native RxDB adapter against real authenticated PostgreSQL APIs. */
 test('silent linking, offline conflict recovery and delete/Undo converge through the real API', async () => {
-  const extensionPath = resolve('apps/extension/output/chrome-mv3');
+  const extensionPath = resolve('apps/extension/output/chrome-mv3-dev');
   // The full page has no Add button, so the test creates the entry through the storage bundle.
   execFileSync(
     'pnpm',

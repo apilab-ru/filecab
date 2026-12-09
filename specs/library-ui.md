@@ -12,14 +12,14 @@ The [dark mockup](screens/dark.png) defines the layout. The [light mockup](scree
 defines colors only. Use the supplied [Filecab logo](../apps/extension/public/wish-list-icon.png)
 and [SVG icons](../apps/extension/public/icons). Keep their data. Do not redraw them.
 
-| Area         | Required behavior                                                                                                                                                                      |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Full page    | Fixed sidebar, flat navigation, language control at the bottom, clear library header.                                                                                                  |
-| Results      | Poster cards with status, year, progress and rating. Search and filter toolbar, status tabs, grid and list switch, pagination.                                                         |
-| Scrolling    | At a height of 732 CSS px or more, the page fits the viewport and only results scroll. Category and filter controls stay above. Sort by, Order and pagination stay below. No overlays. |
-| Cards        | At 732 px, four columns show two complete rows with metadata. Titles keep two lines. Badges leave space for the menu.                                                                  |
-| Data         | Show actual saved data. Never show bundled mockup samples, except in the home page popup preview. A poster failure keeps the actions.                                                  |
-| Availability | Keep extension edit, delete, Undo and recovery available. The website reads the complete owner library and shows signed-out, empty and unavailable states separately.                  |
+| Area         | Required behavior                                                                                                                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Full page    | Fixed sidebar, flat navigation, a separator line before Settings, language control at the bottom, clear library header. [NAV-07](functionality.md#2-surfaces-and-navigation) owns the navigation items.            |
+| Results      | Poster cards with status, year, progress and rating. Search and filter toolbar, status tabs, grid and list switch, pagination.                                                                                     |
+| Scrolling    | The page fits the viewport and only results scroll. Category and filter controls stay above. Count, Per page, Sort by, Order and pagination stay below, in one row at a width of 1180 CSS px or more. No overlays. |
+| Cards        | At a window of 1192 × 554 CSS px, three columns show two complete rows with metadata, as in the [public library mockup](screens/public-library.png). Titles keep two lines. Badges leave space for the menu.       |
+| Data         | Show actual saved data. Never show bundled mockup samples, except in the home page popup preview. A poster failure keeps the actions.                                                                              |
+| Availability | Keep extension edit, delete, Undo and recovery available. The website reads the complete owner library and shows signed-out, empty and unavailable states separately.                                              |
 
 ## Settings
 
@@ -77,6 +77,7 @@ Use the [popup mockup](screens/popup.png).
 - Page and Search share the title text and the category. The route keeps them in the path and in the `q` parameter. The Page tab fills the title from the page only when the text is empty.
 - The Page tab always searches the catalog by the title text. The entry that holds the page URL comes first, then matching library entries, then catalog results. Each title appears once. The empty result message is hidden when a card is shown.
 - Add manual entry is at the bottom of the Page tab.
+- While the Page tab reads the page, and while a search runs, show two skeleton popup cards. Hide the skeleton shapes from assistive technology. Announce "Reading the page…" or "Searching…". Do not show a loading text.
 
 ### Popup theme
 
@@ -183,6 +184,7 @@ Use the [entry editor mockup](screens/entry-editor.png). Add and Edit use the sa
 - Follow the [light mockup](screens/light.png) for the search field and filters.
 - The library toolbar has the search field and a Filters button. It has no Add button: the owner adds titles from the catalog, the popup or an import. The Filters button shows the number of active filter groups. It opens the filter panel. See [Library filters](#library-filters).
 - Put one view switch at the right end of the category bar. It applies to the active page.
+- On the Library screen and on a public library, each category tab shows the number of titles in that category, as the default filters count them: hidden titles do not count. Show no number while the library loads. The Catalog tabs and the mobile category segments have no numbers.
 - Offer card and list views. Keep the selected view when the query or page changes.
 - Use one result collection component and one result component for both views.
 
@@ -210,7 +212,7 @@ A window width of 600 CSS px or less uses the mobile layout on the website and t
 - The toolbar and this line stay at the top of the list. A scroll down hides them. A scroll up, the top of the list or focus in them shows them again. Applying filters scrolls the list to the top.
 - A card is the shared library card of the desktop grid: the poster at the full card height with the status, the genre icons and the Details button, then the title, the year, the rating and the progress control. Show the title in up to two lines. Do not show the trash button: a swipe deletes. A released progress drag shows the saved episode in the tooltip.
 - A list row shows a small poster, the title, a line with the year, the rating and the progress, and the status as a colored label. A tap on the row opens the editor.
-- Load 20 entries, then the next 20 when the end of the list becomes visible. Show "Loading more titles…" while more entries remain. Do not show the pagination panel.
+- Load 20 entries, then the next 20 when the end of the list becomes visible. While more entries remain, show two skeleton cards or rows in the selected layout at the end of the list and announce "Loading more titles…". Do not show the pagination panel.
 - A swipe to the left on a card or a row shows Edit and Delete. A tap on Edit opens the editor. A tap on Delete deletes with Undo. A tap outside closes the actions.
 - The Undo message is at the bottom, above the tab bar. On all surfaces, it shows the title, Undo with the remaining seconds and a Close button. Close removes the message. Undo stays possible until the period ends.
 - The editor fills the screen. Its header has the title and a Delete button instead of Close. Delete closes the editor and deletes with Undo. Show the section labels in capital letters, the status chips in three columns and the scores in two rows of five. A status chip has no dot. Its bottom edge has the status color. In the Progress section, put the progress bar after the total in the same row. Always show the comment field, 3 lines high, with the Add a note placeholder. Do not show the Enter and Esc hints. Cancel and Save fill the footer. The popup editor keeps its layout.
@@ -263,8 +265,8 @@ Use the [library cards mockup](screens/library-cards.png) as the size reference.
 | Item            | Value                                                                                           |
 | --------------- | ----------------------------------------------------------------------------------------------- |
 | Desktop columns | Three, with equal gaps. Two at a window width of 1180 CSS px or less, one at 760 CSS px or less |
-| Card            | Column width × 202 CSS px                                                                       |
-| Gap             | 20 px                                                                                           |
+| Card            | Column width × 182 CSS px                                                                       |
+| Gap             | 12 px                                                                                           |
 | Cover           | 136 px wide, full card height; crop the image to fill                                           |
 | Genre icons     | 22 px                                                                                           |
 | Details button  | 22 px                                                                                           |
@@ -339,12 +341,13 @@ Do not show an exact page count when the total is unknown.
 
 The Library and Catalog screens have a "Per page" select in the pagination panel, in the desktop layout.
 
-- Calculate the visible rows from the height of the result region: (region height − 20 + 12) / (202 + 12), rounded down, at least 1. 202 px is the card height, 12 px is the gap and 20 px is the vertical padding of the grid.
+- Calculate the visible rows from the height of the result region: (region height − 4 + 12) / (182 + 12), at least 1. 182 px is the card height, 12 px is the gap and 4 px is the vertical padding of the grid. A row counts when three quarters of it fits. The last row can then overflow a little, and the region scrolls.
 - The options are the column count multiplied by the visible rows, by one more row and by two more rows. For example, with three columns and two visible rows, the options are 6, 9 and 12.
-- The default is the first option, so that the first page fills the result region without a scroll.
+- The default is the first option, so that the first page fills the result region, with at most a small scroll.
 - The largest option is 50, the limit of the catalog API. Reduce the rows when an option is larger.
 - The list layout uses the same options as the grid.
 - Keep a selected size in the `size` URL parameter. Omit the default. Ignore a size that is not an option for the current window, and use the default.
+- Show at most seven page buttons: the first page, the last page, the current page and its neighbours. An ellipsis replaces the skipped pages. Near the start, show pages 1 to 5, an ellipsis and the last page. Near the end, show the first page, an ellipsis and the last five pages.
 - Recalculate the options when the window changes size. A selection of a page size returns to page one.
 - The mobile layout does not show the select. It loads 20 library entries or 12 catalog results at a time.
 
@@ -409,7 +412,9 @@ Show the Public library section in Settings only after the user signs in.
 - In the extension, show the section for the signed-in account even when device synchronization is paused or the device has no link.
 - When a different account signs in, Settings shows the download status until the device library is ready.
 - The website routes `/u/:username` and `/u/:username/:category` show the public page. The default category is anime. An unknown or empty username shows Not found.
-- The public page uses the full-page layout. The navigation hides Catalog. Library shows the public library. Settings opens the visitor's own settings.
+- The public page uses the full-page layout, as in the [public library mockup](screens/public-library.png). Users is the current navigation item. Library, Catalog and Settings open the visitor's own screens.
+- The top bar has a back arrow to `/public-libs`, the public library title, the category tabs, Copy link and the layout switch. Copy link puts the public address on the clipboard and shows a toast.
+- The search field says "Search username's library".
 - Put the public library title before the category tabs in the top bar. On narrow screens, put the title above the tabs.
 - The public page uses the library browser in read-only mode: no Add, Edit, Delete or rating and status controls.
 - While the public library loads, show skeleton cards or rows in the selected layout. Hide the skeleton shapes from assistive technology. Announce the loading status.

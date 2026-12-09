@@ -49,6 +49,8 @@ Optional ideas are in the [Roadmap](roadmap.md#ideas). They are not in the relea
 
 **NAV-06.** The website root `/` shows the [home page](library-ui.md#website-home-page) to all visitors, also when they are signed in. The home page links to the Chrome Web Store, the web library and the public libraries page `/public-libs`.
 
+**NAV-07.** The website sidebar has Home, Library, Catalog, Users and Settings. Home opens `/`. Users opens the public libraries page `/public-libs` and is current on a public library. The extension full page has Library, Catalog and Settings.
+
 ## 3. Domain, identity and validation
 
 ### 3.1 Categories and statuses

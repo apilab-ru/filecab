@@ -61,3 +61,4 @@ export { ListSyncRequestError } from './models/list-sync';
 export type { ListSyncRepository, ListSyncSend } from './models/list-sync';
 export { createListSyncRepository } from './domain/create-list-sync-repository';
 export { downloadJsonFile } from './domain/download-json-file';
+export { categoryCounts } from './domain/category-counts';

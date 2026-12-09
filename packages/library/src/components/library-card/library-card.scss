@@ -2,12 +2,15 @@
   --title-card-artwork-width: 136px;
 
   position: relative;
+  // The card keeps the layers of its badges and buttons inside itself, so they never cover the
+  // sticky controls and headers that the results scroll under.
+  isolation: isolate;
   display: grid;
   grid-template-columns: var(--title-card-artwork-width) minmax(0, 1fr);
   grid-template-areas: 'artwork body';
   box-sizing: border-box;
   min-width: 0;
-  min-height: 202px;
+  min-height: 182px;
   overflow: hidden;
   border: 1px solid var(--fc-border);
   border-radius: var(--title-grid-card-radius, 12px);

@@ -199,18 +199,24 @@ test('mockup library renders actual snapshot cards, filters, pagination and post
       : { schemaVersion: 1, ownerId: 'mockup-owner' };
     await route.fulfill({ headers, json: data });
   });
-  // The default page size fills the result region: two rows of three cards at a height of 733.
-  await page.setViewportSize({ width: 1280, height: 733 });
+  // The default page size fills the result region: two rows of three cards in a 1192 × 554 window.
+  await page.setViewportSize({ width: 1192, height: 554 });
   await page.goto('/library/anime');
   await expect(page.locator('.library-browser__pagination')).toContainText('1–6 of 14');
+  // The category tab counts the titles that the default filters show. Entry 15 is hidden.
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Media categories' })
+      .getByRole('button', { name: 'Anime 14' }),
+  ).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('.library-card')).toHaveCount(6);
   await page.getByRole('combobox', { name: 'Per page', exact: true }).click();
   await expect(page.getByRole('option')).toHaveText([/^6/, /^9/, /^12/]);
   await page.getByRole('option', { name: '9', exact: true }).click();
   await expect(page.locator('.library-card')).toHaveCount(9);
   await expect(page).toHaveURL(/[?&]size=9(&|$)/);
-  // A larger window has larger options. Nine is now the default and fills three rows.
-  await page.setViewportSize({ width: 1280, height: 1000 });
+  // A larger window has larger options. Nine is now the default: the third row nearly fits.
+  await page.setViewportSize({ width: 1280, height: 732 });
   await page.goto('/library/anime');
   await expect(page.locator('.library-browser__pagination')).toContainText('1–9 of 14');
   await expect(page.locator('.library-card')).toHaveCount(9);
@@ -353,7 +359,7 @@ test('a signed-out website library asks to sign in and opens Settings', async ({
   await expect(page).toHaveURL(/\/settings$/);
 });
 
-test('a public library page is read-only and hides Catalog; Settings saves the username', async ({
+test('a public library page is read-only, counts titles, copies its link; Settings saves the username', async ({
   page,
   context,
 }) => {
@@ -432,10 +438,25 @@ test('a public library page is read-only and hides Catalog; Settings saves the u
   await expect(heading).toBeVisible();
   await expect(page.getByText('Public anime')).toBeVisible();
   await expect(page.getByText('Public film')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Catalog', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Library', exact: true })).toHaveAttribute(
+  // Users is the current screen. Library and Catalog open the visitor's own screens.
+  const sidebar = page.getByRole('navigation', { name: 'Main navigation' });
+  await expect(sidebar.getByRole('button', { name: 'Users', exact: true })).toHaveAttribute(
     'aria-current',
     'page',
+  );
+  await expect(sidebar.getByRole('button', { name: 'Library', exact: true })).not.toHaveAttribute(
+    'aria-current',
+  );
+  await expect(sidebar.getByRole('button', { name: 'Catalog', exact: true })).toBeVisible();
+  await expect(header.getByRole('button', { name: 'Anime 1', exact: true })).toBeVisible();
+  await expect(header.getByRole('button', { name: 'Films 1', exact: true })).toBeVisible();
+  await expect(header.getByRole('button', { name: 'TV series 0', exact: true })).toBeVisible();
+  await expect(page.getByRole('searchbox', { name: 'Search anna’s library' })).toBeVisible();
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await header.getByRole('button', { name: 'Copy link' }).click();
+  await expect(page.getByText('The link is copied.')).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    'http://127.0.0.1:5173/u/anna',
   );
   const card = page.locator('.library-card');
   await expect(card.getByRole('combobox')).toHaveCount(0);
@@ -448,7 +469,7 @@ test('a public library page is read-only and hides Catalog; Settings saves the u
   // A read-only card shows the description in its body and has no Details button.
   await expect(card.locator('.library-card__description')).toHaveText('No description.');
   await expect(card.getByRole('button', { name: 'Details' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Films', exact: true }).click();
+  await header.getByRole('button', { name: 'Films 1', exact: true }).click();
   await expect(page).toHaveURL(/\/u\/anna\/films$/);
   await expect(heading).toBeVisible();
   await expect(page.getByText('Public film')).toBeVisible();
@@ -460,6 +481,15 @@ test('a public library page is read-only and hides Catalog; Settings saves the u
     page.locator('.full-page__mobile-header').getByRole('heading', { name: 'anna’s library' }),
   ).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 720 });
+
+  // Back opens the public libraries page. Library opens the visitor's own library.
+  await header.getByRole('button', { name: 'Public libraries' }).click();
+  await expect(page).toHaveURL(/\/public-libs$|\/library\/anime$/);
+  await page.goto('/u/anna/films');
+  await sidebar.getByRole('button', { name: 'Library', exact: true }).click();
+  await expect(page).toHaveURL(/\/library\/films$/);
+  await sidebar.getByRole('button', { name: 'Home', exact: true }).click();
+  await expect(page).toHaveURL(/\/$/);
 
   await page.goto('/u/nobody');
   await expect(

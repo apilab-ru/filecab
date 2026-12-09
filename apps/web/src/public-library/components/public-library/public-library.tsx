@@ -1,8 +1,7 @@
 import './public-library.scss';
 
 import { useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import type { Category, Entry, PublicLibrary as PublicLibraryData } from '@filecab/contracts';
+import type { Category, Entry } from '@filecab/contracts';
 import {
   CatalogSkeleton,
   LibraryBrowser,
@@ -10,37 +9,13 @@ import {
   LibraryNoticeKind,
   useTranslation,
 } from '@filecab/library';
-import { API_ORIGIN } from '../../../auth/session';
+import { PublicLibraryNotFoundError, usePublicLibrary } from '../../use-public-library';
 import type { PublicLibraryProps } from './model-public-library';
-
-/** Marks a public library that does not exist or is not public. */
-class PublicLibraryNotFoundError extends Error {}
-
-/** Reads a public library anonymously. Cookies are not sent. */
-async function readPublicLibrary(
-  username: string,
-  signal: AbortSignal,
-): Promise<PublicLibraryData> {
-  const response = await fetch(
-    `${API_ORIGIN}/api/v1/public/libraries/${encodeURIComponent(username)}`,
-    { credentials: 'omit', signal },
-  );
-
-  if (response.status === 404) throw new PublicLibraryNotFoundError();
-
-  if (!response.ok) throw new Error('Public library unavailable');
-
-  return (await response.json()) as PublicLibraryData;
-}
 
 /** Shows the read-only public library of a username, without any owner data or actions. */
 export function PublicLibrary({ username, category }: PublicLibraryProps) {
   const { t } = useTranslation();
-  const library = useQuery({
-    queryKey: ['public-library', username.toLowerCase()],
-    queryFn: ({ signal }) => readPublicLibrary(username, signal),
-    retry: (count, error) => !(error instanceof PublicLibraryNotFoundError) && count < 2,
-  });
+  const library = usePublicLibrary(username);
   // The browser needs entry identities. Positions stand in for the hidden entry UUIDs.
   const entries = useMemo<Entry[]>(
     () =>
@@ -80,6 +55,7 @@ export function PublicLibrary({ username, category }: PublicLibraryProps) {
         <LibraryBrowser
           category={category as Category}
           readOnlyEntries={entries}
+          searchLabel={t('publicLibrarySearch', { username: username.toLowerCase() })}
           notice={
             library.data
               ? undefined

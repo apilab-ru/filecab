@@ -21,6 +21,7 @@ import { useWorkspace } from '../../hooks/use-workspace';
 import { PageReadStatus, type PageReadResult } from '../../models/page-read';
 import type { WorkspaceRow } from '../../models/workspace';
 import { PAGE_RESULTS_SIZE, type PageCaptureViewProps } from './model-page-capture-view';
+import { PopupSkeleton } from '../popup-skeleton/popup-skeleton';
 import './page-capture-view.scss';
 
 /**
@@ -148,12 +149,7 @@ export function PageCaptureView({
     ...records.map((record) => <PopupCard key={record.catalogId} record={record} link={link} />),
   ];
 
-  if (!result)
-    return (
-      <p className="page-capture__status" role="status">
-        {t('pageReading')}
-      </p>
-    );
+  if (!result) return <PopupSkeleton label={t('pageReading')} />;
 
   return (
     <section className="page-capture" aria-label={t('page')}>
@@ -202,11 +198,7 @@ export function PageCaptureView({
             hideEmpty={cards.length > 0}
             onRetry={() => setRetry((value) => value + 1)}
           />
-          {search.loading && online && (
-            <p className="page-capture__status" role="status">
-              {t('catalogLoading')}
-            </p>
-          )}
+          {search.loading && online && <PopupSkeleton label={t('catalogLoading')} />}
         </>
       )}
       <Button

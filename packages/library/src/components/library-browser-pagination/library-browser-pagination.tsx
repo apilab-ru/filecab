@@ -8,6 +8,7 @@ import { SortDirection } from '../../models/sort-direction';
 import { SortControls } from '../sort-controls/sort-controls';
 import { SORT_ORDER_LABELS } from '../library-browser/model-library-browser';
 import { PageSizeSelect } from '../page-size-select/page-size-select';
+import { pageItems } from '../../domain/page-items';
 import {
   SORT_FIELDS,
   type LibraryBrowserPaginationProps,
@@ -30,8 +31,6 @@ export function LibraryBrowserPagination({
 }: LibraryBrowserPaginationProps) {
   const { t } = useTranslation();
   const { locale } = useInterfacePreferences();
-  const pageStart = Math.min(Math.max(current - 3, 1), Math.max(pages - 6, 1));
-  const pageNumbers = Array.from({ length: Math.min(pages, 7) }, (_, index) => pageStart + index);
   const numberFormat = new Intl.NumberFormat(locale);
 
   return (
@@ -63,15 +62,21 @@ export function LibraryBrowserPagination({
         >
           <Icon name={IconName.Previous} />
         </Button>
-        {pageNumbers.map((number) => (
-          <Button
-            key={number}
-            aria-current={number === current ? 'page' : undefined}
-            onClick={() => onPageChange(number)}
-          >
-            {number}
-          </Button>
-        ))}
+        {pageItems(current, pages).map((number, index) =>
+          number === null ? (
+            <span key={`gap-${index}`} className="library-browser__page-gap" aria-hidden="true">
+              …
+            </span>
+          ) : (
+            <Button
+              key={number}
+              aria-current={number === current ? 'page' : undefined}
+              onClick={() => onPageChange(number)}
+            >
+              {number}
+            </Button>
+          ),
+        )}
         <Button
           aria-label={t('nextPage')}
           disabled={current === pages}

@@ -1261,6 +1261,37 @@ test('a mobile card uses the shared card without a trash button', async ({
   await page.screenshot({ path: testInfo.outputPath('mobile-card.png') });
 });
 
+test('the mobile search bar stays above the card buttons that scroll under it', async ({
+  page,
+  context,
+}) => {
+  const entries = Array.from({ length: 10 }, (_, index) => ({
+    ...saved(`5c0a2b1e-7d43-4a8e-9f10-${String(index).padStart(12, '0')}`),
+    userTitle: `Layered title ${index + 1}`,
+    createdAt: `2026-10-${String(index + 1).padStart(2, '0')}T00:00:00.000Z`,
+  }));
+  await backend(context, entries);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/library/films');
+  const search = page.getByRole('searchbox', { name: 'Search your library' });
+  const details = page
+    .locator('.mobile-entry')
+    .nth(1)
+    .getByRole('button', { name: 'Details', exact: true });
+  const region = page.locator('.title-results-region');
+  await expect(details).toBeVisible();
+  // Move the Details button under the search field. A scroll down hides the controls, and a
+  // short scroll up shows them again.
+  const offset = (await details.boundingBox())!.y - (await search.boundingBox())!.y;
+  await region.evaluate((element, distance) => element.scrollBy(0, distance + 60), offset);
+  await region.evaluate((element) => element.scrollBy(0, -60));
+  await expect(page.locator('.results-region__controls')).not.toHaveAttribute('data-hidden');
+  const target = (await details.boundingBox())!;
+  await page.mouse.click(target.x + target.width / 2, target.y + target.height / 2);
+  await expect(search).toBeFocused();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
 test('the mobile layout has a tab bar, loads on scroll, filters in a sheet and deletes by swipe and from the editor', async ({
   page,
   context,
@@ -1299,9 +1330,9 @@ test('the mobile layout has a tab bar, loads on scroll, filters in a sheet and d
   await expect(page.getByRole('button', { name: 'Filters', exact: true })).toBeInViewport();
   await page.screenshot({ path: 'test-results/mobile-headroom.png' });
   await region.evaluate((element) => element.scrollTo(0, 0));
-  await page.getByText('Loading more titles…').scrollIntoViewIfNeeded();
+  await page.getByRole('status', { name: 'Loading more titles…' }).scrollIntoViewIfNeeded();
   await expect(items).toHaveCount(25);
-  await expect(page.getByText('Loading more titles…')).toHaveCount(0);
+  await expect(page.getByRole('status', { name: 'Loading more titles…' })).toHaveCount(0);
 
   // The filter sheet counts the matches of its draft and applies it on Show.
   await page.getByRole('button', { name: 'Filters', exact: true }).click();
@@ -1416,7 +1447,7 @@ test('the catalog uses the shared filter sheet and, on mobile, the library cards
   await expect.poll(() => results.evaluate((element) => element.scrollTop)).toBe(0);
 
   // The end of the list loads the next page.
-  await page.getByText('Loading more titles…').scrollIntoViewIfNeeded();
+  await page.getByRole('status', { name: 'Loading more titles…' }).scrollIntoViewIfNeeded();
   await expect.poll(() => state.searches.at(-1)?.searchParams.get('page')).toBe('2');
   await expect(items).toHaveCount(12);
   await page.screenshot({ path: 'test-results/mobile-catalog.png' });

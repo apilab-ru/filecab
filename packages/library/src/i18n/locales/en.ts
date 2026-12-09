@@ -628,4 +628,11 @@ export const EN = {
   homeCtaTitle: 'Start your library today',
   homeCtaText: 'Works offline. English and Russian, light and dark theme.',
   homeFooterNavigation: 'Site links',
+  navHome: 'Home',
+  navUsers: 'Users',
+  publicLibraryCopyLink: 'Copy link',
+  publicLibraryLinkCopied: 'The link is copied.',
+  publicLibraryLinkCopyFailed: 'The link could not be copied.',
+  publicLibrarySearch: 'Search {{username}}’s library',
+  publicLibraryBack: 'Public libraries',
 } as const;

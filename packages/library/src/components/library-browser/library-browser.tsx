@@ -36,6 +36,7 @@ export function LibraryBrowser({
   readOnlyEntries,
   notice,
   loading = false,
+  searchLabel,
 }: LibraryBrowserProps) {
   const { state, open, remove } = useWorkspace();
   const navigate = useNavigate();
@@ -89,6 +90,7 @@ export function LibraryBrowser({
     <>
       <LibraryBrowserFilters
         query={query}
+        queryLabel={searchLabel}
         activeFilters={activeFilterGroups(filters)}
         available={available || readOnly}
         onQueryChange={setQuery}
@@ -216,7 +218,7 @@ export function LibraryBrowser({
             })}
           </TitleResults>
         )}
-        {!replaced && mobile && hasMore && <LoadMore onLoad={loadMore} />}
+        {!replaced && mobile && hasMore && <LoadMore layout={layout} onLoad={loadMore} />}
       </ResultsRegion>
       {!mobile && !replaced && (
         <LibraryBrowserPagination

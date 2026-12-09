@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { addLocalEntry, cardAction } from './fixtures/library';
 
 test('extension worker reports preflight failures and completes a mocked login through real Chrome messaging', async () => {
-  const extensionPath = resolve('apps/extension/output/chrome-mv3');
+  const extensionPath = resolve('apps/extension/output/chrome-mv3-dev');
   const context = await chromium.launchPersistentContext('', {
     channel: 'chromium',
     headless: true,
@@ -98,7 +98,7 @@ test('extension worker reports preflight failures and completes a mocked login t
 
 test('sign-in links the device silently and another account offers switch or merge', async () => {
   test.setTimeout(30000);
-  const extensionPath = resolve('apps/extension/output/chrome-mv3');
+  const extensionPath = resolve('apps/extension/output/chrome-mv3-dev');
   const context = await chromium.launchPersistentContext('', {
     channel: 'chromium',
     headless: true,
@@ -135,7 +135,8 @@ test('sign-in links the device silently and another account offers switch or mer
         changes: [] as Record<string, unknown>[],
         wrongOwnerWrites: 0,
         usernameReads: [] as string[],
-        usernameReadFailed: false,
+        // Username reads fail until the test allows them. A development build reads twice.
+        usernameReadAllowed: false,
       };
       const other = {
         revision: 1,
@@ -169,14 +170,11 @@ test('sign-in links the device silently and another account offers switch or mer
           const token = headers.Authorization;
           server.usernameReads.push(token);
 
-          if (!server.usernameReadFailed) {
-            server.usernameReadFailed = true;
-
+          if (!server.usernameReadAllowed)
             return new Response(JSON.stringify({ code: 'SERVICE_UNAVAILABLE' }), {
               status: 503,
               headers: { 'X-Correlation-ID': '10000000-0000-4000-8000-000000000008' },
             });
-          }
 
           const username = token.includes('different-account')
             ? 'different-library'
@@ -287,6 +285,11 @@ test('sign-in links the device silently and another account offers switch or mer
       .filter({ hasText: 'The username could not be read.' });
     await expect(usernameError).toContainText('SERVICE_UNAVAILABLE · HTTP 503');
     await expect(usernameError).toContainText('10000000-0000-4000-8000-000000000008');
+    await worker.evaluate(() => {
+      (
+        globalThis as unknown as { syncFixture: { usernameReadAllowed: boolean } }
+      ).syncFixture.usernameReadAllowed = true;
+    });
     await page.getByRole('button', { name: 'Retry', exact: true }).click();
     await expect(page.getByRole('textbox', { name: 'Username' })).toHaveValue('bound-library');
     await expect(usernameError).toHaveCount(0);
@@ -411,9 +414,10 @@ test('sign-in links the device silently and another account offers switch or mer
     });
     await expect(popup.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible();
     await expect(popup.getByRole('textbox', { name: 'Username' })).toHaveValue('different-library');
-    expect((await usernameReads()).slice(readsBeforeSignOut.length)).toEqual([
-      'Bearer different-account',
-    ]);
+    // Every read after the switch uses the new account. A development build reads twice.
+    expect(new Set((await usernameReads()).slice(readsBeforeSignOut.length))).toEqual(
+      new Set(['Bearer different-account']),
+    );
     await expect(page.getByLabel('Comment')).toHaveValue('Unsaved draft through account switch');
     // The device library belongs to the previous account, so nothing changes until a choice.
     await expect(

@@ -13,6 +13,7 @@ import { usePopupQuery } from '../../hooks/use-popup-query';
 import { useWorkspace } from '../../hooks/use-workspace';
 import { POPUP_PAGE_SIZE } from './model-popup-search-page';
 import './popup-search-page.scss';
+import { PopupSkeleton } from '../../components/popup-skeleton/popup-skeleton';
 
 /** Searches the catalog by category and title in the popup. A click on a result opens the editor. */
 export function PopupSearchPage() {
@@ -63,11 +64,7 @@ export function PopupSearchPage() {
         online={online}
         onRetry={() => setRetry((value) => value + 1)}
       />
-      {search.loading && online && (
-        <p className="popup-search__loading" role="status">
-          {t('catalogLoading')}
-        </p>
-      )}
+      {search.loading && online && <PopupSkeleton label={t('catalogLoading')} />}
       {results.length > 0 && (
         <ul className="popup-search__results" aria-label={t('popupSearchResults')}>
           {results.map((record) => (

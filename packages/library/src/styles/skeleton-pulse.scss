@@ -1,0 +1,10 @@
+// The shared pulse of the loading skeletons.
+@keyframes skeleton-pulse {
+  from {
+    opacity: 0.55;
+  }
+
+  to {
+    opacity: 1;
+  }
+}

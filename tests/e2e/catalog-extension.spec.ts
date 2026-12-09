@@ -9,7 +9,7 @@ import {
   type CatalogRecord,
 } from '../../packages/contracts/src/index';
 
-const extensionPath = resolve('apps/extension/output/chrome-mv3');
+const extensionPath = resolve('apps/extension/output/chrome-mv3-dev');
 const catalog: CatalogRecord = {
   schemaVersion: 1,
   catalogId: 'ab13b77a-a016-4fe7-a0d8-25c1119af301',
@@ -59,6 +59,37 @@ async function launch(profile: string): Promise<{ context: BrowserContext; origi
 
   return { context, origin: `chrome-extension://${new URL(worker.url()).host}` };
 }
+
+test('popup search shows skeleton cards while the search runs', async () => {
+  test.setTimeout(60000);
+  const profile = await mkdtemp(join(tmpdir(), 'filecab-popup-skeleton-'));
+  const { context, origin } = await launch(profile);
+  try {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    // Routes added later run first, so this route holds the searches before the fixture route.
+    await context.route(
+      (url) => url.pathname === '/api/v1/catalog/search',
+      async (route) => {
+        await held;
+        await route.fallback();
+      },
+    );
+    const popup = await context.newPage();
+    await popup.setViewportSize({ width: 380, height: 600 });
+    await popup.goto(`${origin}/popup.html#/search/films`);
+    const loading = popup.getByRole('status', { name: 'Searching…' });
+    await expect(loading).toBeVisible();
+    await expect(popup.getByText('Searching…')).toHaveCount(0);
+    await popup.screenshot({ path: test.info().outputPath('popup-search-skeleton.png') });
+    release();
+    await expect(popup.getByRole('list', { name: 'Search results' })).toBeVisible();
+    await expect(loading).toHaveCount(0);
+  } finally {
+    await context.close();
+    await rm(profile, { recursive: true, force: true });
+  }
+});
 
 test('popup search opens the editor only after a click, saves after Save and edits the saved card directly', async () => {
   test.setTimeout(60000);

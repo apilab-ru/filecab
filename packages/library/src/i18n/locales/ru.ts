@@ -633,4 +633,11 @@ export const RU = {
   homeCtaTitle: 'Начните свою библиотеку сегодня',
   homeCtaText: 'Работает офлайн. Русский и английский, светлая и тёмная тема.',
   homeFooterNavigation: 'Ссылки сайта',
+  navHome: 'Главная',
+  navUsers: 'Пользователи',
+  publicLibraryCopyLink: 'Скопировать ссылку',
+  publicLibraryLinkCopied: 'Ссылка скопирована.',
+  publicLibraryLinkCopyFailed: 'Не удалось скопировать ссылку.',
+  publicLibrarySearch: 'Поиск в библиотеке {{username}}',
+  publicLibraryBack: 'Публичные библиотеки',
 } satisfies Record<keyof typeof EN, string>;

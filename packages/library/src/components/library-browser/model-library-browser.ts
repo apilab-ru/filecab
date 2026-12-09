@@ -11,6 +11,8 @@ export interface LibraryBrowserProps {
   notice?: LibraryNotice;
   /** Shows skeleton cards in place of the results while the entries load. The controls stay. */
   loading?: boolean;
+  /** The name of the search field. The default is "Search your library". */
+  searchLabel?: string;
 }
 
 /** Supplies the saved entries that the browser filters, sorts and paginates. */

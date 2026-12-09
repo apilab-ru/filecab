@@ -14,6 +14,8 @@ import { useInterfacePreferences } from '../../hooks/use-interface-preferences';
 import { useMobileLayout } from '../../hooks/use-mobile-layout';
 import { LibraryMode } from '../../models/library-mode';
 import { carriedParameters } from '../../domain/library-route';
+import { categoryCounts } from '../../domain/category-counts';
+import { useWorkspace } from '../../hooks/use-workspace';
 import { LibraryPage } from '../library-page/library-page';
 import { CatalogPage } from '../catalog-page/catalog-page';
 import { SettingsPage } from '../settings-page/settings-page';
@@ -25,8 +27,12 @@ export function FullPage({
   children,
   renderLibrary,
   renderPublicLibrary,
+  publicCounts,
+  homePath,
+  publicLibrariesPath,
 }: FullPageProps) {
   const { t } = useTranslation();
+  const { state, toast } = useWorkspace();
   const mobile = useMobileLayout();
   const [parameters, setParameters] = useSearchParams();
   const view = parameters.get('view') === 'list' ? 'list' : 'grid';
@@ -54,12 +60,12 @@ export function FullPage({
   const category = Object.values(Category).includes(routeCategory as Category)
     ? (routeCategory as Category)
     : Category.Anime;
-  const modes = publicMode
-    ? FULL_MODES.filter((nextMode) => nextMode !== LibraryMode.Catalog)
-    : FULL_MODES;
   const routerNavigate = useNavigate();
-  const navigate = (nextCategory: Category, nextMode: LibraryMode) => {
-    if (nextCategory === category && nextMode === mode) return;
+  // The tabs of the Library screen and of a public library show the title counts.
+  const counts = publicMode ? publicCounts : categoryCounts(state.rows.map(({ entry }) => entry));
+  const showCounts = mode === LibraryMode.Library && (publicMode || Boolean(state.repository));
+  const navigate = (nextCategory: Category, nextMode: LibraryMode, inPublic = false) => {
+    if (nextCategory === category && nextMode === mode && inPublic === publicMode) return;
 
     if (nextMode === LibraryMode.Settings) {
       routerNavigate('/settings');
@@ -71,7 +77,7 @@ export function FullPage({
     const kept = carriedParameters(parameters, mode, nextMode).toString();
     const search = kept ? `?${kept}` : '';
 
-    if (publicMode && nextMode === LibraryMode.Library) {
+    if (inPublic && username !== undefined) {
       routerNavigate(`/u/${encodeURIComponent(username)}/${nextCategory}${search}`);
 
       return;
@@ -80,32 +86,84 @@ export function FullPage({
     routerNavigate(`/${nextMode}/${nextCategory}${search}`);
   };
 
+  const copyLink = () => {
+    if (username === undefined) return;
+
+    navigator.clipboard
+      .writeText(`${window.location.origin}/u/${encodeURIComponent(username)}`)
+      .then(() => toast(t('publicLibraryLinkCopied')))
+      .catch(() => toast(t('publicLibraryLinkCopyFailed'), true));
+  };
   const navigation = (
     <nav
       className={mobile ? 'full-page__tabs' : 'full-page__navigation'}
       aria-label={t('navigation')}
     >
-      {modes.map((nextMode) => (
+      {homePath && (
+        <Button onClick={() => routerNavigate(homePath)}>
+          <Icon name={IconName.Home} />
+          {t('navHome')}
+        </Button>
+      )}
+      {FULL_MODES.filter((nextMode) => nextMode !== LibraryMode.Settings).map((nextMode) => (
         <Button
           key={nextMode}
-          aria-current={mode === nextMode ? 'page' : undefined}
+          aria-current={!publicMode && mode === nextMode ? 'page' : undefined}
           onClick={() => navigate(category, nextMode)}
         >
           <Icon name={NAV_ICONS[nextMode]} />
           {t(MODE_LABELS[nextMode])}
         </Button>
       ))}
+      {publicLibrariesPath && (
+        <Button
+          aria-current={publicMode ? 'page' : undefined}
+          onClick={() => routerNavigate(publicLibrariesPath)}
+        >
+          <Icon name={IconName.Users} />
+          {t('navUsers')}
+        </Button>
+      )}
+      <span className="full-page__navigation-separator" aria-hidden="true" />
+      <Button
+        aria-current={mode === LibraryMode.Settings ? 'page' : undefined}
+        onClick={() => navigate(category, LibraryMode.Settings)}
+      >
+        <Icon name={NAV_ICONS[LibraryMode.Settings]} />
+        {t(MODE_LABELS[LibraryMode.Settings])}
+      </Button>
     </nav>
   );
-  const categories = Object.values(Category).map((nextCategory) => (
-    <Button
-      key={nextCategory}
-      aria-current={category === nextCategory ? 'page' : undefined}
-      onClick={() => navigate(nextCategory, mode)}
-    >
-      {t(nextCategory)}
-    </Button>
-  ));
+  const categories = Object.values(Category).map((nextCategory) => {
+    const count = showCounts ? counts?.[nextCategory] : undefined;
+
+    return (
+      <Button
+        key={nextCategory}
+        aria-current={category === nextCategory ? 'page' : undefined}
+        onClick={() => navigate(nextCategory, mode, publicMode)}
+      >
+        {t(nextCategory)}
+        {count !== undefined && <span className="full-page__count">{count}</span>}
+      </Button>
+    );
+  });
+  const publicTitle = publicMode && (
+    <div className="full-page__public-heading">
+      {publicLibrariesPath && (
+        <Button
+          className="full-page__back"
+          aria-label={t('publicLibraryBack')}
+          onClick={() => routerNavigate(publicLibrariesPath)}
+        >
+          <Icon name={IconName.Back} />
+        </Button>
+      )}
+      <h1 className="full-page__public-title" id="public-library-heading">
+        {t('publicLibraryHeading', { username: username.toLowerCase() })}
+      </h1>
+    </div>
+  );
 
   return (
     <div className="full-page">
@@ -116,11 +174,7 @@ export function FullPage({
             <h1 className="full-page__mobile-title">{t('settings')}</h1>
           ) : (
             <>
-              {publicMode && (
-                <h1 className="full-page__public-title" id="public-library-heading">
-                  {t('publicLibraryHeading', { username: username.toLowerCase() })}
-                </h1>
-              )}
+              {publicTitle}
               {/* The mobile header shows only the icon, in one row with the categories. */}
               <img
                 className="full-page__mark full-page__mobile-mark"
@@ -167,27 +221,35 @@ export function FullPage({
       <main className="full-page__main">
         {!mobile && mode !== LibraryMode.Settings && (
           <nav className="full-page__categories" aria-label={t('categories')}>
-            {publicMode && (
-              <h1 className="full-page__public-title" id="public-library-heading">
-                {t('publicLibraryHeading', { username: username.toLowerCase() })}
-              </h1>
-            )}
+            {publicTitle}
             {categories}
             <div className="full-page__views">
-              <Button
-                aria-label={t('listView')}
-                aria-pressed={view === 'list'}
-                onClick={() => setView('list')}
-              >
-                <Icon name={IconName.List} />
-              </Button>
-              <Button
-                aria-label={t('gridView')}
-                aria-pressed={view === 'grid'}
-                onClick={() => setView('grid')}
-              >
-                <Icon name={IconName.Grid} />
-              </Button>
+              {publicMode && (
+                <Button
+                  className="full-page__copy"
+                  aria-label={t('publicLibraryCopyLink')}
+                  title={t('publicLibraryCopyLink')}
+                  onClick={copyLink}
+                >
+                  <Icon name={IconName.Copy} />
+                </Button>
+              )}
+              <span className="full-page__view-switch">
+                <Button
+                  aria-label={t('listView')}
+                  aria-pressed={view === 'list'}
+                  onClick={() => setView('list')}
+                >
+                  <Icon name={IconName.List} />
+                </Button>
+                <Button
+                  aria-label={t('gridView')}
+                  aria-pressed={view === 'grid'}
+                  onClick={() => setView('grid')}
+                >
+                  <Icon name={IconName.Grid} />
+                </Button>
+              </span>
             </div>
           </nav>
         )}

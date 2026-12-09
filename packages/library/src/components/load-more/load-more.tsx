@@ -1,12 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { LoadMoreProps } from './model-load-more';
+import { MobileSkeleton } from '../mobile-skeleton/mobile-skeleton';
+import { LOAD_MORE_PLACEHOLDERS, type LoadMoreProps } from './model-load-more';
 import './load-more.scss';
 
-/** Shows "Loading more titles…" at the end of a list and loads more entries when it is visible. */
-export function LoadMore({ onLoad }: LoadMoreProps) {
+/** Shows skeletons at the end of a list and loads more entries when they become visible. */
+export function LoadMore({ layout, onLoad }: LoadMoreProps) {
   const { t } = useTranslation();
-  const element = useRef<HTMLParagraphElement>(null);
+  const element = useRef<HTMLDivElement>(null);
   const load = useRef(onLoad);
 
   load.current = onLoad;
@@ -29,8 +30,8 @@ export function LoadMore({ onLoad }: LoadMoreProps) {
   });
 
   return (
-    <p ref={element} className="load-more" role="status">
-      {t('loadingMoreTitles')}
-    </p>
+    <div ref={element} className="load-more" role="status" aria-label={t('loadingMoreTitles')}>
+      <MobileSkeleton layout={layout} count={LOAD_MORE_PLACEHOLDERS} />
+    </div>
   );
 }

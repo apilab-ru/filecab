@@ -1,7 +1,8 @@
 .load-more {
-  margin: 0;
-  padding: 16px 0 24px;
-  color: var(--fc-muted);
-  font-size: 14px;
-  text-align: center;
+  // The skeletons continue the list above them.
+  margin-top: -16px;
+
+  .mobile-results--grid ~ & {
+    margin-top: -6px;
+  }
 }

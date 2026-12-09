@@ -1,0 +1,44 @@
+@use '../../styles/skeleton-pulse.scss';
+
+// The row matches the mobile list row: a small poster and two lines of text.
+.mobile-skeleton {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--fc-border);
+  animation: skeleton-pulse 1.5s ease-in-out infinite alternate;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+
+  &__poster {
+    width: 44px;
+    height: 60px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--fc-border) 55%, var(--fc-surface));
+  }
+
+  &__body {
+    display: grid;
+    gap: 10px;
+  }
+
+  &__line {
+    display: block;
+    height: 14px;
+    border-radius: 7px;
+    background: color-mix(in srgb, var(--fc-border) 70%, var(--fc-surface));
+  }
+
+  &__title {
+    width: 70%;
+    height: 16px;
+  }
+
+  &__meta {
+    width: 40%;
+  }
+}

@@ -1,11 +1,14 @@
 /** The height of a grid card. Keep it equal to the `min-height` of `.library-card`. */
-export const CARD_HEIGHT = 202;
+export const CARD_HEIGHT = 182;
 
 /** The gap between grid rows. Keep it equal to the gap of `.title-results`. */
 export const GRID_GAP = 12;
 
 /** The vertical padding of the grid. Keep it equal to the padding of `.title-results`. */
-export const GRID_PADDING = 20;
+export const GRID_PADDING = 4;
+
+/** The part of a row that must fit for the row to count as visible. The rest can scroll. */
+export const ROW_FIT = 0.75;
 
 /** The rows that the page size options add to the visible rows. */
 export const PAGE_SIZE_EXTRA_ROWS = [0, 1, 2];

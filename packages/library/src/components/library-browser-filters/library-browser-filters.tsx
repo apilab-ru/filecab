@@ -6,6 +6,7 @@ import type { LibraryBrowserFiltersProps } from './model-library-browser-filters
 /** Configures the shared toolbar for the private library: search, view switch and Filters. */
 export function LibraryBrowserFilters({
   query,
+  queryLabel,
   activeFilters,
   available,
   onQueryChange,
@@ -18,7 +19,7 @@ export function LibraryBrowserFilters({
   return (
     <BrowserFilters
       query={query}
-      queryLabel={t('searchLibrary')}
+      queryLabel={queryLabel ?? t('searchLibrary')}
       onQueryChange={onQueryChange}
       disabled={!available}
       filters={[]}

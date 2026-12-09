@@ -1,14 +1,16 @@
+@use '../../styles/skeleton-pulse.scss';
+
 .catalog-skeleton {
   // Match the library card: the poster at the left and the body at the right.
   display: grid;
   grid-template-columns: 136px minmax(0, 1fr);
   box-sizing: border-box;
-  min-height: 202px;
+  min-height: 182px;
   overflow: hidden;
   border: 1px solid var(--fc-border);
   border-radius: var(--title-grid-card-radius, 12px);
   background: var(--fc-surface);
-  animation: catalog-skeleton-pulse 1.5s ease-in-out infinite alternate;
+  animation: skeleton-pulse 1.5s ease-in-out infinite alternate;
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
@@ -128,15 +130,5 @@
       grid-column: 6;
       height: 14px;
     }
-  }
-}
-
-@keyframes catalog-skeleton-pulse {
-  from {
-    opacity: 0.55;
-  }
-
-  to {
-    opacity: 1;
   }
 }

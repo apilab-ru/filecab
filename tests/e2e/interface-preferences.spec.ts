@@ -34,7 +34,7 @@ test('preference hooks update the same document when persistence is unavailable'
 });
 
 test('composed extension layouts share preferences across surfaces and keep open drafts', async () => {
-  const extensionPath = resolve('apps/extension/output/chrome-mv3');
+  const extensionPath = resolve('apps/extension/output/chrome-mv3-dev');
   const context = await chromium.launchPersistentContext('', {
     channel: 'chromium',
     headless: true,

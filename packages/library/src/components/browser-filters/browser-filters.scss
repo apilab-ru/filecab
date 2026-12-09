@@ -34,11 +34,11 @@
     align-items: center;
     gap: 16px;
     box-sizing: border-box;
-    min-height: 50px;
+    min-height: 40px;
     min-width: 0;
-    padding: 8px 16px;
+    padding: 4px 14px;
     border: 1px solid var(--fc-border);
-    border-radius: 12px;
+    border-radius: 10px;
     background: var(--fc-input);
     color: var(--fc-muted);
 
@@ -49,8 +49,8 @@
 
     .fc-icon {
       flex: none;
-      width: 24px;
-      height: 24px;
+      width: 18px;
+      height: 18px;
     }
 
     @media (max-width: 850px) {
@@ -76,7 +76,7 @@
     background: transparent;
     color: var(--fc-text);
     font: inherit;
-    font-size: clamp(16px, 1.25vw, 20px);
+    font-size: 16px;
 
     &::placeholder {
       color: var(--fc-muted);
@@ -85,12 +85,12 @@
 
   &__toolbar &__filter {
     box-sizing: border-box;
-    min-height: 50px;
+    min-height: 40px;
     max-width: 100%;
-    padding: 8px 18px;
-    border-radius: 12px;
+    padding: 6px 14px;
+    border-radius: 10px;
     font: inherit;
-    font-size: clamp(15px, 1.2vw, 19px);
+    font-size: 16px;
     min-width: 0;
     gap: 12px;
     border: 1px solid var(--fc-border);
@@ -128,13 +128,13 @@
   &__toolbar &__icon-action.fc-button {
     position: relative;
     flex-shrink: 0;
-    gap: 10px;
-    min-height: 50px;
-    padding: 8px 18px;
+    gap: 8px;
+    min-height: 40px;
+    padding: 6px 14px;
     border: 1px solid var(--fc-border);
-    border-radius: 12px;
+    border-radius: 10px;
     background: color-mix(in srgb, var(--fc-selected) 55%, var(--fc-input));
-    font-size: clamp(15px, 1.2vw, 19px);
+    font-size: 16px;
 
     @media (max-width: 850px) {
       min-height: 40px;
