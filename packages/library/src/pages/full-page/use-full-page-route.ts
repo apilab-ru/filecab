@@ -1,0 +1,66 @@
+import { useMatch, useNavigate, useSearchParams } from 'react-router-dom';
+import type { Category } from '@filecab/contracts';
+import { carriedParameters } from '../../domain/library-route';
+import { LibraryLayout } from '../../models/library-layout';
+import { LibraryMode } from '../../models/library-mode';
+import { FULL_PAGE_PATTERNS, readFullPageRoute } from './full-page-route';
+
+/**
+ * Reads the full-page screen, category, public library and layout from the route. Moves between
+ * the screens and keeps the parameters that the next screen supports.
+ */
+export function useFullPageRoute(publicEnabled: boolean) {
+  const [parameters, setParameters] = useSearchParams();
+  const routerNavigate = useNavigate();
+  const { mode, category, username } = readFullPageRoute(
+    {
+      screen: useMatch(FULL_PAGE_PATTERNS.screen),
+      settings: useMatch(FULL_PAGE_PATTERNS.settings),
+      publicLibrary: useMatch(FULL_PAGE_PATTERNS.publicLibrary),
+      publicCategory: useMatch(FULL_PAGE_PATTERNS.publicCategory),
+    },
+    publicEnabled,
+  );
+  const publicMode = username !== undefined;
+  const layout =
+    parameters.get('view') === LibraryLayout.List ? LibraryLayout.List : LibraryLayout.Grid;
+
+  const setLayout = (value: LibraryLayout) => {
+    const next = new URLSearchParams(parameters);
+    next.set('view', value);
+    setParameters(next, { replace: true });
+  };
+
+  const navigate = (nextCategory: Category, nextMode: LibraryMode, inPublic = false) => {
+    if (nextCategory === category && nextMode === mode && inPublic === publicMode) return;
+
+    if (nextMode === LibraryMode.Settings) {
+      routerNavigate('/settings');
+
+      return;
+    }
+
+    // Keep the layout and the filters that the next screen supports. See LIB-06.
+    const kept = carriedParameters(parameters, mode, nextMode).toString();
+    const search = kept ? `?${kept}` : '';
+
+    if (inPublic && username !== undefined) {
+      routerNavigate(`/u/${encodeURIComponent(username)}/${nextCategory}${search}`);
+
+      return;
+    }
+
+    routerNavigate(`/${nextMode}/${nextCategory}${search}`);
+  };
+
+  return {
+    mode,
+    category,
+    username,
+    publicMode,
+    layout,
+    setLayout,
+    navigate,
+    open: routerNavigate,
+  };
+}

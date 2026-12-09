@@ -1,0 +1,13 @@
+.full-page-categories__count {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--fc-input);
+  color: var(--fc-muted);
+  font-size: 12px;
+  font-weight: 600;
+
+  [aria-current='page'] > & {
+    background: var(--fc-selected);
+    color: var(--fc-accent);
+  }
+}

@@ -14,7 +14,7 @@
   }
 
   // In the mobile layout of the full page, the message is above the bottom tab bar.
-  :root:has(.full-page__tabs) & {
+  :root:has(.full-page-tabs) & {
     left: 16px;
     bottom: 84px;
     max-width: none;

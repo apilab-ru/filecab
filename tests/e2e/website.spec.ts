@@ -230,7 +230,7 @@ test('mockup library renders actual snapshot cards, filters, pagination and post
   await expect(page.locator('.library-card__title').first()).toHaveText('Saved title 1');
   await choose(page, 'Sort by', 'Date added');
   await expect(page.locator('.library-card__title').first()).toHaveText('Saved title 14');
-  await expect(page.locator('.full-page__mark')).toHaveJSProperty('naturalWidth', 567);
+  await expect(page.locator('.full-page-sidebar__mark')).toHaveJSProperty('naturalWidth', 567);
   await page.screenshot({ path: 'test-results/mockup-library-light.png', fullPage: true });
   await page.getByRole('button', { name: 'Next page', exact: true }).click();
   await expect(page.locator('.library-card')).toHaveCount(5);
@@ -476,9 +476,9 @@ test('a public library page is read-only, counts titles, copies its link; Settin
 
   // The mobile layout shows the title in its header, above the category control.
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.locator('.full-page__mobile-header')).toBeVisible();
+  await expect(page.locator('.full-page-mobile-header')).toBeVisible();
   await expect(
-    page.locator('.full-page__mobile-header').getByRole('heading', { name: 'anna’s library' }),
+    page.locator('.full-page-mobile-header').getByRole('heading', { name: 'anna’s library' }),
   ).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 720 });
 

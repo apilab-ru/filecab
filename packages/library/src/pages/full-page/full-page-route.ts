@@ -1,0 +1,50 @@
+import type { PathMatch } from 'react-router-dom';
+import { Category } from '@filecab/contracts';
+import { LibraryMode } from '../../models/library-mode';
+
+/** The route patterns that the full page reads. */
+export const FULL_PAGE_PATTERNS = {
+  screen: '/:mode/:category',
+  settings: '/settings',
+  publicLibrary: '/u/:username',
+  publicCategory: '/u/:username/:category',
+} as const;
+
+/** The match of each full-page route pattern, or null when the location does not match it. */
+export type FullPageMatches = Record<keyof typeof FULL_PAGE_PATTERNS, PathMatch | null>;
+
+/** The screen, the category and the public library owner that the full-page location selects. */
+export interface FullPageRoute {
+  mode: LibraryMode;
+  category: Category;
+  /** The owner of the open public library. It is missing outside a public library. */
+  username?: string;
+}
+
+const CATEGORIES: string[] = Object.values(Category);
+
+/**
+ * Reads the full-page route from the pattern matches. Public library routes apply only when the
+ * page supports public libraries. An unknown category selects Anime.
+ */
+export function readFullPageRoute(matches: FullPageMatches, publicEnabled: boolean): FullPageRoute {
+  const username = publicEnabled
+    ? (matches.publicCategory ?? matches.publicLibrary)?.params.username
+    : undefined;
+  let mode = LibraryMode.Library;
+
+  if (matches.settings) mode = LibraryMode.Settings;
+
+  if (matches.screen?.params.mode === LibraryMode.Catalog) mode = LibraryMode.Catalog;
+
+  const routeCategory =
+    username === undefined
+      ? matches.screen?.params.category
+      : matches.publicCategory?.params.category;
+  const category =
+    routeCategory !== undefined && CATEGORIES.includes(routeCategory)
+      ? (routeCategory as Category)
+      : Category.Anime;
+
+  return { mode, category, username };
+}

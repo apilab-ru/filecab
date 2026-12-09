@@ -1,5 +1,6 @@
 import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { LanguageSelect } from '../../components/language-select/language-select';
 import { AuthControls } from '../../components/auth-controls/auth-controls';
 import { BackupSettings } from '../../components/backup-settings/backup-settings';
 import { LibraryImportSettings } from '../../components/library-import-settings/library-import-settings';
@@ -10,7 +11,7 @@ import { AccountDeletionSettings } from '../../components/account-deletion-setti
 import '../../styles/interface-controls.scss';
 import './settings-page.scss';
 
-import { Button, Icon, IconName, Select } from '@filecab/ui';
+import { Button, Icon, IconName } from '@filecab/ui';
 import type { CatalogMatchTarget } from '@filecab/contracts';
 import { useAuth } from '../../hooks/use-auth';
 import { useInterfacePreferences } from '../../hooks/use-interface-preferences';
@@ -22,7 +23,7 @@ import type { SettingsPageProps } from './model-settings-page';
 /** Renders account, synchronization, appearance, and popup language settings. */
 export function SettingsPage({ popup, restoreUrl }: SettingsPageProps) {
   const { t } = useTranslation();
-  const { locale, theme, setLocale, setTheme } = useInterfacePreferences();
+  const { locale, theme, setTheme } = useInterfacePreferences();
   const { syncSettings, setSyncPanel } = useSyncSettings();
   const { account, publicLibrary, listSync, catalogMatch } = useAuth();
   // The popup keeps its own settings layout.
@@ -33,17 +34,7 @@ export function SettingsPage({ popup, restoreUrl }: SettingsPageProps) {
   const language = (
     <label className="interface-preference">
       {t('language')}
-      <Select
-        className="interface-select"
-        aria-label={t('language')}
-        placeholder={t('language')}
-        value={locale}
-        onValueChange={setLocale}
-        options={[
-          { value: 'en', label: 'English' },
-          { value: 'ru', label: 'Русский' },
-        ]}
-      />
+      <LanguageSelect />
     </label>
   );
   const accountCards = (

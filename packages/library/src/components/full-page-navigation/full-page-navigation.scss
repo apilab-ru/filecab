@@ -1,0 +1,60 @@
+.full-page-navigation {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  @media (max-width: 760px) {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .fc-button {
+    justify-content: flex-start;
+    gap: 12px;
+    border: 0;
+    padding: 10px 12px;
+    background: transparent;
+  }
+
+  [aria-current='page'] {
+    color: var(--fc-accent);
+    background: var(--fc-selected);
+    font-weight: 650;
+  }
+
+  // A line separates Settings from the other screens.
+  &__separator {
+    margin: 8px 4px;
+    border-top: 1px solid var(--fc-border);
+
+    @media (max-width: 760px) {
+      display: none;
+    }
+  }
+}
+
+// The mobile layout shows the screens in a bottom tab bar.
+.full-page-tabs {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--fc-border);
+  background: var(--fc-surface);
+
+  .fc-button {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    min-height: 52px;
+    border: 0;
+    background: transparent;
+    color: var(--fc-muted);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  [aria-current='page'] {
+    color: var(--fc-accent);
+  }
+}

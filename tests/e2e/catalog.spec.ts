@@ -1013,7 +1013,7 @@ test('library rating popup selects, highlights, clears and restores focus in gri
   await expect(picker).toHaveCount(0);
   await expect(trigger).toBeFocused();
   await trigger.click();
-  await page.locator('.full-page__brand').click();
+  await page.locator('.full-page-sidebar__brand').click();
   await expect(picker).toHaveCount(0);
   await expect.poll(() => state.entries[0].rating).toBe(0);
   await page.getByRole('button', { name: 'List view', exact: true }).click();
@@ -1312,7 +1312,7 @@ test('the mobile layout has a tab bar, loads on scroll, filters in a sheet and d
     'aria-current',
     'page',
   );
-  await expect(page.locator('.full-page__sidebar')).toHaveCount(0);
+  await expect(page.locator('.full-page-sidebar')).toHaveCount(0);
   await expect(page.locator('.library-browser__pagination')).toHaveCount(0);
 
   // The first 20 entries show, and the next ones load at the end of the list.
