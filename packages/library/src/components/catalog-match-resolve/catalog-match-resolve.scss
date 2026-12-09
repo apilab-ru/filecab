@@ -1,3 +1,5 @@
+@use '../../styles/breakpoints.scss';
+
 .fc-dialog.catalog-match-resolve-dialog {
   --resolve-inset: clamp(9px, 1.35vw, 25px);
 
@@ -8,6 +10,17 @@
   padding: 0;
   overflow: hidden;
   border-radius: 10px;
+
+  // Phones and tablets show the dialog on the full window.
+  @media #{breakpoints.$tablet} {
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+    transform: none;
+  }
 
   .fc-dialog__header {
     display: grid;

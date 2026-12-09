@@ -1,2 +1,5 @@
 // Keep equal to MOBILE_MEDIA_QUERY in models/mobile-layout.ts.
 $mobile: '(max-width: 600px)';
+
+// Phones and tablets. Full-screen dialogs use it.
+$tablet: '(max-width: 1024px)';

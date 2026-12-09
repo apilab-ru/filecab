@@ -12,4 +12,9 @@ export interface ConfirmDialogProps {
   wide?: boolean;
   /** Adds a class to the dialog popup for a caller-specific layout. */
   className?: string;
+  /**
+   * Focuses the dialog instead of its first control when it opens. A touch screen then does not
+   * open the virtual keyboard for a text field.
+   */
+  focusPopup?: boolean;
 }

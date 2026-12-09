@@ -15,6 +15,18 @@ import { LibraryLayout } from '../../models/library-layout';
 import { RESOLVE_PAGE_SIZE, type CatalogMatchResolveProps } from './model-catalog-match-resolve';
 
 /**
+ * Focuses the Link action of the first result while the focus is still on the dialog. The owner
+ * may have moved the focus to a control already.
+ */
+function focusFirstLink(results: HTMLElement | null) {
+  const dialog = results?.closest<HTMLElement>('[role="dialog"]');
+
+  if (!dialog || document.activeElement !== dialog) return;
+
+  results?.querySelector<HTMLElement>('.library-card__primary-action')?.focus();
+}
+
+/**
  * Lets the owner link an entry that the catalog data job could not link. The dialog searches
  * the catalog for the entry title. Link opens the shared editor, where Save links it.
  */
@@ -28,6 +40,8 @@ export function CatalogMatchResolve({ row, onClose }: CatalogMatchResolveProps) 
   const [deleting, setDeleting] = useState(false);
   const searchInput = useRef<HTMLInputElement>(null);
   const started = useRef(false);
+  const results = useRef<HTMLDivElement>(null);
+  const resultsFocused = useRef(false);
   const search = useCatalogSearch(
     origin,
     {
@@ -57,6 +71,14 @@ export function CatalogMatchResolve({ row, onClose }: CatalogMatchResolveProps) 
     if (draft) onClose();
   }, [draft]);
 
+  // The first results move the focus from the dialog to the first Link. Later searches keep it.
+  useEffect(() => {
+    if (resultsFocused.current || !search.result) return;
+
+    resultsFocused.current = true;
+    focusFirstLink(results.current);
+  }, [search.result]);
+
   // Deletes the entry with the usual Undo. A failure shows the workspace notice.
   const deleteEntry = async () => {
     setDeleting(true);
@@ -68,6 +90,7 @@ export function CatalogMatchResolve({ row, onClose }: CatalogMatchResolveProps) 
     <ConfirmDialog
       open
       wide
+      focusPopup
       className="catalog-match-resolve-dialog"
       onOpenChange={(open) => {
         if (!open) onClose();
@@ -127,7 +150,7 @@ export function CatalogMatchResolve({ row, onClose }: CatalogMatchResolveProps) 
         </>
       }
     >
-      <div className="catalog-match-resolve">
+      <div ref={results} className="catalog-match-resolve">
         <CatalogMessages
           search={search}
           online={online}

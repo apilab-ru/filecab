@@ -157,6 +157,9 @@ owner signs in and syncs.
 - An entry with several matches or no match opens the [link dialog](screens/catalog-match-resolve-dialog.png). The dialog searches the catalog of the category for the entry title.
 - Put the search field, its Clear action, Delete library entry and Close in the dialog header. On narrow screens, put the search field below the title and buttons. Keep the header visible. Scroll the result area.
 - Make the Delete library entry button 32 by 32 CSS pixels. Make the dialog at most 1224 CSS pixels wide and keep a margin to the window edges.
+- At a window width of 1024 CSS pixels or less, the dialog fills the full width and height of the window. It has no margin and no rounded corners.
+- When the dialog opens, do not focus the search field. On a touch screen, focus on the field opens the virtual keyboard. Focus the dialog.
+- When the first search results come, move the focus to the Link action of the first result. Do this only once after the dialog opens, and only when the focus is still on the dialog. When the first search finds nothing or fails, keep the focus on the dialog. Later searches do not move the focus.
 - Show the results with the shared library card and the same loading skeletons, in the same columns as the library grid. A card shows the year and the category, the approximate provider rating, the description and the genre icons. It has no Details button. Put the Link action at the bottom right of the card body. A card has no personal edit or delete controls.
 - Link opens the shared editor. Save links the entry with the ordinary catalog association. Delete library entry closes the dialog and offers the usual Undo.
 - An unexpected failure ends only the job of that provider and goes to Sentry.
@@ -166,7 +169,7 @@ owner signs in and syncs.
 Test the format errors with line numbers, each reference format and category check,
 skipped references and links, possible duplicates and their selection, cancel, stale
 previews and the absence of provider requests during the import. For the catalog data job,
-test exact, ambiguous, missing and yearless matches, alternative provider names,
+test exact, ambiguous, missing and yearless matches, the initial focus of the link dialog, alternative provider names,
 references, duplicates, quota pauses, waiting for sync and Stop. Test that a paused provider
 does not stop another provider, that an invalid provider response fails only its entry and
 that new entries join an active job.

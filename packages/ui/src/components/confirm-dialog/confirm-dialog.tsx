@@ -1,5 +1,6 @@
 import './confirm-dialog.scss';
 
+import { useRef } from 'react';
 import type { ConfirmDialogProps } from './model-confirm-dialog';
 import { Dialog } from '@base-ui/react/dialog';
 
@@ -13,7 +14,9 @@ export function ConfirmDialog({
   children,
   wide = false,
   className,
+  focusPopup = false,
 }: ConfirmDialogProps) {
+  const popup = useRef<HTMLDivElement>(null);
   const heading = <Dialog.Title className="fc-dialog__title">{title}</Dialog.Title>;
 
   return (
@@ -21,6 +24,8 @@ export function ConfirmDialog({
       <Dialog.Portal>
         <Dialog.Backdrop className="fc-dialog__backdrop" />
         <Dialog.Popup
+          ref={popup}
+          initialFocus={focusPopup ? popup : true}
           className={['fc-dialog', wide && 'fc-dialog--wide', className].filter(Boolean).join(' ')}
         >
           {headerActions ? (

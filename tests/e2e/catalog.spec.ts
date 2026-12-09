@@ -684,11 +684,16 @@ test('a catalog data item opens a dialog that links the entry through the editor
   // The dialog searches the catalog for the entry title.
   await expect(search).toHaveValue('Двойник');
   await expect.poll(() => state.searches.at(-1)?.searchParams.get('query')).toBe('Двойник');
+  // The first results move the focus to the first Link, not to the search field.
+  const link = dialog.getByRole('button', { name: 'Link', exact: true });
+  await expect(link).toBeFocused();
   await header.getByRole('button', { name: 'Clear search' }).click();
   await expect(search).toBeFocused();
   await expect(search).toHaveValue('');
   await search.fill('Двойник');
-  await expect(dialog.getByRole('button', { name: 'Link', exact: true })).toBeVisible();
+  await expect(link).toBeVisible();
+  // Later results keep the focus in the search field.
+  await expect(search).toBeFocused();
   const grid = dialog.locator('.title-results--grid');
   const poster = grid.locator('.library-card__poster');
   await expect(poster).toHaveJSProperty('naturalWidth', 400);
@@ -720,7 +725,7 @@ test('a catalog data item opens a dialog that links the entry through the editor
   await expect(item).toHaveCount(0);
 });
 
-test('the catalog data dialog deletes the title with Undo', async ({ page, context }) => {
+test('the catalog data dialog deletes the title with Undo', async ({ page, context }, testInfo) => {
   const manual = { ...saved(), userTitle: 'Мусор', snapshot: emptySnapshot() };
   const state = await backend(context, [manual]);
   state.matchJobs = [
@@ -737,10 +742,17 @@ test('the catalog data dialog deletes the title with Undo', async ({ page, conte
       finishedAt: timestamp,
     },
   ];
+  // The search finds nothing. A tablet shows the dialog on the full window.
+  state.records = [];
+  await page.setViewportSize({ width: 820, height: 1180 });
   await page.goto('/settings');
   const item = page.getByRole('button', { name: /^Мусор: not found in the catalog/ });
   await item.click();
   const dialog = page.getByRole('dialog', { name: 'Link a catalog title' });
+  // Without results, the dialog keeps the focus, so a touch screen opens no keyboard.
+  await expect(dialog.getByText('No catalog titles found.')).toBeVisible();
+  await expect(dialog).toBeFocused();
+  await page.screenshot({ path: testInfo.outputPath('link-dialog-tablet.png') });
   await dialog
     .locator('.fc-dialog__header')
     .getByRole('button', { name: 'Delete library entry' })
