@@ -19,13 +19,12 @@ import { ResultsSummary } from '../../components/results-summary/results-summary
 import { LibraryLayout } from '../../models/library-layout';
 import { useWorkspace } from '../../hooks/use-workspace';
 import { useCatalogSearch } from '../../hooks/use-catalog-search';
-import { useCatalogOrderLabels } from '../../hooks/use-catalog-order-labels';
 import { CATALOG_FILTER_FIELDS, useCatalogRoute } from '../../hooks/use-catalog-route';
 import { usePageSizeOptions } from '../../hooks/use-page-sizes';
 import { useMobileLayout } from '../../hooks/use-mobile-layout';
 import { useOnline } from '../../hooks/use-online';
-import { allowedCatalogOptions, parseOrder } from '../../domain/catalog-order';
-import { SORT_DIRECTIONS, SortDirection } from '../../models/sort-direction';
+import { allowedCatalogOptions } from '../../domain/catalog-order';
+import { SORT_DIRECTIONS } from '../../models/sort-direction';
 import { CATALOG_COLUMNS, FORMATS, type CatalogPageProps } from './model-catalog-page';
 import './catalog-page.scss';
 
@@ -59,7 +58,6 @@ export function CatalogPage({ category }: CatalogPageProps) {
   const activePages = loaded?.scope === scope ? loaded : undefined;
   const needsFirstPage = mobile && route.page > (activePages?.lastPage ?? 0) + 1;
   const search = useCatalogSearch(origin, route.request, retry);
-  const { fieldLabel } = useCatalogOrderLabels();
   const allowed = allowedCatalogOptions(search.capability, route.query);
   const total = search.result?.total;
   const lastPage = total === undefined ? undefined : Math.max(1, Math.ceil(total / route.pageSize));
@@ -135,7 +133,6 @@ export function CatalogPage({ category }: CatalogPageProps) {
     direction: SORT_DIRECTIONS.find((direction) => route.order === `${key}-${direction}`),
     onSort: (direction) => route.update('order', `${key}-${direction}`),
   }));
-  const order = route.order ? parseOrder(route.order) : null;
   const records = activePages?.records ?? [];
   const retrySearch = () => setRetry((current) => current + 1);
   // A failure with no shown titles takes the place of the results. A failed next page stays inline.
@@ -175,11 +172,6 @@ export function CatalogPage({ category }: CatalogPageProps) {
           ]
             .filter(Boolean)
             .join(' · ')}
-          sort={
-            order
-              ? `${fieldLabel(order.field)} ${order.direction === SortDirection.Asc ? '↑' : '↓'}`
-              : fieldLabel('')
-          }
           onOpenFilters={() => setPanel(true)}
         />
       )}

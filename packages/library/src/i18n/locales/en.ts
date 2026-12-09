@@ -167,7 +167,7 @@ export const EN = {
   settings: 'Settings',
   anime: 'Anime',
   films: 'Films',
-  tv: 'TV series',
+  tv: 'TV',
   page: 'Page',
   search: 'Search',
   pageHint: 'Titles for the open tab. A click links the tab to the entry.',
@@ -582,7 +582,7 @@ export const EN = {
   homePublicLibrariesLink: 'Public libraries',
   homeWebLibrary: 'Web library',
   homeAddToChrome: 'Add to Chrome',
-  homeBadge: 'Chrome extension · Anime · Films · TV series',
+  homeBadge: 'Chrome extension · Anime · Films · TV',
   homeTitle: 'Your watchlist, right where you watch.',
   homeLead:
     'Filecab recognises the title on the page you’re watching. Mark it, rate it and keep your episode count — without leaving the tab.',
@@ -602,7 +602,7 @@ export const EN = {
   homeStepTrackTitle: 'Track it in one click',
   homeStepTrackText: 'Set a status, rate it and keep your episode count up to date.',
   homeFeaturesTitle: 'Everything for your watchlist',
-  homeFeaturesLead: 'Anime, films and TV series in one library — in the popup and on the web.',
+  homeFeaturesLead: 'Anime, films and TV in one library — in the popup and on the web.',
   homeFeaturePageTitle: 'Recognises the page',
   homeFeaturePageText:
     'Open a series on a streaming site and Filecab shows that title, with the episode that is playing.',

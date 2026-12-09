@@ -3,7 +3,7 @@ import { Category } from '@filecab/contracts';
 import type { CategoryTabsProps } from './model-category-tabs';
 import './category-tabs.scss';
 
-/** Shows the popup category tabs: Anime, Films and TV series. */
+/** Shows the popup category tabs: Anime, Films and TV. */
 export function CategoryTabs({ value, onChange }: CategoryTabsProps) {
   const { t } = useTranslation();
 

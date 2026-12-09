@@ -1435,7 +1435,7 @@ test('the catalog uses the shared filter sheet and, on mobile, the library cards
   const results = page.locator('.catalog-page .title-results-region');
   await expect(items).toHaveCount(12);
   await expect(page.locator('.catalog-page .library-browser__pagination')).toHaveCount(0);
-  await expect(page.locator('.catalog-page .results-summary')).toContainText('Default');
+  await expect(page.locator('.catalog-page .results-summary__sort')).toHaveCount(0);
 
   // The sheet applies the filters and the order together.
   await page.getByRole('button', { name: 'Filters', exact: true }).click();
@@ -1449,7 +1449,6 @@ test('the catalog uses the shared filter sheet and, on mobile, the library cards
   expect(JSON.parse(state.searches.at(-1)!.searchParams.get('filters')!)).toEqual({ year: 2020 });
   await expect(page.locator('.filters-button__badge')).toHaveText('1');
   await expect(page.locator('.catalog-page .results-summary')).toContainText('2020');
-  await expect(page.locator('.catalog-page .results-summary')).toContainText('Year ↓');
 
   // Reapplying the same filters resets scroll even when the result list stays mounted.
   await page.getByRole('button', { name: 'Filters', exact: true }).click();

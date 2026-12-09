@@ -266,7 +266,7 @@ test('a restricted tab offers retry and manual entry after a category choice', a
     await expect(add).toBeDisabled();
     await page.getByRole('textbox', { name: 'Title' }).fill('Мой фильм');
     await expect(add).toBeDisabled();
-    await page.getByRole('button', { name: 'TV series', exact: true }).click();
+    await page.getByRole('button', { name: 'TV', exact: true }).click();
     await add.click();
     const editor = page.getByRole('dialog', { name: 'Add title' });
     await expect(editor.getByLabel('Title', { exact: true })).toHaveValue('Мой фильм');

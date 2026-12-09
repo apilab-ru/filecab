@@ -310,8 +310,8 @@ test('repository commits revisions atomically across instances, shares one datab
     expect(result.revisionAfterConflict).toBe(result.revisionBeforeConflict);
     await context.setOffline(true);
     // The category tabs show the title counts.
-    await page.getByRole('button', { name: /^TV series \d+$/ }).click();
-    await second.getByRole('button', { name: /^TV series \d+$/ }).click();
+    await page.getByRole('button', { name: /^TV \d+$/ }).click();
+    await second.getByRole('button', { name: /^TV \d+$/ }).click();
     await expect(page.getByText('Shared device title', { exact: true })).toBeVisible();
     await expect(second.getByText('Shared device title', { exact: true })).toBeVisible();
     await context.close();

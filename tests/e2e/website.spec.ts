@@ -450,7 +450,7 @@ test('a public library page is read-only, counts titles, copies its link; Settin
   await expect(sidebar.getByRole('button', { name: 'Catalog', exact: true })).toBeVisible();
   await expect(header.getByRole('button', { name: 'Anime 1', exact: true })).toBeVisible();
   await expect(header.getByRole('button', { name: 'Films 1', exact: true })).toBeVisible();
-  await expect(header.getByRole('button', { name: 'TV series 0', exact: true })).toBeVisible();
+  await expect(header.getByRole('button', { name: 'TV 0', exact: true })).toBeVisible();
   await expect(page.getByRole('searchbox', { name: 'Search anna’s library' })).toBeVisible();
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await header.getByRole('button', { name: 'Copy link' }).click();

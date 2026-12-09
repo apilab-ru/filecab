@@ -57,4 +57,14 @@
   [aria-current='page'] {
     color: var(--fc-accent);
   }
+
+  // The Russian labels are long: the website shows only the icons.
+  &[data-icons-only] &__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }

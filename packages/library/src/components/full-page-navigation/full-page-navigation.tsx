@@ -18,17 +18,19 @@ export function FullPageNavigation({
   homePath,
   publicLibrariesPath,
 }: FullPageNavigationProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const iconsOnly = mobile && Boolean(homePath) && i18n.language.startsWith('ru');
 
   return (
     <nav
       className={mobile ? 'full-page-tabs' : 'full-page-navigation'}
       aria-label={t('navigation')}
+      data-icons-only={iconsOnly || undefined}
     >
       {homePath && (
         <Button onClick={() => onOpen(homePath)}>
           <Icon name={IconName.Home} />
-          {t('navHome')}
+          <span className="full-page-tabs__label">{t('navHome')}</span>
         </Button>
       )}
       {SCREEN_MODES.map((nextMode) => (
@@ -38,7 +40,7 @@ export function FullPageNavigation({
           onClick={() => onNavigate(nextMode)}
         >
           <Icon name={NAV_ICONS[nextMode]} />
-          {t(MODE_LABELS[nextMode])}
+          <span className="full-page-tabs__label">{t(MODE_LABELS[nextMode])}</span>
         </Button>
       ))}
       {publicLibrariesPath && (
@@ -47,7 +49,7 @@ export function FullPageNavigation({
           onClick={() => onOpen(publicLibrariesPath)}
         >
           <Icon name={IconName.Users} />
-          {t('navUsers')}
+          <span className="full-page-tabs__label">{t('navUsers')}</span>
         </Button>
       )}
       <span className="full-page-navigation__separator" aria-hidden="true" />
@@ -56,7 +58,7 @@ export function FullPageNavigation({
         onClick={() => onNavigate(LibraryMode.Settings)}
       >
         <Icon name={NAV_ICONS[LibraryMode.Settings]} />
-        {t(MODE_LABELS[LibraryMode.Settings])}
+        <span className="full-page-tabs__label">{t(MODE_LABELS[LibraryMode.Settings])}</span>
       </Button>
     </nav>
   );

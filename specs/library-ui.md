@@ -68,7 +68,7 @@ in Settings. Keep logout, session controls and diagnostics available. Do not cle
 Use the [popup mockup](screens/popup.png).
 
 - The header shows the brand, a Page and Search switch, the full-page link and Settings.
-- Page and Search show category tabs with Anime, Films and TV series, then one title field, then popup cards.
+- Page and Search show category tabs with Anime, Films and TV, then one title field, then popup cards.
 - A popup card shows the poster, the title, the year and, for a saved entry, a status menu, the personal rating, episode progress with − and + buttons and a progress bar.
 - A status choice, a rating, −, + and a click on the progress bar save at once with the current entry version. A typed progress value saves on Enter or when the field loses focus. A negative or noninteger value is rejected and the saved value returns. A failed save shows an error on the card.
 - A card for an unsaved catalog result has no personal controls. Its Add title button opens the editor.
@@ -217,7 +217,7 @@ A window width of 600 CSS px or less uses the mobile layout on the website and t
 - The Undo message is at the bottom, above the tab bar. On all surfaces, it shows the title, Undo with the remaining seconds and a Close button. Close removes the message. Undo stays possible until the period ends.
 - The editor fills the screen. Its header has the title and a Delete button instead of Close. Delete closes the editor and deletes with Undo. Show the section labels in capital letters, the status chips in three columns and the scores in two rows of five. A status chip has no dot. Its bottom edge has the status color. In the Progress section, put the progress bar after the total in the same row. Always show the comment field, 3 lines high, with the Add a note placeholder. Do not show the Enter and Esc hints. Cancel and Save fill the footer. The popup editor keeps its layout.
 - Settings groups its cards under captions: Account & sync, Appearance and Your data. Public library and external lists come after Your data. Appearance has the Light and Dark control and the Language select.
-- The catalog uses the same tab bar, header, toolbar, summary line, cards, rows and loading on scroll as the library. The summary shows the total when the provider gives it, the active filter values and the order. An unsaved result shows Add title instead of the personal controls. A swipe on a saved result shows Edit and Delete.
+- The catalog uses the same tab bar, header, toolbar, summary line, cards, rows and loading on scroll as the library. The summary shows the total when the provider gives it, the active filter values. It does not show the order. An unsaved result shows Add title instead of the personal controls. A swipe on a saved result shows Edit and Delete.
 
 ## Cards
 

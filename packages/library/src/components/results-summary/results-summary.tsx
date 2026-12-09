@@ -6,9 +6,11 @@ export function ResultsSummary({ text, sort, onOpenFilters }: ResultsSummaryProp
   return (
     <div className="results-summary">
       <span className="results-summary__text">{text}</span>
-      <button type="button" className="results-summary__sort" onClick={onOpenFilters}>
-        {sort}
-      </button>
+      {sort && (
+        <button type="button" className="results-summary__sort" onClick={onOpenFilters}>
+          {sort}
+        </button>
+      )}
     </div>
   );
 }

@@ -2,7 +2,7 @@
 export interface ResultsSummaryProps {
   /** The number of matches and the active filters. */
   text: string;
-  /** The sort field and the order arrow. */
-  sort: string;
+  /** The sort field and the order arrow. Without it, the sort is hidden. */
+  sort?: string;
   onOpenFilters: () => void;
 }
