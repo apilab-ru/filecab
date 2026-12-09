@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@filecab/ui';
 import {
   CatalogMatchJobState,
-  CatalogMatchOutcome,
   CatalogMatchPause,
   type CatalogMatchJob,
   type CatalogMatchStatus,
@@ -49,6 +48,7 @@ export function CatalogMatchSettings({ ownerId, repository, imported }: CatalogM
   // The workspace has a repository only after it has loaded the library.
   const loaded = workspace.repository !== null;
   const [busy, setBusy] = useState(false);
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
@@ -148,19 +148,18 @@ export function CatalogMatchSettings({ ownerId, repository, imported }: CatalogM
         const counts = COUNT_ORDER.filter((outcome) => job.counts[outcome]).map((outcome) =>
           t(COUNT_LABELS[outcome], { value: job.counts[outcome] ?? 0 }),
         );
-        // An entry that the owner linked or deleted since the job is no longer listed. The
-        // workspace holds only active entries, so a missing row is a deleted entry.
+        // The list holds only the entries that the owner can still resolve. An entry that the
+        // owner linked or deleted since the job is no longer listed. The workspace holds only
+        // active entries, so a missing row is a deleted entry.
         const items = job.items.filter((item) => {
           const row = rows.get(item.entryId);
 
           if (loaded && !row) return false;
 
-          return (
-            item.outcome !== CatalogMatchOutcome.Linked &&
-            !row?.entry.catalogId &&
-            !row?.entry.deleted
-          );
+          return RESOLVABLE.has(item.outcome) && !row?.entry.catalogId && !row?.entry.deleted;
         });
+
+        const shown = expanded.has(job.jobId) ? items.length : MAX_SHOWN_ITEMS;
 
         return (
           <div
@@ -175,11 +174,12 @@ export function CatalogMatchSettings({ ownerId, repository, imported }: CatalogM
             </p>
             {items.length > 0 && (
               <ul className="catalog-match-settings__items">
-                {items.slice(0, MAX_SHOWN_ITEMS).map((item) => {
+                {items.slice(0, shown).map((item) => {
                   const row = rows.get(item.entryId);
-                  const text = `${item.title || item.entryId}: ${t(
-                    ITEM_LABELS[item.outcome as Exclude<CatalogMatchOutcome, 'linked'>],
-                  )}`;
+                  const label = ITEM_LABELS[item.outcome as keyof typeof ITEM_LABELS] as
+                    (typeof ITEM_LABELS)[keyof typeof ITEM_LABELS] | undefined;
+                  const name = item.title || item.entryId;
+                  const text = label ? `${name}: ${t(label)}` : name;
 
                   return (
                     <li className="catalog-match-settings__item" key={item.entryId}>
@@ -200,10 +200,14 @@ export function CatalogMatchSettings({ ownerId, repository, imported }: CatalogM
                 })}
               </ul>
             )}
-            {items.length > MAX_SHOWN_ITEMS && (
-              <p className="catalog-match-settings__state">
-                {t('catalogMatchMoreItems', { value: items.length - MAX_SHOWN_ITEMS })}
-              </p>
+            {items.length > shown && (
+              <button
+                className="catalog-match-settings__more"
+                type="button"
+                onClick={() => setExpanded((current) => new Set(current).add(job.jobId))}
+              >
+                {t('catalogMatchMoreItems', { value: items.length - shown })}
+              </button>
             )}
           </div>
         );

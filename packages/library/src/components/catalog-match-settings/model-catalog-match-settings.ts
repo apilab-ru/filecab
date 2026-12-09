@@ -38,14 +38,13 @@ export const COUNT_LABELS = {
   [CatalogMatchOutcome.Failed]: 'catalogMatchCountFailed',
 } as const satisfies Record<CatalogMatchOutcome, MessageKey>;
 
-/** Explains why an entry was not linked. */
+/** Explains why an entry was not linked. An ambiguous entry needs no explanation. */
 export const ITEM_LABELS = {
   [CatalogMatchOutcome.NotFound]: 'catalogMatchItemNotFound',
-  [CatalogMatchOutcome.Ambiguous]: 'catalogMatchItemAmbiguous',
   [CatalogMatchOutcome.Duplicate]: 'catalogMatchItemDuplicate',
   [CatalogMatchOutcome.Skipped]: 'catalogMatchItemSkipped',
   [CatalogMatchOutcome.Failed]: 'catalogMatchItemFailed',
-} as const satisfies Record<Exclude<CatalogMatchOutcome, CatalogMatchOutcome.Linked>, MessageKey>;
+} as const satisfies Partial<Record<CatalogMatchOutcome, MessageKey>>;
 
 /** Orders the counts in the summary. */
 export const COUNT_ORDER = Object.keys(COUNT_LABELS) as CatalogMatchOutcome[];

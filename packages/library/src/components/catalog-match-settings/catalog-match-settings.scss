@@ -1,5 +1,6 @@
 .catalog-match-settings {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 
   &__description {
@@ -20,6 +21,7 @@
 
   &__job {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 6px;
   }
 
@@ -31,6 +33,7 @@
 
   &__state {
     margin: 0;
+    overflow-wrap: anywhere;
     font-size: 13px;
   }
 
@@ -42,6 +45,24 @@
     color: var(--fc-muted);
     font-size: 12px;
     overflow-wrap: anywhere;
+  }
+
+  &__more {
+    justify-self: start;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--fc-accent);
+    font: inherit;
+    font-size: 13px;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--fc-text);
+    }
   }
 
   &__resolve {

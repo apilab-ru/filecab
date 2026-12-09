@@ -2,6 +2,7 @@
 
 .settings-content {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   flex: 1;
   gap: 20px;
   max-width: 760px;

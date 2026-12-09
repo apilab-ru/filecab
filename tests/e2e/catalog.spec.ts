@@ -674,7 +674,7 @@ test('a catalog data item opens a dialog that links the entry through the editor
     },
   ];
   await page.goto('/settings');
-  const item = page.getByRole('button', { name: /^Двойник: several catalog titles match/ });
+  const item = page.getByRole('button', { name: 'Двойник', exact: true });
   await item.click();
   const dialog = page.getByRole('dialog', { name: 'Link a catalog title' });
   const header = dialog.locator('.fc-dialog__header');
