@@ -335,6 +335,27 @@ export interface PublicLibrary {
   entries: PublicEntry[];
 }
 
+/** Summarizes one public library for the list of public libraries. */
+export interface PublicLibrarySummary {
+  username: string;
+  /** The latest modification time of the shared titles. */
+  updatedAt: string;
+  /** The number of shared titles for each category. */
+  counts: Record<Category, number>;
+  /** Poster URLs of the titles that changed last, the latest first. */
+  posters: string[];
+  /** The title in progress that changed last, or null when the owner watches nothing. */
+  watching: { userTitle: string; titles: Titles } | null;
+}
+
+/** Returns one page of the public libraries. */
+export interface PublicLibraryList {
+  schemaVersion: 1;
+  libraries: PublicLibrarySummary[];
+  page: number;
+  hasMore: boolean;
+}
+
 /** Reports the public library username of an account. Null means public access is off. */
 export interface AccountUsername {
   schemaVersion: 1;

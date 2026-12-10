@@ -484,7 +484,7 @@ test('a public library page is read-only, counts titles, copies its link; Settin
 
   // Back opens the public libraries page. Library opens the visitor's own library.
   await header.getByRole('button', { name: 'Public libraries' }).click();
-  await expect(page).toHaveURL(/\/public-libs$|\/library\/anime$/);
+  await expect(page).toHaveURL(/\/public-libs$/);
   await page.goto('/u/anna/films');
   await sidebar.getByRole('button', { name: 'Library', exact: true }).click();
   await expect(page).toHaveURL(/\/library\/films$/);
@@ -517,3 +517,160 @@ test('a public library page is read-only, counts titles, copies its link; Settin
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('Public access is off.')).toBeVisible();
 });
+
+/** Builds one library of the public libraries list. */
+function publicSummary(username: string, watching: string | null = null) {
+  return {
+    username,
+    updatedAt: new Date().toISOString(),
+    counts: { anime: 12, films: 3, tv: 0 },
+    posters: [],
+    watching: watching && { userTitle: watching, titles: {} },
+  };
+}
+
+test('the public libraries page searches, sorts, loads more and opens a library', async ({
+  page,
+  context,
+}) => {
+  const requests: URL[] = [];
+  let failing = true;
+  let nextPageFails = true;
+  await context.route('http://127.0.0.1:3001/api/v1/**', async (route) => {
+    const url = new URL(route.request().url());
+    const headers = {
+      'Access-Control-Allow-Origin': 'http://127.0.0.1:5173',
+      'Access-Control-Allow-Credentials': 'true',
+      'Access-Control-Allow-Headers': 'X-Filecab-Request,Content-Type',
+    };
+
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+
+    if (url.pathname === '/api/v1/public/libraries/anna')
+      return route.fulfill({ headers, json: { schemaVersion: 1, username: 'anna', entries: [] } });
+
+    if (url.pathname !== '/api/v1/public/libraries')
+      return route.fulfill({ status: 401, headers, json: { code: 'UNAUTHORIZED' } });
+
+    requests.push(url);
+    const query = url.searchParams.get('query') ?? '';
+    const secondPage = url.searchParams.get('page') === '2';
+
+    if (failing || (secondPage && nextPageFails))
+      return route.fulfill({ status: 503, headers, json: { code: 'SERVICE_UNAVAILABLE' } });
+
+    // The first library moves to the second page between the requests.
+    const libraries = [
+      publicSummary('anna', 'Frieren'),
+      publicSummary(secondPage ? 'mira' : 'kenji'),
+    ];
+
+    return route.fulfill({
+      headers,
+      json: {
+        schemaVersion: 1,
+        libraries: libraries.filter(({ username }) => username.includes(query)),
+        page: secondPage ? 2 : 1,
+        hasMore: !secondPage && !query,
+      },
+    });
+  });
+
+  await page.goto('/public-libs');
+  await expect(page.getByRole('heading', { name: 'Public libraries', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Can’t load data' })).toBeVisible({
+    timeout: 15_000,
+  });
+  failing = false;
+  await page.getByRole('button', { name: 'Refresh' }).click();
+  const region = page.getByRole('region', { name: 'Public libraries' });
+  const cards = region.getByRole('listitem');
+  const navigation = page.getByRole('navigation', { name: 'Main navigation' });
+  await expect(cards).toHaveCount(2);
+  await expect(cards.first()).toContainText('Updated today');
+  await expect(cards.first()).toContainText('Now watching: Frieren');
+  await expect(cards.nth(1)).not.toContainText('Now watching');
+  await expect(navigation.getByRole('button', { name: 'Users', exact: true })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await expect(page.getByRole('navigation', { name: 'Categories' })).toHaveCount(0);
+
+  // A failed next page keeps the cards and the button.
+  const more = page.getByRole('button', { name: 'Show more' });
+  await more.click();
+  await expect(page.getByText('More libraries could not be loaded. Try again.')).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(cards).toHaveCount(2);
+  nextPageFails = false;
+  await more.click();
+  await expect(cards).toHaveCount(3);
+  await expect(more).toHaveCount(0);
+
+  await choose(page, 'Sort:', 'Most titles');
+  await expect(page).toHaveURL(/\/public-libs\?sort=titles$/);
+  await expect.poll(() => requests.at(-1)?.searchParams.get('sort')).toBe('titles');
+
+  const search = page.getByRole('searchbox', { name: 'Search by username' });
+  await search.fill('nobody');
+  await expect(page.getByText('No usernames match your search.')).toBeVisible();
+  await search.fill('anna');
+  await expect(cards).toHaveCount(1);
+  await expect(page).toHaveURL(/q=anna/);
+
+  // The username search does not become a title search of the visitor's library.
+  await navigation.getByRole('button', { name: 'Library', exact: true }).click();
+  await expect(page).toHaveURL(/\/library\/anime$/);
+  await page.goBack();
+  await region.getByRole('link', { name: 'anna' }).click();
+  await expect(page).toHaveURL(/\/u\/anna$/);
+  await page.getByRole('button', { name: 'Public libraries' }).click();
+  await page.getByRole('button', { name: 'Share my library' }).click();
+  await expect(page).toHaveURL(/\/settings#public-library$/);
+  await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeInViewport();
+});
+
+for (const viewport of [
+  { width: 1280, height: 500 },
+  { width: 390, height: 600 },
+])
+  test(`Share my library shows the username field of Settings at ${viewport.width} px`, async ({
+    page,
+    context,
+  }) => {
+    await page.setViewportSize(viewport);
+    await context.route('http://127.0.0.1:3001/api/v1/**', (route) => {
+      const path = new URL(route.request().url()).pathname;
+      const headers = {
+        'Access-Control-Allow-Origin': 'http://127.0.0.1:5173',
+        'Access-Control-Allow-Credentials': 'true',
+        'Access-Control-Allow-Headers': 'X-Filecab-Request,Content-Type',
+      };
+
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+
+      if (path === '/api/v1/public/libraries')
+        return route.fulfill({
+          headers,
+          json: { schemaVersion: 1, libraries: [], page: 1, hasMore: false },
+        });
+
+      if (path === '/api/v1/account/username')
+        return route.fulfill({ headers, json: { schemaVersion: 1, username: null } });
+
+      if (path.startsWith('/api/v1/auth/'))
+        return route.fulfill({ headers, json: { schemaVersion: 1, ownerId: 'share-owner' } });
+
+      return route.fulfill({ status: 503, headers, json: { code: 'SERVICE_UNAVAILABLE' } });
+    });
+
+    await page.goto('/public-libs');
+    await page.getByRole('button', { name: 'Share my library' }).click();
+    const username = page.getByRole('textbox', { name: 'Username' });
+    await expect(username).toBeInViewport();
+
+    // A direct visit waits for the account before it scrolls.
+    await page.reload();
+    await expect(username).toBeInViewport();
+  });

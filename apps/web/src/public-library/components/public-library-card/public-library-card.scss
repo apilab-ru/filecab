@@ -1,0 +1,142 @@
+.public-library-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--fc-border);
+  border-radius: 16px;
+  background: var(--fc-surface);
+
+  &:hover {
+    border-color: var(--fc-accent);
+  }
+
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--fc-muted);
+
+    .fc-icon {
+      flex: none;
+      width: 16px;
+      height: 16px;
+    }
+  }
+
+  &__avatar {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    color: #fff;
+    font-size: 20px;
+    font-weight: 700;
+  }
+
+  &__owner {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  &__link {
+    overflow: hidden;
+    color: var(--fc-text);
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.25;
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    // The link covers the card, so a click anywhere opens the library.
+    &::after {
+      position: absolute;
+      inset: 0;
+      border-radius: 16px;
+      content: '';
+    }
+
+    &:focus-visible {
+      outline: 0;
+
+      &::after {
+        outline: 3px solid var(--fc-accent);
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  &__updated {
+    font-size: 13px;
+  }
+
+  &__counts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+  }
+
+  // The label comes first for assistive technology. The number shows above it.
+  &__count {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    min-width: 0;
+    padding: 10px;
+    border-radius: 10px;
+    background: var(--fc-bg);
+    color: var(--fc-muted);
+    font-size: 12px;
+  }
+
+  &__count-value {
+    margin: 0;
+    font-weight: 700;
+  }
+
+  &__posters {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  &__poster {
+    aspect-ratio: 2 / 3;
+    overflow: hidden;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--fc-border) 55%, var(--fc-surface));
+  }
+
+  &__poster-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+
+    &:not([hidden]) {
+      display: block;
+    }
+  }
+
+  &__watching {
+    margin: 0;
+    overflow: hidden;
+    color: var(--fc-muted);
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__watching-title {
+    color: var(--fc-text);
+  }
+}

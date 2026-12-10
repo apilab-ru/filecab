@@ -11,16 +11,17 @@ function matchesOf(path: string): FullPageMatches {
     settings: matchPath(FULL_PAGE_PATTERNS.settings, path),
     publicLibrary: matchPath(FULL_PAGE_PATTERNS.publicLibrary, path),
     publicCategory: matchPath(FULL_PAGE_PATTERNS.publicCategory, path),
+    publicLibraries: matchPath(FULL_PAGE_PATTERNS.publicLibraries, path),
   };
 }
 
 describe('full-page route', () => {
   it('reads the screen and the category', () => {
-    expect(readFullPageRoute(matchesOf('/catalog/films'), true)).toEqual({
+    expect(readFullPageRoute(matchesOf('/catalog/films'), true)).toMatchObject({
       mode: LibraryMode.Catalog,
       category: Category.Films,
     });
-    expect(readFullPageRoute(matchesOf('/library/tv'), true)).toEqual({
+    expect(readFullPageRoute(matchesOf('/library/tv'), true)).toMatchObject({
       mode: LibraryMode.Library,
       category: Category.Tv,
     });
@@ -33,16 +34,22 @@ describe('full-page route', () => {
   });
 
   it('reads a public library only when the page supports it', () => {
-    expect(readFullPageRoute(matchesOf('/u/anna/films'), true)).toEqual({
+    expect(readFullPageRoute(matchesOf('/u/anna/films'), true)).toMatchObject({
       mode: LibraryMode.Library,
       category: Category.Films,
       username: 'anna',
     });
-    expect(readFullPageRoute(matchesOf('/u/anna'), true)).toEqual({
+    expect(readFullPageRoute(matchesOf('/u/anna'), true)).toMatchObject({
       mode: LibraryMode.Library,
       category: Category.Anime,
       username: 'anna',
     });
     expect(readFullPageRoute(matchesOf('/u/anna/films'), false).username).toBeUndefined();
+  });
+
+  it('opens the public libraries only when the page supports them', () => {
+    expect(readFullPageRoute(matchesOf('/public-libs'), true).publicLibraries).toBe(true);
+    expect(readFullPageRoute(matchesOf('/public-libs'), false).publicLibraries).toBe(false);
+    expect(readFullPageRoute(matchesOf('/u/anna'), true).publicLibraries).toBe(false);
   });
 });

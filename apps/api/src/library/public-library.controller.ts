@@ -1,9 +1,12 @@
-import { ApiErrorCode, type PublicLibrary } from '@filecab/contracts';
-import { Controller, Get, Inject, Param } from '@nestjs/common';
+import { ApiErrorCode, type PublicLibrary, type PublicLibraryList } from '@filecab/contracts';
+import { Controller, Get, Inject, Param, Query } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiProperty, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AuthService } from '../auth/auth.service';
 import { ApiException } from '../http/api-error';
 import { ApiErrorDto } from '../http/openapi.dto';
+import { RequestDtoPipe } from '../http/validation';
+import { PublicLibraryListDto, PublicLibraryListQueryDto } from './public-library-list.dto';
+import { readPublicLibraries } from './public-library-list';
 import { SnapshotDto } from './response.dto';
 import { readEntries } from './entry-storage';
 import { publicEntries, STORED_USERNAME } from './public-library';
@@ -28,15 +31,24 @@ class PublicLibraryDto {
 }
 
 @ApiTags('Public library')
-@ApiResponse({
-  status: 404,
-  type: ApiErrorDto,
-  description: 'Unknown, empty or invalid username. The response does not tell which.',
-})
 @ApiResponse({ status: 429, type: ApiErrorDto, description: 'Too many requests from one client' })
 @Controller('public/libraries')
 export class PublicLibraryController {
   constructor(@Inject(AuthService) private readonly auth: AuthService) {}
+
+  @Get()
+  @ApiOperation({
+    summary: 'List the public libraries',
+    description:
+      'Anonymous. Lists the accounts that have a username and one or more shared titles. Hidden and deleted entries do not change the summary.',
+  })
+  @ApiResponse({ status: 200, type: PublicLibraryListDto })
+  @ApiResponse({ status: 400, type: ApiErrorDto, description: 'Invalid query parameter' })
+  libraries(
+    @Query(new RequestDtoPipe(PublicLibraryListQueryDto)) query: PublicLibraryListQueryDto,
+  ): Promise<PublicLibraryList> {
+    return readPublicLibraries(this.auth.database, query);
+  }
 
   @Get(':username')
   @ApiOperation({
@@ -46,6 +58,11 @@ export class PublicLibraryController {
   })
   @ApiParam({ name: 'username', example: 'anna' })
   @ApiResponse({ status: 200, type: PublicLibraryDto })
+  @ApiResponse({
+    status: 404,
+    type: ApiErrorDto,
+    description: 'Unknown, empty or invalid username. The response does not tell which.',
+  })
   async library(@Param('username') input: string): Promise<PublicLibrary> {
     const username = input.toLowerCase();
     const user = STORED_USERNAME.test(username)

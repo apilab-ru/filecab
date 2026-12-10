@@ -41,7 +41,8 @@ describe target behavior, not implementation status.
 [Light list](screens/light-list.png) · [Popup](screens/popup.png) ·
 [Settings](screens/settings.png) · [Entry editor](screens/entry-editor.png) ·
 [Catalog match dialog](screens/catalog-match-resolve-dialog.png) · [Website home](screens/home.png) ·
-[Website home, mobile](screens/home-mobile.png) · [Public library](screens/public-library.png)
+[Website home, mobile](screens/home-mobile.png) · [Public library](screens/public-library.png) ·
+[Public libraries](screens/public-libraries.png)
 
 Figma: https://www.figma.com/design/jeP8zMiyIcu38cg9yhp2uD/Filecab?node-id=0-1&t=R5cz4jW1bEjVudbf-1
 

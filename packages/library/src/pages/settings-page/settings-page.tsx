@@ -1,4 +1,5 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { LanguageSelect } from '../../components/language-select/language-select';
 import { AuthControls } from '../../components/auth-controls/auth-controls';
@@ -17,6 +18,7 @@ import { useAuth } from '../../hooks/use-auth';
 import { useInterfacePreferences } from '../../hooks/use-interface-preferences';
 import { useMobileLayout } from '../../hooks/use-mobile-layout';
 import { useSyncSettings } from '../../hooks/use-sync-settings';
+import { PUBLIC_LIBRARY_SETTINGS_ANCHOR } from '../../models/settings-anchor';
 import { Theme } from '../../models/theme';
 import type { SettingsPageProps } from './model-settings-page';
 
@@ -30,6 +32,16 @@ export function SettingsPage({ popup, restoreUrl }: SettingsPageProps) {
   const mobile = useMobileLayout() && !popup;
   // Entries of the latest import. The catalog data job starts for them.
   const [imported, setImported] = useState<CatalogMatchTarget[] | null>(null);
+
+  const { hash } = useLocation();
+  const publicLibrarySection = useRef<HTMLElement>(null);
+  const ownerId = account?.ownerId;
+
+  // The section shows only after the account loads, so the browser cannot scroll to the anchor.
+  useEffect(() => {
+    if (ownerId && hash === `#${PUBLIC_LIBRARY_SETTINGS_ANCHOR}`)
+      publicLibrarySection.current?.scrollIntoView();
+  }, [hash, ownerId]);
 
   const language = (
     <label className="interface-preference">
@@ -77,7 +89,11 @@ export function SettingsPage({ popup, restoreUrl }: SettingsPageProps) {
   const sharingCards = (
     <>
       {account && (
-        <section className="settings-card">
+        <section
+          ref={publicLibrarySection}
+          id={PUBLIC_LIBRARY_SETTINGS_ANCHOR}
+          className="settings-card"
+        >
           <h2 className="settings-card__title">{t('publicLibrary')}</h2>
           <PublicLibrarySettings
             key={account.ownerId}

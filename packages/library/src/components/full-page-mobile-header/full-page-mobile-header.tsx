@@ -8,7 +8,7 @@ import './full-page-mobile-header.scss';
  */
 export function FullPageMobileHeader({
   iconUrl,
-  settings,
+  title,
   heading,
   categories,
 }: FullPageMobileHeaderProps) {
@@ -16,8 +16,8 @@ export function FullPageMobileHeader({
 
   return (
     <header className="full-page-mobile-header">
-      {settings ? (
-        <h1 className="full-page-mobile-header__title">{t('settings')}</h1>
+      {title ? (
+        <h1 className="full-page-mobile-header__title">{title}</h1>
       ) : (
         <>
           {heading}

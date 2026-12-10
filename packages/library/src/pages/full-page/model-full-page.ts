@@ -8,6 +8,8 @@ export interface FullPageProps {
   renderLibrary?: (category: Category) => ReactNode;
   /** Renders the public library of `/u/:username`. Without it, the route is not available. */
   renderPublicLibrary?: (username: string, category: Category) => ReactNode;
+  /** The public libraries page of `/public-libs`. Without it, the route is not available. */
+  publicLibraries?: ReactNode;
   /** The title counts of the public library tabs. They are missing while the library loads. */
   publicCounts?: Partial<Record<Category, number>>;
   /** The home page route. With it, the navigation shows Home. */

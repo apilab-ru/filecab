@@ -38,4 +38,5 @@ export enum IconName {
   Menu = 'menu',
   Extension = 'puzzle',
   Home = 'house',
+  Share = 'share',
 }

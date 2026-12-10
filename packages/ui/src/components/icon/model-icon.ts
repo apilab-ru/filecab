@@ -44,4 +44,5 @@ export const ASSETS: Record<IconName, string> = {
   menu: new URL('../../assets/icons/menu.svg', import.meta.url).href,
   puzzle: new URL('../../assets/icons/puzzle.svg', import.meta.url).href,
   house: new URL('../../assets/icons/house.svg', import.meta.url).href,
+  share: new URL('../../assets/icons/share.svg', import.meta.url).href,
 };

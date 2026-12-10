@@ -4,6 +4,7 @@ import { FullPage, categoryCounts } from '@filecab/library';
 import { HomePage } from '../home/components/home-page/home-page';
 import { PUBLIC_LIBRARIES_PATH } from '../home/models/home-links';
 import { OnlineLibrary } from '../online-library/components/online-library/online-library';
+import { PublicLibraries } from '../public-library/components/public-libraries/public-libraries';
 import { PublicLibrary } from '../public-library/components/public-library/public-library';
 import { usePublicLibrary } from '../public-library/use-public-library';
 
@@ -23,6 +24,7 @@ export function WebsiteContent() {
     <FullPage
       homePath="/"
       publicLibrariesPath={PUBLIC_LIBRARIES_PATH}
+      publicLibraries={<PublicLibraries />}
       publicCounts={publicCounts}
       renderLibrary={(category) => <OnlineLibrary category={category} />}
       renderPublicLibrary={(username, category) => (

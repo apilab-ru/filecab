@@ -200,6 +200,7 @@ manage.
 | Read username  | `GET /account/username`            | Owner session                         |
 | Set or clear   | `PUT /account/username`            | Owner session, `{ username: string }` |
 | Public library | `GET /public/libraries/{username}` | Anonymous                             |
+| Public list    | `GET /public/libraries`            | Anonymous                             |
 
 The extension uses the signed-in account for username requests. The public page shows
 the server library of that account. A device link controls synchronization only.
@@ -222,13 +223,37 @@ The account routes return `AccountUsername`: `{ schemaVersion: 1, username: stri
 Apply filters, order and counts only to the shared projection. The public route gives no
 write, owner lookup or sync access. Public pages have no persistent offline library.
 
+### Public libraries list
+
+`GET /public/libraries` lists the accounts that have a username. A username puts the
+library in this list. There is no separate setting.
+
+- List only the libraries that have one or more titles in the shared projection.
+- `query` selects the usernames that contain the text, without case. `%` and `_` have no special meaning. The maximum length is 32 characters.
+- `sort` is `updated`, `titles` or `username`. The default is `updated`: the latest title change first. `titles` puts the largest library first. `username` uses alphabetical order. Equal values use the username order.
+- `page` starts at 1. A page has 24 libraries. `hasMore` tells if a next page exists.
+- An unknown parameter or a value that is not valid gets `VALIDATION_ERROR`.
+
+The response is `PublicLibraryList`: `{ schemaVersion: 1, libraries: PublicLibrarySummary[], page, hasMore }`.
+
+| Summary field | Value                                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------------------------ |
+| `username`    | The stored username                                                                                    |
+| `updatedAt`   | The latest modification time of the shared titles                                                      |
+| `counts`      | The number of shared titles for each category                                                          |
+| `posters`     | A maximum of five poster URLs, from the titles that changed last                                       |
+| `watching`    | The user title and the catalog titles of the `process` title that changed last, or null if none exists |
+
+Compute each field only from the shared projection. A hidden or deleted title must not
+change a count, a time, a poster or `watching`.
+
 ### Freshness and privacy
 
-- Anyone who knows or guesses a username can see that public library. Settings tells the owner this before they save a username.
+- Anyone can see a public library. The public libraries list shows it. Settings tells the owner this before they save a username.
 - Serve committed data with `Cache-Control: no-store`, `noindex` and a restrictive referrer policy.
-- Exclude public libraries from discovery and sitemaps.
+- Exclude public libraries and their list from search engines and sitemaps.
 - An unknown username and an empty username get the same not-found response.
-- Limit the rate of public library requests from one client to 60 for each minute. More requests get `RATE_LIMITED` with `Retry-After`.
+- Limit the rate of public library requests from one client to 60 for each minute. The list and the libraries share this limit. More requests get `RATE_LIMITED` with `Retry-After`.
 - Invalid username formats get the same not-found response.
 
 A cleared or changed username blocks later requests. It cannot remove content that a

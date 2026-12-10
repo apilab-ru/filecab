@@ -8,6 +8,7 @@ export const FULL_PAGE_PATTERNS = {
   settings: '/settings',
   publicLibrary: '/u/:username',
   publicCategory: '/u/:username/:category',
+  publicLibraries: '/public-libs',
 } as const;
 
 /** The match of each full-page route pattern, or null when the location does not match it. */
@@ -19,6 +20,8 @@ export interface FullPageRoute {
   category: Category;
   /** The owner of the open public library. It is missing outside a public library. */
   username?: string;
+  /** The list of public libraries is open. */
+  publicLibraries: boolean;
 }
 
 const CATEGORIES: string[] = Object.values(Category);
@@ -46,5 +49,10 @@ export function readFullPageRoute(matches: FullPageMatches, publicEnabled: boole
       ? (routeCategory as Category)
       : Category.Anime;
 
-  return { mode, category, username };
+  return {
+    mode,
+    category,
+    username,
+    publicLibraries: publicEnabled && matches.publicLibraries !== null,
+  };
 }

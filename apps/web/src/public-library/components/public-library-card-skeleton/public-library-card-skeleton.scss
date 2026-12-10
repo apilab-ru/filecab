@@ -1,0 +1,64 @@
+@keyframes public-library-card-pulse {
+  from {
+    opacity: 0.55;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.public-library-card-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-sizing: border-box;
+  padding: 18px;
+  border: 1px solid var(--fc-border);
+  border-radius: 16px;
+  background: var(--fc-surface);
+  animation: public-library-card-pulse 1.5s ease-in-out infinite alternate;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  &__avatar,
+  &__name,
+  &__counts,
+  &__posters,
+  &__watching {
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--fc-border) 55%, var(--fc-surface));
+  }
+
+  &__avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+  }
+
+  &__name {
+    width: 45%;
+    height: 18px;
+  }
+
+  &__counts {
+    height: 52px;
+  }
+
+  &__posters {
+    height: 82px;
+  }
+
+  &__watching {
+    width: 70%;
+    height: 16px;
+  }
+}

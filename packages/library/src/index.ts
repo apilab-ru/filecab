@@ -33,6 +33,7 @@ export { AccountDeletionError, AccountDeletionFailure } from './models/account-d
 export { FullPage } from './pages/full-page/full-page';
 export { Popup } from './components/popup/popup';
 export { PopupLayout } from './components/popup-layout/popup-layout';
+export { useMobileLayout } from './hooks/use-mobile-layout';
 export { useInterfacePreferences } from './hooks/use-interface-preferences';
 
 export { LibraryPage } from './pages/library-page/library-page';
@@ -40,6 +41,7 @@ export { PopupSearchPage } from './pages/popup-search-page/popup-search-page';
 export { PageCapturePage } from './pages/page-capture-page/page-capture-page';
 export { PageCaptureView } from './components/page-capture-view/page-capture-view';
 export { PageReadStatus, type PageReadResult } from './models/page-read';
+export { PUBLIC_LIBRARY_SETTINGS_ANCHOR } from './models/settings-anchor';
 export { SettingsPage } from './pages/settings-page/settings-page';
 
 export { useTranslation } from 'react-i18next';

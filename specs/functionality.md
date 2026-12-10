@@ -22,6 +22,7 @@ These capabilities are also required. Other specs define them:
 | Google accounts and sessions        | [Accounts and sessions](auth.md)                                                |
 | Extension replication               | [Replication server](replication.md), [Extension storage](extension-storage.md) |
 | Public library by username          | [Library API](library-api.md#public-library)                                    |
+| List of public libraries            | [Public libraries page](library-ui.md#public-libraries-page)                    |
 | Server-managed parser configuration | [Backend](backend.md#server-managed-parser-configuration)                       |
 | Catalog and metadata cache          | [Catalog](catalog-spec.md)                                                      |
 | External list synchronization       | [External list sync](user-list-sync-spec.md)                                    |
@@ -49,7 +50,7 @@ Optional ideas are in the [Roadmap](roadmap.md#ideas). They are not in the relea
 
 **NAV-06.** The website root `/` shows the [home page](library-ui.md#website-home-page) to all visitors, also when they are signed in. The home page links to the Chrome Web Store, the web library and the public libraries page `/public-libs`.
 
-**NAV-07.** The website sidebar has Home, Library, Catalog, Users and Settings. Home opens `/`. Users opens the public libraries page `/public-libs` and is current on a public library. The extension full page has Library, Catalog and Settings.
+**NAV-07.** The website sidebar has Home, Library, Catalog, Users and Settings. Home opens `/`. Users opens the [public libraries page](library-ui.md#public-libraries-page) `/public-libs`. Users is current on that page and on a public library. The extension full page has Library, Catalog and Settings.
 
 ## 3. Domain, identity and validation
 

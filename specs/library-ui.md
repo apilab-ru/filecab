@@ -405,7 +405,7 @@ Settings shows a Delete account card in the Your data group on the website and i
 Show the Public library section in Settings only after the user signs in.
 
 - The section has one username field and Save. It shows the public address `/u/:username` on the website origin when the username is not empty.
-- Before the first save, the section tells the owner that anyone with the username can see the library, except hidden entries, notes and links.
+- Before the first save, the section tells the owner that the library shows on the public libraries page and that anyone can see it, except hidden entries, notes and links.
 - An empty username turns public access off.
 - A username of another account shows a "username taken" message. The field keeps the input.
 - If the username request fails, show a Retry action. Show the error code, HTTP status and request ID when available.
@@ -418,6 +418,22 @@ Show the Public library section in Settings only after the user signs in.
 - Put the public library title before the category tabs in the top bar. On narrow screens, put the title above the tabs.
 - The public page uses the library browser in read-only mode: no Add, Edit, Delete or rating and status controls.
 - While the public library loads, show skeleton cards or rows in the selected layout. Hide the skeleton shapes from assistive technology. Announce the loading status.
+
+## Public libraries page
+
+The website route `/public-libs` lists the public libraries, as in the
+[public libraries mockup](screens/public-libraries.png). The extension has no such page.
+The [Library API](library-api.md#public-libraries-list) owns the data and the order.
+
+- The page uses the full-page layout without the category tabs. Users is the current navigation item. In the mobile layout, the header shows the page title.
+- Share my library opens `/settings#public-library`. Settings scrolls to the Public library section when the account is ready. A signed-out user sees the top of Settings with the sign-in button.
+- The search field finds usernames. The Sort select has Recently updated, Most titles and Username. Keep the search text and the sort in the URL. Omit default values. Do not carry them to other screens.
+- Each card shows the first letter, the username, the relative date of the last change, the number of titles in each category, a maximum of five posters and the title that the owner watches now. If the owner watches nothing, omit that line. Show an empty space for a missing poster.
+- A card opens `/u/:username`. The link name is the username.
+- Show more at the end of the list loads the next page. Show it only when a next page exists. If the next page fails, keep the cards and the button, and show an error.
+- While the first page loads, show skeleton cards. Hide the skeleton shapes from assistive technology. Announce the loading status.
+- If the first page fails, show the load failure with Refresh.
+- If no library matches the search, or no public library exists, show a message.
 
 ## Website home page
 

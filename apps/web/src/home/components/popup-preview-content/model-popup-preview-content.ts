@@ -4,12 +4,8 @@ import { PageReadStatus, type PageReadResult, type WorkspaceRepository } from '@
 /** The page that the sample reads. The sample entry holds its link. */
 const SAMPLE_URL = 'https://streaming.example/frieren/episode-12';
 
-/** Builds an inline poster, so that the preview does not load images. */
-function poster(from: string, to: string): string {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="340"><defs><linearGradient id="g" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><rect width="240" height="340" fill="url(#g)"/></svg>`;
-
-  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
-}
+/** The poster of the sample entry. The website serves it. */
+const SAMPLE_POSTER_URL = new URL('../../assets/frieren-poster.jpg', import.meta.url).href;
 
 /** The saved sample entry. It is an illustration, not user data. */
 export const SAMPLE_ENTRY: Entry = {
@@ -36,7 +32,7 @@ export const SAMPLE_ENTRY: Entry = {
       'ja-Latn': 'Sousou no Frieren',
     },
     descriptions: {},
-    posterUrl: poster('#6d84b8', '#2b3657'),
+    posterUrl: SAMPLE_POSTER_URL,
     year: 2023,
     genres: [],
     format: Format.Tv,

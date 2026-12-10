@@ -12,16 +12,17 @@ import { FULL_PAGE_PATTERNS, readFullPageRoute } from './full-page-route';
 export function useFullPageRoute(publicEnabled: boolean) {
   const [parameters, setParameters] = useSearchParams();
   const routerNavigate = useNavigate();
-  const { mode, category, username } = readFullPageRoute(
+  const { mode, category, username, publicLibraries } = readFullPageRoute(
     {
       screen: useMatch(FULL_PAGE_PATTERNS.screen),
       settings: useMatch(FULL_PAGE_PATTERNS.settings),
       publicLibrary: useMatch(FULL_PAGE_PATTERNS.publicLibrary),
       publicCategory: useMatch(FULL_PAGE_PATTERNS.publicCategory),
+      publicLibraries: useMatch(FULL_PAGE_PATTERNS.publicLibraries),
     },
     publicEnabled,
   );
-  const publicMode = username !== undefined;
+  const publicMode = username !== undefined || publicLibraries;
   const layout =
     parameters.get('view') === LibraryLayout.List ? LibraryLayout.List : LibraryLayout.Grid;
 
@@ -41,7 +42,8 @@ export function useFullPageRoute(publicEnabled: boolean) {
     }
 
     // Keep the layout and the filters that the next screen supports. See LIB-06.
-    const kept = carriedParameters(parameters, mode, nextMode).toString();
+    // The search of the public libraries finds usernames, not titles, so it does not move.
+    const kept = publicLibraries ? '' : carriedParameters(parameters, mode, nextMode).toString();
     const search = kept ? `?${kept}` : '';
 
     if (inPublic && username !== undefined) {
@@ -57,6 +59,7 @@ export function useFullPageRoute(publicEnabled: boolean) {
     mode,
     category,
     username,
+    publicLibraries,
     publicMode,
     layout,
     setLayout,

@@ -7,6 +7,7 @@ import type {
   LibraryImportPreview,
   LibraryImportSummary,
   PublicLibrary,
+  PublicLibraryList,
   BackupPreview,
   LibraryMutationPreview,
   LibraryMutationResult,
@@ -1335,4 +1336,93 @@ test('a linked entry stores no snapshot and reads, pulls and compact pushes use 
   ).json()) as { conflicts: { serverDocument: Record<string, unknown> }[] };
   expect(conflict.conflicts[0]!.serverDocument).toMatchObject({ comment: 'Compact push' });
   expect(conflict.conflicts[0]!.serverDocument).not.toHaveProperty('snapshot');
+});
+
+/** Reads the list of public libraries anonymously. */
+function publicLibraries(parameters: Record<string, string>) {
+  return fetch(
+    `${base.replace(/\/library$/, '')}/public/libraries?${new URLSearchParams(parameters)}`,
+  );
+}
+
+/** Reads the usernames of the public libraries list in one order. */
+async function publicUsernames(query: string, sort: string): Promise<string[]> {
+  const body = (await (await publicLibraries({ query, sort })).json()) as PublicLibraryList;
+
+  return body.libraries.map((library) => library.username);
+}
+
+test('the public libraries list summarizes only shared titles of accounts with a username', async () => {
+  const key = randomUUID().slice(0, 8);
+  const large = await login(`list-large-${key}`);
+  const small = await login(`list-small-${key}`);
+  const hidden = await login(`list-hidden-${key}`);
+  const unnamed = await login(`list-unnamed-${key}`);
+  const catalogId = randomUUID();
+  const posterUrl = `https://example.com/${key}.jpg`;
+  catalogIds.push(catalogId);
+  await auth.database.catalogItem.create({
+    data: {
+      id: catalogId,
+      category: 'tv',
+      snapshot: { ...emptySnapshot(), titles: { en: 'Catalog title' }, posterUrl } as object,
+    },
+  });
+  await create({ userTitle: 'First', status: 'process' }, large);
+  await create({ userTitle: 'Film', category: 'films' }, large);
+  await create({ userTitle: 'Series', category: 'tv', status: 'process', catalogId }, large);
+  await create({ userTitle: 'Secret', status: 'hide' }, large);
+  await create({ userTitle: 'Only' }, small);
+  await create({ userTitle: 'Secret', status: 'hide' }, hidden);
+  await create({ userTitle: 'Private' }, unnamed);
+  const names = { large: `z_${key}`, small: `a_${key}`, hidden: `h_${key}` };
+  expect((await setUsername(names.large, large)).status).toBe(200);
+  expect((await setUsername(names.small, small)).status).toBe(200);
+  expect((await setUsername(names.hidden, hidden)).status).toBe(200);
+
+  const response = await publicLibraries({ query: key.toUpperCase(), sort: 'titles' });
+  expect(response.status).toBe(200);
+  expect(response.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+  expect(response.headers.get('cache-control')).toBe('no-store');
+  const text = await response.text();
+  const body = JSON.parse(text) as PublicLibraryList;
+  expect(body).toEqual({
+    schemaVersion: 1,
+    page: 1,
+    hasMore: false,
+    libraries: [
+      {
+        username: names.large,
+        updatedAt: expect.any(String),
+        counts: { anime: 1, films: 1, tv: 1 },
+        posters: [posterUrl],
+        watching: { userTitle: expect.any(String), titles: { en: 'Catalog title' } },
+      },
+      {
+        username: names.small,
+        updatedAt: expect.any(String),
+        counts: { anime: 1, films: 0, tv: 0 },
+        posters: [],
+        watching: null,
+      },
+    ],
+  });
+  expect(text).not.toContain('Secret');
+  expect(text).not.toContain(large.ownerId);
+
+  expect(await publicUsernames(key, 'username')).toEqual([names.small, names.large]);
+  expect(await publicUsernames(key, 'updated')).toEqual([names.small, names.large]);
+  // Wildcards are plain text.
+  expect(await publicUsernames(`%${key}`, 'updated')).toEqual([]);
+
+  const invalid: Record<string, string>[] = [
+    { sort: 'rating' },
+    { page: '0' },
+    { page: 'x' },
+    { other: '1' },
+  ];
+  for (const parameters of invalid) expect((await publicLibraries(parameters)).status).toBe(400);
+
+  expect((await setUsername('', large)).status).toBe(200);
+  expect(await publicUsernames(key, 'username')).toEqual([names.small]);
 });
