@@ -1,10 +1,12 @@
 import { LibraryLayout } from '../../models/library-layout';
+import { DEFAULT_PLACEHOLDERS } from '../catalog-skeleton/model-catalog-skeleton';
 import type { MobileSkeletonProps } from './model-mobile-skeleton';
 import '../catalog-skeleton/catalog-skeleton.scss';
+import '../mobile-results/mobile-results.scss';
 import './mobile-skeleton.scss';
 
 /** Shows skeleton cards or rows in the shape of the mobile results. */
-export function MobileSkeleton({ layout, count }: MobileSkeletonProps) {
+export function MobileSkeleton({ layout, count = DEFAULT_PLACEHOLDERS }: MobileSkeletonProps) {
   const placeholders = Array.from({ length: count }, (_, index) => index);
 
   return (

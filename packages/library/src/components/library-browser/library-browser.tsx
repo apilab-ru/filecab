@@ -17,6 +17,7 @@ import { LibraryFilterPanel } from '../library-filter-panel/library-filter-panel
 import { LibrarySummary } from '../library-summary/library-summary';
 import { LoadMore } from '../load-more/load-more';
 import { MobileResults } from '../mobile-results/mobile-results';
+import { MobileSkeleton } from '../mobile-skeleton/mobile-skeleton';
 import { ResultsRegion } from '../results-region/results-region';
 import { ResultsNotice } from '../results-notice/results-notice';
 import { CatalogSkeleton } from '../catalog-skeleton/catalog-skeleton';
@@ -157,8 +158,16 @@ export function LibraryBrowser({
           />
         )}
         {loading && !notice && (
-          <div role="status" aria-label={t('loadingLibrary')}>
-            <CatalogSkeleton layout={layout} count={pageSize} />
+          <div
+            className={mobile ? 'library-browser__mobile-loading' : undefined}
+            role="status"
+            aria-label={t('loadingLibrary')}
+          >
+            {mobile ? (
+              <MobileSkeleton layout={layout} />
+            ) : (
+              <CatalogSkeleton layout={layout} count={pageSize} />
+            )}
           </div>
         )}
         {!replaced && (available || readOnly) && displayed.length === 0 && (

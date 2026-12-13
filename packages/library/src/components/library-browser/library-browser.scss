@@ -1,4 +1,8 @@
 .library-browser {
+  &__mobile-loading {
+    padding-top: 10px;
+  }
+
   &__empty {
     display: grid;
     justify-items: center;
