@@ -8,7 +8,7 @@ export const API_ORIGIN = import.meta.env.VITE_API_ORIGIN ?? 'http://127.0.0.1:3
 const authEvents =
   typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('filecab-auth');
 
-let refresh: Promise<void> | null = null;
+let refresh: Promise<AccountInfo | null> | null = null;
 
 let knownOwner: string | null | undefined;
 
@@ -40,41 +40,67 @@ if (authEvents)
       .catch(() => {});
   };
 
-/** Reads the current website account using HttpOnly access and serialized cookie refresh. */
-export async function currentAccount(signal?: AbortSignal): Promise<AccountInfo | null> {
-  const request = () => fetch(`${API_ORIGIN}/api/v1/auth/me`, { credentials: 'include', signal });
-  let response = await request();
+/** Reads an account response, treating 401 as signed out and other errors as unavailable. */
+async function readAccountResponse(response: Response): Promise<AccountInfo | null> {
+  if (response.status === 401) return null;
 
-  if (response.status === 401) {
-    if (!refresh) {
-      const rotate = async () => {
-        // A different tab may already have rotated the shared cookies while this one waited.
-        const current = await fetch(`${API_ORIGIN}/api/v1/auth/me`, { credentials: 'include' });
+  if (!response.ok) throw new Error('Account service unavailable');
 
-        if (current.status !== 401) return;
+  return (await response.json()) as AccountInfo;
+}
 
-        await fetch(`${API_ORIGIN}/api/v1/auth/refresh`, {
-          method: 'POST',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json', 'X-Filecab-Request': '1' },
-          body: '{}',
-        });
-      };
-      refresh = (async () => {
-        if (navigator.locks) await navigator.locks.request('filecab-session-refresh', rotate);
-        else await rotate();
-      })().finally(() => {
-        refresh = null;
-      });
-    }
+/** Rotates website cookies, re-checking `/auth/me` only after waiting behind another tab. */
+async function rotateSession(waited: boolean): Promise<AccountInfo | null> {
+  if (waited) {
+    // A different tab may already have rotated the shared cookies while this one waited.
+    const current = await fetch(`${API_ORIGIN}/api/v1/auth/me`, { credentials: 'include' });
 
-    await refresh;
-    response = await request();
+    if (current.status !== 401) return readAccountResponse(current);
   }
 
-  if (response.status !== 401 && !response.ok) throw new Error('Account service unavailable');
+  const response = await fetch(`${API_ORIGIN}/api/v1/auth/refresh`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json', 'X-Filecab-Request': '1' },
+    body: '{}',
+  });
 
-  const account = response.status === 401 ? null : ((await response.json()) as AccountInfo);
+  return readAccountResponse(response);
+}
+
+/** Serializes website cookie rotation across tabs without extra `/auth/me` calls when uncontended. */
+async function refreshAccount(): Promise<AccountInfo | null> {
+  if (!navigator.locks) return rotateSession(false);
+
+  let refreshed: AccountInfo | null | undefined;
+  await navigator.locks.request('filecab-session-refresh', { ifAvailable: true }, async (lock) => {
+    if (lock) refreshed = await rotateSession(false);
+  });
+
+  if (refreshed !== undefined) return refreshed;
+
+  return navigator.locks.request('filecab-session-refresh', () => rotateSession(true));
+}
+
+/** Reads the current website account using HttpOnly access and serialized cookie refresh. */
+export async function currentAccount(signal?: AbortSignal): Promise<AccountInfo | null> {
+  const response = await fetch(`${API_ORIGIN}/api/v1/auth/me`, {
+    credentials: 'include',
+    signal,
+  });
+  let account: AccountInfo | null;
+
+  if (response.status === 401) {
+    if (!refresh)
+      refresh = refreshAccount().finally(() => {
+        refresh = null;
+      });
+
+    account = await refresh;
+  } else {
+    account = await readAccountResponse(response);
+  }
+
   signal?.throwIfAborted();
   const ownerId = account?.ownerId ?? null;
 
