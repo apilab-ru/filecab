@@ -44,7 +44,7 @@ jobs:
           pnpm --filter @filecab/contracts build
           pnpm --filter @filecab/api build
           release="$RUNNER_TEMP/filecab-release"
-          pnpm --filter @filecab/api deploy --legacy "$release"
+          pnpm --filter @filecab/api deploy --prod --legacy "$release"
 
           # The server runs CommonJS. Keep the workspace package's TypeScript
           # exports for the Vite clients and compile a CommonJS copy for this release.
