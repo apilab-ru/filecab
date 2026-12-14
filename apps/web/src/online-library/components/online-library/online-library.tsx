@@ -24,6 +24,8 @@ export function OnlineLibrary({ category }: LibraryContentProps) {
   const library = useQuery({
     queryKey: ['library', account.data?.ownerId],
     enabled: !!account.data,
+    // The snapshot is large. Settings Refresh and saved edits reload it, so focus does not.
+    refetchOnWindowFocus: false,
     queryFn: async ({ signal }) => {
       const response = await fetch(`${API_ORIGIN}/api/v1/library`, {
         credentials: 'include',
