@@ -28,6 +28,8 @@ Prefer module-level constant lookup maps over nested ternary operators when sele
 
 Place each React component in its own named folder, with a source file named for the component (for example, `library-browser/library-browser.tsx`). Never declare a React component in an `index.ts` or `index.tsx` file; use index files only to re-export modules. Put shared model declarations (enums, model constants, interfaces, and types used across modules) in a `models/` directory. Put a model used by only one component in that component's folder in a file prefixed with `model-` (for example, `model-library-browser.ts`).
 
+Keep large components, such as forms and pages, focused on layout and state. Move a self-contained part of the markup into its own component when the part has its own derived data, conditional wrappers (for example a tooltip shown only for some data) or its own styles. Pass it plain data as props, and let it compute the values it shows. Do not build JSX in local variables and reassign them in `if` statements; return the variants from a small component instead. Move the part's styles to the new component's stylesheet with its own block class.
+
 These rules apply to styles throughout the repository.
 
 1. Keep mobile and other responsive overrides inside the corresponding selector block, alongside its base declarations. Do not collect mobile overrides in a separate media-query section at the end of the stylesheet.
