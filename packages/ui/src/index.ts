@@ -10,3 +10,4 @@ export { IconName } from './models/icon-name';
 export { FILECAB_ICON_URL } from './models/assets';
 
 export { RatingPicker } from './components/rating-picker/rating-picker';
+export { Tooltip } from './components/tooltip/tooltip';

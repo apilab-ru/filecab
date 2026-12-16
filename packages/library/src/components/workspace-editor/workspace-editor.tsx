@@ -9,6 +9,7 @@ import {
   type EntryPatch,
 } from '@filecab/contracts';
 import { Button, ConfirmDialog, Icon, IconName } from '@filecab/ui';
+import { CatalogTitle } from '../catalog-title/catalog-title';
 import { ProgressControl } from '../progress-control/progress-control';
 import { RatingScale } from '../rating-scale/rating-scale';
 import { StatusChips } from '../status-chips/status-chips';
@@ -21,6 +22,7 @@ import { WorkspaceConflictError, type WorkspacePreview } from '../../models/work
 import { retainedFields } from '../../domain/catalog-selection';
 import { isViewingUrl, progressChange } from '../../domain/entry-form';
 import { MERGE_FIELD_LABELS, type WorkspaceEditorProps } from './model-workspace-editor';
+import './workspace-editor.scss';
 
 /** Returns the host name of a link without `www.`, or null for an invalid link. */
 function sourceHost(link: string): string | null {
@@ -30,7 +32,6 @@ function sourceHost(link: string): string | null {
     return null;
   }
 }
-import './workspace-editor.scss';
 
 /** Edits catalog and manual drafts with version-bound previews and recoverable failures. */
 export function WorkspaceEditor({ draft, fullScreen = false }: WorkspaceEditorProps) {
@@ -319,7 +320,7 @@ export function WorkspaceEditor({ draft, fullScreen = false }: WorkspaceEditorPr
             <div className="workspace-editor__identity">
               {/* A textarea inside its label adds its text to the label, so the label points to it. */}
               {catalogTitle !== null ? (
-                <p className="workspace-editor__catalog-title">{catalogTitle}</p>
+                <CatalogTitle title={catalogTitle} titles={snapshot?.titles ?? {}} />
               ) : (
                 <div className="workspace-editor__field">
                   <label htmlFor={titleId}>{t('Title')}</label>

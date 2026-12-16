@@ -507,6 +507,10 @@ test('selecting a result prepares an unsaved editor, changes the status and save
   context,
 }) => {
   const state = await backend(context);
+  const result = record();
+  result.snapshot.titles.ru = 'Название';
+  result.snapshot.titles.ja = '作品名';
+  state.records = [result];
   await page.goto('/catalog/films');
   const card = page.locator('.catalog-page .library-card');
   await expect(card).toBeVisible();
@@ -514,10 +518,18 @@ test('selecting a result prepares an unsaved editor, changes the status and save
   await card.locator('.library-card__artwork').click();
   const editor = page.getByRole('dialog', { name: 'Add title' });
   // A catalog draft shows the catalog title as read-only text, without a Title field.
-  await expect(editor.locator('.workspace-editor__catalog-title')).toHaveText('Catalog title');
+  const title = editor.getByText('Catalog title', { exact: true });
+  await expect(title).toBeVisible();
   await expect(editor.getByLabel('Title', { exact: true })).toHaveCount(0);
+  await title.hover();
+  const titles = page.getByRole('tooltip');
+  await expect(titles.getByText('en: Catalog title', { exact: true })).toBeVisible();
+  await expect(titles.getByText('ru: Название', { exact: true })).toBeVisible();
+  await expect(titles.getByText('ja: 作品名', { exact: true })).toBeVisible();
   // The editor shows each status as a chip, with No status to clear the status.
   const status = editor.getByRole('group', { name: 'Status', exact: true });
+  await status.hover();
+  await expect(titles).toBeHidden();
   await expect(status.getByRole('button', { pressed: true })).toHaveText('Planned');
   await expect(editor.getByText('Viewing link')).toHaveCount(0);
   expect(state.saves).toBe(0);
@@ -921,13 +933,19 @@ test('a linked entry shows the catalog title in the interface language and the e
   await expect(card.locator('.library-card__title')).toHaveText('Frieren');
   await card.getByRole('button', { name: 'Edit', exact: true }).click();
   const editor = page.getByRole('dialog', { name: 'Edit entry' });
-  await expect(editor.locator('.workspace-editor__catalog-title')).toHaveText('Frieren');
+  const title = editor.getByText('Frieren', { exact: true });
+  await expect(title).toBeVisible();
+  await editor.getByRole('button', { name: 'Close', exact: true }).focus();
+  await page.keyboard.press('Tab');
+  await expect(title).toBeFocused();
+  await expect(page.getByRole('tooltip')).toContainText('ru: Фрирен');
+  await expect(title).toHaveAccessibleDescription(/ru: Фрирен/);
   await expect(editor.getByLabel('Title', { exact: true })).toHaveCount(0);
   await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
   await choose(page, 'Language', 'Русский');
   await expect(card.locator('.library-card__title')).toHaveText('Фрирен');
   await card.getByRole('button', { name: 'Изменить', exact: true }).click();
-  await expect(page.locator('.workspace-editor__catalog-title')).toHaveText('Фрирен');
+  await expect(page.locator('.catalog-title')).toHaveText('Фрирен');
 });
 
 test('library list headers sort all rows and stay in sync with pagination controls', async ({

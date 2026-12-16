@@ -1,0 +1,20 @@
+.fc-tooltip {
+  &__positioner {
+    z-index: var(--fc-layer-popup);
+  }
+
+  &__popup {
+    box-sizing: border-box;
+    max-width: min(360px, var(--available-width));
+    max-height: var(--available-height);
+    overflow: auto;
+    padding: 6px 10px;
+    border: 1px solid var(--fc-border);
+    border-radius: var(--fc-radius);
+    background: var(--fc-surface);
+    color: var(--fc-text);
+    box-shadow: 0 4px 12px #0003;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+}

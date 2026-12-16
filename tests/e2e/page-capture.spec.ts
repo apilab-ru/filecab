@@ -165,7 +165,7 @@ test('the Page tab shows the referenced record, opens it on a click, saves the p
     await expect(first.getByRole('dialog')).toHaveCount(0);
     await referenced.getByRole('button', { name: 'The Matrix' }).click();
     const editor = first.getByRole('dialog', { name: 'Add title' });
-    await expect(editor.locator('.workspace-editor__catalog-title')).toHaveText('The Matrix');
+    await expect(editor.locator('.catalog-title')).toHaveText('The Matrix');
     await expect(
       editor.getByRole('group', { name: 'Status' }).getByRole('button', { pressed: true }),
     ).toHaveText('Planned');
