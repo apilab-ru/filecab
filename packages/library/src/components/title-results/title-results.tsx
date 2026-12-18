@@ -1,6 +1,6 @@
+import { SortDirection } from '@filecab/contracts';
 import { useTranslation } from 'react-i18next';
 import { LibraryLayout } from '../../models/library-layout';
-import { SortDirection } from '../../models/sort-direction';
 import {
   OPPOSITE_DIRECTION,
   SORT_ARROWS,

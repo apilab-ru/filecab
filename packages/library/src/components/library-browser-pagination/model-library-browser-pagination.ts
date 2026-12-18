@@ -1,8 +1,8 @@
-import { LibrarySort } from '../../models/library-sort';
-import type { SortDirection } from '../../models/sort-direction';
+import { LibrarySort, SortDirection } from '@filecab/contracts';
 import type { MessageKey } from '../../models/message-key';
 
 export interface LibraryBrowserPaginationProps {
+  pending?: boolean | undefined;
   total: number;
   start: number;
   current: number;

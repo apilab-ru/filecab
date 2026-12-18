@@ -4,11 +4,10 @@ The [feature specifications](index.md) define the requirements.
 
 ## Planned architecture
 
-The next implementation step covers these three changes.
+The next implementation steps cover these changes. See the [implementation plan](plans/library-pages-and-local-website.md).
 
 1. **[Local-first website library](local-storage.md#platforms).** Share the local storage and replication code with the extension. Save changes locally. Merge guest data at sign-in. Lock the library when the session expires. Delete the local database on manual sign-out or a confirmed account switch. Notify other tabs. Use memory storage when persistent storage is unavailable.
-2. **[Public library pagination and filters](library-api.md#public-library-pages).** Apply search, filters and sorting on the server. Use the existing URL parameters. Request one page at a time and a separate count for draft filters. Apply the shared limit of 180 requests per minute.
-3. **[Status order](domain-contract.md#library-queries).** Use the same order in the editor, the dropdown, local results and public results in both languages. The ascending order is Planned, Watching, Watched, Dropped, Hidden. Keep entries without a status last in both directions.
+2. **[Legacy public library route](library-api.md#public-library-pages).** The website reads public libraries with the page and count routes. Remove `GET /public/libraries/{username}` after that website release.
 
 ## Known gaps
 

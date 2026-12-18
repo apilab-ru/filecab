@@ -1,5 +1,5 @@
+import { SortDirection } from '@filecab/contracts';
 import type { CatalogProviderCapability } from '@filecab/contracts';
-import { SortDirection } from '../models/sort-direction';
 
 const DIRECTION_SUFFIX = /-(asc|desc)$/;
 

@@ -1,5 +1,5 @@
+import { SortDirection } from '@filecab/contracts';
 import type { MessageKey } from '../../models/message-key';
-import { SortDirection } from '../../models/sort-direction';
 
 /** Configures catalog ordering and page navigation. */
 export interface CatalogPaginationProps {

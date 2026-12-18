@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { choose } from './fixtures/select';
+import { publicLibraryResponse } from './fixtures/public-library';
 import { Category, Status, emptySnapshot } from '../../packages/contracts/src/index';
 
 test('website bootstraps without extension APIs or console errors', async ({ page }) => {
@@ -395,18 +396,12 @@ test('a public library page is read-only, counts titles, copies its link; Settin
 
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
 
-    if (path === '/api/v1/public/libraries/anna')
-      return route.fulfill({
-        headers,
-        json: {
-          schemaVersion: 1,
-          username: 'anna',
-          entries: [
-            publicEntry('Public anime', Category.Anime),
-            publicEntry('Public film', Category.Films),
-          ],
-        },
-      });
+    const shared = publicLibraryResponse(new URL(request.url()), 'anna', [
+      publicEntry('Public anime', Category.Anime),
+      publicEntry('Public film', Category.Films),
+    ]);
+
+    if (shared) return route.fulfill({ headers, json: shared });
 
     if (path.startsWith('/api/v1/public/libraries/'))
       return route.fulfill({ status: 404, headers, json: { code: 'NOT_FOUND' } });
@@ -525,6 +520,110 @@ test('a public library page is read-only, counts titles, copies its link; Settin
   await expect(page.getByText('Public access is off.')).toBeVisible();
 });
 
+test('a public library searches, filters and paginates on the server', async ({
+  page,
+  context,
+}) => {
+  const headers = {
+    'Access-Control-Allow-Origin': 'http://127.0.0.1:5173',
+    'Access-Control-Allow-Credentials': 'true',
+    'Access-Control-Allow-Headers': 'X-Filecab-Request,Content-Type',
+  };
+  const shared = Array.from({ length: 25 }, (_, index) => ({
+    category: Category.Anime,
+    userTitle: `Shared title ${index + 1}`,
+    status: index % 5 === 0 ? Status.Process : Status.Planned,
+    rating: 0,
+    progress: 0,
+    snapshot: { ...emptySnapshot(), genres: index % 2 ? [] : ['action'] },
+    createdAt: `2026-10-${String(index + 1).padStart(2, '0')}T00:00:00.000Z`,
+    updatedAt: '2026-11-01T00:00:00.000Z',
+  }));
+  const requests: URL[] = [];
+  await context.route('http://127.0.0.1:3001/api/v1/**', async (route) => {
+    const url = new URL(route.request().url());
+
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+
+    const json = publicLibraryResponse(url, 'anna', shared);
+
+    if (!json) return route.fulfill({ status: 401, headers, json: { code: 'UNAUTHORIZED' } });
+
+    requests.push(url);
+
+    return route.fulfill({ headers, json });
+  });
+  const pages = () => requests.filter((url) => url.pathname.endsWith('/entries'));
+  const counts = () => requests.filter((url) => url.pathname.endsWith('/count'));
+  const titles = page.locator('.library-card__title');
+
+  // A genre that the category does not have leaves the URL after the first page returns.
+  await page.goto('/u/anna?genre=unknown&view=list');
+  await expect(titles.first()).toHaveText('Shared title 25');
+  await expect(page).not.toHaveURL(/genre=/);
+  const first = pages()[0]!.searchParams;
+  expect(first.get('category')).toBe('anime');
+  expect(first.get('locale')).toBe('en');
+  expect(first.get('page')).toBe('1');
+  expect(Number(first.get('size'))).toBeGreaterThan(0);
+  // The first request already has the measured page size, so no request with a guessed size starts.
+  expect(new Set(pages().map((url) => url.searchParams.get('size')))).toEqual(
+    new Set([first.get('size')]),
+  );
+  expect(first.has('view')).toBe(false);
+
+  // The server searches. The browser shows its page.
+  const search = page.getByRole('searchbox', { name: 'Search anna’s library' });
+  await search.pressSequentially('title 1');
+  await expect(page).toHaveURL(/q=title\+1/);
+  await expect(titles.first()).toHaveText('Shared title 19');
+  expect(
+    pages()
+      .map((url) => url.searchParams.get('q'))
+      .filter(Boolean),
+  ).toEqual(['title 1']);
+  await page.getByRole('searchbox', { name: 'Search anna’s library' }).fill('');
+
+  // The filter panel asks the server for the count of its draft.
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'Filters & sort' });
+  await sheet
+    .getByRole('group', { name: 'Status' })
+    .getByRole('button', { name: 'Watching' })
+    .click();
+  await sheet.getByRole('button', { name: 'Show 5 titles', exact: true }).click();
+  expect(counts().at(-1)!.searchParams.getAll('status')).toEqual(['process']);
+  await expect(page).toHaveURL(/status=process/);
+  await expect(titles).toHaveText([
+    'Shared title 21',
+    'Shared title 16',
+    'Shared title 11',
+    'Shared title 6',
+    'Shared title 1',
+  ]);
+
+  // The next page is a new server request.
+  await page.goto('/u/anna');
+  await expect(titles.first()).toHaveText('Shared title 25');
+  await page.getByRole('button', { name: 'Next page', exact: true }).click();
+  await expect(page).toHaveURL(/page=2/);
+  await expect.poll(() => pages().at(-1)!.searchParams.get('page')).toBe('2');
+
+  // The mobile list requests the next page at its end and shows the pages together.
+  await page.setViewportSize({ width: 390, height: 844 });
+  requests.length = 0;
+  await page.goto('/u/anna?page=500');
+  const items = page.locator('.mobile-entry');
+  await expect(items).toHaveCount(20);
+  // Strict Mode can cancel and restart the initial request.
+  expect(new Set(pages().map((url) => url.searchParams.get('page')))).toEqual(new Set(['1']));
+  requests.length = 0;
+  await page.getByRole('status', { name: 'Loading more titles…' }).scrollIntoViewIfNeeded();
+  await expect(items).toHaveCount(25);
+  await expect(items.last()).toContainText('Shared title 1');
+  expect(pages().map((url) => url.searchParams.get('page'))).toEqual(['2']);
+});
+
 /** Builds one library of the public libraries list. */
 function publicSummary(username: string, watching: string | null = null) {
   return {
@@ -553,8 +652,9 @@ test('the public libraries page searches, sorts, loads more and opens a library'
 
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
 
-    if (url.pathname === '/api/v1/public/libraries/anna')
-      return route.fulfill({ headers, json: { schemaVersion: 1, username: 'anna', entries: [] } });
+    const shared = publicLibraryResponse(url, 'anna', []);
+
+    if (shared) return route.fulfill({ headers, json: shared });
 
     if (url.pathname !== '/api/v1/public/libraries')
       return route.fulfill({ status: 401, headers, json: { code: 'UNAUTHORIZED' } });

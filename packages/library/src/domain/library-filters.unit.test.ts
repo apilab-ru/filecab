@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { Category, Status, emptySnapshot, type Entry } from '@filecab/contracts';
-import { EMPTY_LIBRARY_FILTERS, ChipFilterState } from '../models/library-filters';
+import {
+  Category,
+  Status,
+  emptySnapshot,
+  type Entry,
+  EMPTY_LIBRARY_FILTERS,
+  matchesLibraryFilters,
+} from '@filecab/contracts';
+import { ChipFilterState } from '../models/library-filters';
 import {
   activeFilterGroups,
   cycleGenre,
   cycleStatus,
   genreFilterState,
-  matchesLibraryFilters,
   statusFilterState,
 } from './library-filters';
 

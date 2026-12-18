@@ -3,6 +3,7 @@ import type { Category } from './category';
 import type { ConflictReason } from './conflict-reason';
 import type { Format } from './format';
 import type { Granularity } from './granularity';
+import type { LibraryQuery } from './library-query';
 import type { Locale } from './locale';
 import type { Status } from './status';
 
@@ -346,6 +347,34 @@ export interface PublicLibrarySummary {
   posters: string[];
   /** The title in progress that changed last, or null when the owner watches nothing. */
   watching: { userTitle: string; titles: Titles } | null;
+}
+
+/** Selects one page of a public library. See specs/library-api.md#public-library-pages. */
+export interface PublicLibraryQuery extends LibraryQuery {
+  category: Category;
+}
+
+/** Returns one page of a public library with its totals, category counts and genres. */
+export interface PublicLibraryPage {
+  schemaVersion: 1;
+  username: string;
+  entries: PublicEntry[];
+  page: number;
+  size: number;
+  /** The number of matches before pagination. */
+  total: number;
+  /** The number of pages, at least 1. */
+  pages: number;
+  /** The number of shared titles in each category before search and filters. */
+  counts: Record<Category, number>;
+  /** The shared genre keys in the selected category before search and filters. */
+  genres: string[];
+}
+
+/** Returns the number of public library matches of a draft search and filters. */
+export interface PublicLibraryCount {
+  schemaVersion: 1;
+  total: number;
 }
 
 /** Returns one page of the public libraries. */

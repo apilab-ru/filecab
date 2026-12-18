@@ -1,3 +1,4 @@
+import { startTransition, useOptimistic } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BrowserFilters } from '../browser-filters/browser-filters';
 import { FiltersButton } from '../filters-button/filters-button';
@@ -15,12 +16,19 @@ export function LibraryBrowserFilters({
   onToggleView,
 }: LibraryBrowserFiltersProps) {
   const { t } = useTranslation();
+  // Keep rapid keystrokes while the router commits the search parameter.
+  const [input, setInput] = useOptimistic(query);
 
   return (
     <BrowserFilters
-      query={query}
+      query={input}
       queryLabel={queryLabel ?? t('searchLibrary')}
-      onQueryChange={onQueryChange}
+      onQueryChange={(value) => {
+        startTransition(() => {
+          setInput(value);
+          onQueryChange(value);
+        });
+      }}
       disabled={!available}
       filters={[]}
       view={{ list, onToggle: onToggleView }}

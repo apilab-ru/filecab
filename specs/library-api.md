@@ -242,6 +242,13 @@ Add the route category, current locale and effective page size to page requests.
 Do not send layout parameters. Reject unknown API parameters and invalid values
 with `VALIDATION_ERROR`. Ignore duplicate values of a repeated filter.
 
+Use the same SQL conditions for public pages and draft counts. Apply search, filters,
+sort order and page limits in PostgreSQL. Use the catalog snapshot for linked entries.
+Return only the requested page of documents to the API. Read category counts and genre
+keys as aggregates. For a draft count, read only the number of matches.
+Use the local library query as the reference for the results. Sort by the user title
+first. If it is empty, use the catalog title for the locale.
+
 Search the user title and all snapshot titles without regard to case. Treat
 `%` and `_` as literal characters. Use numeric ICU title order with base
 sensitivity for the selected locale. Use the internal entry ID to resolve ties.

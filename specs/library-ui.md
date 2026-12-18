@@ -427,7 +427,7 @@ Show the Public library section in Settings only after the user signs in.
 - The category tabs show the counts of the response.
 - The filter panel shows the count of its draft filters. Use the public count route after 300 ms without a change. Keep the previous count while the request runs. Ignore responses for earlier drafts.
 - Keep previous results only for the same public library. Clear them when the username changes or access ends. Ignore responses for an earlier query.
-- In the mobile layout, the end of the list loads the next server page. Reset the list when the query, filters, category, locale, order, sort or size changes.
+- On mobile, start with page one even if the URL specifies a later page. Load one more page when the end of the list becomes visible. Stop at the last page. Reset the list when the query, filters, category, locale, order, sort or size changes.
 - While the first page of the public library loads, show skeleton cards or rows in the selected layout. Hide the skeleton shapes from assistive technology. Announce the loading status.
 
 ## Public libraries page

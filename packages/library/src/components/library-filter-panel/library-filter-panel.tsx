@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Status } from '@filecab/contracts';
+import { Status, EMPTY_LIBRARY_FILTERS, SortDirection } from '@filecab/contracts';
 import { Select } from '@filecab/ui';
 import { FilterSheet } from '../filter-sheet/filter-sheet';
 import {
@@ -11,8 +11,7 @@ import {
 } from '../../domain/library-filters';
 import { useInterfacePreferences } from '../../hooks/use-interface-preferences';
 import { useGenreLabel } from '../../hooks/use-genre-label';
-import { EMPTY_LIBRARY_FILTERS, ChipFilterState } from '../../models/library-filters';
-import { SortDirection } from '../../models/sort-direction';
+import { ChipFilterState } from '../../models/library-filters';
 import { SORT_FIELDS } from '../library-browser-pagination/model-library-browser-pagination';
 import { SORT_ORDER_LABELS } from '../library-browser/model-library-browser';
 import { StatusDot } from '../status-dot/status-dot';
@@ -40,7 +39,8 @@ export function LibraryFilterPanel({
   sort,
   order,
   genres,
-  countFor,
+  count,
+  onDraftChange,
   onApply,
 }: LibraryFilterPanelProps) {
   const { t } = useTranslation();
@@ -50,6 +50,9 @@ export function LibraryFilterPanel({
   const [draftSort, setDraftSort] = useState(sort);
   const [draftOrder, setDraftOrder] = useState(order);
   const [allGenres, setAllGenres] = useState(false);
+
+  useEffect(() => onDraftChange(draft), [draft]);
+
   // The year fields keep the typed text. Only a valid year becomes a bound.
   const [years, setYears] = useState({
     from: filters.yearFrom === null ? '' : String(filters.yearFrom),
@@ -62,7 +65,6 @@ export function LibraryFilterPanel({
     setDraft({ ...draft, [bound === 'from' ? 'yearFrom' : 'yearTo']: yearValue(digits) });
   };
   const number = new Intl.NumberFormat(locale);
-  const count = countFor(draft);
   const shownGenres = allGenres ? genres : genres.slice(0, SHOWN_GENRES);
   const scores = [
     { value: '', label: '—' },
@@ -77,7 +79,7 @@ export function LibraryFilterPanel({
         setDraft(EMPTY_LIBRARY_FILTERS);
         setYears({ from: '', to: '' });
       }}
-      applyLabel={t('showTitles', { count })}
+      applyLabel={count === null ? t('showTitlesCounting') : t('showTitles', { count })}
       onApply={() => onApply(draft, draftSort, draftOrder)}
     >
       <section className="filter-sheet__section" aria-label={t('Status')}>

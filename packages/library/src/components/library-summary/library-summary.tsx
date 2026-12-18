@@ -1,6 +1,6 @@
+import { SortDirection } from '@filecab/contracts';
 import { useTranslation } from 'react-i18next';
 import { useGenreLabel } from '../../hooks/use-genre-label';
-import { SortDirection } from '../../models/sort-direction';
 import { SORT_FIELDS } from '../library-browser-pagination/model-library-browser-pagination';
 import { ResultsSummary } from '../results-summary/results-summary';
 import type { LibrarySummaryProps } from './model-library-summary';

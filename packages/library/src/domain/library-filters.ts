@@ -1,5 +1,5 @@
-import { Status, type Entry } from '@filecab/contracts';
-import { ChipFilterState, type LibraryFilters } from '../models/library-filters';
+import type { LibraryFilters, Status } from '@filecab/contracts';
+import { ChipFilterState } from '../models/library-filters';
 
 /** A tap on a status or genre chip moves to the next state: include, then exclude, then clear. */
 const NEXT_CHIP_STATE = {
@@ -7,15 +7,6 @@ const NEXT_CHIP_STATE = {
   [ChipFilterState.Included]: ChipFilterState.Excluded,
   [ChipFilterState.Excluded]: ChipFilterState.None,
 };
-
-/** Returns true when a value is inside the inclusive bounds. A bound excludes a missing value. */
-function inRange(value: number | null, from: number | null, to: number | null): boolean {
-  if (from === null && to === null) return true;
-
-  if (value === null) return false;
-
-  return (from === null || value >= from) && (to === null || value <= to);
-}
 
 /** Returns the state of a chip from the included and excluded values of its group. */
 function chipState<T>(included: T[], excluded: T[], value: T): ChipFilterState {
@@ -37,28 +28,6 @@ function cycleChip<T>(included: T[], excluded: T[], value: T): [T[], T[]] {
   if (next === ChipFilterState.Excluded) nextExcluded.push(value);
 
   return [nextIncluded, nextExcluded];
-}
-
-/** Applies the status, rating, year and genre filters of LIB-03 and LIB-04 to an entry. */
-export function matchesLibraryFilters(entry: Entry, filters: LibraryFilters): boolean {
-  const genres = new Set(entry.snapshot.genres);
-  const { includedStatuses, excludedStatuses } = filters;
-
-  if (entry.status && excludedStatuses.includes(entry.status)) return false;
-
-  // Without included statuses, hidden entries stay out.
-  if (includedStatuses.length) {
-    if (!entry.status || !includedStatuses.includes(entry.status)) return false;
-  } else if (entry.status === Status.Hide) {
-    return false;
-  }
-
-  return (
-    inRange(entry.rating > 0 ? entry.rating : null, filters.ratingFrom, filters.ratingTo) &&
-    inRange(entry.snapshot.year, filters.yearFrom, filters.yearTo) &&
-    filters.includedGenres.every((genre) => genres.has(genre)) &&
-    !filters.excludedGenres.some((genre) => genres.has(genre))
-  );
 }
 
 /** Counts the filter groups that have an effect, for the badge of the Filters button. */

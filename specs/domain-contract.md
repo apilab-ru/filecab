@@ -26,6 +26,7 @@ for both clients and the public API. Keep server request validation in the API.
 - Use one ordered list for editor chips, status dropdowns and ascending status sort. The order is `planned`, `process`, `complete`, `drop`, `hide`. Reverse these ranks for descending order. Keep a missing status last in both directions. No status is a separate control that clears the value.
 - Use the same range bounds, inclusion and exclusion rules, title selection and tie order on both clients and the server. Treat a rating of zero as missing. Use the entry ID in ascending order for equal sort values.
 - Apply public visibility rules first. Use only the public fields for search. The internal ID can resolve ties but must stay private.
+- Use the local query in `packages/contracts` as the reference for the public SQL query. Share the status order, page bounds and test cases.
 - Define `PublicLibraryQuery`, `PublicLibraryPage` and `PublicLibraryCount` as typed models. See [Public library pages](library-api.md#public-library-pages) for the fields.
 - Share test cases between the local filter and sort tests and the public API integration tests. Keep test data outside the production exports.
 

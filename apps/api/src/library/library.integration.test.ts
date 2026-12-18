@@ -6,8 +6,11 @@ import type {
   Backup,
   LibraryImportPreview,
   LibraryImportSummary,
+  Entry,
+  LibraryQuery,
   PublicLibrary,
   PublicLibraryList,
+  PublicLibraryPage,
   BackupPreview,
   LibraryMutationPreview,
   LibraryMutationResult,
@@ -25,7 +28,19 @@ import {
   verifierChallenge,
 } from '../auth/credentials';
 import { LibraryMutationService } from './mutation.service';
-import { emptySnapshot, toBackup } from '@filecab/contracts';
+import {
+  Category,
+  LIBRARY_BOUND_PARAMETERS,
+  LIBRARY_LIST_PARAMETERS,
+  Status,
+  emptySnapshot,
+  toBackup,
+} from '@filecab/contracts';
+import {
+  LIBRARY_QUERY_CASES,
+  LIBRARY_QUERY_DEFAULTS,
+  LIBRARY_QUERY_ENTRIES,
+} from '@filecab/contracts/testing';
 
 const prefix = `library-api-${randomUUID()}`;
 const secret = Buffer.alloc(32, 21).toString('base64');
@@ -1157,6 +1172,237 @@ test('a username publishes a read-only projection without hidden entries or priv
     body: '{}',
   });
   expect(write.status).toBe(404);
+});
+
+/** Reads a page or the count of a public library anonymously. */
+function publicPage(username: string, parameters: URLSearchParams, count = false) {
+  return fetch(
+    `${base.replace(/\/library$/, '')}/public/libraries/${username}/entries${count ? '/count' : ''}?${parameters}`,
+  );
+}
+
+/** Builds the API parameters of a shared query case, with the keys of the library URL. */
+function caseParameters(query: Partial<LibraryQuery>): URLSearchParams {
+  const value = { ...LIBRARY_QUERY_DEFAULTS, ...query };
+  const parameters = new URLSearchParams({
+    category: 'anime',
+    q: value.query,
+    sort: value.sort,
+    order: value.order,
+    page: String(value.page),
+    size: String(value.size),
+    locale: value.locale,
+  });
+
+  for (const [field, key] of Object.entries(LIBRARY_LIST_PARAMETERS))
+    for (const item of value.filters[field as keyof typeof LIBRARY_LIST_PARAMETERS])
+      parameters.append(key, item);
+
+  for (const [field, key] of Object.entries(LIBRARY_BOUND_PARAMETERS)) {
+    const bound = value.filters[field as keyof typeof LIBRARY_BOUND_PARAMETERS];
+
+    if (bound !== null) parameters.set(key, String(bound));
+  }
+
+  return parameters;
+}
+
+/** Creates an owner with a username and stores the shared query entries with fixed fields. */
+async function sharedQueryLibrary() {
+  const owner = await login(`pages-${randomUUID()}`);
+  const username = `p${randomUUID().slice(0, 8)}`;
+  // A common prefix keeps the ID order of the shared entries for equal sort values.
+  const prefix = randomUUID().slice(0, 24);
+  const idOf = (entry: Entry) => `${prefix}${entry.entryId.slice(24)}`;
+  const extra = (id: number, fields: Partial<Entry>): Entry => ({
+    ...LIBRARY_QUERY_ENTRIES[0]!,
+    entryId: `00000000-0000-4000-8000-${String(id).padStart(12, '0')}`,
+    snapshot: { ...emptySnapshot(), genres: ['private-genre'] },
+    ...fields,
+  });
+  const entries = [
+    // A comment never matches a public search.
+    { ...LIBRARY_QUERY_ENTRIES[0]!, comment: 'secret note' },
+    ...LIBRARY_QUERY_ENTRIES.slice(1),
+    extra(90, { userTitle: 'Hidden title', status: Status.Hide }),
+    extra(91, { userTitle: 'Deleted title', deleted: true }),
+    extra(92, { userTitle: 'Film title', category: Category.Films, snapshot: emptySnapshot() }),
+  ];
+  await auth.database.libraryEntry.createMany({
+    data: entries.map((entry) => ({
+      id: idOf(entry),
+      ownerId: owner.ownerId,
+      deleted: entry.deleted,
+      document: { ...entry, entryId: idOf(entry), serverVersion: '1' } as object,
+    })),
+  });
+  expect((await setUsername(username, owner)).status).toBe(200);
+
+  return username;
+}
+
+test('public library pages search, filter, sort and paginate like the local library', async () => {
+  const username = await sharedQueryLibrary();
+
+  for (const { name, query, expected, page } of LIBRARY_QUERY_CASES) {
+    const response = await publicPage(username, caseParameters(query));
+    expect(response.status, name).toBe(200);
+    const body = (await response.json()) as PublicLibraryPage;
+    expect(
+      body.entries.map((entry) => entry.userTitle),
+      name,
+    ).toEqual(expected);
+
+    if (page) expect({ total: body.total, page: body.page, pages: body.pages }, name).toEqual(page);
+
+    const countParameters = caseParameters(query);
+    for (const key of ['sort', 'order', 'page', 'size', 'locale']) countParameters.delete(key);
+    const count = await publicPage(username, countParameters, true);
+    expect(await count.json(), name).toEqual({ schemaVersion: 1, total: body.total });
+  }
+});
+
+test('public library pages expose only shared titles, their counts and their genres', async () => {
+  const username = await sharedQueryLibrary();
+  const response = await publicPage(username, new URLSearchParams({ category: 'anime' }));
+  expect(response.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+  const text = await response.text();
+  const body = JSON.parse(text) as PublicLibraryPage;
+  expect(body).toMatchObject({
+    schemaVersion: 1,
+    username,
+    page: 1,
+    size: 20,
+    total: 5,
+    pages: 1,
+    counts: { anime: 5, films: 1, tv: 0 },
+  });
+  expect(body.genres.sort()).toEqual(['action', 'comedy', 'drama']);
+  for (const value of [
+    'secret note',
+    'Hidden title',
+    'Deleted title',
+    'entryId',
+    'catalogId',
+    'comment',
+  ])
+    expect(text).not.toContain(value);
+
+  const hidden = new URLSearchParams({ category: 'anime', status: 'hide' });
+  expect(((await (await publicPage(username, hidden)).json()) as PublicLibraryPage).total).toBe(0);
+  const search = new URLSearchParams({ category: 'anime', q: 'secret' });
+  expect(((await (await publicPage(username, search)).json()) as PublicLibraryPage).total).toBe(0);
+});
+
+test('public pages use linked snapshots for localized ordering, search, ranges and genres', async () => {
+  const owner = await login(`titles-${randomUUID()}`);
+  const username = `p${randomUUID().slice(0, 8)}`;
+  const titles = [
+    { en: 'Alpha 10', ru: 'Бета' },
+    { en: 'Alpha 2', ru: 'Январь' },
+    { ja: '作品', fr: 'Alpha 1', ru: 'Август' },
+  ];
+
+  for (const [index, names] of titles.entries()) {
+    const id = randomUUID();
+    const catalogId = randomUUID();
+    catalogIds.push(catalogId);
+    await auth.database.catalogItem.create({
+      data: {
+        id: catalogId,
+        category: 'anime',
+        snapshot: {
+          ...emptySnapshot(),
+          titles: names,
+          genres: ['mystery'],
+          year: 2000 + index,
+        } as object,
+      },
+    });
+    await auth.database.libraryEntry.create({
+      data: {
+        id,
+        ownerId: owner.ownerId,
+        catalogId,
+        document: {
+          ...LIBRARY_QUERY_ENTRIES[0],
+          entryId: id,
+          userTitle: '',
+          catalogId,
+          snapshot: undefined,
+          serverVersion: '1',
+        } as object,
+      },
+    });
+  }
+
+  expect((await setUsername(username, owner)).status).toBe(200);
+  const parameters = new URLSearchParams({
+    category: 'anime',
+    sort: 'title',
+    order: 'asc',
+    genre: 'mystery',
+  });
+  const years = async () => {
+    const response = await publicPage(username, parameters);
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as PublicLibraryPage;
+    expect(body.genres).toEqual(['mystery']);
+
+    return body.entries.map((entry) => entry.snapshot.year);
+  };
+  expect(await years()).toEqual([2002, 2001, 2000]);
+  parameters.set('locale', 'ru');
+  expect(await years()).toEqual([2002, 2000, 2001]);
+  parameters.set('q', 'ЯНВАРЬ');
+  parameters.set('yearFrom', '2001');
+  expect(await years()).toEqual([2001]);
+});
+
+test('the public library count applies the search and the filters of the page route', async () => {
+  const username = await sharedQueryLibrary();
+  const parameters = new URLSearchParams({ category: 'anime', q: 'alpha' });
+  parameters.append('status', 'planned');
+  parameters.append('status', 'process');
+  parameters.append('status', 'process');
+  const count = await publicPage(username, parameters, true);
+  expect(count.status).toBe(200);
+  expect(await count.json()).toEqual({ schemaVersion: 1, total: 2 });
+
+  const year = new URLSearchParams({ category: 'anime', yearFrom: '2000', yearTo: '2005' });
+  expect(await (await publicPage(username, year, true)).json()).toEqual({
+    schemaVersion: 1,
+    total: 2,
+  });
+});
+
+test('public library pages reject unknown parameters and invalid values', async () => {
+  const username = await sharedQueryLibrary();
+
+  for (const parameters of [
+    { category: 'anime', view: 'list' },
+    { category: 'music' },
+    { category: 'anime', size: '51' },
+    { category: 'anime', page: '0' },
+    { category: 'anime', ratingFrom: '11' },
+    { category: 'anime', status: 'paused' },
+    { category: 'anime', sort: 'random' },
+    { category: 'anime', locale: 'de' },
+    { category: 'anime', q: 'x'.repeat(201) },
+    {},
+  ] as Record<string, string>[]) {
+    const response = await publicPage(username, new URLSearchParams(parameters));
+    expect(response.status, JSON.stringify(parameters)).toBe(400);
+    expect(((await response.json()) as ApiError).code).toBe('VALIDATION_ERROR');
+  }
+
+  const sorted = new URLSearchParams({ category: 'anime', sort: 'title' });
+  expect((await publicPage(username, sorted, true)).status).toBe(400);
+  const missing = await publicPage(
+    `m${randomUUID().slice(0, 8)}`,
+    new URLSearchParams({ category: 'anime' }),
+  );
+  expect(missing.status).toBe(404);
 });
 
 /** Previews a CSV import for an owner. */

@@ -170,8 +170,9 @@ page size, page and adapter schema version. Any change of input gives a separate
 
 ### API boundaries
 
-Catalog pagination is driven by the provider and server. Library filters, sort and
-pagination run on the client over the complete owner library. Document both in Swagger,
+Catalog pagination is driven by the provider and server. Owner library filters, sort and
+pagination run on the client over the complete owner library. The server applies the same
+rules to [public library pages](library-api.md#public-library-pages). Document both in Swagger,
 including capabilities, provenance, nullable fields and lookup identity. Provider DTOs and
 credentials stay on the backend.
 

@@ -1,10 +1,10 @@
+import { SortDirection } from '@filecab/contracts';
 import { useInterfacePreferences } from '../../hooks/use-interface-preferences';
 import { useTranslation } from 'react-i18next';
 import '../../styles/library-browser-shared.scss';
 import '../../styles/library-pagination.scss';
 
 import { Button, Icon, IconName } from '@filecab/ui';
-import { SortDirection } from '../../models/sort-direction';
 import { SortControls } from '../sort-controls/sort-controls';
 import { SORT_ORDER_LABELS } from '../library-browser/model-library-browser';
 import { PageSizeSelect } from '../page-size-select/page-size-select';
@@ -16,6 +16,7 @@ import {
 
 /** Renders result counts, sort controls and page navigation. */
 export function LibraryBrowserPagination({
+  pending,
   total,
   start,
   current,
@@ -57,7 +58,7 @@ export function LibraryBrowserPagination({
       <nav className="library-browser__pages" aria-label={t('pagination')}>
         <Button
           aria-label={t('previousPage')}
-          disabled={current === 1}
+          disabled={pending || current === 1}
           onClick={() => onPageChange(current - 1)}
         >
           <Icon name={IconName.Previous} />
@@ -70,6 +71,7 @@ export function LibraryBrowserPagination({
           ) : (
             <Button
               key={number}
+              disabled={pending}
               aria-current={number === current ? 'page' : undefined}
               onClick={() => onPageChange(number)}
             >
@@ -79,7 +81,7 @@ export function LibraryBrowserPagination({
         )}
         <Button
           aria-label={t('nextPage')}
-          disabled={current === pages}
+          disabled={pending || current === pages}
           onClick={() => onPageChange(current + 1)}
         >
           <Icon name={IconName.Next} />

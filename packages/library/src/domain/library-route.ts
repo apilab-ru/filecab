@@ -1,8 +1,14 @@
-import { Status } from '@filecab/contracts';
-import { EMPTY_LIBRARY_FILTERS, type LibraryFilters } from '../models/library-filters';
+import {
+  EMPTY_LIBRARY_FILTERS,
+  LIBRARY_BOUND_LIMITS,
+  LIBRARY_BOUND_PARAMETERS,
+  LIBRARY_LIST_PARAMETERS,
+  LibrarySort,
+  SortDirection,
+  Status,
+  type LibraryFilters,
+} from '@filecab/contracts';
 import { LibraryMode } from '../models/library-mode';
-import { LibrarySort } from '../models/library-sort';
-import { SortDirection } from '../models/sort-direction';
 import { readPageSize } from './page-size';
 
 /** The library search, filters, sort, page and page size that the URL holds. See LIB-06. */
@@ -16,36 +22,12 @@ export interface LibraryRoute {
   size: number | null;
 }
 
-/** The URL parameter of each library filter list. A list repeats its parameter. */
-const LIST_PARAMETERS = {
-  includedStatuses: 'status',
-  excludedStatuses: 'excludeStatus',
-  includedGenres: 'genre',
-  excludedGenres: 'excludeGenre',
-} as const;
-
-/** The URL parameter of each library filter bound. */
-const BOUND_PARAMETERS = {
-  ratingFrom: 'ratingFrom',
-  ratingTo: 'ratingTo',
-  yearFrom: 'yearFrom',
-  yearTo: 'yearTo',
-} as const;
-
-/** The highest valid value of each filter bound. */
-const BOUND_LIMITS: Record<keyof typeof BOUND_PARAMETERS, number> = {
-  ratingFrom: 10,
-  ratingTo: 10,
-  yearFrom: 9999,
-  yearTo: 9999,
-};
-
 /** The library parameters that are not filters. They never move to another screen. */
 const LIBRARY_STATE_PARAMETERS = ['q', 'sort', 'order', 'page', 'size'];
 
 const LIBRARY_FILTER_PARAMETERS = [
-  ...Object.values(LIST_PARAMETERS),
-  ...Object.values(BOUND_PARAMETERS),
+  ...Object.values(LIBRARY_LIST_PARAMETERS),
+  ...Object.values(LIBRARY_BOUND_PARAMETERS),
 ];
 
 /** The catalog filter parameters, as `useCatalogRoute` reads them. */
@@ -81,21 +63,21 @@ function readList(parameters: URLSearchParams, key: string): string[] {
 export function readLibraryRoute(parameters: URLSearchParams): LibraryRoute {
   const filters: LibraryFilters = {
     ...EMPTY_LIBRARY_FILTERS,
-    includedStatuses: readList(parameters, LIST_PARAMETERS.includedStatuses).filter((value) =>
-      STATUSES.has(value),
+    includedStatuses: readList(parameters, LIBRARY_LIST_PARAMETERS.includedStatuses).filter(
+      (value) => STATUSES.has(value),
     ) as Status[],
-    excludedStatuses: readList(parameters, LIST_PARAMETERS.excludedStatuses).filter((value) =>
-      STATUSES.has(value),
+    excludedStatuses: readList(parameters, LIBRARY_LIST_PARAMETERS.excludedStatuses).filter(
+      (value) => STATUSES.has(value),
     ) as Status[],
-    includedGenres: readList(parameters, LIST_PARAMETERS.includedGenres),
-    excludedGenres: readList(parameters, LIST_PARAMETERS.excludedGenres),
+    includedGenres: readList(parameters, LIBRARY_LIST_PARAMETERS.includedGenres),
+    excludedGenres: readList(parameters, LIBRARY_LIST_PARAMETERS.excludedGenres),
   };
 
-  for (const [field, key] of Object.entries(BOUND_PARAMETERS) as [
-    keyof typeof BOUND_PARAMETERS,
+  for (const [field, key] of Object.entries(LIBRARY_BOUND_PARAMETERS) as [
+    keyof typeof LIBRARY_BOUND_PARAMETERS,
     string,
   ][])
-    filters[field] = readBound(parameters.get(key), BOUND_LIMITS[field]);
+    filters[field] = readBound(parameters.get(key), LIBRARY_BOUND_LIMITS[field]);
 
   const sort = parameters.get('sort') ?? '';
   const order = parameters.get('order');
@@ -121,14 +103,14 @@ export function writeLibraryRoute(parameters: URLSearchParams, route: LibraryRou
 
   if (route.query) next.set('q', route.query);
 
-  for (const [field, key] of Object.entries(LIST_PARAMETERS) as [
-    keyof typeof LIST_PARAMETERS,
+  for (const [field, key] of Object.entries(LIBRARY_LIST_PARAMETERS) as [
+    keyof typeof LIBRARY_LIST_PARAMETERS,
     string,
   ][])
     for (const value of route.filters[field]) next.append(key, value);
 
-  for (const [field, key] of Object.entries(BOUND_PARAMETERS) as [
-    keyof typeof BOUND_PARAMETERS,
+  for (const [field, key] of Object.entries(LIBRARY_BOUND_PARAMETERS) as [
+    keyof typeof LIBRARY_BOUND_PARAMETERS,
     string,
   ][]) {
     const value = route.filters[field];

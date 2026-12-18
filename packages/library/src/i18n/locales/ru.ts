@@ -110,6 +110,7 @@ export const RU = {
   showTitles_few: 'Показать {{count, number}} тайтла',
   showTitles_many: 'Показать {{count, number}} тайтлов',
   showTitles_other: 'Показать {{count, number}} тайтла',
+  showTitlesCounting: 'Показать тайтлы',
   episodeOf: 'Серия {{episode}} из {{total}}',
   progressSaved: 'сохранено',
   episodeCount_one: '{{count, number}} эпизод',

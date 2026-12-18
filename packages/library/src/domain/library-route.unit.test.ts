@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Status } from '@filecab/contracts';
-import { EMPTY_LIBRARY_FILTERS } from '../models/library-filters';
+import { Status, EMPTY_LIBRARY_FILTERS, LibrarySort, SortDirection } from '@filecab/contracts';
 import { LibraryMode } from '../models/library-mode';
-import { LibrarySort } from '../models/library-sort';
-import { SortDirection } from '../models/sort-direction';
 import { carriedParameters, readLibraryRoute, writeLibraryRoute } from './library-route';
 
 describe('library route', () => {

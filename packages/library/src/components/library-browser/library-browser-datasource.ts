@@ -1,21 +1,32 @@
 import { useContext, useEffect } from 'react';
 import { useInterfacePreferences } from '../../hooks/use-interface-preferences';
 import { useTranslation } from 'react-i18next';
-import { entryTitleFor, snapshotTitles } from '@filecab/contracts';
+import {
+  filterLibraryEntries,
+  libraryGenres,
+  libraryPageBounds,
+  sortLibraryEntries,
+  type LibraryFilters,
+  type LibrarySort,
+  type SortDirection,
+} from '@filecab/contracts';
 import { useSearchParams } from 'react-router-dom';
 import { LibraryLayout } from '../../models/library-layout';
-import type { LibraryFilters } from '../../models/library-filters';
 import { LibraryPageActiveContext } from '../../models/library-page-context';
 import { MOBILE_BATCH_SIZE } from '../../models/mobile-layout';
-import { matchesLibraryFilters } from '../../domain/library-filters';
+import type { RemoteLibraryResults } from '../../models/remote-library';
 import { readLibraryRoute, writeLibraryRoute, type LibraryRoute } from '../../domain/library-route';
-import { LibrarySort } from '../../models/library-sort';
-import { SortDirection } from '../../models/sort-direction';
 import type { LibraryBrowserDatasourceInput } from './model-library-browser';
 import { selectPageSize } from '../../domain/page-size';
 
+/** Gives no server results, for a local library. */
+function useNoResults(): RemoteLibraryResults | null {
+  return null;
+}
+
 /**
- * Keeps browser filters in the URL and derives the visible, sorted and paginated entries. The
+ * Keeps browser filters in the URL and derives the visible, sorted and paginated entries. Local
+ * entries are filtered here. A remote source supplies its server results for the same URL. The
  * mobile layout shows the first pages together and loads the next one at the end of the list.
  */
 export function useLibraryBrowserDatasource({
@@ -24,6 +35,8 @@ export function useLibraryBrowserDatasource({
   mobile = false,
   ready = true,
   pageSizes,
+  pageSizeKnown = true,
+  remote,
 }: LibraryBrowserDatasourceInput) {
   const { t } = useTranslation();
   const { locale } = useInterfacePreferences();
@@ -43,50 +56,44 @@ export function useLibraryBrowserDatasource({
     setParameters(next, { replace: true });
   };
 
-  const rows = entries.filter((entry) => !entry.deleted && entry.category === category);
-  const genres = [...new Set(rows.flatMap((entry) => entry.snapshot.genres))];
-  /** Applies the text search and the given filters. The filter panel counts its draft with it. */
-  const filterRows = (next: LibraryFilters) =>
-    rows.filter((entry) => {
-      const texts = [entry.userTitle, entry.comment, ...snapshotTitles(entry.snapshot)];
-
-      return (
-        matchesLibraryFilters(entry, next) &&
-        (!query ||
-          texts.some((text) =>
-            text.toLocaleLowerCase(locale).includes(query.toLocaleLowerCase(locale)),
-          ))
-      );
-    });
-  const matches = filterRows(filters);
-  const collator = new Intl.Collator(locale, { sensitivity: 'base', numeric: true });
-  matches.sort((a, b) => {
-    let result = 0;
-
-    if (sort === LibrarySort.Title)
-      result = collator.compare(
-        entryTitleFor(a, locale, '').text,
-        entryTitleFor(b, locale, '').text,
-      );
-    else if (sort === LibrarySort.Rating) result = a.rating - b.rating;
-    else if (sort === LibrarySort.Year)
-      result = (a.snapshot.year ?? -Infinity) - (b.snapshot.year ?? -Infinity);
-    else if (sort === LibrarySort.Status)
-      result = collator.compare(a.status ? t(a.status) : '', b.status ? t(b.status) : '');
-    else if (sort === LibrarySort.Episodes)
-      result = (a.snapshot.episodeCount ?? -1) - (b.snapshot.episodeCount ?? -1);
-    else if (sort === LibrarySort.Added) result = a.createdAt.localeCompare(b.createdAt);
-    else result = a.updatedAt.localeCompare(b.updatedAt);
-
-    return result * (order === SortDirection.Asc ? 1 : -1) || a.entryId.localeCompare(b.entryId);
-  });
-
   const pageSize = selectPageSize(pageSizes, route.size).size;
   const size = mobile ? MOBILE_BATCH_SIZE : pageSize;
-  const pages = Math.max(1, Math.ceil(matches.length / size));
-  const current = Math.min(page, pages);
-  const start = mobile ? 0 : (current - 1) * size;
-  const displayed = matches.slice(start, current * size);
+  // A browser keeps its source, so the same hook runs on each render.
+  const useResults = remote?.useResults ?? useNoResults;
+  const results = useResults({
+    category,
+    query,
+    filters,
+    sort,
+    order,
+    page,
+    size,
+    locale,
+    mobile,
+    // The mobile list has a fixed batch size. The desktop page size needs the measured region.
+    ready: mobile || pageSizeKnown,
+  });
+
+  const rows = remote
+    ? []
+    : entries.filter((entry) => !entry.deleted && entry.category === category);
+  /** Counts the local matches of the draft filters of the filter panel. */
+  const countFor = (next: LibraryFilters) => filterLibraryEntries(rows, query, next, locale).length;
+  const matches = remote
+    ? []
+    : sortLibraryEntries(filterLibraryEntries(rows, query, filters, locale), sort, order, locale);
+  const local = libraryPageBounds(matches.length, page, size);
+  const total = results ? results.total : matches.length;
+  const current = results ? results.page : local.page;
+  const pages = results ? results.pages : local.pages;
+  const start = (current - 1) * size;
+  let displayed = results?.entries ?? matches.slice(local.start, local.start + size);
+
+  if (!results && mobile) displayed = matches.slice(0, current * size);
+
+  const genres = results ? (results.genres ?? []) : libraryGenres(rows);
+  // Remote genres are known when the server returns them. Local genres are known when the entries are.
+  const genresKnown = results ? results.genres !== null : ready;
 
   // A genre that no title of the category has stays from another category. Remove it from the URL.
   const unknownGenres = [...filters.includedGenres, ...filters.excludedGenres].filter(
@@ -94,7 +101,7 @@ export function useLibraryBrowserDatasource({
   );
 
   useEffect(() => {
-    if (!active || !ready || !unknownGenres.length) return;
+    if (!active || !genresKnown || !unknownGenres.length) return;
 
     const known = (list: string[]) => list.filter((genre) => genres.includes(genre));
 
@@ -109,26 +116,42 @@ export function useLibraryBrowserDatasource({
       }),
       { replace: true },
     );
-  }, [active, ready, unknownGenres.join('\n')]);
+  }, [active, genresKnown, unknownGenres.join('\n')]);
+
+  // The requested URL page cannot cause a mobile download. Reflect the last loaded page.
+  useEffect(() => {
+    if (
+      !mobile ||
+      !results ||
+      !active ||
+      results.pending ||
+      results.failed ||
+      page === current ||
+      unknownGenres.length
+    )
+      return;
+
+    update({ page: current });
+  }, [mobile, active, results?.pending, results?.failed, page, current, unknownGenres.length]);
 
   return {
-    countFor: (next: LibraryFilters) => filterRows(next).length,
+    countFor,
     current,
     displayed,
+    /** True when the category has no titles before search and filters. */
+    empty: results ? results.empty : rows.length === 0,
     filters,
     genres,
     // The mobile list loads the next page when its end becomes visible.
     hasMore: current < pages,
     layout,
-    loadMore: () => update({ page: current + 1 }),
-    matches,
+    loadMore: results?.loadMore ?? (() => update({ page: current + 1 })),
     order,
     pages,
     pageSize,
     pageSizes,
     query,
-    rows,
-    // A click on a card genre shows only the titles of that genre.
+    results,
     setGenre: (genre: string) =>
       update({ filters: { ...filters, includedGenres: [genre], excludedGenres: [] } }),
     setLayout,
@@ -143,5 +166,6 @@ export function useLibraryBrowserDatasource({
     sort,
     start,
     t,
+    total,
   };
 }

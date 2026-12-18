@@ -2,12 +2,18 @@ export { ApplicationShell } from './components/application-shell/application-she
 export { LibraryMode, Theme, websitePreferences } from './models/preferences';
 export { LibraryLayout } from './models/library-layout';
 export { RouterMode } from './models/router-mode';
-export { LibrarySort } from './models/library-sort';
-export { SortDirection } from './models/sort-direction';
+export { LibrarySort } from '@filecab/contracts';
+export { SortDirection } from '@filecab/contracts';
 export type { InterfacePreferences, PreferenceStorage } from './models/preferences';
 export { browserLocale } from './i18n/browser-locale';
 export { LibraryBrowser } from './components/library-browser/library-browser';
 export { LibraryNoticeKind, type LibraryNotice } from './models/library-notice';
+export type {
+  RemoteLibraryCountRequest,
+  RemoteLibraryRequest,
+  RemoteLibraryResults,
+  RemoteLibrarySource,
+} from './models/remote-library';
 export { CatalogSkeleton } from './components/catalog-skeleton/catalog-skeleton';
 export { AccountCard } from './components/account-card/account-card';
 export type { SyncSettings } from './models/sync-settings';

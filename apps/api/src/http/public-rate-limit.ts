@@ -3,7 +3,7 @@ import type { NextFunction, Request, Response } from 'express';
 import { ApiException, sendApiError } from './api-error';
 
 /** Public library requests that one client can send in each window. */
-const PUBLIC_REQUEST_LIMIT = 60;
+const PUBLIC_REQUEST_LIMIT = 180;
 
 /** The length of one rate limit window. */
 const PUBLIC_WINDOW_MS = 60_000;

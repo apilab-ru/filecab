@@ -104,6 +104,7 @@ export const EN = {
   showTitles_few: 'Show {{count, number}} titles',
   showTitles_many: 'Show {{count, number}} titles',
   showTitles_other: 'Show {{count, number}} titles',
+  showTitlesCounting: 'Show titles',
   episodeOf: 'Episode {{episode}} of {{total}}',
   progressSaved: 'saved',
   episodeCount_one: '{{count, number}} episode',

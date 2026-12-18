@@ -1,9 +1,8 @@
+import { LibrarySort, SORT_DIRECTIONS, type LibraryFilters } from '@filecab/contracts';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LibraryLayout } from '../../models/library-layout';
-import { LibrarySort } from '../../models/library-sort';
 import { LibraryNoticeKind } from '../../models/library-notice';
-import { SORT_DIRECTIONS } from '../../models/sort-direction';
 import { activeFilterGroups } from '../../domain/library-filters';
 import { TitleResults } from '../title-results/title-results';
 import './library-browser.scss';
@@ -27,44 +26,52 @@ import { useMobileLayout } from '../../hooks/use-mobile-layout';
 import { useWorkspace } from '../../hooks/use-workspace';
 import { usePageSizeOptions } from '../../hooks/use-page-sizes';
 import type { LibraryBrowserProps } from './model-library-browser';
+import type { LibraryNotice } from '../../models/library-notice';
+
+/** Gives no draft count, for a local library. Its browser counts the local matches. */
+function useNoCount(): number | null {
+  return null;
+}
 
 /**
- * Renders the active workspace library with shared add, edit and delete actions, or the given
- * read-only entries of a public library.
+ * Renders the active workspace library with shared add, edit and delete actions, or the
+ * read-only server results of a remote source, such as a public library.
  */
 export function LibraryBrowser({
   category,
-  readOnlyEntries,
-  notice,
-  loading = false,
+  remote,
+  notice: givenNotice,
+  loading: givenLoading = false,
   searchLabel,
+  loadingLabel,
 }: LibraryBrowserProps) {
   const { state, open, remove } = useWorkspace();
   const navigate = useNavigate();
   const mobile = useMobileLayout();
   const [panel, setPanel] = useState(false);
+  const [draft, setDraft] = useState<LibraryFilters | null>(null);
   const region = useRef<HTMLDivElement>(null);
   const section = useRef<HTMLElement>(null);
-  const pageSizes = usePageSizeOptions(section);
-  const readOnly = readOnlyEntries !== undefined;
+  const { sizes: pageSizes, measured } = usePageSizeOptions(section);
+  const readOnly = remote !== undefined;
   const available = !readOnly && Boolean(state.repository);
-  const entries = readOnlyEntries ?? state.rows.map(({ entry }) => entry);
+  const entries = readOnly ? [] : state.rows.map(({ entry }) => entry);
   const rowFor = (entryId: string) => state.rows.find(({ entry }) => entry.entryId === entryId);
   const {
     countFor,
     current,
     displayed,
+    empty,
     filters,
     genres,
     hasMore,
     layout,
     loadMore,
-    matches,
     order,
     pages,
     pageSize,
     query,
-    rows,
+    results,
     setGenre,
     setLayout,
     setOrder,
@@ -76,14 +83,30 @@ export function LibraryBrowser({
     sort,
     start,
     t,
+    total,
   } = useLibraryBrowserDatasource({
     entries,
     category,
     mobile,
     // A notice or the loading skeletons replace the results, so the entries are not known.
-    ready: !notice && !loading && (available || readOnly),
+    ready: !givenNotice && !givenLoading && (available || readOnly),
     pageSizes,
+    pageSizeKnown: measured,
+    remote,
   });
+  // A browser keeps its source, so the same hook runs on each render.
+  const useCount = remote?.useCount ?? useNoCount;
+  const remoteCount = useCount({ category, query, filters: panel ? draft : null });
+  let count = remoteCount;
+
+  if (!remote) count = draft ? countFor(draft) : null;
+
+  let notice: LibraryNotice | undefined = givenNotice;
+
+  if (!notice && results?.failed)
+    notice = { kind: LibraryNoticeKind.LoadFailed, onRetry: results.retry };
+
+  const loading = givenLoading || Boolean(results?.loading);
 
   // A notice or the loading skeletons replace the results, the summary and the pagination.
   const replaced = Boolean(notice) || loading;
@@ -103,7 +126,7 @@ export function LibraryBrowser({
       />
       {mobile && !replaced && (
         <LibrarySummary
-          total={matches.length}
+          total={total}
           filters={filters}
           sort={sort}
           order={order}
@@ -123,7 +146,8 @@ export function LibraryBrowser({
           sort={sort}
           order={order}
           genres={genres}
-          countFor={countFor}
+          count={count}
+          onDraftChange={setDraft}
           onApply={(nextFilters, nextSort, nextOrder) => {
             setView({ filters: nextFilters, sort: nextSort, order: nextOrder });
             setPanel(false);
@@ -161,7 +185,7 @@ export function LibraryBrowser({
           <div
             className={mobile ? 'library-browser__mobile-loading' : undefined}
             role="status"
-            aria-label={t('loadingLibrary')}
+            aria-label={loadingLabel ?? t('loadingLibrary')}
           >
             {mobile ? (
               <MobileSkeleton layout={layout} />
@@ -173,7 +197,7 @@ export function LibraryBrowser({
         {!replaced && (available || readOnly) && displayed.length === 0 && (
           <div className="library-browser__empty">
             <Icon name={IconName.Library} />
-            <p>{rows.length ? t('noMatches') : t('emptyLibrary')}</p>
+            <p>{empty ? t('emptyLibrary') : t('noMatches')}</p>
           </div>
         )}
         {!replaced && mobile && (
@@ -231,7 +255,8 @@ export function LibraryBrowser({
       </ResultsRegion>
       {!mobile && !replaced && (
         <LibraryBrowserPagination
-          total={matches.length}
+          pending={results?.pending}
+          total={total}
           start={start}
           current={current}
           pages={pages}
