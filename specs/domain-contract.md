@@ -17,6 +17,18 @@
 | Metadata meaning | Keep category and format, declared and available episodes, personal and provider ratings, and original and localized text separate.                             |
 | Language         | Request `Locale.En` or `Locale.Ru` explicitly. Display values report requested and actual language, provenance and origin: catalog, user or fallback.           |
 
+## Library queries
+
+Keep the filter models, sort keys, directions, parameter names and status order in
+`packages/contracts`. Use the [library rules](functionality.md#6-library-browsing)
+for both clients and the public API. Keep server request validation in the API.
+
+- Use one ordered list for editor chips, status dropdowns and ascending status sort. The order is `planned`, `process`, `complete`, `drop`, `hide`. Reverse these ranks for descending order. Keep a missing status last in both directions. No status is a separate control that clears the value.
+- Use the same range bounds, inclusion and exclusion rules, title selection and tie order on both clients and the server. Treat a rating of zero as missing. Use the entry ID in ascending order for equal sort values.
+- Apply public visibility rules first. Use only the public fields for search. The internal ID can resolve ties but must stay private.
+- Define `PublicLibraryQuery`, `PublicLibraryPage` and `PublicLibraryCount` as typed models. See [Public library pages](library-api.md#public-library-pages) for the fields.
+- Share test cases between the local filter and sort tests and the public API integration tests. Keep test data outside the production exports.
+
 ## Viewing-source normalization
 
 An entry has no viewing link or one viewing link. The link keeps its original URL and its

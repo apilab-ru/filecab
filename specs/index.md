@@ -22,7 +22,7 @@ describe target behavior, not implementation status.
 | [Accounts and sessions](auth.md)                   | Google login, sessions and credential storage                    |
 | [Library API](library-api.md)                      | Owner library data and operations, public library, server backup |
 | [Replication server](replication.md)               | Pull, push, change tracking and guest adoption                   |
-| [Extension storage](extension-storage.md)          | Device persistence, recovery and client replication              |
+| [Local storage](local-storage.md)                  | Device persistence, recovery and client replication              |
 | [Library UI](library-ui.md)                        | Layout, Settings, popup, library and catalog screens, cards      |
 | [Catalog](catalog-spec.md)                         | Provider-independent discovery, metadata, genres and cache       |
 | [Library import](library-import.md)                | CSV import of entries of any category, format and duplicates     |
@@ -33,7 +33,7 @@ describe target behavior, not implementation status.
 
 ## Roadmap
 
-[Roadmap](roadmap.md): known gaps, release readiness and optional ideas.
+The [Roadmap](roadmap.md) lists planned architecture changes, known gaps, release verification and optional ideas.
 
 ## Screens
 

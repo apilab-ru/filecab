@@ -33,7 +33,7 @@ Google tokens to clients. Do not keep Google tokens as Filecab credentials.
 
 ## Website and extension login
 
-The website starts login with a redirect. The extension starts login with
+The website starts login with a redirect. With [memory storage](local-storage.md#website-storage-fallback), open the redirect in a separate window to keep the library tab open. The extension starts login with
 `identity.launchWebAuthFlow` in the privileged worker.
 
 Website login sets two HttpOnly cookies with `Path=/` and `SameSite=Lax`:
@@ -91,6 +91,7 @@ independent of account locks.
 use the authenticated credential. They never use a submitted owner ID.
 
 - Bearer access is for the extension only. Access cookies are for the website only.
+- The website replicates its local library with its access cookie and the `X-Filecab-Owner` header.
 - Reject a request that carries both a bearer token and a cookie credential.
 - A refresh credential cannot authorize owner reads.
 - The website refreshes with cookies. The extension refreshes with a JSON body.
@@ -137,10 +138,14 @@ authenticated credential. It never uses a submitted owner ID.
 
 ## Account changes
 
-An account change clears in-memory website queries and client account state.
-Sign-out in one tab immediately shows signed-out state in other tabs. It also removes
-private cached queries and mutations. Account observers stay subscribed during this
-reset. After the reset, they read the server identity again.
+Clear private website queries and mutations when the session ends or the owner changes.
+Keep account observers active. Check the server identity after a notification.
+A cache reset, login redirect, failed request or expired session never authorizes deletion.
+
+Follow [Website sign-out](local-storage.md#website-sign-out) for manual sign-out,
+a confirmed account switch and the sign-out included in Delete all data. Notify
+[other tabs](local-storage.md#website-tabs). On session expiry, lock the bound library
+until the owner signs in again. Keep unbound guest data.
 
 Guest adoption and library replication are separate from login. See [Guest adoption](replication.md#guest-adoption).
 

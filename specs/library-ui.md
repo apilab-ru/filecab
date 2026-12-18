@@ -19,19 +19,19 @@ and [SVG icons](../apps/extension/public/icons). Keep their data. Do not redraw 
 | Scrolling    | The page fits the viewport and only results scroll. Category and filter controls stay above. Count, Per page, Sort by, Order and pagination stay below, in one row at a width of 1180 CSS px or more. No overlays. |
 | Cards        | At a window of 1192 × 554 CSS px, three columns show two complete rows with metadata, as in the [public library mockup](screens/public-library.png). Titles keep two lines. Badges leave space for the menu.       |
 | Data         | Show actual saved data. Never show bundled mockup samples, except in the home page popup preview. A poster failure keeps the actions.                                                                              |
-| Availability | Keep extension edit, delete, Undo and recovery available. The website reads the complete owner library and shows signed-out, empty and unavailable states separately.                                              |
+| Availability | Keep edit, delete, Undo and recovery available in the extension and on the website. Both read the owner library from the local database and show empty and unavailable states separately.                          |
 
 ## Settings
 
 Follow the [Settings mockup](screens/settings.png): Account, Sync and Appearance cards on
 the full page, compact sections in the popup. Account and sign-in controls appear only
-in Settings. Keep logout, session controls and diagnostics available. Do not clear drafts.
+in Settings. Keep logout, session controls and diagnostics available. Keep drafts while the owner stays the same. Follow [Website sign-out](local-storage.md#website-sign-out) when the owner changes.
 
 | Section      | Required behavior                                                                                                                                                                                                            |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Account      | Show real account state only. Do not invent name, email or avatar fields.                                                                                                                                                    |
 | Sync         | Enable Sync now for the active account after its device library is available. Show the status during linking, download and recovery. Show the last success only after an observed replication, with localized date and time. |
-| Website sync | Refresh the online library. Label the time as a refresh, not as offline replication.                                                                                                                                         |
+| Website sync | Show the local replication status. In memory storage, show the warning about data loss on reload or tab closure.                                                                                                             |
 | Appearance   | Accessible Light and Dark segmented buttons and explicit language selection.                                                                                                                                                 |
 | Icons        | Use the supplied navigation, theme, sync, rating and pagination SVGs. Shared copies keep the original data.                                                                                                                  |
 
@@ -156,6 +156,7 @@ Use the [entry editor mockup](screens/entry-editor.png). Add and Edit use the sa
 - Put a Close button with the close icon at the top right of the header. It closes the editor without a save, as Cancel does.
 - Put the poster at the top left. Without a poster, show a placeholder with the Poster label.
 - Put the title next to the poster. An entry without a catalog link has a Title field. The title wraps to more lines. Enter in the title saves. An entry or a draft with a catalog link has no Title field. It shows the catalog title in the interface language as read-only text, and the text changes with the language.
+- Show a tooltip when the pointer is over the read-only title or when the title has keyboard focus. Show each available catalog title on a separate line with its language code. If no catalog titles are available, do not show a tooltip.
 - Below the title, show the host of the viewing link as a link after "from", the category and the year. Hide a missing part. Do not show a Category field.
 - Below that line, at the bottom of the poster height, put the progress control without a label. The progress bar spans the column. A missing episode total shows its hint below the bar.
 - Below the poster, put Status, Rating and the comment, in this order.
@@ -173,8 +174,7 @@ Use the [entry editor mockup](screens/entry-editor.png). Add and Edit use the sa
 - The manual entry survives. It keeps the link of the entry with the latest modified time. If that entry has no link, it keeps the link of the other entry. The preview shows the kept link.
 - An association without a merge applies at Save. It still checks the entry version, and a stale version shows a conflict.
 - A merge shows the preview. The owner confirms it before apply. Check both versions again before apply.
-- On the website, association and merge use one server transaction.
-- In the extension, a local merge uses a durable journal. Complete journal recovery before reads, writes or replication.
+- Both clients check the local revisions and save the association or merge locally. Record a merge in the local journal. Complete journal recovery before reads, writes or replication.
 - If a newer row conflicts with recovery, stop. Keep the journal for raw recovery export.
 - A failed preview or a stale version keeps the draft. It does not release a source claim.
 
@@ -355,12 +355,15 @@ The Library and Catalog screens have a "Per page" select in the pagination panel
 
 These states replace the results in the result region. The search and filter controls stay. Pagination and Load more do not show.
 
-| State        | Where                                                                                                                                         | Icon                         | Title                | Text                                                 | Action                                |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | -------------------- | ---------------------------------------------------- | ------------------------------------- |
-| Load failure | The website library, the public library, the extension device library and the catalog, when the data could not be read and no data shows yet. | Warning triangle, red circle | Can’t load data      | Something went wrong. Please try again.              | Refresh. It reads the data again.     |
-| Signed out   | The website library, when no account is signed in.                                                                                            | User, accent circle          | You’re not signed in | Sign in to see your data. You can do it in Settings. | Go to Settings. It opens `/settings`. |
+| State        | Where                                                                                                                                         | Icon                         | Title           | Text                                    | Action                            |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | --------------- | --------------------------------------- | --------------------------------- |
+| Load failure | The website library, the public library, the extension device library and the catalog, when the data could not be read and no data shows yet. | Warning triangle, red circle | Can’t load data | Something went wrong. Please try again. | Refresh. It reads the data again. |
 
-- Announce a load failure as an alert. Announce the signed-out state as a status.
+- Announce a load failure as an alert.
+- A visitor without an account binding sees the guest library.
+- When the website session expires, hide the bound library and show “Sign in again” with a link to Settings. Other library tabs show this message after manual sign-out or an account switch. Check the session before opening the library again.
+- When the user switches accounts on the website, tell them that the switch deletes the previous local library. Offer Switch account and Cancel. Never offer a merge with the previous account.
+- Before sign-out or a switch, warn about pending changes, unsaved input and recovery issues. If deletion is blocked, keep the library hidden and show the cleanup status. See [Website sign-out](local-storage.md#website-sign-out).
 - A failed refresh of loaded data keeps the data. Settings shows the failure.
 - In the catalog, a failed next page on mobile keeps the loaded titles and shows the inline service error.
 - Offline, stale, limited and empty catalog results keep their inline messages.
@@ -379,8 +382,8 @@ These states replace the results in the result region. The search and filter con
 Settings shows a Backup section on the website and in the extension.
 
 - Export downloads `backup.json` of the active library.
-- Restore opens a file picker. An empty selection does nothing. The client does not limit the file size. The API body limit applies to the website.
-- The platform adapter validates the file. The website sends the file to the server. The extension validates it on the device.
+- Restore opens a file picker. An empty selection does nothing. The client does not limit the file size.
+- Both clients validate the file and restore the library on the device. Replication sends the changes later.
 - Validation errors show the entry index and field path of up to 20 issues, and the total count. The library does not change.
 - The preview dialog shows the counts and conflicts. It offers a download of the current library before replacement, then Restore and Cancel.
 - A backup without entries shows a second confirmation before it can clear the library.
@@ -397,7 +400,7 @@ Settings shows a Delete account card in the Your data group on the website and i
 - While the request runs, disable the dialog buttons.
 - After the deletion, the user is signed out. The card shows that the data is deleted.
 - If the server request fails, the dialog stays open and shows an error. The data does not change. The user can try again.
-- If the server deletes the account but the extension cannot clear the device library, close the dialog and show this result in the card.
+- If the server deletes the account but the client cannot clear the device library, close the dialog and show this result in the card.
 - The server rules are in [Account deletion](auth.md#account-deletion).
 
 ## Public library settings
@@ -417,7 +420,13 @@ Show the Public library section in Settings only after the user signs in.
 - The search field says "Search username's library".
 - Put the public library title before the category tabs in the top bar. On narrow screens, put the title above the tabs.
 - The public page uses the library browser in read-only mode: no Add, Edit, Delete or rating and status controls.
-- While the public library loads, show skeleton cards or rows in the selected layout. Hide the skeleton shapes from assistive technology. Announce the loading status.
+- The public page reads each page of results from the server, as specified in [Public library pages](library-api.md#public-library-pages). It never loads the complete public library.
+- A change of the search, a filter, the sort, the page or the page size sends a new request. The search uses the 300 ms debounce of SEARCH-01. While the next page loads, keep the current results and disable the pagination.
+- The category tabs show the counts of the response.
+- The filter panel shows the count of its draft filters. Use the public count route after 300 ms without a change. Keep the previous count while the request runs. Ignore responses for earlier drafts.
+- Keep previous results only for the same public library. Clear them when the username changes or access ends. Ignore responses for an earlier query.
+- In the mobile layout, the end of the list loads the next server page. Reset the list when the query, filters, category, locale, order, sort or size changes.
+- While the first page of the public library loads, show skeleton cards or rows in the selected layout. Hide the skeleton shapes from assistive technology. Announce the loading status.
 
 ## Public libraries page
 

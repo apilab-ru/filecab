@@ -3,12 +3,12 @@
 ## Purpose
 
 This document defines the server side of extension replication.
-[Extension storage](extension-storage.md#replication) owns the client side.
+[Local storage](local-storage.md#replication) owns the client side.
 [Library API](library-api.md) owns the shared mutation service.
 
 The extension uses native RxDB replication with stable IDs, tombstones, checkpoint pull,
 assumed-master push and conflict responses. RxDB metadata is the only client queue.
-The client side is in [Extension storage](extension-storage.md#replication).
+The client side is in [Local storage](local-storage.md#replication).
 
 ## Pull
 
@@ -75,12 +75,14 @@ prevents resurrection of deleted entries.
 
 ## Guest adoption
 
-Keep one fixed device library visible across login, logout and account changes,
-including unsaved input. Linking merges the device library without a prompt. A different
-account requires an explicit choice to switch or merge, as specified in
-[Account binding](extension-storage.md#account-binding). Linking and import use identity
-and source conflict checks and retry-safe writes. Import requires a revision-bound preview
-and explicit confirmation.
+On either platform, link an unbound guest library without a prompt. Resume replication
+when the same owner signs in again. Use identity and source conflict checks and
+retry-safe writes. Import requires a revision-bound preview and explicit confirmation.
+
+The extension keeps the device library and unsaved input at sign-out. It offers
+[Switch library and Merge data](local-storage.md#account-binding) for another account.
+The website treats a confirmed account switch as [manual sign-out](local-storage.md#website-sign-out).
+Never adopt a previously bound website library as guest data.
 
 ## Verification
 

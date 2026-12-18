@@ -105,9 +105,7 @@ anime,Стальной алхимик: Братство,2009,process,9,12,shikim
 2. Validate all rows. If a row is not valid, reject the file and show each error with its line number. Add nothing.
 3. Show a preview of all rows with their result: add, skip or possible duplicate, and the reason.
 4. The owner can exclude rows. Then the owner confirms or cancels. Cancel changes nothing.
-5. Add the selected rows in one transaction. Publish replication changes.
-   - Website: the server checks the file again and adds the rows through the common mutation service.
-   - Extension: the device checks the file and adds the rows in one journal document. Replication sends them later. This also works for a library without an account.
+5. On both clients, check the file and local revision again. Add the selected rows in one local journal operation. This works offline and for guests. Replication sends the changes after sign-in and connection.
 6. Show the counts of added and skipped rows in a toast.
 
 ### Duplicates
@@ -127,7 +125,7 @@ anime,Стальной алхимик: Братство,2009,process,9,12,shikim
 
 ### Confirmation
 
-- Bind the confirmation to the owner, the file digest and the library revision. On the website, a signed token holds this binding for 5 minutes. On the device, the preview keeps the parsed rows, the account and the local revision.
+- Both clients keep the parsed rows locally. Bind confirmation to the account or guest library, the file digest and the local revision. Check the binding before the write.
 - A stale preview must ask for confirmation again.
 - The import never changes or deletes an existing entry.
 

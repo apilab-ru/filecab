@@ -32,8 +32,7 @@ Keep viewing sources separate from catalog links. Normalize them with
 [Source normalization](domain-contract.md#viewing-source-normalization).
 An entry has at most one link. One normalized link can belong to only one active entry
 for each owner. The extension applies this rule in its local database: it removes the link
-from the other entry and sends both changes. The website cannot add a link. It can only
-remove one. The server stores the links in the entry documents and does not check them.
+from the other entry and sends both changes. A website edit can remove a link. A local import or restore can add one. The server stores the links in the entry documents and does not check them.
 
 ### Transactional persistence
 
@@ -97,21 +96,9 @@ snapshots of the restored entries.
 `GET /library/entries/:entryId` returns an active owned entry. Otherwise it returns a
 404 that does not show if the entry exists.
 
-Clients filter, sort and paginate the complete library. See [Library browsing](functionality.md#6-library-browsing).
-
-The website reads the library one time and keeps it in a cache. After a create, an update, a
-delete, a restore or a catalog association, it puts the returned entries into the cache. It
-does not read the complete library again. A returned entry replaces a cached entry only when its
-version is not older. A tombstone removes the entry. The cache revision becomes the highest
-returned version. An import reads the library again. A backup restore uses the returned library.
-A failed mutation reads the library again.
-
-The website shows optimistic changes. See [DATA-07](functionality.md#7-persistence-offline-behavior-and-concurrency).
-
-- The cache keeps only acknowledged data. The display applies the pending creates, updates, deletes and restores over the cache, in the order of the requests.
-- A pending change stops when its request fails or when the returned entry is in the cache. A read of the library does not remove pending changes.
-- The website sends the entry requests one at a time, in order. A create never passes the delete of an entry with the same catalog item.
-- An optimistic create has the version `0`. A later request uses the version that the previous acknowledged request of the same page returned for this entry. A change from another device still causes a conflict.
+Clients filter, sort and paginate the owner library in their local database. See
+[Library browsing](functionality.md#6-library-browsing) and [Local storage](local-storage.md).
+The extension and the website use `GET /library` as the replication snapshot.
 
 ### Create
 
@@ -195,12 +182,13 @@ manage.
 - A changed username stops the old address at once. The new address works at once.
 - Account deletion removes the username.
 
-| Operation      | Route                              | Access                                |
-| -------------- | ---------------------------------- | ------------------------------------- |
-| Read username  | `GET /account/username`            | Owner session                         |
-| Set or clear   | `PUT /account/username`            | Owner session, `{ username: string }` |
-| Public library | `GET /public/libraries/{username}` | Anonymous                             |
-| Public list    | `GET /public/libraries`            | Anonymous                             |
+| Operation     | Route                                            | Access                                |
+| ------------- | ------------------------------------------------ | ------------------------------------- |
+| Read username | `GET /account/username`                          | Owner session                         |
+| Set or clear  | `PUT /account/username`                          | Owner session, `{ username: string }` |
+| Public page   | `GET /public/libraries/{username}/entries`       | Anonymous                             |
+| Public count  | `GET /public/libraries/{username}/entries/count` | Anonymous                             |
+| Public list   | `GET /public/libraries`                          | Anonymous                             |
 
 The extension uses the signed-in account for username requests. The public page shows
 the server library of that account. A device link controls synchronization only.
@@ -217,11 +205,68 @@ website origin for the public address.
 | Catalog descriptions, episode totals, ratings, references | Entry UUIDs, catalog IDs and server versions           |
 | Status, rating, progress, creation and modification times | Account and email data, sessions, replication metadata |
 
-The response is `PublicLibrary`: `{ schemaVersion: 1, username, entries: PublicEntry[] }`.
+The shared data of one title is `PublicEntry`. See [Public library pages](#public-library-pages) for the response.
 The account routes return `AccountUsername`: `{ schemaVersion: 1, username: string | null }`.
 
-Apply filters, order and counts only to the shared projection. The public route gives no
-write, owner lookup or sync access. Public pages have no persistent offline library.
+The public route gives no write, owner lookup or sync access. Public pages have no
+persistent offline library.
+
+### Public library pages
+
+Use the two public read routes above. During migration, keep the existing
+`GET /public/libraries/{username}` response for older clients. Deploy both new routes
+before the website uses them. Remove the old route only after the clients migrate.
+
+Use the [shared library rules](domain-contract.md#library-queries). Apply visibility
+rules before search, filters, sorting, counts and pagination. Never use comments,
+hidden entries or deleted entries to select public matches or calculate totals.
+
+| Parameter                 | Rule                                                                             |
+| ------------------------- | -------------------------------------------------------------------------------- |
+| `category`                | Required. Use `anime`, `films` or `tv`.                                          |
+| `q`                       | Optional search text, up to 200 characters.                                      |
+| `status`, `excludeStatus` | Repeat the parameter for each included or excluded status.                       |
+| `genre`, `excludeGenre`   | Repeat the parameter for each included or excluded genre key.                    |
+| `ratingFrom`, `ratingTo`  | Optional integers from 1 to 10.                                                  |
+| `yearFrom`, `yearTo`      | Optional integers from 1 to 9999.                                                |
+| `sort`                    | `added` (default), `updated`, `title`, `year`, `rating`, `status` or `episodes`. |
+| `order`                   | `asc` or `desc`. The default is `desc`.                                          |
+| `page`                    | Start at 1. The default is 1. Return the last page for a larger page number.     |
+| `size`                    | From 1 to 50. The default is 20.                                                 |
+| `locale`                  | Use `en` or `ru` for the displayed title and title order.                        |
+
+The website reads the [library URL](functionality.md#6-library-browsing) first.
+Use the same keys and repeated values, for example
+`q=moon&status=planned&status=process&excludeGenre=drama&sort=updated`.
+Add the route category, current locale and effective page size to page requests.
+Do not send layout parameters. Reject unknown API parameters and invalid values
+with `VALIDATION_ERROR`. Ignore duplicate values of a repeated filter.
+
+Search the user title and all snapshot titles without regard to case. Treat
+`%` and `_` as literal characters. Use numeric ICU title order with base
+sensitivity for the selected locale. Use the internal entry ID to resolve ties.
+Never return the ID. Use one consistent database view for all fields of a response.
+
+The page route returns `PublicLibraryPage`.
+
+| Field           | Value                                                                    |
+| --------------- | ------------------------------------------------------------------------ |
+| `schemaVersion` | 1                                                                        |
+| `username`      | The stored username                                                      |
+| `entries`       | The public entries on this page as `PublicEntry[]`                       |
+| `page`, `size`  | The returned page and its size                                           |
+| `total`         | The number of matches before pagination                                  |
+| `pages`         | The number of pages, at least 1                                          |
+| `counts`        | The number of shared titles in each category before search and filters   |
+| `genres`        | The shared genre keys in the selected category before search and filters |
+
+Remove an unknown genre from the URL only after the current category returns its
+genre keys. Repeat the query if the filters change.
+
+The count route accepts only `category`, `q` and the status, genre, rating and year
+filters. Apply the same visibility, search and filter rules as the page route.
+Return only `PublicLibraryCount` with `{ schemaVersion: 1, total: number }`.
+Skip sorting, pagination, entry serialization and genre collection.
 
 ### Public libraries list
 
@@ -253,13 +298,16 @@ change a count, a time, a poster or `watching`.
 - Serve committed data with `Cache-Control: no-store`, `noindex` and a restrictive referrer policy.
 - Exclude public libraries and their list from search engines and sitemaps.
 - An unknown username and an empty username get the same not-found response.
-- Limit the rate of public library requests from one client to 60 for each minute. The list and the libraries share this limit. More requests get `RATE_LIMITED` with `Retry-After`.
+- Limit the rate of public library requests from one client to 180 for each minute. The list, page, count and legacy routes share this limit. More requests get `RATE_LIMITED` with `Retry-After`.
 - Invalid username formats get the same not-found response.
 
 A cleared or changed username blocks later requests. It cannot remove content that a
 viewer already saw or copied.
 
 ## Backup and restore
+
+These rules apply to direct server backup requests. Both clients use
+[local backup and restore](local-storage.md#backup-and-restore) from Settings.
 
 Use the [backup rules](functionality.md#8-backup-and-restore) and the
 [v1 format](domain-contract.md#backup-format).
@@ -303,3 +351,9 @@ Restore:
 Test ownership, identity collisions, concurrent duplicates, stale versions, atomic source
 moves, merges and restores, delete and Undo, public library privacy and revocation,
 database migrations and backup recovery.
+
+Run the same filter and sort cases against local data and the public API with the
+same public fields. Test both locales, numeric titles, missing values, ties across
+pages, repeated filters, literal search characters and an empty result. Check that
+private comments and hidden or deleted entries cannot affect any public field or
+draft count. Test the shared rate limit and username revocation on both routes.

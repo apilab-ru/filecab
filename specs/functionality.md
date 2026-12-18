@@ -11,28 +11,28 @@ unless marked optional. Stable IDs connect requirements to the
 - A standalone website with catalog search, add, edit, delete, filters and backup. It uses the same domain rules as the extension.
 - Anime, films and TV series.
 - English and Russian interfaces, with localized catalog metadata when available.
-- Offline persistence in the extension. Online access on the website.
+- A local-first owner library in the extension and on the website. Offline persistence in the extension. Server pagination and filters on the public pages.
 - Catalog entries and manual entries. A manual entry does not need a catalog match.
 - Current-format JSON backup and restore. Migration of old data is not in scope.
 
 These capabilities are also required. Other specs define them:
 
-| Capability                          | Spec                                                                            |
-| ----------------------------------- | ------------------------------------------------------------------------------- |
-| Google accounts and sessions        | [Accounts and sessions](auth.md)                                                |
-| Extension replication               | [Replication server](replication.md), [Extension storage](extension-storage.md) |
-| Public library by username          | [Library API](library-api.md#public-library)                                    |
-| List of public libraries            | [Public libraries page](library-ui.md#public-libraries-page)                    |
-| Server-managed parser configuration | [Backend](backend.md#server-managed-parser-configuration)                       |
-| Catalog and metadata cache          | [Catalog](catalog-spec.md)                                                      |
-| External list synchronization       | [External list sync](user-list-sync-spec.md)                                    |
-| Library import from CSV             | [Library import](library-import.md)                                             |
+| Capability                          | Spec                                                                    |
+| ----------------------------------- | ----------------------------------------------------------------------- |
+| Google accounts and sessions        | [Accounts and sessions](auth.md)                                        |
+| Local library and replication       | [Replication server](replication.md), [Local storage](local-storage.md) |
+| Public library by username          | [Library API](library-api.md#public-library)                            |
+| List of public libraries            | [Public libraries page](library-ui.md#public-libraries-page)            |
+| Server-managed parser configuration | [Backend](backend.md#server-managed-parser-configuration)               |
+| Catalog and metadata cache          | [Catalog](catalog-spec.md)                                              |
+| External list synchronization       | [External list sync](user-list-sync-spec.md)                            |
+| Library import from CSV             | [Library import](library-import.md)                                     |
 
-A guest does not need to sign in or connect an external account. Extension guest data
-stays in RxDB. Google login gives server access. Sign-in links the device library to the account
-and merges the libraries without a prompt. A later sign-in to a different account shows a warning:
-the user switches to the library of that account or merges the device entries into it.
-Optional ideas are in the [Roadmap](roadmap.md#ideas). They are not in the release scope.
+A guest can use a local library without an account. Both clients merge an unbound
+guest library into the account at sign-in. The extension offers Switch library or
+Merge data for a different account. On the website, follow DATA-08.
+
+Optional ideas are in the [Roadmap](roadmap.md#optional-ideas). They are not in the release scope.
 
 ## 2. Surfaces and navigation
 
@@ -112,7 +112,7 @@ can have format `movie`, `tv`, `special`, `ova`, `ona` or `music` and stay in th
 
 **EDIT-01.** Show status, a clearable rating, comment and episode progress. Rating and progress work the same in the popup, the full page and the website. Localize unknown totals. Hidden controls and status changes keep values. Reaching the total never marks the entry as watched, because the total of a series that is not complete can change. A progress change to a value above 0 on an entry with no status or the `planned` status sets the status to `process` (Watching), on a card and in the editor. Other statuses stay.
 
-**EDIT-02.** Enable Save only for a valid new or changed entry. Keep popup Save at the bottom without covering content. Block duplicate submissions. Clear the dirty state only after confirmed persistence. An error keeps the input and offers Retry. On the website, Save closes the editor at once. See [DATA-07](#7-persistence-offline-behavior-and-concurrency).
+**EDIT-02.** Enable Save only for a valid new or changed entry. Keep popup Save at the bottom without covering content. Block duplicate submissions. Clear the dirty state only after confirmed persistence. An error keeps the input and offers Retry.
 
 **EDIT-03.** Only three operations add the viewing link: a save from the popup Page tab, a click on a saved card in the popup Page tab and an import. A Page tab save always adds the page URL to a new entry or to an existing entry. It replaces a different link of that entry. The Page tab editor does not show the page URL. A search save and a manual entry have no link. The editor shows the link as read-only and offers only Remove. Accept only HTTP and HTTPS links. Never run a URL as code.
 
@@ -122,13 +122,13 @@ can have format `movie`, `tv`, `special`, `ova`, `ona` or `music` and stay in th
 
 **LIB-01.** For the selected category, filter, then sort stably, then paginate. Cards show title, poster fallback, known year, episodes, status, rating, progress, the viewing link, genres and description. If the description is missing, show the comment, then a localized empty text. Keep notes visually different.
 
-**LIB-02.** Local search is case-insensitive. It covers user, original and localized titles, descriptions and comments. Filtering of saved data works offline.
+**LIB-02.** Library search is case-insensitive. It covers the user title, the original and localized titles and the comment. It does not cover descriptions. The public library search does not cover comments, because the public projection excludes them. Both clients filter the local library offline. The server filters public libraries.
 
 **LIB-03.** Provide text, status, rating, genre and year filters. Use OR inside positive statuses. Rating and year are ranges with inclusive bounds. A bound excludes entries without a rating or a year. Use AND for positive genres, exclusions and different fields. A status or a genre is included, excluded or not used. An empty group has no effect. A click on a genre applies a filter.
 
-**LIB-04.** Hide hidden entries and their counts by default. An included status replaces the default hidden exclusion. An excluded status does not. Provide an accessible Hidden filter.
+**LIB-04.** Hide hidden entries and their counts by default. An included status replaces the default hidden exclusion. An excluded status does not. Provide an accessible Hidden filter in the owner library. Public results always exclude hidden entries.
 
-**LIB-05.** Sort by added date, modified date, displayed title, year, rating, status or episode count, in each direction. The default is added date, descending. The page size follows the result region, see [Page size](library-ui.md#page-size). Title order follows the locale. Unknown values sort last in both directions. Ties use the entry ID. Totals count all matches, not only the page.
+**LIB-05.** Sort by added date, modified date, displayed title, year, rating, status or episode count, in each direction. The default is added date, descending. The page size follows the result region, see [Page size](library-ui.md#page-size). Title order follows the locale. Status order does not depend on the locale. It is the order of the status chips and the status dropdown: Planned, Watching, Watched, Dropped, Hidden. Unknown values, such as no status, sort last in both directions. Ties use the entry ID. Totals count all matches, not only the page.
 
 **LIB-06.** Keep the search text, filters, sort, page and page size of the Library and Catalog screens in URL parameters. Omit default values. Ignore a parameter with a value that is not valid. A change of query, filter, sort, category or size resets to page one.
 
@@ -142,23 +142,25 @@ A change of mode or category in the full page keeps the layout, the page size an
 
 The next screen removes an unsupported filter from the URL. The library removes a genre when no title of the category has it. The catalog removes a filter that the provider does not support for the current search, and a format or type value that the category does not have. The year range of the library and the year of the catalog are different filters. A deletion clamps the page. Show Previous, Next and Last only when the pagination data supports them. In the mobile layout, the library loads the next entries when the owner scrolls to the end, instead of pages.
 
-**LIB-07.** Delete by entry UUID with a 10-second Undo. Undo restores the data and timestamps. Cancel or failure affects no other entries. Bulk deletion is optional. On the website, the entry disappears and Undo shows at once. See [DATA-07](#7-persistence-offline-behavior-and-concurrency).
+**LIB-07.** Delete by entry UUID with a 10-second Undo. Undo restores the data and timestamps. Cancel or failure affects no other entries. Bulk deletion is optional.
 
 ## 7. Persistence, offline behavior and concurrency
 
-**DATA-01.** Store extension data and settings in an MV3-compatible adapter. Workers must not use `window.localStorage`. The website keeps the library in online API state in memory. It never keeps a persistent library or mutation queue in RxDB, IndexedDB or localStorage.
+**DATA-01.** Store extension data and settings in an MV3-compatible adapter. Workers must not use `window.localStorage`. The extension and the website keep the owner library in RxDB, as specified in [Local storage](local-storage.md). The public pages keep no persistent library.
 
-**DATA-02.** Acknowledge an extension save after a durable RxDB write. Acknowledge a website save after the transaction commits. Store monotonic revisions and millisecond update times. Notify open extension surfaces.
+**DATA-02.** Acknowledge a save after a durable RxDB write. With the website memory storage fallback, acknowledge a save after the memory write and show the fallback notice. Store monotonic revisions and millisecond update times. Notify the other surfaces that share the database.
 
 **DATA-03.** Serialize writes or use revisions. Concurrent edits of different entries both survive. A conflict on one entry offers a reload or a deliberate overwrite preview. A stale backup preview must stop or ask for confirmation again.
 
-**DATA-04.** Create empty storage only when storage is missing. A failed or damaged read keeps the bytes and shows the load failure state with Refresh. Never overwrite it with an empty library. Storage schema rules are in [Extension storage](extension-storage.md#schemas-and-recovery).
+**DATA-04.** Create empty storage only when storage is missing. A failed or damaged read keeps the bytes and shows the load failure state with Refresh. Never overwrite it with an empty library. Storage schema rules are in [Local storage](local-storage.md#schemas-and-recovery).
 
-**DATA-05.** Offline extension workflows support browse, search, edit, delete, export, import and manual creation of saved data. Website failures keep input and offer Retry. They never claim a save. Catalog operations show offline. Failed requests never clear entries or metadata.
+**DATA-05.** Offline extension workflows support browse, search, edit, delete, export, import and manual creation of saved data. On the website, a loaded library supports the same workflows when the network fails. The website has no manual creation. Replication sends the changes when the network returns. Catalog operations show offline. Failed requests never clear entries or metadata.
 
-**DATA-06.** Acknowledged changes survive interface closure and worker suspension or restart. Cached genres and metadata stay readable after a failed refresh.
+**DATA-06.** In persistent storage, acknowledged changes survive interface closure and worker suspension or restart. The [website memory fallback](local-storage.md#website-storage-fallback) lasts only for the current page. Cached genres and metadata stay readable after a failed refresh.
 
-**DATA-07.** The website shows a create, an update, a delete and an Undo at once, before the server acknowledges it. Card controls stay available while requests run. If the server rejects a change, the website removes the change from the display, shows the acknowledged data and reads the library again. A rejected card change shows an error toast. A rejected editor save opens the editor again with the input, the error and Retry. If another editor is open, an error toast shows instead. A rejected delete brings the entry back, removes its Undo and shows the delete failure. Catalog association, merge, import and backup restore wait for the server. The extension keeps acknowledged saves only, because its writes are local.
+**DATA-07.** Every library write is local first, on both platforms. A create, an update, a delete and an Undo show at once. Replication sends them later. A change that the server rejects becomes a recovery issue, as specified in [Rejected intent](local-storage.md#rejected-intent). Catalog search and server jobs wait for the server. Catalog association, merge, import and backup restore run on the local library.
+
+**DATA-08.** On the website, [manual sign-out](local-storage.md#website-sign-out) deletes the local database. Treat a confirmed account switch as manual sign-out. Never merge a bound library into another account. If the session expires, lock the library and keep its data. Notify the other tabs. Resume after the same owner signs in.
 
 ## 8. Backup and restore
 
@@ -170,7 +172,7 @@ The next screen removes an unsupported filter from the URL. The library removes 
 
 **BACKUP-04.** Before replacement, show counts and conflicts and offer a pre-restore backup. Require confirmation bound to the owner, payload digest and revision. Invalid data cannot replace the library. An empty replacement needs a separate confirmation.
 
-**BACKUP-05.** Replace atomically and publish replication tombstones. Cancel and failure keep the data. Settings and the public username stay separate. An empty file selection does nothing. The API rejects backup bodies over 10 MiB before parsing. Extension validation and restore work offline.
+**BACKUP-05.** Replace atomically and publish replication tombstones. Cancel and failure keep the data. Settings and the public username stay separate. An empty file selection does nothing. The API rejects backup bodies over 10 MiB before parsing. Both clients validate and restore locally, including offline.
 
 ## 9. Backend and shared contracts
 
@@ -227,7 +229,7 @@ An entry with a catalog link shows the catalog title in the requested locale. It
 
 **PLAT-03.** Treat provider, page and import text as untrusted. Render it safely. Sanitize supported rich content. Validate link schemes. Never evaluate content or rules as code.
 
-**PLAT-04.** A signed-in user can delete the account and all its data from Settings after a confirmation. The extension also clears the device library of that account. See [Account deletion](auth.md#account-deletion) and [Account deletion settings](library-ui.md#account-deletion-settings).
+**PLAT-04.** A signed-in user can delete the account and all its data from Settings after a confirmation. Both clients clear the matching device library. Delete all data includes manual sign-out on the website. See [Account deletion](auth.md#account-deletion) and [Account deletion settings](library-ui.md#account-deletion-settings).
 
 **UX-01.** Support keyboard operation, visible focus, semantic labels, error and result announcements and 200% zoom on all surfaces and dialogs. Keep context during loading and errors. Handle poster failures and give suitable alt text.
 
@@ -262,9 +264,15 @@ contract or fixture checks, and live checks when available.
 | AC21 | New browser languages select Russian or English correctly. An explicit selection persists. Plurals for 1, 2, 5, 11 and 21 are correct.                                                                 | LANG-01–02                 |
 | AC22 | Switch between English and Russian for the same title online and offline. Identity and user data stay. Field fallback and provenance stay true.                                                        | LANG-03–06                 |
 | AC23 | Restore nullable metadata and separate provider sources. Reject missing or invalid timestamps and old backup formats without library changes.                                                          | MODEL-02–07, BACKUP-02–03  |
-| AC24 | On the signed-in website without extension APIs, search, add, edit, delete, export and import work. A network failure keeps unsaved input and offers Retry.                                            | NAV-03, DATA-01            |
+| AC24 | On the website without extension APIs, search, add, edit, delete, export and import work for a guest and an account. After the library loads, cut the network: edits stay and sync when it returns.    | NAV-03, DATA-01, DATA-05   |
 | AC25 | Keyboard-only editing, 200% zoom, poster failure and malicious imported text do not block core workflows or run content.                                                                               | PLAT-03, UX-01             |
-| AC26 | On the website, slow the API. Add, edit, delete and Undo show at once. Two quick changes of one entry both persist in order. A rejected change rolls back and the editor opens again with the input.   | DATA-07, EDIT-02, LIB-07   |
+| AC26 | On the website, slow the API. Add, edit, delete and Undo show at once. Two quick changes of one entry both persist in order. A rejected change shows as a recovery issue.                              | DATA-07, EDIT-02, LIB-07   |
+| AC27 | Sign out on the website with a pending change. Confirm. The local database is gone and an empty guest library shows. A guest entry added before sign-in merges into the account.                       | DATA-01, DATA-07           |
+| AC28 | On a public library, filter, sort and page. The server returns the matches, the totals and the counts. Compare the results with local filtering of the same public data.                               | LIB-01–06                  |
+| AC29 | Let the website session expire with pending changes. Both tabs hide private data. Sign in again as the same owner. The pending changes sync.                                                           | DATA-05, DATA-08           |
+| AC30 | Switch accounts on the website. Cancel first and verify that the old data stays. Confirm the switch. Only the new account library opens. No old data reaches the new account.                          | DATA-08                    |
+| AC31 | Suspend a second tab. Sign out in the first tab. Resume the second tab. It shows Sign in again and cannot write to the new library.                                                                    | DATA-08                    |
+| AC32 | Use website memory storage without Web Locks. Add a guest title. Sign in. The title reaches the account.                                                                                               | DATA-02, DATA-06           |
 
 Incomplete core requirements must not be described as working features. Record provider
 exclusions before release.

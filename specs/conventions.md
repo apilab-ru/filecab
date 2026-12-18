@@ -5,14 +5,15 @@ the workflow. [Functionality](functionality.md) owns user behavior.
 
 ## Repository structure
 
-| Package              | Responsibility                                                   |
-| -------------------- | ---------------------------------------------------------------- |
-| `apps/web`           | React and Vite website with online adapters                      |
-| `apps/extension`     | WXT popup, full page, worker, content scripts and device storage |
-| `apps/api`           | NestJS API and Prisma                                            |
-| `packages/ui`        | Shared primitives and styles. No auth, data or library adapters. |
-| `packages/library`   | Shared screens, hooks and application logic                      |
-| `packages/contracts` | Framework-independent models and domain rules                    |
+| Package                  | Responsibility                                                          |
+| ------------------------ | ----------------------------------------------------------------------- |
+| `apps/web`               | React and Vite website with a local library and online adapters         |
+| `apps/extension`         | WXT popup, full page, worker, content scripts and device storage        |
+| `apps/api`               | NestJS API and Prisma                                                   |
+| `packages/ui`            | Shared primitives and styles. No auth, data or library adapters.        |
+| `packages/library`       | Shared screens, hooks and application logic                             |
+| `packages/local-library` | RxDB storage, replication, recovery, import and backup for both clients |
+| `packages/contracts`     | Framework-independent models and domain rules                           |
 
 - Use workspace imports and public exports.
 - Never import backend code, Prisma, secrets, server environment files or server DTO dependencies into clients.
@@ -25,7 +26,7 @@ Organize code by feature, then by responsibility, then by component or module:
 
 - An app or package with one feature omits the feature level, for example `src/components/`.
 - `packages/library` uses top-level `components/`, `providers/`, `pages/`, `hooks/` and `models/`. Translations stay in `i18n/`.
-- The website uses `auth/`, `online-library/` and `public-library/`. The extension uses `auth/`, `library/`, `page/` and `popup/`. The API uses `auth/`, `health/`, `catalog/`, `library/`, `list-sync/` and `page-rules/`.
+- The website uses `auth/`, `library/` and `public-library/`. The extension uses `auth/`, `library/`, `page/` and `popup/`. The API uses `auth/`, `health/`, `catalog/`, `library/`, `list-sync/` and `page-rules/`.
 - Shared contracts use `models/` and `domain/`.
 - Keep the styles, types, hooks and utilities of a component in its folder. Keep shared hooks and models in their responsibility groups.
 - Use `.tsx` for React components and `.ts` for logic and types. Name hooks `useSomething`.
@@ -101,16 +102,19 @@ Settings renders the shared `AuthControls` from `AuthProvider` and `AuthReposito
 ## Data ownership
 
 - PostgreSQL owns authenticated server libraries. Clients never access it directly.
-- The extension owns one device library in RxDB and Dexie. See [Extension storage](extension-storage.md).
-- The website uses online API state.
-- Keep persistence behind platform adapters.
+- The extension and the website each own one device library in RxDB and Dexie. See [Local storage](local-storage.md).
+- The website uses online API state for the catalog, the public pages and account data.
+- `packages/local-library` gets server access through a transport interface. The extension supplies the worker bridge. The website supplies direct requests with cookies.
+- Keep React components in `packages/library`. Keep `packages/local-library` independent of React, authentication and extension APIs. Each app supplies its transport, storage, lock and account lifecycle adapters.
+- Use one library browser with a local data source for owner libraries and a server data source for public libraries. Share the [query rules](domain-contract.md#library-queries).
+- Load the website storage package and its validators only for local library operations. Home and public pages must not start the local database or download its implementation.
 
 ## Website server state
 
-- Use in-memory TanStack Query queries, scoped by owner or list. Do not keep a persistent library or offline mutation queue in RxDB, IndexedDB or localStorage.
-- Clear private queries and mutations when the account changes.
-- Refresh or invalidate after writes. Optimistic changes need rollback and reconciliation.
-- Website writes use the backend ownership, version and change-feed rules, so they reach replication.
+- Use in-memory TanStack Query queries, scoped by owner or list, for server data other than the owner library. The owner library is in the local database.
+- Key public page and count queries separately by username and all request parameters. Never filter or sort a single public result page locally.
+- Clear private queries and mutations when the account changes. Follow [Website session](local-storage.md#website-session) for the local database.
+- Refresh or invalidate after writes.
 - Keep failed-write input and offer Retry. Never claim that a failed write was saved.
 
 ## Configuration
