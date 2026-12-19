@@ -17,9 +17,9 @@ import { replicateRxCollection, type RxReplicationState } from 'rxdb/plugins/rep
 import { getLastCheckpointDoc, type WithDeleted } from 'rxdb/plugins/core';
 import { type LocalDatabase, type LocalEntry, readCollection } from './database';
 import { retainIntent } from './sync-recovery';
-import { SyncError, syncRequest } from './sync-transport';
+import { SyncError } from './sync-error';
+import type { SyncRequest } from './models/sync-request';
 import type { SyncBinding } from './models/sync-models';
-import { API_ORIGIN } from '../auth/connection';
 import { syncDiagnostic } from './sync-diagnostics';
 import type { SyncStatus } from './models/sync-status';
 export type { SyncStatus } from './models/sync-status';
@@ -55,12 +55,16 @@ function rowProblems(issues: ValidationIssue[]): Map<number, ValidationIssue> {
   return problems;
 }
 
-/** Runs native RxDB replication for the explicitly bound account and metadata generation. */
+/**
+ * Runs native RxDB replication for the explicitly bound account and metadata generation. The
+ * platform supplies the request transport and the API origin of the replication identity.
+ */
 export function startLibraryReplication(
   database: LocalDatabase,
   binding: SyncBinding,
   status: (value: SyncStatus) => void,
-  request: typeof syncRequest = syncRequest,
+  request: SyncRequest,
+  apiOrigin: string,
 ): RxReplicationState<LocalEntry, Checkpoint> {
   let reset = false;
   const assertBound = async () => {
@@ -99,7 +103,7 @@ export function startLibraryReplication(
   };
   const state = replicateRxCollection<LocalEntry, Checkpoint>({
     collection: database.entries,
-    replicationIdentifier: `filecab:${new URL(API_ORIGIN).origin}:owner:${binding.ownerId}:schema:1:generation:${binding.generation}`,
+    replicationIdentifier: `filecab:${new URL(apiOrigin).origin}:owner:${binding.ownerId}:schema:1:generation:${binding.generation}`,
     live: true,
     retryTime: 10000,
     waitForLeadership: false,

@@ -835,8 +835,8 @@ test('history reset blocks uploads and preserves intent before any replacement, 
   }
 });
 
-test('an entry of storage schema 0 migrates to genre keys, language maps and source references', async () => {
-  const profile = await mkdtemp(join(tmpdir(), 'filecab-genre-labels-'));
+test('an entry of storage schema 3 migrates to source references', async () => {
+  const profile = await mkdtemp(join(tmpdir(), 'filecab-legacy-references-'));
   const { context, origin } = await launch(profile);
   try {
     const page = await context.newPage();
@@ -854,14 +854,12 @@ test('an entry of storage schema 0 migrates to genre keys, language maps and sou
 
     expect(stored).toMatchObject({
       genres: ['adventure'],
-      titles: { ru: 'Атака титанов', en: 'Attack on Titan', 'ja-Latn': 'Shingeki no Kyojin' },
-      descriptions: { ru: 'Описание' },
-      references: [
-        { source: 'smotret', id: '7' },
-        { source: 'tmdb', id: 'tv/42' },
-      ],
+      titles: { ru: 'Атака титанов', en: 'Attack on Titan' },
     });
-    expect(stored).not.toHaveProperty('originalTitle');
+    expect(stored?.references).toEqual([
+      { source: 'smotret', id: '7' },
+      { source: 'tmdb', id: 'tv/42' },
+    ]);
   } finally {
     await context.close();
     await rm(profile, { recursive: true, force: true });
@@ -877,7 +875,7 @@ test('an interrupted account replacement resumes after restart, merge keeps devi
     const interrupted = await page.evaluate(async (url) => {
       const module = await import(url);
       const ownerId = crypto.randomUUID();
-      await module.writeLegacyBinding(ownerId);
+      await module.writeLinkedBinding(ownerId);
       const repository = await module.LocalLibraryRepository.open();
       const database = repository.database;
       const nextOwnerId = crypto.randomUUID();

@@ -272,6 +272,9 @@ importers:
       '@filecab/library':
         specifier: workspace:*
         version: link:../../packages/library
+      '@filecab/local-library':
+        specifier: workspace:*
+        version: link:../../packages/local-library
       '@filecab/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -284,9 +287,6 @@ importers:
       react-router-dom:
         specifier: ^7.18.5
         version: 7.18.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      rxdb:
-        specifier: 17.6.0
-        version: 17.6.0(react@19.3.1)(rxjs@7.8.2)(supports-color@7.2.0)(typescript@5.9.3)
     devDependencies:
       '@types/react':
         specifier: ^19.2.0
@@ -297,12 +297,6 @@ importers:
       '@wxt-dev/module-react':
         specifier: 1.2.2
         version: 1.2.2(supports-color@7.2.0)(vite@7.3.7(@types/node@24.19.2)(jiti@2.7.0)(sass@1.107.1)(tsx@4.23.15)(yaml@2.9.0))(wxt@0.21.5(esbuild@0.28.2)(eslint@10.14.0(jiti@2.7.0)(supports-color@7.2.0))(oxc-parser@0.152.0)(rollup@4.67.3)(typescript@5.9.3)(vite@7.3.7(@types/node@24.19.2)(jiti@2.7.0)(sass@1.107.1)(tsx@4.23.15)(yaml@2.9.0)))
-      ajv:
-        specifier: 8.20.0
-        version: 8.20.0
-      ajv-formats:
-        specifier: 3.0.1
-        version: 3.0.1(ajv@8.20.0)
       sass:
         specifier: ^1.93.0
         version: 1.107.1
@@ -403,6 +397,24 @@ importers:
       vite:
         specifier: ^7.3.7
         version: 7.3.7(@types/node@24.19.2)(jiti@2.7.0)(sass@1.107.1)(tsx@4.23.15)(yaml@2.9.1)
+
+  packages/local-library:
+    dependencies:
+      '@filecab/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@filecab/library':
+        specifier: workspace:*
+        version: link:../library
+      ajv:
+        specifier: 8.20.0
+        version: 8.20.0
+      ajv-formats:
+        specifier: 3.0.1
+        version: 3.0.1(ajv@8.20.0)
+      rxdb:
+        specifier: 17.6.0
+        version: 17.6.0(react@19.3.1)(rxjs@7.8.2)(supports-color@7.2.0)(typescript@5.9.3)
 
   packages/ui:
     dependencies:

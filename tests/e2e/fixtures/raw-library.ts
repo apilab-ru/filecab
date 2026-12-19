@@ -1,5 +1,5 @@
 // Reads raw IndexedDB records so tests can check that recovery keeps the stored bytes.
-import { LOCAL_DATABASE_NAME } from '../../../apps/extension/src/library/database';
+import { LOCAL_DATABASE_NAME } from '../../../packages/local-library/src/index';
 
 /** Records readable raw stores alongside failures without modifying any IndexedDB bytes. */
 export interface RecoveryExport {

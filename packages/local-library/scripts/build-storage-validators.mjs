@@ -6,29 +6,18 @@ import standaloneCode from 'ajv/dist/standalone/index.js';
 import { createRxSchema } from 'rxdb/plugins/core';
 import { getAjv } from 'rxdb/plugins/validate-ajv';
 
-const directory = new URL('../src/library/', import.meta.url);
+const directory = new URL('../src/', import.meta.url);
 const imports = [];
 const entries = [];
 
+// Migration validates old documents, so each supported old version keeps its validator. The first
+// public versions are entry 3, issue 4 and merge 5.
 for (const [index, name] of [
   'entry',
   'settings',
   'binding',
   'issue',
   'merge',
-  'issue-v0',
-  'merge-v0',
-  'merge-v1',
-  'binding-v0',
-  'entry-v0',
-  'issue-v1',
-  'merge-v2',
-  'entry-v1',
-  'issue-v2',
-  'merge-v3',
-  'entry-v2',
-  'issue-v3',
-  'merge-v4',
   'entry-v3',
   'issue-v4',
   'merge-v5',

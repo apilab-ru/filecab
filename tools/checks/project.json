@@ -47,7 +47,7 @@
         "{workspaceRoot}/*.config.ts",
         "{workspaceRoot}/tsconfig.tools.json",
         "{workspaceRoot}/apps/api/**/*",
-        "{workspaceRoot}/apps/extension/src/library/**/*",
+        "{workspaceRoot}/packages/local-library/**/*",
         "sharedGlobals"
       ],
       "dependsOn": [

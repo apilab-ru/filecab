@@ -4,6 +4,7 @@ export * from './models/category';
 export * from './models/status';
 export * from './models/public-library-sort';
 export * from './models/library-query';
+export { BackupValidationError, WorkspaceConflictError } from './models/workspace-errors';
 export {
   filterLibraryEntries,
   libraryGenres,

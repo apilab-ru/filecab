@@ -1,5 +1,4 @@
-import type { LocalLibraryRepository } from '../../repository';
-import type { LocalSnapshot } from '../../models/local-snapshot';
+import type { LocalLibraryRepository, LocalSnapshot } from '@filecab/local-library';
 
 export interface DeviceSyncState {
   repository: LocalLibraryRepository;

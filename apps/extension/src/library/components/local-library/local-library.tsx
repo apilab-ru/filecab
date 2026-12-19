@@ -11,10 +11,12 @@ import {
 } from '@filecab/library';
 import type { LibraryContentProps } from '@filecab/library';
 import { useWorkspace } from '@filecab/library';
-import { localWorkspaceRepository } from '../../workspace-repository';
 import { useEffect, useMemo } from 'react';
-import { LocalLibraryRepository } from '../../repository';
-import type { LocalSnapshot } from '../../models/local-snapshot';
+import {
+  LocalLibraryRepository,
+  localWorkspaceRepository,
+  type LocalSnapshot,
+} from '@filecab/local-library';
 import { SyncControls } from '../sync-controls/sync-controls';
 
 /** Keeps the same durable device library and editor visible across authentication changes. */

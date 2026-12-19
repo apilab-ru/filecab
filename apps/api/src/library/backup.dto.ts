@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform, type TransformFnParams, Type } from 'class-transformer';
+import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   Equals,
@@ -87,20 +87,6 @@ class DescriptionsConstraint implements ValidatorConstraintInterface {
   }
 }
 
-/**
- * Converts the genres of an earlier backup, `[{ genreId, key, labels }]`, to their keys.
- * Other values stay unchanged, so that validation rejects them.
- */
-function legacyGenreKeys({ value }: TransformFnParams): unknown {
-  if (!Array.isArray(value)) return value;
-
-  return value.map((genre: unknown) =>
-    typeof genre === 'object' && genre !== null && 'key' in genre && typeof genre.key === 'string'
-      ? genre.key
-      : genre,
-  );
-}
-
 /** Validates an attributed provider score. */
 export class BackupProviderRatingDto {
   @ApiProperty({ type: Number })
@@ -160,7 +146,6 @@ export class BackupSnapshotDto {
   @Max(9999)
   year!: number | null;
   @ApiProperty({ type: [String], maxItems: 100, example: ['adventure', 'comedy'] })
-  @Transform(legacyGenreKeys, { toClassOnly: true })
   @IsArray()
   @ArrayMaxSize(100)
   @IsString({ each: true })

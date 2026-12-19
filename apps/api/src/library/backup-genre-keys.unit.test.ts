@@ -13,15 +13,12 @@ function check(genres: unknown) {
   return { genres: snapshot.genres, errors: validateSync(snapshot, OPTIONS).length };
 }
 
-test('backup snapshot genres are keys, and genres of an earlier backup become keys', () => {
+test('backup snapshot genres are keys, and the genre objects of earlier backups are rejected', () => {
   expect(check(['adventure', 'comedy'])).toEqual({ genres: ['adventure', 'comedy'], errors: 0 });
   expect(
-    check([
-      { genreId: 'g-1', key: 'adventure', labels: { ru: 'Приключения', en: 'Adventure' } },
-      { genreId: 'g-2', key: 'comedy', labels: [{ text: 'Комедия', language: 'ru' }] },
-    ]),
-  ).toEqual({ genres: ['adventure', 'comedy'], errors: 0 });
-  expect(check([{ genreId: 'g-1' }]).errors).toBeGreaterThan(0);
+    check([{ genreId: 'g-1', key: 'adventure', labels: { ru: 'Приключения', en: 'Adventure' } }])
+      .errors,
+  ).toBeGreaterThan(0);
   expect(check('adventure').errors).toBeGreaterThan(0);
 });
 

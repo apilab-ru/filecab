@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BackupValidationError } from '@filecab/library';
+import { BackupValidationError } from '@filecab/contracts';
 import { emptySnapshot } from '@filecab/contracts';
 import { parseBackup } from './backup';
 
@@ -44,12 +44,7 @@ describe('device backup validation', () => {
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
   });
 
-  it('keeps genre keys and converts the genre objects of an earlier backup to keys', () => {
-    const provenance = {
-      source: 'filecab',
-      retrievedAt: '2026-01-01T00:00:00.000Z',
-      verified: true,
-    };
+  it('keeps genre keys and rejects the genre objects of earlier backups', () => {
     const backup = (genres: unknown[]) => ({
       schemaVersion: 1,
       entries: [{ ...entry(first), snapshot: { ...emptySnapshot(), genres } }],
@@ -59,20 +54,12 @@ describe('device backup validation', () => {
       backup(['adventure', 'comedy']),
     );
     expect(
-      parseBackup(
-        JSON.stringify(
-          backup([
-            { genreId: 'g-1', key: 'adventure', labels: { ru: 'Приключения', en: 'Adventure' } },
-            {
-              genreId: 'g-2',
-              key: 'comedy',
-              labels: [{ text: 'Комедия', language: 'ru', provenance }],
-            },
-          ]),
-        ),
-      ).entries[0]!.snapshot.genres,
-    ).toEqual(['adventure', 'comedy']);
-    expect(issuePaths(backup([{ genreId: 'g-1' }])).length).toBeGreaterThan(0);
+      issuePaths(
+        backup([
+          { genreId: 'g-1', key: 'adventure', labels: { ru: 'Приключения', en: 'Adventure' } },
+        ]),
+      ).length,
+    ).toBeGreaterThan(0);
   });
 
   it('accepts title and description maps and rejects the lists of earlier backups', () => {

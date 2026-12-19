@@ -107,9 +107,9 @@ Exclude per-entry `schemaVersion`, `serverVersion`, deletion state, account data
 settings and credentials. Reject missing or invalid timestamps, unknown fields and old
 formats. Product rules are in [Backup and restore](functionality.md#8-backup-and-restore).
 
-Snapshot genres are genre keys, for example `["adventure", "comedy"]`. Import also accepts the
-genre objects of earlier backups, `{ genreId, key, labels }`, and keeps only their keys.
-Import rejects the title and description lists of earlier backups. Export the backup again.
+Snapshot genres are genre keys, for example `["adventure", "comedy"]`. Import rejects the genre
+objects of earlier backups, `{ genreId, key, labels }`. Import rejects the title and description
+lists of earlier backups. Export the backup again.
 Import rejects the references of earlier backups, `{ namespace, entity, id, granularity,
 provenance }`.
 

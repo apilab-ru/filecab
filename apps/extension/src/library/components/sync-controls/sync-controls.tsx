@@ -8,20 +8,24 @@ import { useLocalStore, useSyncSettings } from '@filecab/library';
 import { ApiErrorCode, SyncErrorCode, type AccountInfo } from '@filecab/contracts';
 import { browser } from 'wxt/browser';
 import type { AuthReply } from '../../../auth/worker';
-import { LOCAL_DATABASE_NAME, readCollection } from '../../database';
 import {
   SYNC_MESSAGES,
   SYNC_PHASE_MESSAGES,
   type SyncControlsProps,
   type SyncStatusUpdate,
 } from './model-sync-controls';
-import type { SyncBinding, SyncIssue } from '../../models/sync-models';
-import { startLibraryReplication } from '../../replication';
-import type { SyncStatus } from '../../models/sync-status';
-import { linkDevice, reconcileReset, switchAccount } from '../../sync-session';
-import type { AccountSwitch } from '../../models/account-switch';
-import { SYNC_RUN_LOCK } from '../../models/sync-run-lock';
-import { SyncError } from '../../sync-transport';
+import {
+  LOCAL_DATABASE_NAME,
+  SYNC_RUN_LOCK,
+  SyncError,
+  linkDevice,
+  readCollection,
+  type AccountSwitch,
+  type SyncBinding,
+  type SyncIssue,
+  type SyncStatus,
+} from '@filecab/local-library';
+import { reconcileReset, startLibraryReplication, switchAccount } from '../../extension-sync';
 import { Button, ConfirmDialog } from '@filecab/ui';
 
 const REFRESH_CHANNEL = `${LOCAL_DATABASE_NAME}:sync-refresh`;

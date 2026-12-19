@@ -1,6 +1,7 @@
 import { ApiErrorCode, SyncOperation, type CatalogMatchStatus } from '@filecab/contracts';
 import { CatalogMatchBusyError, type CatalogMatchRepository } from '@filecab/library';
-import { accountRequest, SyncError } from '../library/sync-transport';
+import { SyncError } from '@filecab/local-library';
+import { accountRequest } from '../library/sync-transport';
 
 /** Sends one catalog data request through the worker. */
 async function send(

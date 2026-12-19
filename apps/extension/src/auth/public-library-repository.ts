@@ -5,7 +5,8 @@ import {
   UsernameTakenError,
   type PublicLibraryRepository,
 } from '@filecab/library';
-import { accountRequest, SyncError } from '../library/sync-transport';
+import { SyncError } from '@filecab/local-library';
+import { accountRequest } from '../library/sync-transport';
 import { WEBSITE_ORIGIN } from './connection';
 
 export const publicLibraryRepository: PublicLibraryRepository = {

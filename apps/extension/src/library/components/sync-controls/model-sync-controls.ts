@@ -1,7 +1,5 @@
 import { ApiErrorCode, SyncErrorCode } from '@filecab/contracts';
-import type { LocalLibraryRepository } from '../../repository';
-import type { LocalSnapshot } from '../../models/local-snapshot';
-import type { SyncStatus } from '../../models/sync-status';
+import type { LocalLibraryRepository, LocalSnapshot, SyncStatus } from '@filecab/local-library';
 
 export interface SyncControlsProps {
   repository: LocalLibraryRepository;

@@ -123,14 +123,22 @@ Use expected revisions for settings writes.
 
 ## Schemas and recovery
 
-- Each collection has a versioned storage schema. Version zero is the first supported version.
+- Each collection has a versioned storage schema.
 - Register the RxDB migration plugin. Give each collection an explicit migration strategy map.
 - A schema change increases the version and adds a migration. Test that the migration keeps existing data.
-- The synchronization issue collection uses version 1. Its migration keeps version 0 issues and all entries unchanged.
-- The merge journal collection uses version 2. It records an account replacement and its entries in one document. Its migration keeps earlier journals unchanged.
-- The binding collection uses version 1. Its migration keeps version 0 bindings and their checkpoints.
-- The entry collection uses version 2, the synchronization issue collection uses version 3 and the merge journal collection uses version 4. Their migrations replace each genre object with its key, also from the earlier label formats. They keep all other data unchanged.
-- Validate storage writes with build-time AJV standalone validators that work under the extension CSP. Bundle a validator for each supported old schema version, because migration validates old documents.
+- Support only the schema versions of public extension builds. The first public versions are in this table. Earlier versions existed only in development builds.
+
+| Collection             | First public version | Current version |
+| ---------------------- | -------------------- | --------------- |
+| Entries                | 3                    | 4               |
+| Synchronization issues | 4                    | 5               |
+| Merge journals         | 5                    | 6               |
+| Binding                | 1                    | 1               |
+| Settings               | 0                    | 0               |
+
+- The migration from a first public version to the current version replaces each provider reference `{ namespace, entity, id, granularity, provenance }` with `{ source, id }`. It removes AniDB references. A TMDB ID keeps its kind, for example `tv/42`. It keeps all other data unchanged.
+- The migration deletes a document of a development version. RxDB needs a strategy for each version, so each development version has a strategy that deletes the document. Do not validate these documents.
+- Validate storage writes with build-time AJV standalone validators that work under the extension CSP. Bundle a validator for the current version and for each supported old version, because migration validates old documents.
 - These validators are private to storage. They are not shared request parsers or client DTO validation.
 - Check stored records against the same schemas before showing data.
 

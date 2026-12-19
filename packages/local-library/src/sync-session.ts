@@ -13,7 +13,8 @@ import {
 } from './database';
 import { retainIntent } from './sync-recovery';
 import { masterRow } from './replication';
-import { SyncError, syncRequest } from './sync-transport';
+import { SyncError } from './sync-error';
+import type { SyncRequest } from './models/sync-request';
 import type { AccountSwitch } from './models/account-switch';
 import { SYNC_RUN_LOCK } from './models/sync-run-lock';
 import { recoverLocalMerges } from './merge-recovery';
@@ -50,8 +51,8 @@ function mergedRows(rows: LocalEntry[], revision: number): LocalEntry[] {
 export async function switchAccount(
   database: LocalDatabase,
   ownerId: string,
-  signal?: AbortSignal,
-  request = syncRequest,
+  signal: AbortSignal | undefined,
+  request: SyncRequest,
   mode: AccountSwitch = 'replace',
 ): Promise<void> {
   await navigator.locks.request(SYNC_RUN_LOCK, { signal }, () =>
@@ -118,7 +119,7 @@ export async function linkDevice(database: LocalDatabase, ownerId: string): Prom
 export async function reconcileReset(
   database: LocalDatabase,
   ownerId: string,
-  request = syncRequest,
+  request: SyncRequest,
 ): Promise<void> {
   await navigator.locks.request(`${LOCAL_DATABASE_NAME}:write`, async () => {
     await recoverLocalMerges(database);

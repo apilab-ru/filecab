@@ -105,7 +105,7 @@ Settings renders the shared `AuthControls` from `AuthProvider` and `AuthReposito
 - The extension and the website each own one device library in RxDB and Dexie. See [Local storage](local-storage.md).
 - The website uses online API state for the catalog, the public pages and account data.
 - `packages/local-library` gets server access through a transport interface. The extension supplies the worker bridge. The website supplies direct requests with cookies.
-- Keep React components in `packages/library`. Keep `packages/local-library` independent of React, authentication and extension APIs. Each app supplies its transport, storage, lock and account lifecycle adapters.
+- Keep React components in `packages/library`. Keep `packages/local-library` independent of React, authentication and extension APIs. It imports only types from `packages/library`. `pnpm check:boundaries` rejects value imports. Each app supplies its transport, storage, lock and account lifecycle adapters.
 - Use one library browser with a local data source for owner libraries and a server data source for public libraries. Share the [query rules](domain-contract.md#library-queries).
 - Load the website storage package and its validators only for local library operations. Home and public pages must not start the local database or download its implementation.
 

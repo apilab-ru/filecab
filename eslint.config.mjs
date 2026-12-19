@@ -12,7 +12,7 @@ export default [
       '**/.idea/**',
       '**/.husky/**',
       'apps/api/src/generated/**',
-      'apps/extension/src/library/generated-*',
+      'packages/local-library/src/generated-*',
       '**/coverage/**',
       '**/playwright-report/**',
       '**/test-results/**',

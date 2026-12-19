@@ -1,6 +1,7 @@
 import { createListSyncRepository, ListSyncRequestError } from '@filecab/library';
 import { browser } from 'wxt/browser';
-import { listSyncRequest, SyncError } from '../library/sync-transport';
+import { SyncError } from '@filecab/local-library';
+import { listSyncRequest } from '../library/sync-transport';
 
 /** Sends list requests through the worker. Consent opens in a new tab and returns to the website. */
 export const listSyncRepository = createListSyncRepository(

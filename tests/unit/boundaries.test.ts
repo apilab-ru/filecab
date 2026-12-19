@@ -17,6 +17,8 @@ function workspace() {
     ['apps/web', '@filecab/web'],
     ['packages/ui', '@filecab/ui'],
     ['packages/contracts', '@filecab/contracts'],
+    ['packages/library', '@filecab/library'],
+    ['packages/local-library', '@filecab/local-library'],
   ]) {
     mkdirSync(join(root, project, 'src'), { recursive: true });
     writeFileSync(join(root, project, 'package.json'), JSON.stringify({ name }));
@@ -37,6 +39,22 @@ function workspace() {
 }
 
 describe('workspace boundary enforcement', () => {
+  it('permits only type imports from the React library in the local library', () => {
+    const root = workspace();
+    writeFileSync(join(root, 'packages/library/src/index.ts'), 'export const Screen = 1;');
+    writeFileSync(
+      join(root, 'packages/library/package.json'),
+      JSON.stringify({ name: '@filecab/library', exports: { '.': './src/index.ts' } }),
+    );
+    const file = join(root, 'packages/local-library/src/adapter.ts');
+    writeFileSync(file, "import type { Screen } from '@filecab/library';");
+    expect(checkBoundaries(root)).toEqual([]);
+    writeFileSync(file, "import { Screen } from '@filecab/library';");
+    expect(checkBoundaries(root)).toEqual([
+      'packages/local-library/src/adapter.ts: value import from the React library @filecab/library',
+    ]);
+  });
+
   it('permits client contracts', () => {
     const root = workspace();
     writeFileSync(

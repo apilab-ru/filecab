@@ -4,29 +4,26 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "pnpm storage:generate && wxt",
-    "build": "pnpm storage:generate && wxt build",
-    "build:dev": "pnpm storage:generate && wxt build --mode development",
-    "zip": "pnpm storage:generate && wxt zip",
-    "prepare": "pnpm storage:generate && wxt prepare",
-    "typecheck": "pnpm storage:generate && wxt prepare && tsc --noEmit",
-    "storage:generate": "node scripts/build-storage-validators.mjs"
+    "dev": "pnpm --filter @filecab/local-library storage:generate && wxt",
+    "build": "pnpm --filter @filecab/local-library storage:generate && wxt build",
+    "build:dev": "pnpm --filter @filecab/local-library storage:generate && wxt build --mode development",
+    "zip": "pnpm --filter @filecab/local-library storage:generate && wxt zip",
+    "prepare": "pnpm --filter @filecab/local-library storage:generate && wxt prepare",
+    "typecheck": "pnpm --filter @filecab/local-library storage:generate && wxt prepare && tsc --noEmit"
   },
   "dependencies": {
     "@filecab/contracts": "workspace:*",
     "@filecab/library": "workspace:*",
+    "@filecab/local-library": "workspace:*",
     "@filecab/ui": "workspace:*",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "react-router-dom": "^7.18.5",
-    "rxdb": "17.6.0"
+    "react-router-dom": "^7.18.5"
   },
   "devDependencies": {
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@wxt-dev/module-react": "1.2.2",
-    "ajv": "8.20.0",
-    "ajv-formats": "3.0.1",
     "sass": "^1.93.0",
     "vite": "^7.3.7",
     "wxt": "0.21.5"

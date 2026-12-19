@@ -21,8 +21,6 @@ import issueSchema from './issue.schema.json';
 import type { SyncBinding, SyncIssue } from './models/sync-models';
 import { libraryConflictHandler } from './sync-recovery';
 import { validatorBySchema } from './generated-validators.mjs';
-import { migrateGenreKeys } from './genre-migration';
-import { migrateLanguageMaps } from './language-migration';
 import { migrateSourceReferences } from './reference-migration';
 
 /** Stores a single durable entry mutation and its recoverable deletion state. */
@@ -70,9 +68,24 @@ const connections = new Map<string, { database: LocalDatabase; references: numbe
 /** Uses one device-local library independently of the authenticated account. */
 export const LOCAL_DATABASE_NAME = 'filecab-local';
 
+/**
+ * The first schema version of each collection in a public extension build, by schema title.
+ * Earlier versions existed only in development builds.
+ */
+const FIRST_PUBLIC_VERSIONS: Record<string, number> = {
+  [entrySchema.title]: 3,
+  [issueSchema.title]: 4,
+  [mergeSchema.title]: 5,
+  [bindingSchema.title]: 1,
+};
+
 /** Looks up a bundled validator compiled from this version's full RxDB storage schema. */
 function validatorFor(schema: { title?: string; version: number }) {
   const validate = validatorBySchema[`${schema.title}/${schema.version}`];
+
+  // Migration only deletes the documents of a development version, so they are not validated.
+  if (!validate && schema.version < (FIRST_PUBLIC_VERSIONS[schema.title ?? ''] ?? 0))
+    return () => [];
 
   if (!validate) throw new Error('Unsupported local storage schema');
 
@@ -80,6 +93,16 @@ function validatorFor(schema: { title?: string; version: number }) {
     validate(data)
       ? []
       : ((validate.errors ?? [{ message: 'Invalid stored record' }]) as RxValidationError[]);
+}
+
+/**
+ * Returns migration strategies that delete the documents of the development versions of a
+ * collection. RxDB needs a strategy for each version, but no public build stored such documents.
+ */
+function dropDevelopmentVersions(schema: { title: string }): Record<number, () => null> {
+  const first = FIRST_PUBLIC_VERSIONS[schema.title] ?? 0;
+
+  return Object.fromEntries(Array.from({ length: first }, (_, index) => [index + 1, () => null]));
 }
 
 /** Validates user collections without compiling code under the extension CSP. */
@@ -111,37 +134,26 @@ async function createLocalDatabase(name: string): Promise<LocalDatabase> {
       merges: {
         schema: mergeSchema as RxJsonSchema<LocalMergeJournal>,
         migrationStrategies: {
-          1: (journal) => journal,
-          2: (journal) => journal,
-          // Versions 3 and 4 changed genre labels, then kept only genre keys.
-          3: migrateGenreKeys,
-          4: migrateGenreKeys,
-          // Version 5 keeps titles and descriptions as language maps.
-          5: migrateLanguageMaps,
+          ...dropDevelopmentVersions(mergeSchema),
           6: migrateSourceReferences,
         },
       },
       entries: {
         schema: entrySchema as RxJsonSchema<LocalEntry>,
         migrationStrategies: {
-          1: migrateGenreKeys,
-          2: migrateGenreKeys,
-          3: migrateLanguageMaps,
+          ...dropDevelopmentVersions(entrySchema),
           4: migrateSourceReferences,
         },
         conflictHandler: libraryConflictHandler(() => database),
       },
       binding: {
         schema: bindingSchema as RxJsonSchema<SyncBinding>,
-        migrationStrategies: { 1: (binding) => binding },
+        migrationStrategies: dropDevelopmentVersions(bindingSchema),
       },
       issues: {
         schema: issueSchema as RxJsonSchema<SyncIssue>,
         migrationStrategies: {
-          1: (issue) => issue,
-          2: migrateGenreKeys,
-          3: migrateGenreKeys,
-          4: migrateLanguageMaps,
+          ...dropDevelopmentVersions(issueSchema),
           5: migrateSourceReferences,
         },
       },

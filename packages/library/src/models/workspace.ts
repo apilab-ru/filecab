@@ -3,6 +3,8 @@ import type { CatalogRecord, Category, Entry, EntryPatch, Status } from '@fileca
 import type { BackupRepository } from './backup';
 import type { LibraryImportRepository } from './library-import';
 
+export { WorkspaceConflictError } from '@filecab/contracts';
+
 /** Pairs an entry with the platform revision used for optimistic concurrency. */
 export interface WorkspaceRow {
   entry: Entry;
@@ -13,14 +15,6 @@ export interface WorkspaceRow {
 export interface WorkspacePreview {
   changes: { before: Entry; proposed: Entry }[];
   confirm(): Promise<void>;
-}
-
-/** Signals that a saved version changed, so the editor can offer to rebase onto the latest one. */
-export class WorkspaceConflictError extends Error {
-  constructor() {
-    super('Workspace entry changed');
-    this.name = 'WorkspaceConflictError';
-  }
 }
 
 /**

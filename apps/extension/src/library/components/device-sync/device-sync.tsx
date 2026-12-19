@@ -1,8 +1,7 @@
 import { useLocalStore } from '@filecab/library';
 import { useWorkspace } from '@filecab/library';
-import { localWorkspaceRepository } from '../../workspace-repository';
 import { useEffect, useMemo } from 'react';
-import { LocalLibraryRepository } from '../../repository';
+import { LocalLibraryRepository, localWorkspaceRepository } from '@filecab/local-library';
 import type { DeviceSyncState } from './model-device-sync';
 import { SyncControls } from '../sync-controls/sync-controls';
 

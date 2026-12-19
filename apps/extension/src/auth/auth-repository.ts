@@ -79,8 +79,8 @@ export class ExtensionAuthRepository implements AuthRepository {
     this.update({ ...this.state, busy: true });
     try {
       // Load the local storage only for this rare operation.
-      const { closeLocalDatabase, openLocalDatabase } = await import('../library/database');
-      const { clearDeviceLibrary } = await import('../library/sync-session');
+      const { clearDeviceLibrary, closeLocalDatabase, openLocalDatabase } =
+        await import('@filecab/local-library');
       const database = await openLocalDatabase();
       try {
         await clearDeviceLibrary(database, ownerId);
