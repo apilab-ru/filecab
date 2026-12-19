@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./sync-response": "./src/sync-response.ts"
   },
   "scripts": {
     "storage:generate": "node scripts/build-storage-validators.mjs",

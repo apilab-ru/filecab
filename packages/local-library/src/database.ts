@@ -7,6 +7,7 @@ import {
   type RxDatabase,
   type RxJsonSchema,
   type RxValidationError,
+  removeRxDatabase,
   wrappedValidateStorageFactory,
 } from 'rxdb/plugins/core';
 import { getRxStorageDexie } from 'rxdb/plugins/storage-dexie';
@@ -223,6 +224,25 @@ export async function closeLocalDatabase(): Promise<void> {
       await existing.database.close();
       connections.delete(name);
     }
+  });
+}
+
+/**
+ * Deletes the local database, including replication metadata, recovery issues and journals.
+ * Closes the connection of this realm first. IndexedDB waits until other tabs close theirs.
+ */
+export async function deleteLocalDatabase(): Promise<void> {
+  const name = LOCAL_DATABASE_NAME;
+
+  await navigator.locks.request(`${name}:connection`, async () => {
+    const existing = connections.get(name);
+
+    if (existing) {
+      connections.delete(name);
+      await existing.database.close();
+    }
+
+    await removeRxDatabase(name, getRxStorageDexie());
   });
 }
 

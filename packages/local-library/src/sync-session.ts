@@ -115,6 +115,66 @@ export async function linkDevice(database: LocalDatabase, ownerId: string): Prom
   });
 }
 
+/**
+ * Installs the account library in an unbound website library at the first sign-in. One write keeps
+ * the guest entries, installs the account entries and stores the binding, so the first pull starts
+ * at the snapshot revision. Replication then uploads the guest entries.
+ */
+export async function installAccount(
+  database: LocalDatabase,
+  ownerId: string,
+  request: SyncRequest,
+  signal?: AbortSignal,
+): Promise<void> {
+  await navigator.locks.request(SYNC_RUN_LOCK, { signal }, async () => {
+    signal?.throwIfAborted();
+    const remote = await request<OwnerSnapshot>(ownerId, SyncOperation.Snapshot);
+    signal?.throwIfAborted();
+    await navigator.locks.request(`${database.name}:write`, async () => {
+      await recoverLocalMerges(database);
+      const [binding] = await readCollection(database.binding);
+
+      if (binding) return;
+
+      const current = await readCollection(database.entries);
+      const seedRevision = current.reduce(
+        (revision, row) => Math.max(revision, row.localRevision + 1),
+        Date.now(),
+      );
+
+      if (!Number.isSafeInteger(seedRevision + 1))
+        throw new SyncError(SyncErrorCode.StorageUnavailable);
+
+      const incoming = new Set(remote.entries.map((entry) => entry.entryId));
+      // A guest entry has no server version. Any other entry is left from an interrupted install.
+      const stale = current
+        .filter((row) => row.entry.serverVersion !== null && !incoming.has(row.entryId))
+        .map((row) => row.entryId);
+      const rows = remote.entries.map((entry) => {
+        const { _deleted: _ignored, ...row } = masterRow(entry);
+
+        return { ...row, localRevision: seedRevision };
+      });
+
+      if (stale.length) await database.entries.bulkRemove(stale);
+
+      const written = await database.entries.bulkUpsert(rows);
+
+      if (written.error.length) throw new SyncError(SyncErrorCode.StorageUnavailable);
+
+      // The binding goes last, so an interrupted install starts again as a guest library.
+      await database.binding.insert({
+        key: 'device',
+        ownerId,
+        generation: 1,
+        phase: 'linked',
+        initialCheckpoint: { cursor: remote.revision, entryId: null },
+        seedRevision,
+      });
+    });
+  });
+}
+
 /** Preserves all local intent before replacing a stale replica with a fresh server snapshot. */
 export async function reconcileReset(
   database: LocalDatabase,

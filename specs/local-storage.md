@@ -169,6 +169,7 @@ Replicate the `entries` collection with the RxDB 17.6.0 replication plugin.
 - Transport handlers map wrapper documents to v1 entries. Local revision and Undo fields never reach the API.
 - Wrapper documents keep RxDB `_deleted` false for retained records. `entry.deleted` maps to the API tombstone field `deleted`.
 - The conflict equality function compares entry state. It ignores wrapper data.
+- The client gets a new server version only from a pull. Thus a fast second edit can conflict with the earlier accepted push of the same device. If the server document has the same intent as the assumed master and only a different version, send the row again one time with the server document as the assumed master. Store rejected intent only when this second push also conflicts.
 
 ### Rejected intent
 
@@ -217,6 +218,21 @@ tokens. Content scripts cannot call these operations.
 The website sends the snapshot, pull and push requests directly to the API. It uses the
 session cookies, the `X-Filecab-Owner` header and the CSRF header of the website. The
 requested owner must be the account of the session. See [Session endpoints](auth.md#session-endpoints).
+
+- A replication request does not read the account first. If the API returns 401, refresh the session one time. Repeat the request only when the refreshed session has the same owner. Otherwise, fail with an account change.
+- The website and the extension map an HTTP failure to the same synchronization codes and diagnostics.
+
+### Website first sign-in
+
+When an account signs in on a website library without a binding:
+
+1. Read the complete owner library with `GET /library`.
+2. In one write, install the account entries, keep the guest entries and store the binding. The first pull starts at the revision of the snapshot.
+3. Replication then uploads the guest entries. Server versions win conflicts, and rejected guest edits stay for review.
+
+A guest entry has no server version. Remove an entry that has a server version but is not in the snapshot. Such an entry can only remain from an interrupted first sign-in.
+
+Later starts show the local data at once and pull only the changes.
 
 ### Running replication
 

@@ -1,5 +1,6 @@
 import type { AccountInfo } from '@filecab/contracts';
 import { QueryClient } from '@tanstack/react-query';
+import { forgetLibrary } from '../library/library-lifecycle';
 
 export const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
@@ -154,7 +155,7 @@ export async function login(): Promise<void> {
   location.assign(url.href);
 }
 
-/** Revokes the current website session and clears account caches in every open tab. */
+/** Revokes the current website session, clears account caches and deletes the website library. */
 export async function logout(all = false): Promise<void> {
   const account = await currentAccount();
 
@@ -169,9 +170,11 @@ export async function logout(all = false): Promise<void> {
   }
 
   await clearAccountCache();
+  // A manual sign-out deletes the website library. A session that ends elsewhere only locks it.
+  await forgetLibrary();
 }
 
-/** Deletes the signed-in account on the server and clears account caches in every open tab. */
+/** Deletes the signed-in account on the server, clears account caches and the website library. */
 export async function deleteAccount(): Promise<void> {
   const account = await currentAccount();
 
@@ -182,4 +185,5 @@ export async function deleteAccount(): Promise<void> {
   if (!response.ok) throw new Error('Account deletion failed');
 
   await clearAccountCache();
+  await forgetLibrary();
 }

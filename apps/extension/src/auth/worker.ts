@@ -9,6 +9,7 @@ import {
   type ExtensionLoginConfig,
 } from '@filecab/contracts';
 import { browser } from 'wxt/browser';
+import { readSyncResponse } from '@filecab/local-library/sync-response';
 import {
   AuthFailure,
   AuthFailureCode,
@@ -35,17 +36,6 @@ const LIBRARY_ROUTES = new Map<string, { path: string; method: 'GET' | 'POST' | 
   [SyncOperation.CatalogMatchStart, { path: 'library/catalog-match', method: 'POST' }],
   [SyncOperation.CatalogMatchStop, { path: 'library/catalog-match/stop', method: 'POST' }],
 ]);
-
-const SYNC_HTTP_ERRORS: Partial<Record<number, ApiErrorCode | SyncErrorCode>> = {
-  400: ApiErrorCode.ValidationError,
-  401: SyncErrorCode.AccountChanged,
-  403: ApiErrorCode.Forbidden,
-  404: SyncErrorCode.ApiOutdated,
-  409: ApiErrorCode.Conflict,
-  413: ApiErrorCode.PayloadTooLarge,
-  429: ApiErrorCode.RateLimited,
-  503: ApiErrorCode.ServiceUnavailable,
-};
 
 const AUTH_HTTP_ERRORS: Partial<Record<number, AuthFailureCode>> = {
   401: AuthFailureCode.SessionRejected,
@@ -409,38 +399,6 @@ function trustedPage(sender: { id?: string; url?: string }): boolean {
   }
 }
 
-/** Recognizes the reset-required code without asserting a complete API error envelope. */
-function isSyncResetRequired(data: unknown): data is { code: ApiErrorCode.SyncResetRequired } {
-  return (
-    data !== null &&
-    typeof data === 'object' &&
-    'code' in data &&
-    data.code === ApiErrorCode.SyncResetRequired
-  );
-}
-
-/** Keeps bounded validation paths and messages while excluding rejected values. */
-function safeValidationIssues(data: unknown): { path: (string | number)[]; message: string }[] {
-  if (!data || typeof data !== 'object' || !('issues' in data) || !Array.isArray(data.issues))
-    return [];
-
-  return data.issues.slice(0, 20).flatMap((issue) => {
-    if (!issue || typeof issue !== 'object' || !('path' in issue) || !Array.isArray(issue.path))
-      return [];
-
-    const path = (issue.path as unknown[])
-      .slice(0, 12)
-      .filter(
-        (part: unknown): part is string | number =>
-          (typeof part === 'string' && part.length <= 80) ||
-          (typeof part === 'number' && Number.isSafeInteger(part) && part >= 0),
-      );
-    const message = 'message' in issue && typeof issue.message === 'string' ? issue.message : '';
-
-    return [{ path, message: message.slice(0, 240) }];
-  });
-}
-
 /** Resolves an allowlisted library or list route. List routes need a valid provider key. */
 function routeFor(
   operation: string | undefined,
@@ -493,71 +451,7 @@ async function libraryRequest(message: object): Promise<unknown> {
     };
   }
 
-  const requestId = response.headers.get('X-Correlation-ID');
-  const correlationId =
-    requestId && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(requestId)
-      ? requestId
-      : undefined;
-  const diagnostic = {
-    operation,
-    status: response.status,
-    ...(correlationId ? { correlationId } : {}),
-  };
-  let data: unknown;
-  try {
-    data = await response.json();
-  } catch {
-    if (response.ok)
-      return {
-        error: ApiErrorCode.InvalidResponse,
-        diagnostic: { ...diagnostic, code: ApiErrorCode.InvalidResponse },
-      };
-  }
-
-  if (response.ok) return { data };
-
-  let code = SYNC_HTTP_ERRORS[response.status];
-
-  if (!code) {
-    code = response.status >= 500 ? SyncErrorCode.ServerError : SyncErrorCode.RequestFailed;
-  }
-
-  if (isSyncResetRequired(data)) code = data.code;
-
-  const issues = code === ApiErrorCode.ValidationError ? safeValidationIssues(data) : [];
-  const rows =
-    input.body &&
-    typeof input.body === 'object' &&
-    'rows' in input.body &&
-    Array.isArray(input.body.rows)
-      ? input.body.rows
-      : [];
-  const rowIndex = issues[0]?.path[1];
-  let parsedRowIndex: number | undefined;
-
-  if (typeof rowIndex === 'number') parsedRowIndex = rowIndex;
-
-  if (typeof rowIndex === 'string' && /^\d+$/.test(rowIndex)) parsedRowIndex = Number(rowIndex);
-
-  const row = parsedRowIndex === undefined ? undefined : rows[parsedRowIndex];
-  const proposed = row && typeof row === 'object' && 'proposed' in row ? row.proposed : undefined;
-  const entryId =
-    proposed &&
-    typeof proposed === 'object' &&
-    'entryId' in proposed &&
-    typeof proposed.entryId === 'string' &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(proposed.entryId)
-      ? proposed.entryId
-      : undefined;
-
-  return {
-    error: code,
-    diagnostic: {
-      ...diagnostic,
-      code,
-      ...(issues.length ? { issues, ...(entryId ? { entryId } : {}) } : {}),
-    },
-  };
+  return readSyncResponse(response, operation, input.body);
 }
 
 /** Registers serialized auth operations restricted to the extension's own UI pages. */

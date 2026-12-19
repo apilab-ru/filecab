@@ -160,6 +160,13 @@ export const EN = {
   refresh: 'Refresh',
   signedOutTitle: 'You’re not signed in',
   signedOutText: 'Sign in to see your data. You can do it in Settings.',
+  libraryLockedTitle: 'Sign in again',
+  libraryLockedText:
+    'Your session has ended. Your library and unsent changes stay on this device. Sign in to the same account in Settings to continue.',
+  libraryOtherAccountTitle: 'This library belongs to another account',
+  libraryOtherAccountText:
+    'Sign in to the account of this library to continue. Or switch: this deletes the library on this device, with changes that are not synced, and loads the library of the signed-in account.',
+  websiteSyncLinking: 'Loading your account library…',
   goToSettings: 'Go to Settings',
   libraryLoadFailed: 'Your library could not be loaded. Please retry.',
   retry: 'Retry',

@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 const send = vi.fn();
+
+const forgetLibrary = vi.fn(async () => {});
+
+vi.mock('../library/library-lifecycle', () => ({ forgetLibrary }));
 const lock = vi.fn(
   async (
     _name: string,
@@ -128,7 +132,7 @@ test('changing accounts removes prior private query and mutation caches', async 
   queryClient.clear();
 });
 
-test('logout cancels account caches and never writes credentials to browser storage', async () => {
+test('logout cancels account caches, deletes the website library and never writes credentials to browser storage', async () => {
   const setItem = vi.fn();
   vi.stubGlobal('localStorage', { setItem });
   vi.mocked(fetch)
@@ -141,4 +145,5 @@ test('logout cancels account caches and never writes credentials to browser stor
   expect(queryClient.getQueryData(['account'])).toBeNull();
   expect(setItem).not.toHaveBeenCalled();
   expect(send).toHaveBeenLastCalledWith({ ownerId: null });
+  expect(forgetLibrary).toHaveBeenCalledTimes(1);
 });

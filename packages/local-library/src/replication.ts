@@ -7,6 +7,7 @@ import {
   compactEntry,
   withSnapshot,
   type Checkpoint,
+  type Conflict,
   type Entry,
   type ReplicationPullResponse,
   type ReplicationPushResponse,
@@ -14,9 +15,13 @@ import {
   type ValidationIssue,
 } from '@filecab/contracts';
 import { replicateRxCollection, type RxReplicationState } from 'rxdb/plugins/replication';
-import { getLastCheckpointDoc, type WithDeleted } from 'rxdb/plugins/core';
+import {
+  getLastCheckpointDoc,
+  type RxReplicationWriteToMasterRow,
+  type WithDeleted,
+} from 'rxdb/plugins/core';
 import { type LocalDatabase, type LocalEntry, readCollection } from './database';
-import { retainIntent } from './sync-recovery';
+import { differsInIntent, retainIntent } from './sync-recovery';
 import { SyncError } from './sync-error';
 import type { SyncRequest } from './models/sync-request';
 import type { SyncBinding } from './models/sync-models';
@@ -53,6 +58,27 @@ function rowProblems(issues: ValidationIssue[]): Map<number, ValidationIssue> {
   }
 
   return problems;
+}
+
+/**
+ * Finds the conflicts that an earlier accepted push of this device caused. The server holds the
+ * assumed state of the row with a newer version, because the client learns versions only by pull.
+ */
+function ownWriteConflicts(
+  rows: RxReplicationWriteToMasterRow<LocalEntry>[],
+  conflicts: Conflict[],
+): { index: number; conflict: Conflict }[] {
+  return conflicts.flatMap((conflict) => {
+    const index = rows.findIndex((row) => row.newDocumentState.entryId === conflict.entryId);
+    const assumed = rows[index]?.assumedMasterState?.entry;
+    const server = conflict.serverDocument;
+
+    if (!assumed || !server || server.serverVersion === assumed.serverVersion) return [];
+
+    return differsInIntent(withSnapshot(server, assumed.snapshot), assumed)
+      ? []
+      : [{ index, conflict }];
+  });
 }
 
 /**
@@ -100,6 +126,44 @@ export function startLibraryReplication(
 
       throw error;
     }
+  };
+  /**
+   * Sends the rows of own-write conflicts again, one time, with the server version. Their
+   * validation issues get the row indexes of the original push.
+   */
+  const retryOwnWrites = async (
+    rows: RxReplicationWriteToMasterRow<LocalEntry>[],
+    result: ReplicationPushResponse,
+  ): Promise<ReplicationPushResponse> => {
+    const own = ownWriteConflicts(rows, result.conflicts);
+
+    if (!own.length) return result;
+
+    const retry = await call<ReplicationPushResponse>(SyncOperation.Push, {
+      schemaVersion: 1,
+      rows: own.map(({ index, conflict }) => ({
+        assumedMaster: conflict.serverDocument,
+        proposed: compactEntry(rows[index]!.newDocumentState.entry),
+      })),
+    });
+    const retried = new Set(own.map(({ conflict }) => conflict));
+    const issues = [
+      ...(result.issues ?? []),
+      ...(retry.issues ?? []).map((issue) =>
+        issue.path[0] === 'rows' && typeof issue.path[1] === 'number'
+          ? { ...issue, path: ['rows', own[issue.path[1]]!.index, ...issue.path.slice(2)] }
+          : issue,
+      ),
+    ];
+
+    return {
+      ...result,
+      conflicts: [
+        ...result.conflicts.filter((conflict) => !retried.has(conflict)),
+        ...retry.conflicts,
+      ],
+      ...(issues.length ? { issues } : {}),
+    };
   };
   const state = replicateRxCollection<LocalEntry, Checkpoint>({
     collection: database.entries,
@@ -214,6 +278,7 @@ export function startLibraryReplication(
               };
             }),
           });
+          result = await retryOwnWrites(orderedRows, result);
         } catch (error) {
           const diagnostic = syncDiagnostic(error);
 

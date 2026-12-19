@@ -315,6 +315,9 @@ importers:
       '@filecab/library':
         specifier: workspace:*
         version: link:../../packages/library
+      '@filecab/local-library':
+        specifier: workspace:*
+        version: link:../../packages/local-library
       '@filecab/ui':
         specifier: workspace:*
         version: link:../../packages/ui

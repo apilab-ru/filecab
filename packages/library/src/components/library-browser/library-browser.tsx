@@ -181,6 +181,34 @@ export function LibraryBrowser({
             }}
           />
         )}
+        {notice?.kind === LibraryNoticeKind.Locked && (
+          <ResultsNotice
+            role="status"
+            icon={IconName.User}
+            tone={ResultsNoticeTone.Accent}
+            title={t('libraryLockedTitle')}
+            text={t('libraryLockedText')}
+            action={{
+              icon: IconName.Settings,
+              label: t('goToSettings'),
+              onClick: () => navigate('/settings'),
+            }}
+          />
+        )}
+        {notice?.kind === LibraryNoticeKind.OtherAccount && (
+          <ResultsNotice
+            role="status"
+            icon={IconName.Swap}
+            tone={ResultsNoticeTone.Accent}
+            title={t('libraryOtherAccountTitle')}
+            text={t('libraryOtherAccountText')}
+            action={{
+              icon: IconName.Swap,
+              label: t('syncSwitchLibrary'),
+              onClick: notice.onSwitch,
+            }}
+          />
+        )}
         {loading && !notice && (
           <div
             className={mobile ? 'library-browser__mobile-loading' : undefined}

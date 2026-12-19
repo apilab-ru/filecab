@@ -383,6 +383,7 @@ export class LocalLibraryRepository {
     change: (row: LocalEntry) => Entry,
     deleting = false,
     moveLink = false,
+    unchanged: (row: LocalEntry) => boolean = () => false,
   ): Promise<LocalEntry> {
     return this.locked(async () => {
       const rows = await this.rows();
@@ -390,7 +391,11 @@ export class LocalLibraryRepository {
 
       if (!before) throw new LocalLibraryError('NOT_FOUND');
 
-      if (before.localRevision !== expectedRevision) throw new LocalLibraryError('CONFLICT');
+      if (
+        before.localRevision !== expectedRevision &&
+        !(before.localRevision > expectedRevision && unchanged(before))
+      )
+        throw new LocalLibraryError('CONFLICT');
 
       const entry = change(before);
 
@@ -422,22 +427,30 @@ export class LocalLibraryRepository {
   }
 
   async undo(entryId: string, deletionRevision: number): Promise<LocalEntry> {
-    return this.mutate(entryId, deletionRevision, (before) => {
-      if (
-        !before.entry.deleted ||
-        !before.undoBefore ||
-        !before.undoUntil ||
-        Date.now() >= before.undoUntil
-      )
-        throw new LocalLibraryError('UNDO_EXPIRED');
+    return this.mutate(
+      entryId,
+      deletionRevision,
+      (before) => {
+        if (
+          !before.entry.deleted ||
+          !before.undoBefore ||
+          !before.undoUntil ||
+          Date.now() >= before.undoUntil
+        )
+          throw new LocalLibraryError('UNDO_EXPIRED');
 
-      return {
-        ...before.undoBefore,
-        createdAt: before.entry.createdAt,
-        serverVersion: before.entry.serverVersion,
-        snapshot: before.entry.snapshot,
-      };
-    });
+        return {
+          ...before.undoBefore,
+          createdAt: before.entry.createdAt,
+          serverVersion: before.entry.serverVersion,
+          snapshot: before.entry.snapshot,
+        };
+      },
+      false,
+      false,
+      // A pull of the accepted deletion gives the tombstone a new revision and keeps its Undo data.
+      (row) => row.entry.deleted && row.undoBefore !== null,
+    );
   }
 
   /** Reapplies reviewed user fields against the current local revision and server identity. */

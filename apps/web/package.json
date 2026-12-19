@@ -4,13 +4,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --host 127.0.0.1",
-    "build": "vite build",
-    "typecheck": "tsc --noEmit"
+    "dev": "pnpm --filter @filecab/local-library storage:generate && vite --host 127.0.0.1",
+    "build": "pnpm --filter @filecab/local-library storage:generate && vite build",
+    "typecheck": "pnpm --filter @filecab/local-library storage:generate && tsc --noEmit"
   },
   "dependencies": {
     "@filecab/contracts": "workspace:*",
     "@filecab/library": "workspace:*",
+    "@filecab/local-library": "workspace:*",
     "@filecab/ui": "workspace:*",
     "@tanstack/react-query": "^5.106.1",
     "react": "^19.2.0",
