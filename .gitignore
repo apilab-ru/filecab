@@ -13,6 +13,7 @@ coverage/
 playwright-report/
 test-results/
 
+packages/local-library/src/generated-*
 apps/extension/src/library/generated-*
-!apps/extension/src/library/generated-validators.d.mts
+!packages/local-library/src/generated-validators.d.mts
 storybook-static/

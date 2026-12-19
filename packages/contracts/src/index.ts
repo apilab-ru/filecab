@@ -3,6 +3,18 @@ export * from './domain/rules';
 export * from './models/category';
 export * from './models/status';
 export * from './models/public-library-sort';
+export * from './models/library-query';
+export { BackupValidationError, WorkspaceConflictError } from './models/workspace-errors';
+export {
+  filterLibraryEntries,
+  libraryGenres,
+  libraryPageBounds,
+  matchesLibraryFilters,
+  matchesLibrarySearch,
+  queryLibrary,
+  sortLibraryEntries,
+  type LibraryQueryEntry,
+} from './domain/library-query';
 export * from './models/format';
 export * from './models/granularity';
 export * from './models/locale';

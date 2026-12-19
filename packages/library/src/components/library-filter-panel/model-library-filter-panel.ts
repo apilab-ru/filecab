@@ -1,6 +1,4 @@
-import type { LibraryFilters } from '../../models/library-filters';
-import type { LibrarySort } from '../../models/library-sort';
-import type { SortDirection } from '../../models/sort-direction';
+import type { LibraryFilters, LibrarySort, SortDirection } from '@filecab/contracts';
 
 /** Edits a draft of the library filters and sort, and applies it on Show. */
 export interface LibraryFilterPanelProps {
@@ -11,8 +9,10 @@ export interface LibraryFilterPanelProps {
   order: SortDirection;
   /** The genre keys of the entries of the category. */
   genres: string[];
-  /** Counts the matches of a draft, for the Show button. */
-  countFor: (filters: LibraryFilters) => number;
+  /** The number of matches of the draft, for the Show button. Null while it is not known. */
+  count: number | null;
+  /** Reports each change of the draft filters, so that the owner can count their matches. */
+  onDraftChange: (filters: LibraryFilters) => void;
   onApply: (filters: LibraryFilters, sort: LibrarySort, order: SortDirection) => void;
 }
 

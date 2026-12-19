@@ -1,6 +1,4 @@
-import type { LibraryFilters } from '../../models/library-filters';
-import type { LibrarySort } from '../../models/library-sort';
-import type { SortDirection } from '../../models/sort-direction';
+import type { LibraryFilters, LibrarySort, SortDirection } from '@filecab/contracts';
 
 /** Describes the matches, the active filters and the sort, above the mobile results. */
 export interface LibrarySummaryProps {

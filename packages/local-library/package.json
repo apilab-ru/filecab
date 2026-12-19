@@ -1,0 +1,24 @@
+{
+  "name": "@filecab/local-library",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./sync-response": "./src/sync-response.ts"
+  },
+  "scripts": {
+    "storage:generate": "node scripts/build-storage-validators.mjs",
+    "typecheck": "pnpm storage:generate && tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@filecab/contracts": "workspace:*",
+    "@filecab/library": "workspace:*",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "rxdb": "17.6.0"
+  },
+  "nx": {
+    "name": "local-library"
+  }
+}

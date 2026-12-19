@@ -123,14 +123,22 @@ Use expected revisions for settings writes.
 
 ## Schemas and recovery
 
-- Each collection has a versioned storage schema. Version zero is the first supported version.
+- Each collection has a versioned storage schema.
 - Register the RxDB migration plugin. Give each collection an explicit migration strategy map.
 - A schema change increases the version and adds a migration. Test that the migration keeps existing data.
-- The synchronization issue collection uses version 1. Its migration keeps version 0 issues and all entries unchanged.
-- The merge journal collection uses version 2. It records an account replacement and its entries in one document. Its migration keeps earlier journals unchanged.
-- The binding collection uses version 1. Its migration keeps version 0 bindings and their checkpoints.
-- The entry collection uses version 2, the synchronization issue collection uses version 3 and the merge journal collection uses version 4. Their migrations replace each genre object with its key, also from the earlier label formats. They keep all other data unchanged.
-- Validate storage writes with build-time AJV standalone validators that work under the extension CSP. Bundle a validator for each supported old schema version, because migration validates old documents.
+- Support only the schema versions of public extension builds. The first public versions are in this table. Earlier versions existed only in development builds.
+
+| Collection             | First public version | Current version |
+| ---------------------- | -------------------- | --------------- |
+| Entries                | 3                    | 4               |
+| Synchronization issues | 4                    | 5               |
+| Merge journals         | 5                    | 6               |
+| Binding                | 1                    | 1               |
+| Settings               | 0                    | 0               |
+
+- The migration from a first public version to the current version replaces each provider reference `{ namespace, entity, id, granularity, provenance }` with `{ source, id }`. It removes AniDB references. A TMDB ID keeps its kind, for example `tv/42`. It keeps all other data unchanged.
+- The migration deletes a document of a development version. RxDB needs a strategy for each version, so each development version has a strategy that deletes the document. Do not validate these documents.
+- Validate storage writes with build-time AJV standalone validators that work under the extension CSP. Bundle a validator for the current version and for each supported old version, because migration validates old documents.
 - These validators are private to storage. They are not shared request parsers or client DTO validation.
 - Check stored records against the same schemas before showing data.
 
@@ -161,6 +169,7 @@ Replicate the `entries` collection with the RxDB 17.6.0 replication plugin.
 - Transport handlers map wrapper documents to v1 entries. Local revision and Undo fields never reach the API.
 - Wrapper documents keep RxDB `_deleted` false for retained records. `entry.deleted` maps to the API tombstone field `deleted`.
 - The conflict equality function compares entry state. It ignores wrapper data.
+- The client gets a new server version only from a pull. Thus a fast second edit can conflict with the earlier accepted push of the same device. If the server document has the same intent as the assumed master and only a different version, send the row again one time with the server document as the assumed master. Store rejected intent only when this second push also conflicts.
 
 ### Rejected intent
 
@@ -209,6 +218,21 @@ tokens. Content scripts cannot call these operations.
 The website sends the snapshot, pull and push requests directly to the API. It uses the
 session cookies, the `X-Filecab-Owner` header and the CSRF header of the website. The
 requested owner must be the account of the session. See [Session endpoints](auth.md#session-endpoints).
+
+- A replication request does not read the account first. If the API returns 401, refresh the session one time. Repeat the request only when the refreshed session has the same owner. Otherwise, fail with an account change.
+- The website and the extension map an HTTP failure to the same synchronization codes and diagnostics.
+
+### Website first sign-in
+
+When an account signs in on a website library without a binding:
+
+1. Read the complete owner library with `GET /library`.
+2. In one write, install the account entries, keep the guest entries and store the binding. The first pull starts at the revision of the snapshot.
+3. Replication then uploads the guest entries. Server versions win conflicts, and rejected guest edits stay for review.
+
+A guest entry has no server version. Remove an entry that has a server version but is not in the snapshot. Such an entry can only remain from an interrupted first sign-in.
+
+Later starts show the local data at once and pull only the changes.
 
 ### Running replication
 

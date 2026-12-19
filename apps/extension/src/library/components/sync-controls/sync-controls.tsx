@@ -8,23 +8,23 @@ import { useLocalStore, useSyncSettings } from '@filecab/library';
 import { ApiErrorCode, SyncErrorCode, type AccountInfo } from '@filecab/contracts';
 import { browser } from 'wxt/browser';
 import type { AuthReply } from '../../../auth/worker';
-import { LOCAL_DATABASE_NAME, readCollection } from '../../database';
+import { EXTENSION_SYNC_MESSAGES, type SyncControlsProps } from './model-sync-controls';
 import {
-  SYNC_MESSAGES,
   SYNC_PHASE_MESSAGES,
-  type SyncControlsProps,
-  type SyncStatusUpdate,
-} from './model-sync-controls';
-import type { SyncBinding, SyncIssue } from '../../models/sync-models';
-import { startLibraryReplication } from '../../replication';
-import type { SyncStatus } from '../../models/sync-status';
-import { linkDevice, reconcileReset, switchAccount } from '../../sync-session';
-import type { AccountSwitch } from '../../models/account-switch';
-import { SYNC_RUN_LOCK } from '../../models/sync-run-lock';
-import { SyncError } from '../../sync-transport';
+  SyncError,
+  linkDevice,
+  readCollection,
+  requestSyncRefresh,
+  runLibrarySync,
+  type AccountSwitch,
+  type SyncBinding,
+  type SyncIssue,
+  type SyncStatus,
+} from '@filecab/local-library';
+import { reconcileReset, switchAccount } from '../../extension-sync';
+import { syncRequest } from '../../sync-transport';
+import { API_ORIGIN } from '../../../auth/connection';
 import { Button, ConfirmDialog } from '@filecab/ui';
-
-const REFRESH_CHANNEL = `${LOCAL_DATABASE_NAME}:sync-refresh`;
 
 /** Selects the status message in account and recovery priority order. */
 function synchronizationMessage(
@@ -40,18 +40,11 @@ function synchronizationMessage(
 
   if (status.phase === 'failed')
     return (
-      SYNC_MESSAGES[status.error ?? SyncErrorCode.RequestFailed] ??
-      SYNC_MESSAGES[SyncErrorCode.RequestFailed]!
+      EXTENSION_SYNC_MESSAGES[status.error ?? SyncErrorCode.RequestFailed] ??
+      EXTENSION_SYNC_MESSAGES[SyncErrorCode.RequestFailed]!
     );
 
   return SYNC_PHASE_MESSAGES[status.phase];
-}
-
-/** Asks the active replication surface to retry without opening another replication session. */
-function requestSyncRefresh() {
-  const channel = new BroadcastChannel(REFRESH_CHANNEL);
-  channel.postMessage('refresh');
-  channel.close();
 }
 
 /** Shows account linking, network state and durable recovery without remounting the editor. */
@@ -181,69 +174,11 @@ export function SyncControls({ repository, snapshot }: SyncControlsProps) {
   useEffect(() => {
     if (!binding || binding.phase !== 'linked' || binding.ownerId !== account?.ownerId) return;
 
-    const controller = new AbortController();
-    const channel = new BroadcastChannel(REFRESH_CHANNEL);
-    let release: () => void = () => {};
-    let resync: (() => void) | undefined;
-    let latest: SyncStatusUpdate | undefined;
-    const accept = ({ status, lastSuccess }: SyncStatusUpdate) => {
-      setStatus(status);
-      setLastSuccess(lastSuccess);
-    };
-    channel.onmessage = ({ data }: MessageEvent<'refresh' | 'status' | SyncStatusUpdate>) => {
-      if (data === 'refresh') {
-        resync?.();
+    return runLibrarySync(database, binding, syncRequest, API_ORIGIN, (value, success) => {
+      setStatus(value);
 
-        return;
-      }
-
-      if (data === 'status') {
-        if (latest) channel.postMessage(latest);
-
-        return;
-      }
-
-      if (data?.ownerId === binding.ownerId && data.generation === binding.generation) accept(data);
-    };
-    const held = new Promise<void>((resolve) => {
-      release = resolve;
+      if (success !== undefined) setLastSuccess(success);
     });
-    setStatus({ phase: 'syncing' });
-    channel.postMessage('status');
-    void navigator.locks
-      .request(SYNC_RUN_LOCK, { signal: controller.signal }, async () => {
-        if (controller.signal.aborted) return;
-
-        const state = startLibraryReplication(database, binding, (value) => {
-          if (controller.signal.aborted) return;
-
-          latest = {
-            ownerId: binding.ownerId,
-            generation: binding.generation,
-            status: value,
-            lastSuccess: value.phase === 'idle' ? Date.now() : (latest?.lastSuccess ?? null),
-          };
-          accept(latest);
-          channel.postMessage(latest);
-        });
-        resync = () => state.reSync();
-        window.addEventListener('online', resync);
-        const timer = setInterval(resync, 30000);
-        await held;
-        clearInterval(timer);
-        window.removeEventListener('online', resync);
-        await state.cancel();
-      })
-      .catch(() => {
-        if (!controller.signal.aborted)
-          setStatus({ phase: 'failed', error: SyncErrorCode.RequestFailed });
-      });
-
-    return () => {
-      controller.abort();
-      channel.close();
-      release();
-    };
   }, [database, binding?.ownerId, binding?.generation, binding?.phase, account?.ownerId]);
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
@@ -253,7 +188,8 @@ export function SyncControls({ repository, snapshot }: SyncControlsProps) {
     } catch (error) {
       setMessage(
         error instanceof SyncError
-          ? (SYNC_MESSAGES[error.code] ?? 'The operation failed. Your local data is preserved.')
+          ? (EXTENSION_SYNC_MESSAGES[error.code] ??
+              'The operation failed. Your local data is preserved.')
           : 'The operation failed or the entry changed. Reload and review before trying again.',
       );
     } finally {

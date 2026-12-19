@@ -110,6 +110,7 @@ export const RU = {
   showTitles_few: 'Показать {{count, number}} тайтла',
   showTitles_many: 'Показать {{count, number}} тайтлов',
   showTitles_other: 'Показать {{count, number}} тайтла',
+  showTitlesCounting: 'Показать тайтлы',
   episodeOf: 'Серия {{episode}} из {{total}}',
   progressSaved: 'сохранено',
   episodeCount_one: '{{count, number}} эпизод',
@@ -165,6 +166,13 @@ export const RU = {
   refresh: 'Обновить',
   signedOutTitle: 'Вы не вошли в аккаунт',
   signedOutText: 'Войдите, чтобы увидеть свои данные. Это можно сделать в настройках.',
+  libraryLockedTitle: 'Войдите снова',
+  libraryLockedText:
+    'Сеанс завершён. Библиотека и неотправленные изменения остаются на этом устройстве. Чтобы продолжить, войдите в тот же аккаунт в настройках.',
+  libraryOtherAccountTitle: 'Эта библиотека принадлежит другому аккаунту',
+  libraryOtherAccountText:
+    'Чтобы продолжить, войдите в аккаунт этой библиотеки. Или переключитесь: библиотека на этом устройстве будет удалена вместе с несинхронизированными изменениями, и загрузится библиотека текущего аккаунта.',
+  websiteSyncLinking: 'Загружаем библиотеку аккаунта…',
   goToSettings: 'Перейти в настройки',
   libraryLoadFailed: 'Не удалось загрузить библиотеку. Повторите попытку.',
   retry: 'Повторить',

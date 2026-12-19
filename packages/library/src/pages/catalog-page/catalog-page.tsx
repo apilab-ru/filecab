@@ -1,3 +1,4 @@
+import { SORT_DIRECTIONS } from '@filecab/contracts';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconName } from '@filecab/ui';
@@ -24,7 +25,6 @@ import { usePageSizeOptions } from '../../hooks/use-page-sizes';
 import { useMobileLayout } from '../../hooks/use-mobile-layout';
 import { useOnline } from '../../hooks/use-online';
 import { allowedCatalogOptions } from '../../domain/catalog-order';
-import { SORT_DIRECTIONS } from '../../models/sort-direction';
 import { CATALOG_COLUMNS, FORMATS, type CatalogPageProps } from './model-catalog-page';
 import './catalog-page.scss';
 
@@ -43,7 +43,7 @@ export function CatalogPage({ category }: CatalogPageProps) {
   const { origin } = useWorkspace();
   const mobile = useMobileLayout();
   const section = useRef<HTMLElement>(null);
-  const pageSizes = usePageSizeOptions(section);
+  const pageSizes = usePageSizeOptions(section).sizes;
   const route = useCatalogRoute(category, pageSizes, mobile);
   const online = useOnline();
   const [retry, setRetry] = useState(0);

@@ -68,6 +68,34 @@ function imports(source) {
   return result;
 }
 
+/** Lists the modules that a file imports or re-exports as values, not only as types. */
+function valueImports(source) {
+  const result = [];
+
+  for (const node of source.statements) {
+    if (
+      !(ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) ||
+      !node.moduleSpecifier ||
+      !ts.isStringLiteralLike(node.moduleSpecifier)
+    )
+      continue;
+
+    const clause = ts.isImportDeclaration(node) ? node.importClause : undefined;
+    const named = ts.isImportDeclaration(node) ? clause?.namedBindings : node.exportClause;
+    const typeOnly =
+      (ts.isImportDeclaration(node) ? clause?.isTypeOnly : node.isTypeOnly) ||
+      (named &&
+        ts.isNamedImports(named) &&
+        !clause?.name &&
+        named.elements.every((element) => element.isTypeOnly)) ||
+      (named && ts.isNamedExports(named) && named.elements.every((element) => element.isTypeOnly));
+
+    if (!typeOnly) result.push(node.moduleSpecifier.text);
+  }
+
+  return result;
+}
+
 /** Checks manifest dependencies and source edges, including TS path aliases. */
 export function checkBoundaries(root) {
   root = resolve(root);
@@ -88,9 +116,16 @@ export function checkBoundaries(root) {
     projects.find((project) => path === project.path || path.startsWith(project.path + sep));
   const allowedWorkspace = {
     'apps/api': ['packages/contracts'],
-    'apps/web': ['packages/library', 'packages/ui', 'packages/contracts'],
-    'apps/extension': ['packages/library', 'packages/ui', 'packages/contracts'],
+    'apps/web': ['packages/library', 'packages/local-library', 'packages/ui', 'packages/contracts'],
+    'apps/extension': [
+      'packages/library',
+      'packages/local-library',
+      'packages/ui',
+      'packages/contracts',
+    ],
     'packages/library': ['packages/ui', 'packages/contracts'],
+    // Type imports only: the shared editor interfaces. No React code runs in this package.
+    'packages/local-library': ['packages/library', 'packages/contracts'],
     'packages/ui': [],
     'packages/contracts': [],
   };
@@ -144,6 +179,7 @@ export function checkBoundaries(root) {
     for (const path of files(project.path).filter((path) => /\.[cm]?[jt]sx?$/.test(path))) {
       const text = readFileSync(path, 'utf8');
       const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
+      const values = valueImports(source);
       for (const name of imports(source)) {
         if (name === '<dynamic-module>') {
           fail(path, 'non-literal module loading cannot be checked');
@@ -161,6 +197,14 @@ export function checkBoundaries(root) {
                 name === candidate.manifest.name || name.startsWith(candidate.manifest.name + '/'),
             );
         validateEdge(name, target, path);
+
+        // The local library shares the editor interfaces but must not load React code.
+        if (
+          project.id === 'packages/local-library' &&
+          target?.id === 'packages/library' &&
+          values.includes(name)
+        )
+          fail(path, `value import from the React library ${name}`);
 
         if (
           client &&

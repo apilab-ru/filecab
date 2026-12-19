@@ -1,18 +1,24 @@
+import { LibrarySort } from '@filecab/contracts';
 import type { Category, Entry } from '@filecab/contracts';
-import { LibrarySort } from '../../models/library-sort';
 import type { LibraryNotice } from '../../models/library-notice';
+import type { RemoteLibrarySource } from '../../models/remote-library';
 
 /** Selects the category that the shared library browser shows from the active workspace. */
 export interface LibraryBrowserProps {
   category: Category;
-  /** Shows these entries read-only, without the workspace and its edit actions. */
-  readOnlyEntries?: Entry[];
+  /**
+   * Shows the server results of this source read-only, without the workspace and its edit
+   * actions. Keep the same source for the life of the browser.
+   */
+  remote?: RemoteLibrarySource;
   /** Replaces the results with a load failure or a sign-in prompt. The controls stay. */
   notice?: LibraryNotice;
   /** Shows skeleton cards in place of the results while the entries load. The controls stay. */
   loading?: boolean;
   /** The name of the search field. The default is "Search your library". */
   searchLabel?: string;
+  /** The name of the loading skeletons. The default is "Loading your library". */
+  loadingLabel?: string;
 }
 
 /** Supplies the saved entries that the browser filters, sorts and paginates. */
@@ -25,6 +31,10 @@ export interface LibraryBrowserDatasourceInput {
   ready?: boolean;
   /** The page size options of the desktop layout. The first is the default. */
   pageSizes: number[];
+  /** True when the page size options come from the measured result region. */
+  pageSizeKnown?: boolean;
+  /** Supplies server results in place of the local entries. */
+  remote?: RemoteLibrarySource;
 }
 
 export const RATING_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];

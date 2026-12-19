@@ -1,0 +1,37 @@
+.website-sync {
+  display: grid;
+  gap: 12px;
+
+  &__diagnostic,
+  &__text,
+  &__error {
+    margin: 0;
+  }
+
+  &__diagnostic {
+    font-size: 0.8rem;
+  }
+
+  &__error {
+    color: var(--fc-danger);
+  }
+
+  &__summary {
+    cursor: pointer;
+  }
+
+  &__intent {
+    max-height: 240px;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  &__recovery,
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+}

@@ -1,6 +1,6 @@
+import { SortDirection } from '@filecab/contracts';
 import type { ReactNode } from 'react';
 import type { LibraryLayout } from '../../models/library-layout';
-import { SortDirection } from '../../models/sort-direction';
 
 /** Configures the shared title collection layout. */
 export interface TitleResultsProps {

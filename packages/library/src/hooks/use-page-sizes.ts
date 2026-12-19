@@ -29,10 +29,18 @@ function regionHeight(container: HTMLElement): number {
 /**
  * Calculates the page size options from the grid columns and the height of the result region in
  * the container. The full page has a fixed height, so the region height does not depend on the
- * results. See library-ui.md#page-size.
+ * results. Until the first measurement, the options use three rows, and `measured` is false. See
+ * library-ui.md#page-size.
  */
-export function usePageSizeOptions(container: RefObject<HTMLElement | null>): number[] {
-  const [layout, setLayout] = useState({ columns: WIDE_GRID_COLUMNS, height: UNMEASURED_HEIGHT });
+export function usePageSizeOptions(container: RefObject<HTMLElement | null>): {
+  sizes: number[];
+  measured: boolean;
+} {
+  const [layout, setLayout] = useState({
+    columns: WIDE_GRID_COLUMNS,
+    height: UNMEASURED_HEIGHT,
+    measured: false,
+  });
 
   useLayoutEffect(() => {
     const element = container.current;
@@ -40,12 +48,14 @@ export function usePageSizeOptions(container: RefObject<HTMLElement | null>): nu
     if (!element) return;
 
     const measure = () => {
-      const next = { columns: gridColumns(), height: regionHeight(element) };
+      const next = { columns: gridColumns(), height: regionHeight(element), measured: true };
 
       // A hidden region, for example on another tab, has no height. Keep the last options.
       if (next.height > 0)
         setLayout((current) =>
-          current.columns === next.columns && current.height === next.height ? current : next,
+          current.measured && current.columns === next.columns && current.height === next.height
+            ? current
+            : next,
         );
     };
     // The observer also sees a height change of the container without a window resize.
@@ -61,5 +71,5 @@ export function usePageSizeOptions(container: RefObject<HTMLElement | null>): nu
     };
   }, [container]);
 
-  return pageSizeOptions(layout.columns, layout.height);
+  return { sizes: pageSizeOptions(layout.columns, layout.height), measured: layout.measured };
 }

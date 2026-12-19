@@ -1,4 +1,6 @@
-import type { Backup, BackupComparison, ValidationIssue } from '@filecab/contracts';
+import type { Backup, BackupComparison } from '@filecab/contracts';
+
+export { BackupValidationError } from '@filecab/contracts';
 
 /** Shows the effect of a restore and confirms that exact backup and library revision. */
 export interface BackupRestorePreview {
@@ -11,12 +13,4 @@ export interface BackupRestorePreview {
 export interface BackupRepository {
   exportBackup(): Promise<Backup>;
   previewRestore(text: string): Promise<BackupRestorePreview>;
-}
-
-/** Reports backup errors with their entry index and field path. The library does not change. */
-export class BackupValidationError extends Error {
-  constructor(readonly issues: ValidationIssue[]) {
-    super('Backup validation failed');
-    this.name = 'BackupValidationError';
-  }
 }

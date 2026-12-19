@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { choose } from './fixtures/select';
+import { publicLibraryResponse } from './fixtures/public-library';
+import { API_HEADERS, emptyPull, preflight } from './fixtures/api';
 import { Category, Status, emptySnapshot } from '../../packages/contracts/src/index';
 
 test('website bootstraps without extension APIs or console errors', async ({ page }) => {
@@ -36,7 +38,9 @@ test('signing out clears account state across website tabs', async ({ page, cont
     return route.fulfill({
       status: signedIn ? 200 : 401,
       headers,
-      json: signedIn ? { schemaVersion: 1, ownerId: 'fixture-owner' } : { code: 'UNAUTHORIZED' },
+      json: signedIn
+        ? { schemaVersion: 1, ownerId: '0f1e2d3c-0000-4000-8000-000000000001' }
+        : { code: 'UNAUTHORIZED' },
     });
   });
   await page.goto('/settings');
@@ -74,7 +78,9 @@ test('deleting all data needs a confirmation, keeps data after a failure and sig
     return route.fulfill({
       status: signedIn ? 200 : 401,
       headers,
-      json: signedIn ? { schemaVersion: 1, ownerId: 'fixture-owner' } : { code: 'UNAUTHORIZED' },
+      json: signedIn
+        ? { schemaVersion: 1, ownerId: '0f1e2d3c-0000-4000-8000-000000000001' }
+        : { code: 'UNAUTHORIZED' },
     });
   });
   await page.goto('/settings');
@@ -160,7 +166,7 @@ test('mockup library renders actual snapshot cards, filters, pagination and post
 }) => {
   const entries = Array.from({ length: 15 }, (_, index) => ({
     schemaVersion: 1,
-    entryId: `fixture-${index}`,
+    entryId: `0f1e2d3c-0000-4000-8000-${String(index).padStart(12, '0')}`,
     catalogId: null,
     category: Category.Anime,
     userTitle: `Saved title ${index + 1}`,
@@ -182,21 +188,24 @@ test('mockup library renders actual snapshot cards, filters, pagination and post
     deleted: false,
   }));
   await context.route('https://posters.test/**', (route) => route.fulfill({ status: 404 }));
-  let snapshotReads = 0;
+  let pulls = 0;
   await context.route('http://127.0.0.1:3001/api/v1/**', async (route) => {
-    if (route.request().url().endsWith('/library')) snapshotReads++;
+    if (await preflight(route)) return;
 
-    const headers = {
-      'Access-Control-Allow-Origin': 'http://127.0.0.1:5173',
-      'Access-Control-Allow-Credentials': 'true',
-    };
+    const headers = API_HEADERS;
+
+    if (route.request().url().endsWith('/replication/pull')) {
+      pulls++;
+
+      return emptyPull(route);
+    }
 
     if (route.request().url().endsWith('/list-sync'))
       return route.fulfill({ headers, json: { schemaVersion: 1, providers: [] } });
 
     const data = route.request().url().endsWith('/library')
       ? { schemaVersion: 1, revision: '1', entries }
-      : { schemaVersion: 1, ownerId: 'mockup-owner' };
+      : { schemaVersion: 1, ownerId: '0f1e2d3c-0000-4000-8000-000000000002' };
     await route.fulfill({ headers, json: data });
   });
   // The default page size fills the result region: two rows of three cards in a 1192 × 554 window.
@@ -258,10 +267,11 @@ test('mockup library renders actual snapshot cards, filters, pagination and post
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Account', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Sync now', exact: true })).toBeEnabled();
-  const previousReads = snapshotReads;
+  // The library is local. Sync now pulls the server changes instead of the complete library.
+  const previousPulls = pulls;
   await page.getByRole('button', { name: 'Sync now', exact: true }).click();
-  await expect.poll(() => snapshotReads).toBeGreaterThan(previousReads);
-  await expect(page.getByText('Last library refresh:', { exact: false })).toBeVisible();
+  await expect.poll(() => pulls).toBeGreaterThan(previousPulls);
+  await expect(page.getByText('Last successful sync:', { exact: false })).toBeVisible();
   await page.screenshot({ path: 'test-results/settings-website-light.png', fullPage: true });
 
   await page
@@ -279,10 +289,11 @@ test('website snapshot errors remain distinct from an empty library and can be r
 }) => {
   let available = false;
   await context.route('http://127.0.0.1:3001/api/v1/**', async (route) => {
-    const headers = {
-      'Access-Control-Allow-Origin': 'http://127.0.0.1:5173',
-      'Access-Control-Allow-Credentials': 'true',
-    };
+    if (await preflight(route)) return;
+
+    if (route.request().url().endsWith('/replication/pull')) return emptyPull(route);
+
+    const headers = API_HEADERS;
 
     if (route.request().url().endsWith('/library')) {
       await route.fulfill({
@@ -294,7 +305,10 @@ test('website snapshot errors remain distinct from an empty library and can be r
       return;
     }
 
-    await route.fulfill({ headers, json: { schemaVersion: 1, ownerId: 'retry-owner' } });
+    await route.fulfill({
+      headers,
+      json: { schemaVersion: 1, ownerId: '0f1e2d3c-0000-4000-8000-000000000003' },
+    });
   });
   await page.goto('/library/anime');
   await expect(page.getByRole('alert')).toContainText('Can’t load data');
@@ -313,10 +327,11 @@ test('the website library shows skeleton cards while it loads, without a loading
   let release!: () => void;
   const held = new Promise<void>((resolve) => (release = resolve));
   await context.route('http://127.0.0.1:3001/api/v1/**', async (route) => {
-    const headers = {
-      'Access-Control-Allow-Origin': 'http://127.0.0.1:5173',
-      'Access-Control-Allow-Credentials': 'true',
-    };
+    if (await preflight(route)) return;
+
+    if (route.request().url().endsWith('/replication/pull')) return emptyPull(route);
+
+    const headers = API_HEADERS;
 
     if (route.request().url().endsWith('/library')) {
       await held;
@@ -325,7 +340,10 @@ test('the website library shows skeleton cards while it loads, without a loading
       return;
     }
 
-    await route.fulfill({ headers, json: { schemaVersion: 1, ownerId: 'loading-owner' } });
+    await route.fulfill({
+      headers,
+      json: { schemaVersion: 1, ownerId: '0f1e2d3c-0000-4000-8000-000000000004' },
+    });
   });
   await page.goto('/library/anime');
   const loading = page.getByRole('status', { name: 'Loading your library…' });
@@ -345,25 +363,18 @@ test('the website library shows skeleton cards while it loads, without a loading
   await expect(page.getByText('Your library is empty.', { exact: false })).toBeVisible();
 });
 
-test('a signed-out website library asks to sign in and opens Settings', async ({
+test('a signed-out visitor uses a guest library on the device and Settings asks to sign in to sync', async ({
   page,
   context,
 }) => {
   await context.route('http://127.0.0.1:3001/api/v1/**', async (route) => {
-    await route.fulfill({
-      status: 401,
-      headers: {
-        'Access-Control-Allow-Origin': 'http://127.0.0.1:5173',
-        'Access-Control-Allow-Credentials': 'true',
-      },
-      json: { code: 'UNAUTHORIZED' },
-    });
+    await route.fulfill({ status: 401, headers: API_HEADERS, json: { code: 'UNAUTHORIZED' } });
   });
   await page.goto('/library/anime');
-  await expect(page.getByRole('heading', { name: 'You’re not signed in' })).toBeVisible();
-  await expect(page.getByText('Your library is empty.', { exact: false })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Go to Settings', exact: true }).click();
-  await expect(page).toHaveURL(/\/settings$/);
+  await expect(page.getByText('Your library is empty.', { exact: false })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'You’re not signed in' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await expect(page.getByText('Sign in to sync your library.')).toBeVisible();
 });
 
 test('a public library page is read-only, counts titles, copies its link; Settings saves the username', async ({
@@ -395,18 +406,12 @@ test('a public library page is read-only, counts titles, copies its link; Settin
 
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
 
-    if (path === '/api/v1/public/libraries/anna')
-      return route.fulfill({
-        headers,
-        json: {
-          schemaVersion: 1,
-          username: 'anna',
-          entries: [
-            publicEntry('Public anime', Category.Anime),
-            publicEntry('Public film', Category.Films),
-          ],
-        },
-      });
+    const shared = publicLibraryResponse(new URL(request.url()), 'anna', [
+      publicEntry('Public anime', Category.Anime),
+      publicEntry('Public film', Category.Films),
+    ]);
+
+    if (shared) return route.fulfill({ headers, json: shared });
 
     if (path.startsWith('/api/v1/public/libraries/'))
       return route.fulfill({ status: 404, headers, json: { code: 'NOT_FOUND' } });
@@ -435,7 +440,9 @@ test('a public library page is read-only, counts titles, copies its link; Settin
     return route.fulfill({
       status: signedIn ? 200 : 401,
       headers,
-      json: signedIn ? { schemaVersion: 1, ownerId: 'public-owner' } : { code: 'UNAUTHORIZED' },
+      json: signedIn
+        ? { schemaVersion: 1, ownerId: '0f1e2d3c-0000-4000-8000-000000000005' }
+        : { code: 'UNAUTHORIZED' },
     });
   });
 
@@ -525,6 +532,110 @@ test('a public library page is read-only, counts titles, copies its link; Settin
   await expect(page.getByText('Public access is off.')).toBeVisible();
 });
 
+test('a public library searches, filters and paginates on the server', async ({
+  page,
+  context,
+}) => {
+  const headers = {
+    'Access-Control-Allow-Origin': 'http://127.0.0.1:5173',
+    'Access-Control-Allow-Credentials': 'true',
+    'Access-Control-Allow-Headers': 'X-Filecab-Request,Content-Type',
+  };
+  const shared = Array.from({ length: 25 }, (_, index) => ({
+    category: Category.Anime,
+    userTitle: `Shared title ${index + 1}`,
+    status: index % 5 === 0 ? Status.Process : Status.Planned,
+    rating: 0,
+    progress: 0,
+    snapshot: { ...emptySnapshot(), genres: index % 2 ? [] : ['action'] },
+    createdAt: `2026-10-${String(index + 1).padStart(2, '0')}T00:00:00.000Z`,
+    updatedAt: '2026-11-01T00:00:00.000Z',
+  }));
+  const requests: URL[] = [];
+  await context.route('http://127.0.0.1:3001/api/v1/**', async (route) => {
+    const url = new URL(route.request().url());
+
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+
+    const json = publicLibraryResponse(url, 'anna', shared);
+
+    if (!json) return route.fulfill({ status: 401, headers, json: { code: 'UNAUTHORIZED' } });
+
+    requests.push(url);
+
+    return route.fulfill({ headers, json });
+  });
+  const pages = () => requests.filter((url) => url.pathname.endsWith('/entries'));
+  const counts = () => requests.filter((url) => url.pathname.endsWith('/count'));
+  const titles = page.locator('.library-card__title');
+
+  // A genre that the category does not have leaves the URL after the first page returns.
+  await page.goto('/u/anna?genre=unknown&view=list');
+  await expect(titles.first()).toHaveText('Shared title 25');
+  await expect(page).not.toHaveURL(/genre=/);
+  const first = pages()[0]!.searchParams;
+  expect(first.get('category')).toBe('anime');
+  expect(first.get('locale')).toBe('en');
+  expect(first.get('page')).toBe('1');
+  expect(Number(first.get('size'))).toBeGreaterThan(0);
+  // The first request already has the measured page size, so no request with a guessed size starts.
+  expect(new Set(pages().map((url) => url.searchParams.get('size')))).toEqual(
+    new Set([first.get('size')]),
+  );
+  expect(first.has('view')).toBe(false);
+
+  // The server searches. The browser shows its page.
+  const search = page.getByRole('searchbox', { name: 'Search anna’s library' });
+  await search.pressSequentially('title 1');
+  await expect(page).toHaveURL(/q=title\+1/);
+  await expect(titles.first()).toHaveText('Shared title 19');
+  expect(
+    pages()
+      .map((url) => url.searchParams.get('q'))
+      .filter(Boolean),
+  ).toEqual(['title 1']);
+  await page.getByRole('searchbox', { name: 'Search anna’s library' }).fill('');
+
+  // The filter panel asks the server for the count of its draft.
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'Filters & sort' });
+  await sheet
+    .getByRole('group', { name: 'Status' })
+    .getByRole('button', { name: 'Watching' })
+    .click();
+  await sheet.getByRole('button', { name: 'Show 5 titles', exact: true }).click();
+  expect(counts().at(-1)!.searchParams.getAll('status')).toEqual(['process']);
+  await expect(page).toHaveURL(/status=process/);
+  await expect(titles).toHaveText([
+    'Shared title 21',
+    'Shared title 16',
+    'Shared title 11',
+    'Shared title 6',
+    'Shared title 1',
+  ]);
+
+  // The next page is a new server request.
+  await page.goto('/u/anna');
+  await expect(titles.first()).toHaveText('Shared title 25');
+  await page.getByRole('button', { name: 'Next page', exact: true }).click();
+  await expect(page).toHaveURL(/page=2/);
+  await expect.poll(() => pages().at(-1)!.searchParams.get('page')).toBe('2');
+
+  // The mobile list requests the next page at its end and shows the pages together.
+  await page.setViewportSize({ width: 390, height: 844 });
+  requests.length = 0;
+  await page.goto('/u/anna?page=500');
+  const items = page.locator('.mobile-entry');
+  await expect(items).toHaveCount(20);
+  // Strict Mode can cancel and restart the initial request.
+  expect(new Set(pages().map((url) => url.searchParams.get('page')))).toEqual(new Set(['1']));
+  requests.length = 0;
+  await page.getByRole('status', { name: 'Loading more titles…' }).scrollIntoViewIfNeeded();
+  await expect(items).toHaveCount(25);
+  await expect(items.last()).toContainText('Shared title 1');
+  expect(pages().map((url) => url.searchParams.get('page'))).toEqual(['2']);
+});
+
 /** Builds one library of the public libraries list. */
 function publicSummary(username: string, watching: string | null = null) {
   return {
@@ -553,8 +664,9 @@ test('the public libraries page searches, sorts, loads more and opens a library'
 
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
 
-    if (url.pathname === '/api/v1/public/libraries/anna')
-      return route.fulfill({ headers, json: { schemaVersion: 1, username: 'anna', entries: [] } });
+    const shared = publicLibraryResponse(url, 'anna', []);
+
+    if (shared) return route.fulfill({ headers, json: shared });
 
     if (url.pathname !== '/api/v1/public/libraries')
       return route.fulfill({ status: 401, headers, json: { code: 'UNAUTHORIZED' } });
@@ -667,7 +779,10 @@ for (const viewport of [
         return route.fulfill({ headers, json: { schemaVersion: 1, username: null } });
 
       if (path.startsWith('/api/v1/auth/'))
-        return route.fulfill({ headers, json: { schemaVersion: 1, ownerId: 'share-owner' } });
+        return route.fulfill({
+          headers,
+          json: { schemaVersion: 1, ownerId: '0f1e2d3c-0000-4000-8000-000000000006' },
+        });
 
       return route.fulfill({ status: 503, headers, json: { code: 'SERVICE_UNAVAILABLE' } });
     });

@@ -5,19 +5,7 @@ import {
   type SyncDiagnostic,
 } from '@filecab/contracts';
 import { browser } from 'wxt/browser';
-import { SYNC_DIAGNOSTIC_PREFIX } from './sync-diagnostics';
-
-/** Carries safe retry/reset/account failure information without private server payloads. */
-export class SyncError extends Error {
-  readonly diagnostic: SyncDiagnostic;
-  constructor(
-    readonly code: ApiErrorCode | SyncErrorCode,
-    diagnostic: Omit<SyncDiagnostic, 'code'> = {},
-  ) {
-    super(SYNC_DIAGNOSTIC_PREFIX + JSON.stringify({ ...diagnostic, code }));
-    this.diagnostic = { ...diagnostic, code };
-  }
-}
+import { SyncError, type SyncRequest } from '@filecab/local-library';
 
 /** Sends an allowlisted request through the worker without exposing reusable credentials. */
 async function bridgeRequest<T>(
@@ -47,13 +35,8 @@ async function bridgeRequest<T>(
 }
 
 /** Sends a replication request of the linked account through the worker. */
-export function syncRequest<T>(
-  ownerId: string,
-  operation: SyncOperation.Snapshot | SyncOperation.Pull | SyncOperation.Push,
-  body?: unknown,
-): Promise<T> {
-  return bridgeRequest<T>(ownerId, operation, body);
-}
+export const syncRequest: SyncRequest = (ownerId, operation, body) =>
+  bridgeRequest(ownerId, operation, body);
 
 /** Reads or saves the public library username of the linked account through the worker. */
 export function accountRequest<T>(

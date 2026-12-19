@@ -1,6 +1,6 @@
+import { SortDirection } from '@filecab/contracts';
 import { useTranslation } from 'react-i18next';
 import { parseOrder } from '../domain/catalog-order';
-import { SortDirection } from '../models/sort-direction';
 import {
   DEFAULT_DIRECTION_LABELS,
   DIRECTION_LABELS,

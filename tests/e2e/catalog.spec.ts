@@ -1,7 +1,6 @@
 import { expect, test, type BrowserContext } from '@playwright/test';
 import {
   emptySnapshot,
-  mergedLink,
   Category,
   CatalogMatchJobState,
   CatalogMatchOutcome,
@@ -11,7 +10,6 @@ import {
   type CatalogRecord,
   type Entry,
   type Genre,
-  type LibraryMutationPreview,
 } from '../../packages/contracts/src/index';
 import { cardAction } from './fixtures/library';
 import { choose } from './fixtures/select';
@@ -19,6 +17,11 @@ import { choose } from './fixtures/select';
 const timestamp = '2026-11-14T00:00:00.000Z';
 const catalogId = 'ab13b77a-a016-4fe7-a0d8-25c1119af301';
 const manualId = 'ab13b77a-a016-4fe7-a0d8-25c1119af302';
+
+/** Builds a fixed UUID for fixture entries and catalog items. Storage accepts only UUIDs. */
+function fixtureId(group: number, index: number): string {
+  return `ab13b77a-a016-4fe7-a0d${group}-${String(index).padStart(12, '0')}`;
+}
 
 /** Builds a provider-neutral result without a synthetic exact page count. */
 function record(title = 'Catalog title'): CatalogRecord {
@@ -69,9 +72,11 @@ async function backend(context: BrowserContext, initial: Entry[] = []) {
     ordering: ['year-desc'],
     searchOrdering: [] as string[],
     searches: [] as URL[],
+    /** Counts the entries that replication created on the server. */
     saves: 0,
+    /** Replication pushes fail with a server error. */
     failSave: false,
-    /** Entry updates wait for this promise before the server handles them. */
+    /** Replication pushes wait for this promise before the server handles them. */
     hold: null as Promise<void> | null,
     conflictOnce: false,
     reads: 0,
@@ -79,10 +84,17 @@ async function backend(context: BrowserContext, initial: Entry[] = []) {
     failSearch: false,
     holdCapabilities: null as Promise<void> | null,
     holdSearch: null as Promise<void> | null,
-    previews: 0,
-    applies: 0,
     matchJobs: [] as CatalogMatchJob[],
     genres: [] as Genre[],
+    /** The server revision of the library. Each accepted change gets the next revision. */
+    revision: 1,
+    changed: new Map<string, number>(initial.map((entry) => [entry.entryId, 1])),
+  };
+  /** Stores a server change with the next library revision. */
+  const store = (entry: Entry) => {
+    state.revision += 1;
+    state.changed.set(entry.entryId, state.revision);
+    state.entries = [...state.entries.filter((item) => item.entryId !== entry.entryId), entry];
   };
   await context.route('http://127.0.0.1:3001/api/v1/**', async (route) => {
     const url = new URL(route.request().url());
@@ -97,7 +109,7 @@ async function backend(context: BrowserContext, initial: Entry[] = []) {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ headers, status: 204 });
 
     if (url.pathname.endsWith('/auth/me'))
-      return json({ schemaVersion: 1, ownerId: 'website-owner' });
+      return json({ schemaVersion: 1, ownerId: '0f1e2d3c-0000-4000-8000-000000000007' });
 
     if (url.pathname.endsWith('/catalog/capabilities')) {
       await state.holdCapabilities;
@@ -147,132 +159,83 @@ async function backend(context: BrowserContext, initial: Entry[] = []) {
     if (url.pathname.endsWith('/library/catalog-match'))
       return json({ schemaVersion: 1, jobs: state.matchJobs });
 
-    if (url.pathname.endsWith('/library')) {
-      state.reads += 1;
+    if (url.pathname.endsWith('/replication/pull')) {
+      const input = route.request().postDataJSON();
+      const since = Number(input.checkpoint?.cursor ?? 0);
+      const documents = state.entries
+        .filter((entry) => (state.changed.get(entry.entryId) ?? 0) > since)
+        .sort((a, b) => state.changed.get(a.entryId)! - state.changed.get(b.entryId)!)
+        .slice(0, input.limit);
+      const last = documents.at(-1);
 
       return json({
         schemaVersion: 1,
-        revision: '1',
-        entries: state.entries.filter((entry) => !entry.deleted),
+        documents,
+        checkpoint: {
+          cursor: String(last ? state.changed.get(last.entryId) : since),
+          entryId: last?.entryId ?? null,
+        },
+        hasMore: false,
       });
     }
 
-    if (url.pathname.endsWith('/library/catalog/preview')) {
-      state.previews += 1;
-      const input = route.request().postDataJSON();
-      const current = state.entries.find((entry) => entry.entryId === input.entryId)!;
-      const other = state.entries.find((entry) => entry.entryId === input.mergeEntryId);
-      const proposed = {
-        ...current,
-        ...input.fields,
-        catalogId,
-        sources: other ? mergedLink(current, other) : current.sources,
-      };
-      const preview: LibraryMutationPreview = {
-        schemaVersion: 1,
-        previewToken: 'fixture-token',
-        expiresAt: '2099-01-01T00:00:00.000Z',
-        changes: [
-          { before: current as never, proposed },
-          ...(other ? [{ before: other as never, proposed: { ...other, deleted: true } }] : []),
-        ],
-      };
-
-      return json(preview);
-    }
-
-    if (url.pathname.endsWith('/library/catalog/apply')) {
-      state.applies += 1;
-      const input = route.request().postDataJSON();
-      const current = state.entries.find((entry) => entry.entryId === input.entryId)!;
-      const other = state.entries.find((entry) => entry.entryId === input.mergeEntryId);
-      state.entries = state.entries
-        .filter((entry) => entry.entryId !== other?.entryId)
-        .map((entry) =>
-          entry.entryId === current.entryId
-            ? {
-                ...entry,
-                ...input.fields,
-                catalogId,
-                sources: other ? mergedLink(entry, other) : entry.sources,
-                serverVersion: '2',
-              }
-            : entry,
-        );
-
-      return json({ schemaVersion: 1, entries: state.entries });
-    }
-
-    if (route.request().method() === 'GET' && url.pathname.includes('/library/entries/')) {
-      const found = state.entries.find((entry) => entry.entryId === url.pathname.split('/').at(-1));
-
-      return json(found ?? {}, found ? 200 : 404);
-    }
-
-    const deleting = route.request().method() === 'DELETE';
-    const restoring = url.pathname.endsWith('/restore');
-
-    if ((deleting || restoring) && url.pathname.includes('/library/entries/')) {
-      const input = route.request().postDataJSON();
-      const id = url.pathname.split('/').at(restoring ? -2 : -1);
-      const entry = state.entries.find((item) => item.entryId === id)!;
-      expect(input.expectedVersion).toBe(entry.serverVersion);
-      Object.assign(entry, {
-        deleted: deleting,
-        serverVersion: String(Number(entry.serverVersion) + 1),
-      });
-
-      return json(entry);
-    }
-
-    if (route.request().method() === 'PATCH' && url.pathname.includes('/library/entries/')) {
+    if (url.pathname.endsWith('/replication/push')) {
       await state.hold;
 
       if (state.failSave) return json({ code: 'SERVICE_UNAVAILABLE' }, 503);
 
       const input = route.request().postDataJSON();
-      const entry = state.entries.find((item) => item.entryId === url.pathname.split('/').at(-1))!;
+      const conflicts: unknown[] = [];
 
-      if (state.conflictOnce) {
-        state.conflictOnce = false;
-        entry.serverVersion = String(Number(entry.serverVersion) + 1);
+      for (const { assumedMaster, proposed } of input.rows as {
+        assumedMaster: Entry | null;
+        proposed: Entry;
+      }[]) {
+        const current = state.entries.find((entry) => entry.entryId === proposed.entryId);
 
-        return json({ code: 'CONFLICT' }, 409);
+        if (state.conflictOnce && current) {
+          state.conflictOnce = false;
+          store({ ...current, serverVersion: String(Number(current.serverVersion) + 1) });
+          conflicts.push({
+            entryId: current.entryId,
+            reason: 'VERSION',
+            serverDocument: state.entries.at(-1),
+          });
+          continue;
+        }
+
+        if (current && assumedMaster?.serverVersion !== current.serverVersion) {
+          conflicts.push({ entryId: current.entryId, reason: 'VERSION', serverDocument: current });
+          continue;
+        }
+
+        if (!current) state.saves += 1;
+
+        store({
+          ...proposed,
+          snapshot: proposed.snapshot ?? current?.snapshot ?? record().snapshot,
+          serverVersion: String(Number(current?.serverVersion ?? 0) + 1),
+        });
       }
 
-      expect(input.expectedVersion).toBe(entry.serverVersion);
-      const { expectedVersion: _version, sourceUrls, ...fields } = input;
-      Object.assign(entry, {
-        ...fields,
-        ...(sourceUrls?.length === 0 ? { sources: [] } : {}),
-        serverVersion: String(Number(entry.serverVersion) + 1),
-      });
-
-      return json(entry);
-    }
-
-    if (url.pathname.endsWith('/library/entries')) {
-      state.saves += 1;
-
-      if (state.failSave) return json({ code: 'SERVICE_UNAVAILABLE' }, 503);
-
-      const input = route.request().postDataJSON();
-      const entry = {
-        ...saved(input.entryId, input.catalogId),
-        ...input,
-        snapshot: record().snapshot,
-        sources: [],
-      };
-      delete entry.sourceUrls;
-      state.entries.push(entry);
-
+      // The server stores the rows, but the response never reaches the client.
       if (state.lostCreateResponse) {
         state.lostCreateResponse = false;
 
         return route.abort('failed');
       }
 
-      return json(entry, 201);
+      return json({ schemaVersion: 1, conflicts });
+    }
+
+    if (url.pathname.endsWith('/library')) {
+      state.reads += 1;
+
+      return json({
+        schemaVersion: 1,
+        revision: String(state.revision),
+        entries: state.entries.filter((entry) => !entry.deleted),
+      });
     }
 
     return json({}, 404);
@@ -281,7 +244,7 @@ async function backend(context: BrowserContext, initial: Entry[] = []) {
   return state;
 }
 
-test('website editor keeps a conflicted draft, removes the link, deletes with Undo and restores the entry', async ({
+test('website editor saves on the device, removes the link, deletes with Undo and uploads each change', async ({
   page,
   context,
 }) => {
@@ -313,25 +276,13 @@ test('website editor keeps a conflicted draft, removes the link, deletes with Un
   await expect(save).toBeEnabled();
   expect(state.entries[0].rating).toBe(9);
   await page.getByLabel('Comment', { exact: true }).fill('Changed on the website');
-  state.conflictOnce = true;
-  const reads = state.reads;
-  await save.click();
-  await expect(page.getByRole('alert')).toContainText('changed in another window');
-  await expect(page.getByLabel('Comment', { exact: true })).toHaveValue('Changed on the website');
-  await expect(save).toBeDisabled();
-  await expect.poll(() => state.reads).toBeGreaterThan(reads);
-  await page.getByRole('button', { name: 'Use current versions and keep my draft' }).click();
   await save.click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect
     .poll(() => state.entries[0])
-    .toMatchObject({
-      comment: 'Changed on the website',
-      rating: 0,
-      serverVersion: '3',
-    });
-  // Saves, deletes and Undo put the returned entry into the cache without a library read.
-  const readsAfterConflict = state.reads;
+    .toMatchObject({ comment: 'Changed on the website', rating: 0, serverVersion: '2' });
+  // Saves, deletes and Undo write the device library. Replication uploads them without a read.
+  const readsAfterSave = state.reads;
   await card.getByRole('button', { name: 'Edit', exact: true }).press('Enter');
   await expect(page.getByRole('link', { name: `https://watch.test/${manualId}` })).toBeVisible();
   await page.getByRole('button', { name: 'Remove link', exact: true }).click();
@@ -346,15 +297,42 @@ test('website editor keeps a conflicted draft, removes the link, deletes with Un
   await expect(page.locator('.library-card:visible')).toHaveCount(0);
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(page.locator('.library-card__title:visible')).toHaveText('Catalog title');
-  await expect.poll(() => state.entries[0]).toMatchObject({ deleted: false, serverVersion: '6' });
+  await expect.poll(() => state.entries[0]).toMatchObject({ deleted: false, sources: [] });
   await page.waitForTimeout(300);
-  expect(state.reads).toBe(readsAfterConflict);
+  expect(state.reads).toBe(readsAfterSave);
 });
 
-test('website changes show before the server answers and a rejected save opens the editor again', async ({
+test('a server conflict keeps the server copy and the rejected edit for review in Settings', async ({
   page,
   context,
 }) => {
+  const state = await backend(context, [saved()]);
+  await page.goto('/library/films');
+  const card = page.locator('.library-card:visible').first();
+  await card.locator('.library-card__artwork').click();
+  const editor = page.getByRole('dialog', { name: 'Edit entry', exact: true });
+  await editor.getByLabel('Comment', { exact: true }).fill('Rejected by the server');
+  state.conflictOnce = true;
+  await editor.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(editor).toHaveCount(0);
+  await expect
+    .poll(() => state.entries[0])
+    .toMatchObject({
+      comment: 'Keep private notes',
+      serverVersion: '2',
+    });
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await expect(page.getByText('1 saved edit needs review.')).toBeVisible();
+  await page.getByText('Rejected local edit:', { exact: false }).click();
+  await page.getByRole('button', { name: 'Reapply this saved edit', exact: true }).click();
+  await expect.poll(() => state.entries[0].comment).toBe('Rejected by the server');
+});
+
+test('website changes save on the device at once and upload after the server answers or recovers', async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(60000);
   const state = await backend(context, [saved()]);
   await page.goto('/library/films');
   const card = page.locator('.library-card:visible').first();
@@ -374,21 +352,22 @@ test('website changes show before the server answers and a rejected save opens t
   expect(state.entries[0].rating).toBe(9);
   state.hold = null;
   release();
-  // The second change waits for the first and uses the version that the first returned.
-  await expect.poll(() => state.entries[0]).toMatchObject({ rating: 7, serverVersion: '3' });
+  await expect.poll(() => state.entries[0].rating).toBe(7);
   await expect(trigger).toHaveText('7 / 10');
 
+  // A failed upload keeps the saved change on the device and retries it.
   state.failSave = true;
   await card.locator('.library-card__artwork').click();
   const editor = page.getByRole('dialog', { name: 'Edit entry', exact: true });
   await editor.getByLabel('Comment', { exact: true }).fill('Kept after a failure');
   await editor.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(editor.getByRole('alert')).toContainText('Save failed');
-  await expect(editor.getByLabel('Comment', { exact: true })).toHaveValue('Kept after a failure');
-  state.failSave = false;
-  await editor.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(editor).toHaveCount(0);
-  await expect.poll(() => state.entries[0].comment).toBe('Kept after a failure');
+  await page.waitForTimeout(500);
+  expect(state.entries[0].comment).toBe('Keep private notes');
+  state.failSave = false;
+  await expect
+    .poll(() => state.entries[0].comment, { timeout: 30000 })
+    .toBe('Kept after a failure');
 });
 
 test('entry editor stacks its fields and keeps actions visible in a short viewport', async ({
@@ -515,6 +494,8 @@ test('selecting a result prepares an unsaved editor, changes the status and save
   const card = page.locator('.catalog-page .library-card');
   await expect(card).toBeVisible();
   await expect(card.locator('summary')).toHaveCount(0);
+  // The card opens the editor only after the local library opens and enables Add.
+  await expect(card.getByRole('button', { name: 'Add title', exact: true })).toBeEnabled();
   await card.locator('.library-card__artwork').click();
   const editor = page.getByRole('dialog', { name: 'Add title' });
   // A catalog draft shows the catalog title as read-only text, without a Title field.
@@ -551,37 +532,28 @@ test('selecting a result prepares an unsaved editor, changes the status and save
   expect(state.entries[0]).toMatchObject({ status: Status.Process, progress: 3, sources: [] });
 });
 
-test('direct Add retries failures and switches the retained result to personal rating controls', async ({
+test('direct Add saves on the device, switches the result to personal rating controls and uploads after a failure', async ({
   page,
   context,
 }) => {
+  test.setTimeout(60000);
   const state = await backend(context);
   state.failSave = true;
   await page.goto('/catalog/films');
   const card = page.locator('.catalog-page .library-card');
   await card.getByRole('button', { name: 'Add title', exact: true }).click();
-  await expect(card.getByRole('alert')).toContainText('Save failed');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  expect(state.entries).toHaveLength(0);
-  state.failSave = false;
-  await card.getByRole('button', { name: 'Add title', exact: true }).click();
   await expect(card.getByLabel('Rating', { exact: true })).toHaveText('Unrated');
   await expect(card.getByRole('button', { name: 'Add title', exact: true })).toHaveCount(0);
   await expect(card.locator('.library-card__title')).toHaveText('Catalog title');
-  // The card shows the entry before the server stores it.
-  await expect.poll(() => state.entries).toHaveLength(1);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(state.entries).toHaveLength(0);
+  state.failSave = false;
+  await expect.poll(() => state.entries, { timeout: 30000 }).toHaveLength(1);
   expect(state.entries[0]).toMatchObject({ status: Status.Planned, rating: 0, progress: 0 });
-  state.failSave = true;
   await card.getByLabel('Rating', { exact: true }).click();
   const picker = page.getByRole('dialog', { name: 'Your rating', exact: true });
   await picker.getByRole('button', { name: '8', exact: true }).click();
-  // The picker closes at once. A rejected change rolls back and shows an error toast.
   await expect(picker).toHaveCount(0);
-  await expect(page.getByRole('alert').filter({ hasText: 'Save failed' })).toBeVisible();
-  await expect(card.getByLabel('Rating', { exact: true })).toHaveText('Unrated');
-  state.failSave = false;
-  await card.getByLabel('Rating', { exact: true }).click();
-  await picker.getByRole('button', { name: '8', exact: true }).click();
   await expect(card.getByLabel('Rating', { exact: true })).toHaveText('8 / 10');
   await expect.poll(() => state.entries[0].rating).toBe(8);
   expect(state.entries).toHaveLength(1);
@@ -636,19 +608,26 @@ test('manual-to-saved catalog merge requires preview, keeps the manual UUID and 
   const preview = page.getByRole('region', { name: 'Association preview' });
   await expect(preview).toBeVisible();
   await expect(preview.getByText(donor.sources[0]!.originalUrl).first()).toBeVisible();
-  expect(state.applies).toBe(0);
   await page.getByRole('button', { name: 'Confirm association' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  expect(state.entries).toHaveLength(1);
-  expect(state.entries[0]).toMatchObject({
-    entryId: manual.entryId,
-    createdAt: manual.createdAt,
-    comment: manual.comment,
-    progress: 12,
-    rating: 9,
-    catalogId,
-    sources: donor.sources,
-  });
+  // The merge runs on the device. Replication uploads the survivor and the deleted donor.
+  const active = () => state.entries.filter((entry) => !entry.deleted);
+  await expect.poll(() => active().length).toBe(1);
+  await expect
+    .poll(() => state.entries.find((entry) => entry.entryId === donor.entryId)?.deleted)
+    .toBe(true);
+  // The survivor can upload in a later push than the donor tombstone.
+  await expect
+    .poll(() => active()[0])
+    .toMatchObject({
+      entryId: manual.entryId,
+      createdAt: manual.createdAt,
+      comment: manual.comment,
+      progress: 12,
+      rating: 9,
+      catalogId,
+      sources: donor.sources,
+    });
 });
 
 test('a catalog data item opens a dialog that links the entry through the editor', async ({
@@ -731,8 +710,7 @@ test('a catalog data item opens a dialog that links the entry through the editor
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Association preview' })).toHaveCount(0);
-  expect(state.applies).toBe(1);
-  expect(state.entries[0]).toMatchObject({ entryId: manual.entryId, catalogId });
+  await expect.poll(() => state.entries[0]).toMatchObject({ entryId: manual.entryId, catalogId });
   // A linked entry leaves the list.
   await expect(item).toHaveCount(0);
 });
@@ -770,12 +748,12 @@ test('the catalog data dialog deletes the title with Undo', async ({ page, conte
     .getByRole('button', { name: 'Delete library entry' })
     .click();
   await expect(dialog).toHaveCount(0);
-  expect(state.entries[0]!.deleted).toBe(true);
+  await expect.poll(() => state.entries[0]!.deleted).toBe(true);
   await expect(item).toHaveCount(0);
   // Undo restores the entry, and the item can be resolved again.
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(item).toBeVisible();
-  expect(state.entries[0]!.deleted).toBe(false);
+  await expect.poll(() => state.entries[0]!.deleted).toBe(false);
 });
 
 test('a lost create response and duplicate submit do not create duplicate entries', async ({
@@ -793,6 +771,8 @@ test('a lost create response and duplicate submit do not create duplicate entrie
     });
   await expect(page.locator('.catalog-page .fc-rating-picker__trigger')).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect.poll(() => state.entries).toHaveLength(1);
+  await page.waitForTimeout(500);
   expect(state.saves).toBe(1);
   expect(state.entries).toHaveLength(1);
   // A film has no episodes, so its saved card has no progress control.
@@ -824,7 +804,7 @@ test('library and catalog cards share progress, status and category view control
   await page.setViewportSize({ width: 1660, height: 950 });
   await page.emulateMedia({ colorScheme: 'dark' });
   const entries = Array.from({ length: 9 }, (_, index) => ({
-    ...saved(`entry-${index}`, `catalog-${index}`),
+    ...saved(fixtureId(1, index), fixtureId(2, index)),
     // TV series track episodes. Films have no progress control.
     category: Category.Tv,
     userTitle: [
@@ -911,7 +891,7 @@ test('catalog shows a bottom Add button, hides unknown years and averages provid
   await card.getByRole('button', { name: 'Add title', exact: true }).click();
   await expect(card.getByLabel('Rating', { exact: true })).toHaveText('Unrated');
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  expect(state.saves).toBe(1);
+  await expect.poll(() => state.saves).toBe(1);
 });
 
 test('a linked entry shows the catalog title in the interface language and the editor shows it and the description read-only', async ({
@@ -960,7 +940,7 @@ test('library list headers sort all rows and stay in sync with pagination contro
   await page.setViewportSize({ width: 1660, height: 950 });
   await page.emulateMedia({ colorScheme: 'light' });
   const entries = ['Zulu', 'Alpha', 'Bravo'].map((title, index) => ({
-    ...saved(`entry-${index}`, `catalog-${index}`),
+    ...saved(fixtureId(1, index), fixtureId(2, index)),
     // A linked entry shows the catalog title, so the sort uses the snapshot titles.
     snapshot: { ...record(title).snapshot, year: 2024 - index, episodeCount: 24 },
   }));
@@ -1148,7 +1128,7 @@ test('library details open and close for bright, dark, missing and failed poster
   await backend(
     context,
     posters.map(({ title, url }, index) => {
-      const entry = saved(`poster-${index}`);
+      const entry = saved(fixtureId(3, index));
       entry.userTitle = title;
       entry.snapshot.posterUrl = url;
       entry.snapshot.descriptions = {
