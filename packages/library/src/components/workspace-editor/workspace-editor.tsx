@@ -10,6 +10,7 @@ import {
 } from '@filecab/contracts';
 import { Button, ConfirmDialog, Icon, IconName } from '@filecab/ui';
 import { CatalogTitle } from '../catalog-title/catalog-title';
+import { EntryDescription } from '../entry-description/entry-description';
 import { ProgressControl } from '../progress-control/progress-control';
 import { RatingScale } from '../rating-scale/rating-scale';
 import { StatusChips } from '../status-chips/status-chips';
@@ -422,6 +423,7 @@ export function WorkspaceEditor({ draft, fullScreen = false }: WorkspaceEditorPr
               {t('addComment')}
             </button>
           )}
+          {snapshot && <EntryDescription snapshot={snapshot} />}
           {linkOwner && (
             <p className="workspace-editor__hint workspace-editor__hint--warning" role="status">
               {t('linkMoves', {

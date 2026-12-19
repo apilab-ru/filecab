@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { entryTitleFor, normalizeSourceUrl, titleFor } from '@filecab/contracts';
 import { Button, Icon, IconName, RatingPicker } from '@filecab/ui';
@@ -6,6 +6,8 @@ import { catalogResultState, useCatalogSelect } from '../../hooks/use-catalog-se
 import { progressChange } from '../../domain/entry-form';
 import { useEntryUpdate } from '../../hooks/use-entry-update';
 import { ProgressControl } from '../progress-control/progress-control';
+import { DetailsToggle } from '../details-toggle/details-toggle';
+import { TitleDetails } from '../title-details/title-details';
 import { StatusSelect } from '../status-select/status-select';
 import { useInterfacePreferences } from '../../hooks/use-interface-preferences';
 import { useWorkspace } from '../../hooks/use-workspace';
@@ -15,7 +17,7 @@ import './popup-card.scss';
 /**
  * Shows one title in the popup. A saved entry changes status, rating and progress directly.
  * An unsaved catalog result offers Add, which opens the editor. On the Page tab, a click on a saved
- * card links the page to that entry.
+ * card links the page to that entry. The Details button shows the details in place of the body.
  */
 export function PopupCard({ record, row: givenRow, link }: PopupCardProps) {
   const { t } = useTranslation();
@@ -29,7 +31,9 @@ export function PopupCard({ record, row: givenRow, link }: PopupCardProps) {
   const entry = row?.entry;
   const changes = useEntryUpdate(entry);
   const [failedPoster, setFailedPoster] = useState<string | null>(null);
-
+  const [details, setDetails] = useState(false);
+  const detailsId = useId();
+  const detailsToggle = useRef<HTMLButtonElement>(null);
   const snapshot = entry?.snapshot ?? record?.snapshot;
 
   if (!snapshot) return null;
@@ -55,32 +59,49 @@ export function PopupCard({ record, row: givenRow, link }: PopupCardProps) {
   const pickTitle = linksPage ? t('linkToPage') : undefined;
 
   return (
-    <li className="popup-card">
-      <button
-        type="button"
-        className="popup-card__poster-button"
-        // The title button carries the same action for keyboard and screen reader users.
-        tabIndex={-1}
-        aria-hidden="true"
-        disabled={blocked || changes.busy}
-        title={pickTitle}
-        onClick={pick}
-      >
-        {snapshot.posterUrl && failedPoster !== snapshot.posterUrl ? (
-          <img
-            className="popup-card__poster"
-            src={snapshot.posterUrl}
-            alt=""
-            loading="lazy"
-            referrerPolicy="no-referrer"
-            onError={() => setFailedPoster(snapshot.posterUrl)}
-          />
-        ) : (
-          <span className="popup-card__poster popup-card__poster--empty">
-            <Icon name={IconName.Library} />
-          </span>
-        )}
-      </button>
+    <li
+      className="popup-card"
+      onKeyDown={(event) => {
+        if (details && event.key === 'Escape') {
+          setDetails(false);
+          detailsToggle.current?.focus();
+        }
+      }}
+    >
+      <div className="popup-card__artwork">
+        <button
+          type="button"
+          className="popup-card__poster-button"
+          // The title button carries the same action for keyboard and screen reader users.
+          tabIndex={-1}
+          aria-hidden="true"
+          disabled={blocked || changes.busy}
+          title={pickTitle}
+          onClick={pick}
+        >
+          {snapshot.posterUrl && failedPoster !== snapshot.posterUrl ? (
+            <img
+              className="popup-card__poster"
+              src={snapshot.posterUrl}
+              alt=""
+              loading="lazy"
+              referrerPolicy="no-referrer"
+              onError={() => setFailedPoster(snapshot.posterUrl)}
+            />
+          ) : (
+            <span className="popup-card__poster popup-card__poster--empty">
+              <Icon name={IconName.Library} />
+            </span>
+          )}
+        </button>
+        <DetailsToggle
+          ref={detailsToggle}
+          className="popup-card__details-toggle"
+          open={details}
+          controls={detailsId}
+          onToggle={() => setDetails(!details)}
+        />
+      </div>
       <div className="popup-card__body">
         <div className="popup-card__heading">
           <button
@@ -156,6 +177,15 @@ export function PopupCard({ record, row: givenRow, link }: PopupCardProps) {
           </span>
         )}
       </div>
+      {details && (
+        <TitleDetails
+          id={detailsId}
+          title={title}
+          snapshot={snapshot}
+          comment={entry?.comment ?? ''}
+          sources={entry?.sources ?? []}
+        />
+      )}
     </li>
   );
 }

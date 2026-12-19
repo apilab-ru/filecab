@@ -914,7 +914,7 @@ test('catalog shows a bottom Add button, hides unknown years and averages provid
   expect(state.saves).toBe(1);
 });
 
-test('a linked entry shows the catalog title in the interface language and the editor shows it read-only', async ({
+test('a linked entry shows the catalog title in the interface language and the editor shows it and the description read-only', async ({
   page,
   context,
 }) => {
@@ -925,6 +925,7 @@ test('a linked entry shows the catalog title in the interface language and the e
     snapshot: {
       ...emptySnapshot(),
       titles: { en: 'Frieren', ru: 'Фрирен' },
+      descriptions: { en: 'An elf mage outlives her party.' },
     },
   };
   await backend(context, [entry]);
@@ -941,6 +942,10 @@ test('a linked entry shows the catalog title in the interface language and the e
   await expect(page.getByRole('tooltip')).toContainText('ru: Фрирен');
   await expect(title).toHaveAccessibleDescription(/ru: Фрирен/);
   await expect(editor.getByLabel('Title', { exact: true })).toHaveCount(0);
+  await expect(editor.getByRole('region', { name: 'Description' })).toHaveText(
+    /An elf mage outlives her party\./,
+  );
+  await expect(editor.getByRole('textbox', { name: 'Description' })).toHaveCount(0);
   await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
   await choose(page, 'Language', 'Русский');
   await expect(card.locator('.library-card__title')).toHaveText('Фрирен');

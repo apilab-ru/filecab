@@ -214,6 +214,7 @@ export const EN = {
   'No status': 'No status',
   Rating: 'Rating',
   Progress: 'Progress',
+  Description: 'Description',
   Comment: 'Comment',
   'Reload entry': 'Reload entry',
   'Save locally': 'Save locally',

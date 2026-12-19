@@ -72,6 +72,7 @@ Use the [popup mockup](screens/popup.png).
 - A popup card shows the poster, the title, the year and, for a saved entry, a status menu, the personal rating, episode progress with − and + buttons and a progress bar.
 - A status choice, a rating, −, + and a click on the progress bar save at once with the current entry version. A typed progress value saves on Enter or when the field loses focus. A negative or noninteger value is rejected and the saved value returns. A failed save shows an error on the card.
 - A card for an unsaved catalog result has no personal controls. Its Add title button opens the editor.
+- A popup card, saved or unsaved, has a Details button at the bottom right of the poster. It uses the same mechanic as the library cards: the details replace the card body, the poster and the Details button stay visible, and the button or Escape closes them. See [Genres and details](#genres-and-details). A popup card has no genre icons.
 - The title and the poster open the editor. On the Page tab, they link the page to a saved entry that does not hold the page URL. The save removes the link from the entry that held it. See [EDIT-04](functionality.md#5-catalog-search-editing-and-saving). A search-only page has no link, so its cards open the editor.
 - On the Page tab, a link mark shows the entry that holds the page URL. The mark has no action.
 - Page and Search share the title text and the category. The route keeps them in the path and in the `q` parameter. The Page tab fills the title from the page only when the text is empty.
@@ -159,11 +160,12 @@ Use the [entry editor mockup](screens/entry-editor.png). Add and Edit use the sa
 - Show a tooltip when the pointer is over the read-only title or when the title has keyboard focus. Show each available catalog title on a separate line with its language code. If no catalog titles are available, do not show a tooltip.
 - Below the title, show the host of the viewing link as a link after "from", the category and the year. Hide a missing part. Do not show a Category field.
 - Below that line, at the bottom of the poster height, put the progress control without a label. The progress bar spans the column. A missing episode total shows its hint below the bar.
-- Below the poster, put Status, Rating and the comment, in this order.
+- Below the poster, put Status, Rating, the comment and the description, in this order.
 - Show each status as a chip with a colored dot, including No status, which clears the status. The pressed chip is the draft status.
 - The mobile editor keeps the Progress section between Rating and the comment. See Mobile layout.
 - Show the Rating label with the draft score or Unrated, and one button for each score from 1 to 10 in one row. A click selects a score. A click on the selected score clears the rating.
 - Without a comment, show Add comment. A click shows the comment field and moves the focus to it. A saved comment shows the field at once.
+- Below the comment, show the catalog description as read-only text with the Description label. Use the description in the interface language, or else the other language. If there is no description, do not show the section. Show it in all modes: Add and Edit, the popup, the full page, the website and the mobile layout.
 - Put the viewing link next to its label.
 - Put the Enter and Esc key hints at the bottom left. Put Cancel and Save at the bottom right. Use the primary button style for Save.
 

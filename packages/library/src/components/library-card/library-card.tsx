@@ -14,6 +14,7 @@ import { Category, descriptionFor, entryTitleFor, titleFor } from '@filecab/cont
 import { Button, Icon, IconName, RatingPicker } from '@filecab/ui';
 import { TitleGenres } from '../title-genres/title-genres';
 import { TitleDetails } from '../title-details/title-details';
+import { DetailsToggle } from '../details-toggle/details-toggle';
 import type { LibraryCardProps } from './model-library-card';
 
 const CARD_CONTROL_SELECTOR =
@@ -220,17 +221,13 @@ export function LibraryCard({
       <div className="library-card__overlay-bar">
         <TitleGenres genres={snapshot.genres} onSelect={onGenre} />
         {!readOnly && (
-          <button
+          <DetailsToggle
             ref={detailsToggle}
-            type="button"
             className="library-card__details-toggle"
-            aria-label={t('details')}
-            aria-expanded={details}
-            aria-controls={details ? detailsId : undefined}
-            onClick={() => setDetails(!details)}
-          >
-            <span aria-hidden="true">i</span>
-          </button>
+            open={details}
+            controls={detailsId}
+            onToggle={() => setDetails(!details)}
+          />
         )}
       </div>
       {details && (

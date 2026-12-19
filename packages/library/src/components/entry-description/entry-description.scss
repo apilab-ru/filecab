@@ -1,0 +1,17 @@
+.entry-description {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+
+  &__label {
+    color: var(--fc-muted);
+  }
+
+  &__text {
+    margin: 0;
+    color: var(--fc-text);
+    line-height: 1.5;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+}

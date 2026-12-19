@@ -18,6 +18,7 @@ const catalog: CatalogRecord = {
   snapshot: {
     ...emptySnapshot(),
     titles: { en: 'Catalog title' },
+    descriptions: { en: 'A catalog description.' },
   },
 };
 
@@ -91,7 +92,7 @@ test('popup search shows skeleton cards while the search runs', async () => {
   }
 });
 
-test('popup search opens the editor only after a click, saves after Save and edits the saved card directly', async () => {
+test('popup search shows card details, opens the editor only after a click, saves after Save and edits the saved card directly', async () => {
   test.setTimeout(60000);
   const profile = await mkdtemp(join(tmpdir(), 'filecab-popup-search-'));
   const { context, origin } = await launch(profile);
@@ -108,6 +109,17 @@ test('popup search opens the editor only after a click, saves after Save and edi
     await popup.getByRole('searchbox', { name: 'Title' }).fill('Catalog');
     const card = popup.getByRole('list', { name: 'Search results' }).getByRole('listitem');
     const result = card.getByRole('button', { name: 'Catalog title' });
+    await expect(result).toBeVisible();
+    // Details replace the card body and close with Escape.
+    const toggle = card.getByRole('button', { name: 'Details', exact: true });
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(card.locator('.title-details')).toContainText('A catalog description.');
+    await expect(result).toBeHidden();
+    await popup.screenshot({ path: test.info().outputPath('popup-card-details.png') });
+    await popup.keyboard.press('Escape');
+    await expect(card.locator('.title-details')).toHaveCount(0);
+    await expect(toggle).toBeFocused();
     await expect(result).toBeVisible();
     // A single result does not open the editor by itself.
     await popup.waitForTimeout(500);

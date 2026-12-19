@@ -1,4 +1,8 @@
 .popup-card {
+  // The details start after the padding, the poster and the gap.
+  --title-card-artwork-width: 118px;
+
+  position: relative;
   display: grid;
   grid-template-columns: 96px minmax(0, 1fr);
   gap: 12px;
@@ -7,9 +11,29 @@
   border-radius: 12px;
   background: var(--fc-surface);
   list-style: none;
+  overflow: hidden;
+
+  &:has(> .title-details) .popup-card__body {
+    visibility: hidden;
+  }
+
+  > .title-details {
+    background: var(--fc-surface);
+  }
+
+  &__artwork {
+    position: relative;
+    align-self: start;
+  }
+
+  &__details-toggle {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+  }
 
   &__poster-button {
-    align-self: start;
+    display: block;
     padding: 0;
     border: 0;
     border-radius: 8px;

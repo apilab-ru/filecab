@@ -151,32 +151,7 @@
   }
 
   &__details-toggle {
-    display: grid;
-    flex: none;
-    place-items: center;
-    box-sizing: border-box;
-    width: var(--title-card-overlay-size, 22px);
-    height: var(--title-card-overlay-size, 22px);
     margin-left: auto;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: #101720cc;
-    color: #fff;
-    font:
-      italic 700 var(--title-card-overlay-glyph-size, 13px) / 1 Georgia,
-      serif;
-    cursor: pointer;
-
-    &[aria-expanded='true'] {
-      background: var(--fc-accent);
-      color: #fff;
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--fc-accent);
-      outline-offset: 2px;
-    }
   }
 
   &__poster {

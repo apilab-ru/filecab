@@ -220,6 +220,7 @@ export const RU = {
   'No status': 'Нет',
   Rating: 'Оценка',
   Progress: 'Прогресс',
+  Description: 'Описание',
   Comment: 'Заметки',
   'Reload entry': 'Загрузить запись заново',
   'Save locally': 'Сохранить на устройстве',
