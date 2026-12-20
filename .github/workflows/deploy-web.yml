@@ -76,4 +76,4 @@ jobs:
             cat filecab-web.tar.gz
           } | ssh -T -i "$RUNNER_TEMP/filecab-web-key" -o IdentitiesOnly=yes -o BatchMode=yes \
             -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$RUNNER_TEMP/filecab-web-known-hosts" \
-            filecab-web@92.53.119.95
+            filecab-web@107.173.165.46

@@ -116,4 +116,4 @@ jobs:
           printf '%s %s %s\n' "$GITHUB_SHA" "$ARTIFACT_DIGEST" "$url" |
             ssh -T -i "$RUNNER_TEMP/filecab-key" -o IdentitiesOnly=yes -o BatchMode=yes \
             -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$RUNNER_TEMP/filecab-known-hosts" \
-            filecab-deploy@92.53.119.95
+            filecab-deploy@107.173.165.46
