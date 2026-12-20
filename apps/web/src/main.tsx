@@ -13,6 +13,7 @@ import { API_ORIGIN, queryClient } from './auth/session';
 import './styles.scss';
 import { WebsiteContent } from './website-content/website-content';
 
+// Version 2
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>

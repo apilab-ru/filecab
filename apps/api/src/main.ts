@@ -3,6 +3,7 @@ import 'reflect-metadata';
 import { loadEnvironment, startupFailureMessage } from './config/environment';
 import { createApiApplication } from './http/application';
 
+// Version 2
 /** Starts the loopback API after validating operator configuration. */
 async function bootstrap(): Promise<void> {
   const environment = loadEnvironment();
