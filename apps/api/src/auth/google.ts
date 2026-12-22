@@ -16,8 +16,17 @@ const GOOGLE_ISSUERS = ['https://accounts.google.com', 'accounts.google.com'];
 /** Isolates Google communication from persisted Filecab authentication rules. */
 export interface GoogleIdentityProvider {
   authorizationUrl(state: string, nonce: string, verifier: string): string;
-  exchange(code: string, nonce: string, verifier: string): Promise<string>;
+  exchange(code: string, nonce: string, verifier: string): Promise<GoogleIdentity>;
 }
+
+/** Carries the verified Google subject and, when Google verified it, the display email. */
+export interface GoogleIdentity {
+  subject: string;
+  email: string | null;
+}
+
+/** Longest email address that RFC 5321 permits in a path. */
+const MAX_EMAIL_LENGTH = 254;
 
 /** Bounds Google token and signing-key downloads without logging their private contents. */
 function boundedGoogleFetch(...args: Parameters<typeof fetch>): ReturnType<typeof fetch> {
@@ -73,13 +82,22 @@ async function fetchAndBufferGoogleResponse(
   }
 }
 
+/** Returns the email claim only when Google marks it verified and it has a bounded, plain shape. */
+function verifiedEmail(email: unknown, verified: unknown): string | null {
+  if (verified !== true || typeof email !== 'string') return null;
+
+  if (email.length > MAX_EMAIL_LENGTH || !/^[^\s@]+@[^\s@]+$/.test(email)) return null;
+
+  return email;
+}
+
 /** Verifies signed identity claims, including the login-specific nonce and authorized party. */
 export async function verifyGoogleIdentity(
   token: string,
   audience: string,
   nonce: string,
   keys: JWTVerifyGetKey,
-): Promise<string> {
+): Promise<GoogleIdentity> {
   try {
     const { payload } = await jwtVerify(token, keys, {
       algorithms: ['RS256'],
@@ -99,7 +117,7 @@ export async function verifyGoogleIdentity(
     )
       throw new Error('Invalid claims');
 
-    return payload.sub;
+    return { subject: payload.sub, email: verifiedEmail(payload.email, payload.email_verified) };
   } catch (error) {
     if (error instanceof ApiException) throw error;
 
@@ -123,7 +141,7 @@ export class GoogleOAuthProvider implements GoogleIdentityProvider {
       client_id: this.environment.google.clientId!,
       redirect_uri: this.environment.google.callbackUrl!,
       response_type: 'code',
-      scope: 'openid',
+      scope: 'openid email',
       state,
       nonce,
       code_challenge: verifierChallenge(verifier),
@@ -134,7 +152,7 @@ export class GoogleOAuthProvider implements GoogleIdentityProvider {
     return url.href;
   }
 
-  async exchange(code: string, nonce: string, verifier: string): Promise<string> {
+  async exchange(code: string, nonce: string, verifier: string): Promise<GoogleIdentity> {
     let token: unknown;
     try {
       const response = await boundedGoogleFetch(GOOGLE_TOKEN_URL, {

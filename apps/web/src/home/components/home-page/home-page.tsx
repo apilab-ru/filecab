@@ -15,12 +15,14 @@ import { HomeFooter } from '../home-footer/home-footer';
 import { HomeHeader } from '../home-header/home-header';
 import { HomeHero } from '../home-hero/home-hero';
 import { SampleLibraries } from '../sample-libraries/sample-libraries';
+import { useExtensionStatus } from '../../../shared-sign-in/use-extension-status';
 import { useSectionScroll } from '../../use-section-scroll';
 import { HOME_FEATURES, HOME_STEPS } from './model-home-page';
 
 /** Shows the website home page: the product, its features, public libraries and the actions. */
 export function HomePage() {
   const { t } = useTranslation();
+  const { installed } = useExtensionStatus();
 
   useSectionScroll();
 
@@ -106,15 +108,17 @@ export function HomePage() {
                 <p className="home-page__cta-lead">{t('homeCtaText')}</p>
               </div>
               <div className="home-page__cta-actions">
-                <a
-                  className="home-button home-page__cta-chrome"
-                  href={CHROME_WEB_STORE_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <Icon name={IconName.Extension} />
-                  {t('homeAddToChrome')}
-                </a>
+                {!installed && (
+                  <a
+                    className="home-button home-page__cta-chrome"
+                    href={CHROME_WEB_STORE_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <Icon name={IconName.Extension} />
+                    {t('homeAddToChrome')}
+                  </a>
+                )}
                 <Link className="home-button home-page__cta-library" to={WEB_LIBRARY_PATH}>
                   {t('homeOpenWebLibrary')}
                 </Link>

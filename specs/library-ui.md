@@ -24,12 +24,12 @@ and [SVG icons](../apps/extension/public/icons). Keep their data. Do not redraw 
 ## Settings
 
 Follow the [Settings mockup](screens/settings.png): Account, Sync and Appearance cards on
-the full page, compact sections in the popup. Account and sign-in controls appear only
-in Settings. Keep logout, session controls and diagnostics available. Keep drafts while the owner stays the same. Follow [Website sign-out](local-storage.md#website-sign-out) when the owner changes.
+the full page and the website. The popup has no Settings. It shows the account state in the
+[account slot](#popup-account). Keep logout, session controls and diagnostics available. Keep drafts while the owner stays the same. Follow [Website sign-out](local-storage.md#website-sign-out) when the owner changes.
 
 | Section      | Required behavior                                                                                                                                                                                                            |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Account      | Show real account state only. Do not invent name, email or avatar fields.                                                                                                                                                    |
+| Account      | Show real account state only. Show the email from the server when it is known. The avatar is the first letter of the email. Do not show a name or a profile picture.                                                         |
 | Sync         | Enable Sync now for the active account after its device library is available. Show the status during linking, download and recovery. Show the last success only after an observed replication, with localized date and time. |
 | Website sync | Show the local replication status. In memory storage, show the warning about data loss on reload or tab closure.                                                                                                             |
 | Appearance   | Accessible Light and Dark segmented buttons and explicit language selection.                                                                                                                                                 |
@@ -37,11 +37,8 @@ in Settings. Keep logout, session controls and diagnostics available. Keep draft
 
 ## Popup routes
 
-- Offer Page, Search and Settings only. Show compact branding, header actions and Page and Search tabs.
-- In Settings, replace the tabs with Back, the Settings title and the logo.
-- Default, invalid and legacy routes, including Library, go to Page.
-- Settings Back always goes to Page, not to the previous route.
-- Back has the 34 px logo height, 12 px horizontal padding and a pointer cursor.
+- Offer Page and Search only. Show compact branding, header actions and Page and Search tabs.
+- Default, invalid and legacy routes, including Library and Settings, go to Page.
 - The external-link action opens `full-page.html` in a new tab.
 - Do not show library browsing or a Library tab in the popup.
 - Popup navigation does not change full-page category and mode preferences.
@@ -69,7 +66,7 @@ in Settings. Keep logout, session controls and diagnostics available. Keep draft
 
 Use the [popup mockup](screens/popup.png).
 
-- The header shows the brand, a Page and Search switch, the full-page link and Settings.
+- The header shows the brand, a Page and Search switch, the full-page link and the [account slot](#popup-account).
 - Page and Search show category tabs with Anime, Films and TV, then one title field, then popup cards.
 - A popup card shows the poster, the title, the year and, for a saved entry, a status menu, the personal rating, episode progress with − and + buttons and a progress bar.
 - A status choice, a rating, −, + and a click on the progress bar save at once with the current entry version. A typed progress value saves on Enter or when the field loses focus. A negative or noninteger value is rejected and the saved value returns. A failed save shows an error on the card.
@@ -90,7 +87,87 @@ The popup uses the theme of the active page. The full page and the website use t
 - Find the background at six points near the left and right edges of the viewport, at 25 %, 50 % and 75 % of its height. At each point, go from the top element up to the first element with a background that is at least half opaque. The edges usually show the page background and not a video player or a poster.
 - A point is dark when the relative luminance of its background is less than 0.5. The page is dark when most points are dark. With an equal count, or with no background found, use the `color-scheme` of the page: dark only when it permits dark and not light. Otherwise the page is light.
 - Show the popup after the read, or after 300 ms. If the read fails or takes longer, use the theme setting.
-- The popup Settings do not show the theme choice. The popup does not change the theme setting.
+- The popup does not change the theme setting.
+
+## Popup account
+
+The popup always shows the account state. Use these mockups:
+[signed out](screens/popup-signed-out.png), [first run](screens/popup-first-run.png),
+[strip closed](screens/popup-strip-closed.png), [sync paused](screens/popup-sync-paused.png) and
+[account menu](screens/popup-account-menu.png). The sync paused mockup shows the avatar in the header. The header shows **Sign in** instead, as the slot table defines.
+
+### Account slot
+
+The account slot replaces the Settings button in the header. The popup has no Settings action in any state.
+
+| State                                       | Slot                             |
+| ------------------------------------------- | -------------------------------- |
+| Signed out, unbound library                 | A **Sign in** button             |
+| Signed out, library bound to an account     | A **Sign in** button             |
+| Signed in                                   | The avatar with the account menu |
+| Signed in, library bound to another account | The avatar with an amber dot     |
+
+- The avatar is a round button with the first letter of the username, or of the email when the account has no username. Without a username and an email, it shows a person icon.
+- The avatar is a menu button. It sets `aria-expanded`. Escape, a click outside and a selection close the menu.
+- The amber dot has a text alternative, for example "Sync paused".
+- Other account, sync, backup and session controls are in the full-page Settings.
+
+### Account menu
+
+| Row            | Content                                                                                                                                                                                |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Account        | The avatar, the username and the email. Without a username, show only the email. Without both, show "Signed in"                                                                        |
+| Sync status    | The replication status. After an observed replication, "Synced <relative time>" with a check mark. Otherwise the current status, for example "Syncing…", "Sync paused" or "Sync error" |
+| Public library | **My public library**. It opens `<website origin>/u/<username>` in a new tab. Show it only when the account has a username                                                             |
+| Sign out       | **Sign out**. It follows [extension sign-out](local-storage.md#account-binding) and sets the [manual sign-out block](auth.md#automatic-sharing)                                        |
+
+- The username comes from the account. See [Username](library-api.md#username). Do not show the Google name.
+
+### Account strip
+
+A slim strip under the header shows these states. It does not show for a signed-in account without a problem.
+
+| State                                       | Style   | Text                                                          | Actions                            |
+| ------------------------------------------- | ------- | ------------------------------------------------------------- | ---------------------------------- |
+| Signed out, unbound library                 | Neutral | **Not signed in.** Your library is saved only on this device. | **Sign in**, Close                 |
+| Signed out, library bound to an account     | Amber   | **Sync paused.** This library belongs to <masked email>.      | **Sign in**                        |
+| Signed in, library bound to another account | Amber   | **Sync paused.** This library belongs to <masked email>.      | **Switch library**, **Merge data** |
+
+- The neutral strip has a cloud icon. The amber strip has the sync icon.
+- The masked email keeps the first character of the local part and the domain, for example `v•••@gmail.com`. When the binding has no email, use "another account".
+- The full-page Settings shows the same text for the paused states. It replaces "Synchronization paused: sign in to the account linked to this device library".
+- **Switch library** and **Merge data** follow [Account binding](local-storage.md#account-binding).
+- Close stores the time and the number of active entries in the extension interface settings. Show the strip again after 7 days or when the library has 10 more active entries.
+
+### First run
+
+Show the welcome view instead of the popup content when all these conditions are true:
+
+- the extension has no stored credentials;
+- the library has no binding and no entries;
+- the welcome view did not show before.
+
+The welcome view replaces the Page and Search switch, the full-page link and the account
+slot. The header shows only the brand. The view has:
+
+- the title "Welcome to Filecab" and the text "Open a page with an anime, film or series, and Filecab finds the title for you.";
+- three features with icons: "Sync between the extension and the website", "Keep a backup in your account" and "Share your library with a link";
+- **Continue with Google**, with the Google icon;
+- the note "Already signed in on <website host>? You only confirm, no second Google sign-in.";
+- a secondary **Use without account**. It closes the view and shows the Page tab.
+
+Store that the view showed when it shows. Show it only one time.
+
+### Sign in
+
+**Sign in** and **Continue with Google** use the same action. It removes the
+[manual sign-out block](auth.md#automatic-sharing) of the extension.
+
+- When the [website hint](auth.md#website-hint) is fresh, the worker opens the connect page in a new tab. See [Extension link](auth.md#extension-link). The page links the extension automatically.
+- Otherwise the worker starts the current `launchWebAuthFlow` login.
+
+After a link or a login, the popup reads the account state again on `auth.changed`.
+All new texts have English and Russian strings.
 
 ## Status control
 
@@ -392,7 +469,6 @@ Settings shows a Backup section on the website and in the extension.
 - The preview dialog shows the counts and conflicts. It offers a download of the current library before replacement, then Restore and Cancel.
 - A backup without entries shows a second confirmation before it can clear the library.
 - A changed library after the preview shows a conflict message. The owner must preview again.
-- In the popup, Restore opens the full-page settings.
 
 ## Account deletion settings
 
@@ -465,6 +541,10 @@ define the layout of the website root `/`. The extension full page has no home p
 | Footer         | Logo, Web library, Public libraries and Settings links, and the language control.                                                                         |
 
 - The popup preview shows the real popup on the Page tab with sample data. The sample is one saved anime entry that holds the sample page link. The preview is read-only: it does not take focus or clicks, does not save and does not send catalog requests. It follows the selected language and theme.
+- The [signed-in mockup](screens/home-signed-in.png) shows the header of a signed-in visitor.
+- When the website has a session, the header shows an account chip instead of Add to Chrome: the avatar and the email. Without an email, the chip shows the avatar and "Account". The chip opens `/settings`.
+- The page sends [`filecab.ping`](auth.md#website-messages) to the extension. When the extension is installed, the hero and the call to action hide Add to Chrome and keep Open web library. A signed-out header shows Open web library instead of Add to Chrome. Until the reply, show Add to Chrome.
+- The hero shows the note "Works without an account. Sign in with Google to sync." under its buttons.
 - Add to Chrome opens the [Chrome Web Store page](https://chromewebstore.google.com/detail/poiackckjbminlmppejhfkmjkfpfegkd) in a new tab.
 - Open web library and Web library open `/library/anime`. Settings opens `/settings`.
 - On narrow screens, replace Add to Chrome with a note: the extension runs in Chrome on a computer. Show Open web library and "Copy link to install on computer". The copy action puts the Chrome Web Store address on the clipboard and announces the result.
@@ -473,3 +553,34 @@ define the layout of the website root `/`. The extension full page has no home p
 - The Share section shows three sample public libraries: vik with 265 titles, mira with 148 titles and kenji with 93 titles. Each sample shows the first letter, the username and the number of titles. The samples are an illustration. They are not links and send no requests.
 - Browse public libraries opens `/public-libs`.
 - The language control changes the interface language, as in Settings. The page follows the selected theme.
+
+## Connect extension page
+
+The website route `/connect-extension` completes the [extension link](auth.md#extension-link)
+automatically, without a user action. The page reads the attempt and the challenge from the
+fragment. Then it removes the fragment. Without a fragment, the page sends
+`filecab.link-request` to get an attempt. The header shows the logo and the account chip of
+the [home page](#website-home-page). A centered card shows the state.
+
+| State             | Condition                                                                | Content                                                                                                                 |
+| ----------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| Checking          | The ping or the session check is in progress                             | A busy indicator                                                                                                        |
+| No extension      | The ping fails                                                           | Install the extension, with a link to the Chrome Web Store                                                              |
+| Already connected | The ping reply has `signedIn: true`, or the reply is `already-signed-in` | The extension is already signed in. No action                                                                           |
+| Signed out        | The website has no session                                               | **Continue with Google**                                                                                                |
+| Connecting        | The website has a session. The link starts at once                       | Connecting the extension to <email>, with a busy indicator                                                              |
+| Connected         | The worker replies `{ ok: true }`                                        | Extension connected, with a link to the web library                                                                     |
+| Not connected     | The reply is `account-mismatch` or `sign-in-blocked`                     | The extension library belongs to another account, or the extension was signed out. Sign in from the extension. No retry |
+| Expired           | The reply is `attempt-expired`                                           | Open the extension and try again, with **Retry**                                                                        |
+| Failed            | Another failure                                                          | A safe message and **Retry**                                                                                            |
+
+- The link calls `POST /api/v1/auth/extension/link`, then sends `filecab.link` with the attempt and the code.
+- **Continue with Google** starts the website login with `returnTo` `/connect-extension`. After the login, the page sends `filecab.link-request` to get a new attempt and starts the link. The website does not store the attempt.
+- **Retry** sends `filecab.link-request` to get a new attempt.
+- When the email is null, the text shows "your Filecab account" instead of the email.
+
+## Website shared sign-in
+
+- On each website page, run the [automatic sharing](auth.md#automatic-sharing) after the session check. It does not show a message while it runs.
+- When the website has no session, the extension has a session and the website has the manual sign-out block, show **Sign in with the extension account** next to **Sign in with Google**. Show it in Settings and in the "Sign in again" state. The button does not show the email of the extension account.
+- After a website link, the website shows the account as after a Google login.

@@ -22,6 +22,8 @@ model User {
   id                     String                  @id @db.Uuid
   /// Verified Google subject identifier; email is not the account identity.
   googleSubject          String                  @unique
+  /// Verified Google email, display data for its owner only. Never an identity or lookup key.
+  email                  String?
   /// Public library address. Lowercase; null turns public access off.
   /// User_username_format is a SQL CHECK in the public library migration.
   username               String?                 @unique
@@ -221,8 +223,11 @@ model LoginExchange {
   codeHash   String    @id
   ownerId    String    @db.Uuid
   owner      User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  /// The client that may redeem the code: extension or website.
+  client     String    @default("extension")
   challenge  String
-  attempt    String
+  /// One attempt gets a code only once, for every client and for the Google login.
+  attempt    String    @unique
   expiresAt  DateTime  @db.Timestamptz(3)
   consumedAt DateTime? @db.Timestamptz(3)
 }

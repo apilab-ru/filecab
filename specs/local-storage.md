@@ -133,10 +133,11 @@ Use expected revisions for settings writes.
 | Entries                | 3                    | 4               |
 | Synchronization issues | 4                    | 5               |
 | Merge journals         | 5                    | 6               |
-| Binding                | 1                    | 1               |
+| Binding                | 1                    | 2               |
 | Settings               | 0                    | 0               |
 
 - The migration from a first public version to the current version replaces each provider reference `{ namespace, entity, id, granularity, provenance }` with `{ source, id }`. It removes AniDB references. A TMDB ID keeps its kind, for example `tv/42`. It keeps all other data unchanged.
+- The binding migration from version 1 to version 2 adds `email` with the value null.
 - The migration deletes a document of a development version. RxDB needs a strategy for each version, so each development version has a strategy that deletes the document. Do not validate these documents.
 - Validate storage writes with build-time AJV standalone validators that work under the extension CSP. Bundle a validator for the current version and for each supported old version, because migration validates old documents.
 - These validators are private to storage. They are not shared request parsers or client DTO validation.
@@ -160,7 +161,7 @@ Both clients export, validate and restore the local library offline. Use the
 - Restore stores all changed rows in one merge journal document, then applies them. An interruption finishes the journal on the next locked operation.
 - Rows get new local revisions: tombstones for removed entries first, then added and updated entries. An existing UUID keeps its `serverVersion`. A new UUID gets a null `serverVersion`.
 - Ordinary replication then pushes the rows. The server sets versions, timestamps and snapshots again.
-- The popup shows Export. Restore opens the full-page settings, because a file picker closes the popup.
+- Export and Restore are in the full-page Settings. The popup has no Settings.
 
 ## Replication
 
@@ -187,11 +188,13 @@ deletion intent in a separate issue collection.
 
 - Store one account binding and a reset generation in a separate collection.
 - Only the bound account can replicate this library.
-- The binding stores the account ID of the device library.
+- The binding stores the account ID of the device library and the account email from [`/auth/me`](auth.md#session-endpoints). The email is display data only. It can be null.
+- When the account of the binding signs in, update the stored email.
+- These rules apply after a Google login and after a [shared sign-in](auth.md#shared-sign-in). A shared sign-in occurs only for an unbound library or a library of the same account, so it never causes an account conflict.
 - When an account signs in on a device without a binding, store the binding at once, without a prompt. Replication then downloads the account entries and uploads the device entries. Server versions win conflicts. Rejected device edits stay for review.
 - When the account of the binding signs in, continue replication without a prompt.
 - On the website, follow [Website sign-out](#website-sign-out) when a different account signs in.
-- In the extension only, when a different account signs in, pause replication and show a warning in Settings with two actions:
+- In the extension only, when a different account signs in, pause replication. Show the account conflict in the [popup account strip](library-ui.md#popup-account) and in the full-page Settings, with two actions:
   - **Switch library**: replace the device entries with the account snapshot. Discard the local entries, pending edits, recovery issues and Undo state of the previous account. Do not upload data of the previous account.
   - **Merge data**: install the account snapshot and keep each active device entry as a new entry of the account, with a new entry ID and no server version. Replication uploads these entries. Discard deleted entries, recovery issues and Undo state of the previous account.
 

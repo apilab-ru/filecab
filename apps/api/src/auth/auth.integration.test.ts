@@ -26,7 +26,7 @@ const environment = validateEnvironment({
 const provider: GoogleIdentityProvider = {
   authorizationUrl: (state, nonce) =>
     `https://accounts.google.com/?${new URLSearchParams({ state, nonce })}`,
-  exchange: async (code) => `${prefix}-${code}`,
+  exchange: async (code) => ({ subject: `${prefix}-${code}`, email: `${code}@example.test` }),
 };
 
 let app: NestExpressApplication;
@@ -239,7 +239,11 @@ test('owner identity ignores submitted owners; logout and all-session revocation
   const self = await fetch(`${base}/api/v1/auth/me`, {
     headers: { Authorization: `Bearer ${first.accessToken}` },
   });
-  expect(await self.json()).toEqual({ schemaVersion: 1, ownerId: first.ownerId });
+  expect(await self.json()).toEqual({
+    schemaVersion: 1,
+    ownerId: first.ownerId,
+    email: 'logout-owner@example.test',
+  });
   const signedOut = await fetch(`${base}/api/v1/auth/logout`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${first.accessToken}` },
@@ -303,7 +307,7 @@ test('website HTTP flow uses HttpOnly cookies, no token redirect and cookie-only
   expect(refreshed.status).toBe(200);
   const body = await refreshed.json();
   expect(body).toMatchObject({ schemaVersion: 1 });
-  expect(Object.keys(body as object).sort()).toEqual(['ownerId', 'schemaVersion']);
+  expect(Object.keys(body as object).sort()).toEqual(['email', 'ownerId', 'schemaVersion']);
   const access = cookies
     .find((item) => item.startsWith('filecab-access='))!
     .split(';')[0]
@@ -455,4 +459,292 @@ test('account deletion removes the account data and rejects its credentials', as
   const again = await login(subject);
 
   expect(again.ownerId).not.toBe(first.ownerId);
+});
+
+/** Signs in on the website through the service and returns the session cookie header. */
+async function websiteCookie(subject: string): Promise<{ cookie: string; ownerId: string }> {
+  const attempt = await start(AuthClient.Website, subject);
+  const { tokens } = await auth.callback(attempt.state, attempt.binding, subject);
+
+  return {
+    cookie: `filecab-access=${tokens!.accessToken}; filecab-session=${tokens!.refreshToken}`,
+    ownerId: tokens!.ownerId,
+  };
+}
+
+/** Creates an attempt, a verifier and its S256 challenge as a client does. */
+function linkAttempt() {
+  const verifier = randomCredential();
+
+  return { attempt: randomCredential(), verifier, challenge: verifierChallenge(verifier) };
+}
+
+const extensionId = 'a'.repeat(32);
+
+const websiteHeaders = { Origin: website, 'X-Filecab-Request': '1' };
+
+test('extension link gives a single-use extension code for the website session account', async () => {
+  const { cookie, ownerId } = await websiteCookie('link-owner');
+  const link = linkAttempt();
+  const response = await post(
+    'extension/link',
+    { extensionId, attempt: link.attempt, challenge: link.challenge },
+    { Cookie: cookie, ...websiteHeaders },
+  );
+  expect(response.status).toBe(200);
+  expect(response.headers.get('cache-control')).toBe('no-store');
+  const { code } = (await response.json()) as { code: string };
+  const reused = await post(
+    'extension/link',
+    { extensionId, attempt: link.attempt, challenge: link.challenge },
+    { Cookie: cookie, ...websiteHeaders },
+  );
+  expect(reused.status).toBe(409);
+  await expect(auth.exchange(code, link.attempt, randomCredential())).rejects.toMatchObject({
+    httpStatus: 401,
+  });
+  const exchanged = await post('exchange', {
+    code,
+    attempt: link.attempt,
+    verifier: link.verifier,
+  });
+  expect(exchanged.status).toBe(200);
+  const tokens = (await exchanged.json()) as SessionTokens;
+  expect(tokens.ownerId).toBe(ownerId);
+  expect(await auth.authenticate(tokens.accessToken, AuthClient.Extension)).toMatchObject({
+    ownerId,
+  });
+  await expect(auth.exchange(code, link.attempt, link.verifier)).rejects.toMatchObject({
+    httpStatus: 401,
+  });
+});
+
+test('extension link rejects bearer access, missing cookies, foreign origins and unknown IDs', async () => {
+  const { cookie } = await websiteCookie('link-checks');
+  const bearer = await login('link-checks');
+  const body = () => {
+    const link = linkAttempt();
+
+    return { extensionId, attempt: link.attempt, challenge: link.challenge };
+  };
+  expect((await post('extension/link', body(), websiteHeaders)).status).toBe(401);
+  expect(
+    (
+      await post('extension/link', body(), {
+        Authorization: `Bearer ${bearer.accessToken}`,
+        ...websiteHeaders,
+      })
+    ).status,
+  ).toBe(401);
+  expect(
+    (
+      await post('extension/link', body(), {
+        Cookie: cookie,
+        Authorization: `Bearer ${bearer.accessToken}`,
+        ...websiteHeaders,
+      })
+    ).status,
+  ).toBe(401);
+  expect(
+    (
+      await post('extension/link', body(), {
+        Cookie: cookie,
+        Origin: extension,
+        'X-Filecab-Request': '1',
+      })
+    ).status,
+  ).toBe(403);
+  expect((await post('extension/link', body(), { Cookie: cookie, Origin: website })).status).toBe(
+    403,
+  );
+  expect(
+    (
+      await post(
+        'extension/link',
+        { ...body(), extensionId: 'b'.repeat(32) },
+        { Cookie: cookie, ...websiteHeaders },
+      )
+    ).status,
+  ).toBe(400);
+  expect(
+    (
+      await post(
+        'extension/link',
+        { ...body(), challenge: 'short' },
+        { Cookie: cookie, ...websiteHeaders },
+      )
+    ).status,
+  ).toBe(400);
+});
+
+test('a code of another account than the expected binding is consumed and gives no session', async () => {
+  const { cookie } = await websiteCookie('link-mismatch');
+  const link = linkAttempt();
+  const response = await post(
+    'extension/link',
+    { extensionId, attempt: link.attempt, challenge: link.challenge },
+    { Cookie: cookie, ...websiteHeaders },
+  );
+  const { code } = (await response.json()) as { code: string };
+  const mismatch = await post('exchange', {
+    code,
+    attempt: link.attempt,
+    verifier: link.verifier,
+    expectedOwnerId: randomUUID(),
+  });
+  expect(mismatch.status).toBe(409);
+  await expect(auth.exchange(code, link.attempt, link.verifier)).rejects.toMatchObject({
+    httpStatus: 401,
+  });
+});
+
+test('website link gives the website a cookie session for the extension account', async () => {
+  const bearer = await login('website-link-owner');
+  const link = linkAttempt();
+  const extensionHeaders = { Authorization: `Bearer ${bearer.accessToken}`, Origin: extension };
+  const response = await post(
+    'website/link',
+    { attempt: link.attempt, challenge: link.challenge },
+    extensionHeaders,
+  );
+  expect(response.status).toBe(200);
+  const { code } = (await response.json()) as { code: string };
+  expect(
+    (
+      await post(
+        'website/link',
+        { attempt: link.attempt, challenge: link.challenge },
+        extensionHeaders,
+      )
+    ).status,
+  ).toBe(409);
+  await expect(auth.exchange(code, link.attempt, link.verifier)).rejects.toMatchObject({
+    httpStatus: 401,
+  });
+  expect(
+    (
+      await post(
+        'website/exchange',
+        { code, attempt: link.attempt, verifier: link.verifier },
+        { Origin: website },
+      )
+    ).status,
+  ).toBe(403);
+  expect(
+    (
+      await post(
+        'website/exchange',
+        { code, attempt: link.attempt, verifier: randomCredential() },
+        websiteHeaders,
+      )
+    ).status,
+  ).toBe(401);
+  const exchanged = await post(
+    'website/exchange',
+    { code, attempt: link.attempt, verifier: link.verifier, expectedOwnerId: bearer.ownerId },
+    websiteHeaders,
+  );
+  expect(exchanged.status).toBe(200);
+  expect(await exchanged.json()).toEqual({
+    schemaVersion: 1,
+    ownerId: bearer.ownerId,
+    email: 'website-link-owner@example.test',
+  });
+  const cookie = exchanged.headers
+    .getSetCookie()
+    .map((value) => value.split(';')[0])
+    .join('; ');
+  const me = await fetch(`${base}/api/v1/auth/me`, { headers: { Cookie: cookie } });
+  expect(await me.json()).toMatchObject({ ownerId: bearer.ownerId });
+  expect(
+    (
+      await post(
+        'website/exchange',
+        { code, attempt: link.attempt, verifier: link.verifier },
+        websiteHeaders,
+      )
+    ).status,
+  ).toBe(401);
+});
+
+test('website link rejects cookies and website origins; extension codes fail at website exchange', async () => {
+  const { cookie } = await websiteCookie('website-link-checks');
+  const bearer = await login('website-link-checks');
+  const link = linkAttempt();
+  const body = { attempt: link.attempt, challenge: link.challenge };
+  expect((await post('website/link', body, { Cookie: cookie, ...websiteHeaders })).status).toBe(
+    401,
+  );
+  expect(
+    (
+      await post('website/link', body, {
+        Authorization: `Bearer ${bearer.accessToken}`,
+        Origin: website,
+      })
+    ).status,
+  ).toBe(403);
+  const extensionLink = await post(
+    'extension/link',
+    { extensionId, ...body },
+    { Cookie: cookie, ...websiteHeaders },
+  );
+  const { code } = (await extensionLink.json()) as { code: string };
+  expect(
+    (
+      await post(
+        'website/exchange',
+        { code, attempt: link.attempt, verifier: link.verifier },
+        websiteHeaders,
+      )
+    ).status,
+  ).toBe(401);
+  expect(
+    (
+      await post(
+        'website/exchange',
+        { code, attempt: link.attempt, verifier: link.verifier },
+        { Authorization: `Bearer ${bearer.accessToken}`, ...websiteHeaders },
+      )
+    ).status,
+  ).toBe(401);
+});
+
+test('an expired link code is rejected', async () => {
+  const bearer = await login('website-link-expired');
+  const link = linkAttempt();
+  const response = await post(
+    'website/link',
+    { attempt: link.attempt, challenge: link.challenge },
+    { Authorization: `Bearer ${bearer.accessToken}`, Origin: extension },
+  );
+  const { code } = (await response.json()) as { code: string };
+  await auth.database.loginExchange.update({
+    where: { codeHash: credentialHash(code, secret) },
+    data: { expiresAt: new Date(0) },
+  });
+  expect(
+    (
+      await post(
+        'website/exchange',
+        { code, attempt: link.attempt, verifier: link.verifier },
+        websiteHeaders,
+      )
+    ).status,
+  ).toBe(401);
+});
+
+test('extension link limits each account to 10 requests in a window', async () => {
+  const { cookie } = await websiteCookie('link-rate');
+  const statuses: number[] = [];
+  for (let index = 0; index < 11; index += 1) {
+    const link = linkAttempt();
+    const response = await post(
+      'extension/link',
+      { extensionId, attempt: link.attempt, challenge: link.challenge },
+      { Cookie: cookie, ...websiteHeaders },
+    );
+    statuses.push(response.status);
+  }
+  expect(statuses.slice(0, 10).every((status) => status === 200)).toBe(true);
+  expect(statuses[10]).toBe(429);
 });

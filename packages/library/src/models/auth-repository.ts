@@ -29,6 +29,8 @@ export interface AuthState {
   account: AccountInfo | null;
   busy: boolean;
   error: AuthError | null;
+  /** The extension has a session that a manual sign-out keeps from the website. */
+  extensionSignIn?: boolean;
 }
 
 /** Exposes observable authentication state and application-specific session operations. */
@@ -39,6 +41,8 @@ export interface AuthRepository {
   getSnapshot: () => AuthState;
   subscribe: (listener: () => void) => () => void;
   signIn: () => Promise<void>;
+  /** Signs in with the account of the extension. Only the website supplies it. */
+  signInWithExtension?: () => Promise<void>;
   signOut: () => Promise<void>;
   signOutAll: () => Promise<void>;
   /**

@@ -53,7 +53,7 @@ test('silent linking, offline conflict recovery and delete/Undo converge through
     diagnostic: () => {},
     google: {
       authorizationUrl: (state) => `https://accounts.google.com/?state=${state}`,
-      exchange: async () => prefix,
+      exchange: async () => ({ subject: prefix, email: null }),
     },
   });
   const auth = app.get(AuthService);

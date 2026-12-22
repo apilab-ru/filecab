@@ -19,7 +19,7 @@ test('extension worker reports preflight failures and completes a mocked login t
         );
     });
     const page = await context.newPage();
-    await page.goto(`chrome-extension://${extensionId}/popup.html?debug=1#/settings`);
+    await page.goto(`chrome-extension://${extensionId}/full-page.html?debug=1#/settings`);
     await page.getByRole('button', { name: 'Sign in with Google' }).click();
     await expect(page.locator('.auth-controls').getByRole('status')).toContainText(
       'EXTENSION_ORIGINS',
@@ -377,7 +377,7 @@ test('sign-in links the device silently and another account offers switch or mer
       );
     const readsBeforeSignOut = await usernameReads();
     await popup.getByRole('button', { name: 'Sign out', exact: true }).click();
-    await expect(popup.getByText('Synchronization paused:', { exact: false })).toBeVisible();
+    await expect(popup.getByText('Sync paused.', { exact: false })).toBeVisible();
     await expect(popup.getByRole('heading', { name: 'Public library' })).toHaveCount(0);
     await popup.reload();
     await expect(popup.getByRole('button', { name: 'Sign in with Google' })).toBeEnabled();
@@ -421,7 +421,7 @@ test('sign-in links the device silently and another account offers switch or mer
     await expect(page.getByLabel('Comment')).toHaveValue('Unsaved draft through account switch');
     // The device library belongs to the previous account, so nothing changes until a choice.
     await expect(
-      popup.getByText('This device library belongs to another account.', { exact: false }),
+      popup.getByText('Sync paused. This library belongs to', { exact: false }),
     ).toBeVisible();
     await expect(popup.getByRole('button', { name: 'Merge data', exact: true })).toBeVisible();
     const switchLibrary = popup.getByRole('button', { name: 'Switch library', exact: true });

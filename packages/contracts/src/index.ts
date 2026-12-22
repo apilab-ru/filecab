@@ -22,6 +22,7 @@ export * from './models/api-error-code';
 export * from './models/conflict-reason';
 export * from './models/sync-error-code';
 export * from './models/sync-operation';
+export * from './models/shared-sign-in';
 export * from './models/sync-diagnostic';
 export * from './models/page-rules';
 export { PAGE_RULES } from './domain/page-rules';

@@ -12,5 +12,5 @@ export enum LibraryNoticeKind {
 export type LibraryNotice =
   | { kind: LibraryNoticeKind.LoadFailed; onRetry(): void }
   | { kind: LibraryNoticeKind.SignedOut }
-  | { kind: LibraryNoticeKind.Locked }
+  | { kind: LibraryNoticeKind.Locked; onExtensionSignIn?(): void }
   | { kind: LibraryNoticeKind.OtherAccount; onSwitch(): void };

@@ -6,6 +6,9 @@ output/
 .env
 .env.*
 !.env.example
+# Public website build values.
+!apps/web/.env.development
+!apps/web/.env.production
 *.tsbuildinfo
 .DS_Store
 apps/api/src/generated/

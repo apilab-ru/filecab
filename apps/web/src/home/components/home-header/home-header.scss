@@ -93,12 +93,6 @@
     }
   }
 
-  &__chrome {
-    @media #{breakpoints.$mobile} {
-      display: none;
-    }
-  }
-
   &__menu {
     display: none;
     align-items: center;

@@ -1,0 +1,67 @@
+.account-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--fc-border);
+  border-radius: 10px;
+  background: var(--fc-selected);
+  font-size: 13px;
+
+  &[data-state='paused'],
+  &[data-state='conflict'] {
+    border-color: color-mix(in srgb, #f0a830 50%, var(--fc-surface));
+    background: color-mix(in srgb, #f0a830 16%, var(--fc-surface));
+  }
+
+  &__text {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &__button {
+    min-height: 30px;
+    padding: 4px 10px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+
+    .account-strip[data-state='paused'] & {
+      border-color: #f0a830;
+      background: #f0a830;
+      color: #1b1406;
+    }
+  }
+
+  &__choices {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  &__close {
+    display: inline-flex;
+    padding: 4px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--fc-muted);
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--fc-accent);
+    }
+  }
+
+  &__error {
+    flex: 1 1 100%;
+    margin: 0;
+    color: var(--fc-danger);
+  }
+}

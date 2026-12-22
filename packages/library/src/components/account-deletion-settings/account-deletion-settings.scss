@@ -12,10 +12,6 @@
   &__delete {
     border-color: var(--fc-danger);
     color: var(--fc-danger);
-
-    .popup & {
-      justify-self: stretch;
-    }
   }
 
   &__result {

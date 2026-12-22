@@ -40,6 +40,7 @@ jobs:
       - name: Build the production website
         env:
           VITE_API_ORIGIN: https://filecab-api.apilab.ru
+          VITE_EXTENSION_ID: poiackckjbminlmppejhfkmjkfpfegkd
         run: |
           pnpm --filter @filecab/web build
           test -s apps/web/dist/index.html

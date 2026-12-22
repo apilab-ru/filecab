@@ -4,7 +4,15 @@ import {
   SyncOperation,
   ApiErrorCode,
   SyncErrorCode,
+  SharedSignInCode,
+  WebsiteMessageType,
   type AccountInfo,
+  type LinkAttemptReply,
+  type LinkCodeResponse,
+  type LinkSuccess,
+  type SharedSignInFailure,
+  type WebsiteLinkSuccess,
+  type WebsitePingReply,
   type ExtensionSession,
   type ExtensionLoginConfig,
 } from '@filecab/contracts';
@@ -18,13 +26,42 @@ import {
   type AuthDiagnostic,
 } from './diagnostics';
 
-import { API_ORIGIN, debugContext, type AuthDebugContext } from './connection';
+import { API_ORIGIN, WEBSITE_ORIGIN, debugContext, type AuthDebugContext } from './connection';
+import {
+  WEBSITE_HINT_MS,
+  base64url,
+  connectPageUrl,
+  createLinkAttempt,
+  readWebsiteMessage,
+  trustedWebsite,
+  type LinkAttempt,
+} from './shared-sign-in';
 
 const REFRESH_KEY = 'filecab.auth.refresh';
 
 const ACCESS_KEY = 'filecab.auth.access';
 
 const LOGIN_KEY = 'filecab.auth.login';
+
+/** The open extension link attempt, in trusted session storage. */
+const LINK_KEY = 'filecab.auth.link';
+
+/** The time when the website last reported a session. It only selects the sign-in path. */
+const HINT_KEY = 'filecab.auth.websiteHint';
+
+/** Set by a manual sign-out; blocks automatic sharing to the extension. */
+const BLOCK_KEY = 'filecab.auth.shareBlocked';
+
+/** A copy of the device binding account ID; the extension pages keep it current. */
+const BINDING_KEY = 'filecab.auth.bindingOwner';
+
+/** The website origins that may send website messages. */
+const WEBSITE_ORIGINS = [new URL(WEBSITE_ORIGIN).origin];
+
+/** Maps link and exchange HTTP failures to the reply codes that the website shows. */
+const LINK_HTTP_CODES: Partial<Record<number, SharedSignInCode>> = {
+  409: SharedSignInCode.AccountMismatch,
+};
 
 const LIBRARY_ROUTES = new Map<string, { path: string; method: 'GET' | 'POST' | 'PUT' }>([
   [SyncOperation.Snapshot, { path: 'library', method: 'GET' }],
@@ -45,6 +82,7 @@ const AUTH_HTTP_ERRORS: Partial<Record<number, AuthFailureCode>> = {
 
 const AUTH_ACTION_STAGES: Partial<Record<string, AuthStage>> = {
   'auth.login': AuthStage.BrowserLogin,
+  'auth.signIn': AuthStage.BrowserLogin,
   'auth.logout': AuthStage.Logout,
   'auth.logoutAll': AuthStage.Logout,
   'auth.deleteAccount': AuthStage.AccountDeletion,
@@ -126,14 +164,6 @@ async function checkConfiguration(): Promise<void> {
   });
 }
 
-/** Encodes random bytes or a digest in URL-safe base64. */
-function base64url(bytes: Uint8Array): string {
-  return btoa(String.fromCharCode(...bytes))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
-}
-
 /** Restricts credential stores before reading or writing any authentication state. */
 async function restrictStorage(): Promise<void> {
   await browser.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
@@ -143,7 +173,57 @@ async function restrictStorage(): Promise<void> {
 /** Removes credentials without changing a guest or account library. */
 async function clearCredentials(): Promise<void> {
   await browser.storage.local.remove(REFRESH_KEY);
-  await browser.storage.session.remove([ACCESS_KEY, LOGIN_KEY]);
+  await browser.storage.session.remove([ACCESS_KEY, LOGIN_KEY, LINK_KEY]);
+}
+
+/** Tells whether the extension has a stored session; it reads no token value for replies. */
+async function hasCredentials(): Promise<boolean> {
+  return Boolean((await browser.storage.local.get(REFRESH_KEY))[REFRESH_KEY]);
+}
+
+/** Tells whether a manual sign-out blocks automatic sharing to the extension. */
+async function sharingBlocked(): Promise<boolean> {
+  return Boolean((await browser.storage.local.get(BLOCK_KEY))[BLOCK_KEY]);
+}
+
+/** Records a manual sign-out so that the website does not sign the extension in again. */
+async function blockSharing(): Promise<void> {
+  await browser.storage.local.set({ [BLOCK_KEY]: { blockedAt: new Date().toISOString() } });
+}
+
+/** Removes the manual sign-out block after a deliberate sign-in action. */
+async function unblockSharing(): Promise<void> {
+  await browser.storage.local.remove(BLOCK_KEY);
+}
+
+/** Reads the copy of the binding account ID: null for an unbound library, undefined when unknown. */
+async function boundOwner(): Promise<string | null | undefined> {
+  const stored = (await browser.storage.local.get(BINDING_KEY))[BINDING_KEY] as
+    { ownerId: string | null } | undefined;
+
+  return stored ? stored.ownerId : undefined;
+}
+
+/**
+ * Tells whether the extension has a session that the API still accepts. A stored session that
+ * the API rejects is cleared here. An unreachable API keeps the stored session as signed in.
+ */
+async function liveSession(): Promise<boolean> {
+  if (!(await hasCredentials())) return false;
+
+  try {
+    return (await accountState()) !== null;
+  } catch {
+    return await hasCredentials();
+  }
+}
+
+/** Tells whether the stored access token is missing or about to expire. */
+async function accessExpired(): Promise<boolean> {
+  const access = (await browser.storage.session.get(ACCESS_KEY))[ACCESS_KEY] as
+    StoredAccess | undefined;
+
+  return !access || Date.parse(access.accessExpiresAt) <= Date.now() + 5000;
 }
 
 /** Persists refresh state before acknowledging the new short-lived access token. */
@@ -332,8 +412,9 @@ async function login(): Promise<AccountInfo> {
 
     const session = (await response.json()) as ExtensionSession;
     await storeSession(session);
+    await unblockSharing();
 
-    return { schemaVersion: 1, ownerId: session.ownerId };
+    return (await accountState()) ?? { schemaVersion: 1, ownerId: session.ownerId, email: null };
   } finally {
     await browser.storage.session.remove(LOGIN_KEY);
   }
@@ -360,6 +441,7 @@ async function logout(all: boolean): Promise<void> {
     if (!response.ok && response.status !== 401) throw new Error('Sign out failed');
   } finally {
     await clearCredentials();
+    await blockSharing();
   }
 }
 
@@ -379,6 +461,148 @@ async function deleteAccount(): Promise<void> {
     headers: { Authorization: `Bearer ${access.accessToken}` },
   });
   await clearCredentials();
+  await blockSharing();
+}
+
+/** Returns a refusal reply for a shared sign-in step. */
+function refused(code: SharedSignInCode): SharedSignInFailure {
+  return { ok: false, code };
+}
+
+/** Replaces the open link attempt with a new one, unless the extension may not receive a link. */
+async function openLinkAttempt(): Promise<LinkAttempt | SharedSignInFailure> {
+  if (await liveSession()) return refused(SharedSignInCode.AlreadySignedIn);
+
+  if (await sharingBlocked()) return refused(SharedSignInCode.SignInBlocked);
+
+  // Without the binding copy the worker cannot check the account, so it shares nothing.
+  if ((await boundOwner()) === undefined) return refused(SharedSignInCode.AccountMismatch);
+
+  const link = await createLinkAttempt();
+  await browser.storage.session.set({ [LINK_KEY]: link });
+
+  return link;
+}
+
+/** Opens the connect page with a new attempt in its fragment. */
+async function openConnectPage(): Promise<boolean> {
+  const link = await openLinkAttempt();
+
+  if (!('verifier' in link)) return false;
+
+  await browser.tabs.create({ url: connectPageUrl(WEBSITE_ORIGIN, link) });
+
+  return true;
+}
+
+/** Sends one shared sign-in request and maps failures to reply codes, without logging values. */
+async function linkFetch(path: string, init: RequestInit): Promise<Response | SharedSignInCode> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_ORIGIN}/api/v1/${path}`, {
+      ...init,
+      method: 'POST',
+      credentials: 'omit',
+      signal: AbortSignal.timeout(10000),
+    });
+  } catch {
+    return SharedSignInCode.ApiUnreachable;
+  }
+
+  if (response.ok) return response;
+
+  return LINK_HTTP_CODES[response.status] ?? SharedSignInCode.ExchangeRejected;
+}
+
+/** Redeems a website-approved code for the open attempt and stores the new extension session. */
+async function completeLink(
+  attempt: string,
+  code: string,
+): Promise<LinkSuccess | SharedSignInFailure> {
+  if (await liveSession()) return refused(SharedSignInCode.AlreadySignedIn);
+
+  if (await sharingBlocked()) return refused(SharedSignInCode.SignInBlocked);
+
+  const stored = (await browser.storage.session.get(LINK_KEY))[LINK_KEY] as LinkAttempt | undefined;
+
+  if (!stored || stored.attempt !== attempt || stored.expiresAt <= Date.now())
+    return refused(SharedSignInCode.AttemptExpired);
+
+  try {
+    const expectedOwnerId = await boundOwner();
+
+    if (expectedOwnerId === undefined) return refused(SharedSignInCode.AccountMismatch);
+
+    const response = await linkFetch('auth/exchange', {
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        code,
+        attempt,
+        verifier: stored.verifier,
+        ...(expectedOwnerId ? { expectedOwnerId } : {}),
+      }),
+    });
+
+    // The website account cannot sign in this library: the popup must use the Google login.
+    if (response === SharedSignInCode.AccountMismatch) await browser.storage.local.remove(HINT_KEY);
+
+    if (typeof response === 'string') return refused(response);
+
+    await storeSession((await response.json()) as ExtensionSession);
+
+    return { ok: true };
+  } finally {
+    await browser.storage.session.remove(LINK_KEY);
+  }
+}
+
+/** Approves a website attempt with the extension session; replies carry only the one-use code. */
+async function websiteLink(
+  attempt: string,
+  challenge: string,
+): Promise<WebsiteLinkSuccess | SharedSignInFailure> {
+  if (!(await hasCredentials())) return refused(SharedSignInCode.SignedOut);
+
+  const access = await accessCredential();
+
+  if (!access) return refused(SharedSignInCode.SignedOut);
+
+  const response = await linkFetch('auth/website/link', {
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${access.accessToken}` },
+    body: JSON.stringify({ attempt, challenge }),
+  });
+
+  if (typeof response === 'string') return refused(response);
+
+  const { code } = (await response.json()) as LinkCodeResponse;
+
+  return { ok: true, code };
+}
+
+/** Stores or deletes the website hint. The hint only selects the popup sign-in path. */
+async function recordWebsiteHint(signedIn: boolean | undefined): Promise<void> {
+  if (signedIn === true)
+    await browser.storage.local.set({ [HINT_KEY]: { seenAt: new Date().toISOString() } });
+
+  if (signedIn === false) await browser.storage.local.remove(HINT_KEY);
+}
+
+/** Tells whether the website reported a session in the last 7 days. */
+async function websiteHintFresh(): Promise<boolean> {
+  const hint = (await browser.storage.local.get(HINT_KEY))[HINT_KEY] as
+    { seenAt: string } | undefined;
+
+  return Boolean(hint && Date.now() - Date.parse(hint.seenAt) < WEBSITE_HINT_MS);
+}
+
+/** Removes the block, then opens the connect page when the website session is known. */
+async function signIn(): Promise<AccountInfo | null> {
+  await unblockSharing();
+
+  if (!(await hasCredentials()) && (await websiteHintFresh()) && (await openConnectPage()))
+    return null;
+
+  return login();
 }
 
 /** Allows the extension UI pages, including query/fragment variants used during debugging. */
@@ -475,6 +699,8 @@ export function registerAuthWorker(): void {
       ![
         'auth.status',
         'auth.login',
+        'auth.signIn',
+        'auth.binding',
         'auth.logout',
         'auth.logoutAll',
         'auth.deleteAccount',
@@ -498,6 +724,17 @@ export function registerAuthWorker(): void {
 
       if (action === 'auth.login') return { account: await login() };
 
+      if (action === 'auth.signIn') return { account: await signIn() };
+
+      if (action === 'auth.binding') {
+        const ownerId = (message as { ownerId?: unknown }).ownerId;
+        await browser.storage.local.set({
+          [BINDING_KEY]: { ownerId: typeof ownerId === 'string' ? ownerId : null },
+        });
+
+        return { ok: true };
+      }
+
       if (action === 'auth.logout' || action === 'auth.logoutAll') {
         await logout(action === 'auth.logoutAll');
 
@@ -516,10 +753,15 @@ export function registerAuthWorker(): void {
     let operation: Promise<unknown>;
 
     if (action === 'auth.diagnostics') operation = execute();
-    else if (action === 'sync.request') operation = queue.then(execute);
+    else if (action === 'sync.request' || action === 'auth.binding')
+      operation = queue.then(execute);
     else operation = queue.then(() => authStep(stage, execute));
 
-    if (action !== 'auth.status' && action !== 'auth.diagnostics' && action !== 'sync.request')
+    if (
+      !['auth.status', 'auth.diagnostics', 'sync.request', 'auth.binding'].includes(
+        action as string,
+      )
+    )
       void operation
         .then(() => browser.runtime.sendMessage({ action: 'auth.changed' }))
         .catch(() => {});
@@ -528,6 +770,8 @@ export function registerAuthWorker(): void {
 
     return operation.catch((error: unknown) => {
       if (action === 'sync.request') return { error: SyncErrorCode.RequestFailed };
+
+      if (action === 'auth.binding') return { ok: false };
 
       const failure =
         error instanceof AuthFailure
@@ -542,4 +786,79 @@ export function registerAuthWorker(): void {
       };
     });
   });
+
+  /** Runs one credential operation in the same queue as login, refresh and logout. */
+  const serialize = <T>(task: () => Promise<T>): Promise<T> => {
+    const operation = queue.then(async () => {
+      await ready;
+
+      return task();
+    });
+    queue = operation.catch(() => {});
+
+    return operation;
+  };
+
+  browser.runtime.onMessageExternal.addListener((message: unknown, sender) => {
+    if (!trustedWebsite(sender, WEBSITE_ORIGINS)) return;
+
+    const input = readWebsiteMessage(message);
+
+    if (input === undefined) return;
+
+    if (input === null) return Promise.resolve(refused(SharedSignInCode.InvalidRequest));
+
+    return handleWebsiteMessage(input, serialize).catch(() =>
+      refused(SharedSignInCode.ExchangeRejected),
+    );
+  });
+
+  browser.runtime.onInstalled.addListener((details) => {
+    if (details.reason !== 'install') return;
+
+    // A new installation has no device library, so its binding copy is known to be empty.
+    void serialize(async () => {
+      await browser.storage.local.set({ [BINDING_KEY]: { ownerId: null } });
+
+      return openConnectPage();
+    }).catch(() => {});
+  });
+}
+
+/** Answers one validated website message; every credential step runs through `serialize`. */
+async function handleWebsiteMessage(
+  input: NonNullable<ReturnType<typeof readWebsiteMessage>>,
+  serialize: <T>(task: () => Promise<T>) => Promise<T>,
+): Promise<
+  WebsitePingReply | LinkAttemptReply | LinkSuccess | WebsiteLinkSuccess | SharedSignInFailure
+> {
+  // Ping stays outside the queue, so that slow sync requests cannot hide the extension.
+  if (input.type === WebsiteMessageType.Ping) {
+    await recordWebsiteHint(input.websiteSignedIn);
+    const signedIn = await hasCredentials();
+
+    // Check an old session in the background, so that the next ping reports a revoked one.
+    if (signedIn && (await accessExpired())) void serialize(liveSession).catch(() => {});
+
+    return { installed: true, version: browser.runtime.getManifest().version, signedIn };
+  }
+
+  if (input.type === WebsiteMessageType.LinkRequest)
+    return serialize(async () => {
+      const link = await openLinkAttempt();
+
+      return 'verifier' in link ? { attempt: link.attempt, challenge: link.challenge } : link;
+    });
+
+  if (input.type === WebsiteMessageType.Link) {
+    const reply = await serialize(() =>
+      authStep(AuthStage.Link, () => completeLink(input.attempt, input.code)),
+    );
+
+    if (reply.ok) void browser.runtime.sendMessage({ action: 'auth.changed' }).catch(() => {});
+
+    return reply;
+  }
+
+  return serialize(() => websiteLink(input.attempt, input.challenge));
 }

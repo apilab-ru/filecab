@@ -1,0 +1,44 @@
+.connect-extension-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--fc-bg);
+
+  &__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    min-height: 72px;
+    padding: 0 24px;
+    border-bottom: 1px solid var(--fc-border);
+    background: var(--fc-surface);
+
+    @media (max-width: 600px) {
+      min-height: 48px;
+      padding: 0 12px;
+    }
+  }
+
+  &__brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--fc-text);
+    font-size: 22px;
+    font-weight: 800;
+    text-decoration: none;
+
+    @media (max-width: 600px) {
+      font-size: 19px;
+    }
+  }
+
+  &__main {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 12px;
+  }
+}

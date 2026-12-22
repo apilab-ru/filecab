@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { addLocalEntry, cardAction } from './fixtures/library';
 import { choose } from './fixtures/select';
+import { skipWelcome } from './fixtures/popup';
 
 const extensionPath = resolve('apps/extension/output/chrome-mv3-dev');
 
@@ -16,6 +17,7 @@ async function launch(profile: string): Promise<{ context: BrowserContext; origi
     args: [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`],
   });
   const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
+  await skipWelcome(worker);
 
   return { context, origin: `chrome-extension://${new URL(worker.url()).host}` };
 }
@@ -548,7 +550,7 @@ test('native RxDB replication adopts the guest library, preserves stale intent a
         });
         await repository.update(guest.entryId, guest.localRevision, { progress: 1 });
         const before = await module.readCollection(database.binding);
-        await module.linkDevice(database, ownerId);
+        await module.linkDevice(database, { ownerId, email: null });
         let binding = (await module.readCollection(database.binding))[0];
         const errors: string[] = [];
         let state = module.startLibraryReplication(database, binding, () => {}, request);
@@ -708,6 +710,7 @@ test('history reset blocks uploads and preserves intent before any replacement, 
       await database.binding.insert({
         key: 'device',
         ownerId,
+        email: null,
         generation: 1,
         phase: 'linked',
         initialCheckpoint: null,
@@ -986,7 +989,7 @@ test('account deletion clears the device library of that account and keeps a lib
       const database = repository.database;
       const ownerId = crypto.randomUUID();
       await repository.create(module.Category.Anime, { userTitle: 'Kept entry' });
-      await module.linkDevice(database, ownerId);
+      await module.linkDevice(database, { ownerId, email: null });
       await module.clearDeviceLibrary(database, crypto.randomUUID());
       const kept = (await repository.snapshot()).rows.length;
       await module.clearDeviceLibrary(database, ownerId);
@@ -1066,7 +1069,7 @@ test('collapsed pull pages reach the latest master and missing-master conflicts 
 
         return { schemaVersion: 1, conflicts } as T;
       };
-      await module.linkDevice(database, ownerId);
+      await module.linkDevice(database, { ownerId, email: null });
       const binding = (await module.readCollection(database.binding))[0];
       const state = module.startLibraryReplication(database, binding, () => {}, request);
       await Promise.race([
@@ -1115,11 +1118,13 @@ test('shared editor preserves drafts across locale changes and route changes and
     const full = await context.newPage();
     const popup = await context.newPage();
     await full.goto(`${origin}/full-page.html#/library/anime`);
-    await popup.goto(`${origin}/popup.html#/settings`);
+    await popup.goto(`${origin}/popup.html`);
+    const settings = await context.newPage();
+    await settings.goto(`${origin}/full-page.html#/settings`);
     await addLocalEntry(full, 'Seed title');
     await cardAction(full, 'Edit');
     await full.getByLabel('Title', { exact: true }).fill('Keep this draft');
-    await choose(popup, 'Language', 'Русский');
+    await choose(settings, 'Language', 'Русский');
     await expect(full.getByLabel('Название', { exact: true })).toHaveValue('Keep this draft');
     await full.getByRole('button', { name: 'Сохранить', exact: true }).click();
     await expect(full.getByRole('dialog')).toHaveCount(0);
@@ -1149,7 +1154,7 @@ test('shared editor preserves drafts across locale changes and route changes and
     await popup.evaluate(() => {
       document.body.style.zoom = '2';
     });
-    await expect(popup.getByRole('button', { name: 'Назад', exact: true })).toBeVisible();
+    await expect(popup.getByRole('button', { name: 'Страница', exact: true })).toBeVisible();
     expect(await popup.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
@@ -1178,7 +1183,7 @@ test('popup uses the existing brand icon, compact header actions and Page/Search
           }
         ).chrome;
         await api.storage.local.set({
-          'filecab-interface': { mode, category: 'films', locale: 'en' },
+          'filecab-interface': { mode, category: 'films', locale: 'en', welcomeShown: true },
         });
       }, mode);
       await page.goto(`${origin}/popup.html`);
@@ -1198,29 +1203,16 @@ test('popup uses the existing brand icon, compact header actions and Page/Search
       'aria-current',
       'page',
     );
-    await expect(page.getByRole('button', { name: 'Settings', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Settings', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toHaveCount(2);
     await expect(page.getByRole('link', { name: 'Open full page' })).toBeVisible();
     await page.screenshot({ path: 'test-results/mockup-popup-light.png', fullPage: true });
-    await page.getByRole('button', { name: 'Settings', exact: true }).click();
-    expect(
-      await worker.evaluate(async () => {
-        const api = (
-          globalThis as unknown as {
-            chrome: {
-              storage: { local: { get(key: string): Promise<Record<string, { mode: string }>> } };
-            };
-          }
-        ).chrome;
-
-        return (await api.storage.local.get('filecab-interface'))['filecab-interface'].mode;
-      }),
-    ).toBe('settings');
-
-    await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Account', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Sync now', exact: true })).toBeDisabled();
-    await expect(page.getByText('Last successful sync', { exact: false })).toHaveCount(0);
-    await expect(page.getByRole('navigation', { name: 'Main navigation' })).toHaveCount(0);
+    // The closed strip stays closed when the popup opens again. The header keeps Sign in.
+    await page.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(page.getByText('Not signed in.')).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toHaveCount(1);
+    await expect(page.getByText('Not signed in.')).toHaveCount(0);
     const iconResults = await page.locator('.fc-icon').evaluateAll(async (elements) => {
       const urls = [
         ...new Set(
@@ -1234,11 +1226,8 @@ test('popup uses the existing brand icon, compact header actions and Page/Search
 
       return Promise.all(urls.map(async (url) => (await fetch(url!)).ok));
     });
-    expect(iconResults.length).toBeGreaterThan(2);
+    expect(iconResults.length).toBeGreaterThan(1);
     expect(iconResults.every(Boolean)).toBe(true);
-    await page.screenshot({ path: 'test-results/settings-popup-light.png', fullPage: true });
-    // The popup uses the theme of the active page, so its Settings have no theme choice.
-    await expect(page.getByRole('group', { name: 'Appearance' })).toHaveCount(0);
     const full = await context.newPage();
     await full.setViewportSize({ width: 1100, height: 820 });
     await full.goto(`${origin}/full-page.html#/settings`);
@@ -1248,17 +1237,11 @@ test('popup uses the existing brand icon, compact header actions and Page/Search
       .click();
     // The popup page itself is the active tab here. It cannot be read, so the setting applies.
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await page.screenshot({ path: 'test-results/settings-popup-dark.png', fullPage: true });
+    await page.screenshot({ path: 'test-results/popup-dark.png', fullPage: true });
     await expect(full.getByRole('heading', { name: 'Account', exact: true })).toBeVisible();
     await expect(full.getByRole('heading', { name: 'Public library' })).toHaveCount(0);
     await expect(full.getByRole('textbox', { name: 'Username' })).toHaveCount(0);
     await full.screenshot({ path: 'test-results/settings-full-dark.png', fullPage: true });
-    await page.getByRole('button', { name: 'Back', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Page', exact: true })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
-
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );

@@ -1,0 +1,16 @@
+.sync-status-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--fc-muted);
+  font-size: 12px;
+
+  &[data-state='synced'] {
+    color: #20b733;
+  }
+
+  &[data-state='error'] {
+    color: var(--fc-danger);
+  }
+}

@@ -16,6 +16,7 @@ import { masterRow } from './replication';
 import { SyncError } from './sync-error';
 import type { SyncRequest } from './models/sync-request';
 import type { AccountSwitch } from './models/account-switch';
+import type { BindingAccount } from './models/binding-account';
 import { SYNC_RUN_LOCK } from './models/sync-run-lock';
 import { recoverLocalMerges } from './merge-recovery';
 export { SYNC_RUN_LOCK } from './models/sync-run-lock';
@@ -95,19 +96,48 @@ export async function switchAccount(
 }
 
 /**
+ * Stores the email of the account in its binding, while the caller holds the device write lock. A
+ * binding of another account stays. An unknown email does not replace a stored one.
+ */
+async function storeBindingEmail(database: LocalDatabase, account: BindingAccount): Promise<void> {
+  const binding = await database.binding.findOne('device').exec();
+
+  if (!binding || binding.ownerId !== account.ownerId) return;
+
+  if (!account.email || binding.email === account.email) return;
+
+  await binding.incrementalPatch({ email: account.email });
+}
+
+/** Updates the stored email when the account of the binding signs in again. */
+export async function updateBindingEmail(
+  database: LocalDatabase,
+  account: BindingAccount,
+): Promise<void> {
+  await navigator.locks.request(`${LOCAL_DATABASE_NAME}:write`, () =>
+    storeBindingEmail(database, account),
+  );
+}
+
+/**
  * Links an unlinked device library to the signed-in account. Replication then uploads the device
  * entries and downloads the account entries. Server versions win conflicts, and rejected device
- * edits stay for review.
+ * edits stay for review. For a library of the same account, only the stored email changes.
  */
-export async function linkDevice(database: LocalDatabase, ownerId: string): Promise<void> {
+export async function linkDevice(database: LocalDatabase, account: BindingAccount): Promise<void> {
   await navigator.locks.request(`${LOCAL_DATABASE_NAME}:write`, async () => {
     const binding = await database.binding.findOne('device').exec();
 
-    if (binding) return;
+    if (binding) {
+      await storeBindingEmail(database, account);
+
+      return;
+    }
 
     await database.binding.insert({
       key: 'device',
-      ownerId,
+      ownerId: account.ownerId,
+      email: account.email ?? null,
       generation: 1,
       phase: 'linked',
       initialCheckpoint: null,
@@ -122,10 +152,11 @@ export async function linkDevice(database: LocalDatabase, ownerId: string): Prom
  */
 export async function installAccount(
   database: LocalDatabase,
-  ownerId: string,
+  account: BindingAccount,
   request: SyncRequest,
   signal?: AbortSignal,
 ): Promise<void> {
+  const { ownerId } = account;
   await navigator.locks.request(SYNC_RUN_LOCK, { signal }, async () => {
     signal?.throwIfAborted();
     const remote = await request<OwnerSnapshot>(ownerId, SyncOperation.Snapshot);
@@ -166,6 +197,7 @@ export async function installAccount(
       await database.binding.insert({
         key: 'device',
         ownerId,
+        email: account.email ?? null,
         generation: 1,
         phase: 'linked',
         initialCheckpoint: { cursor: remote.revision, entryId: null },

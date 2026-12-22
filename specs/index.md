@@ -42,7 +42,10 @@ The [Roadmap](roadmap.md) lists planned architecture changes, known gaps, releas
 [Settings](screens/settings.png) · [Entry editor](screens/entry-editor.png) ·
 [Catalog match dialog](screens/catalog-match-resolve-dialog.png) · [Website home](screens/home.png) ·
 [Website home, mobile](screens/home-mobile.png) · [Public library](screens/public-library.png) ·
-[Public libraries](screens/public-libraries.png)
+[Public libraries](screens/public-libraries.png) ·
+[Popup, signed out](screens/popup-signed-out.png) · [Popup, strip closed](screens/popup-strip-closed.png) · [Popup, first run](screens/popup-first-run.png) ·
+[Popup, sync paused](screens/popup-sync-paused.png) · [Popup, account menu](screens/popup-account-menu.png) ·
+[Website home, signed in](screens/home-signed-in.png)
 
 Figma: https://www.figma.com/design/jeP8zMiyIcu38cg9yhp2uD/Filecab?node-id=0-1&t=R5cz4jW1bEjVudbf-1
 

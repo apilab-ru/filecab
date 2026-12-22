@@ -101,7 +101,7 @@ anime,Стальной алхимик: Братство,2009,process,9,12,shikim
 
 ### Import steps
 
-1. The owner selects a file in Settings, in the Import from CSV section after backup and restore. The popup opens the full page for the import.
+1. The owner selects a file in Settings, in the Import from CSV section after backup and restore.
 2. Validate all rows. If a row is not valid, reject the file and show each error with its line number. Add nothing.
 3. Show a preview of all rows with their result: add, skip or possible duplicate, and the reason.
 4. The owner can exclude rows. Then the owner confirms or cancels. Cancel changes nothing.

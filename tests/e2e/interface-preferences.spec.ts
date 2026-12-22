@@ -49,17 +49,16 @@ test('composed extension layouts share preferences across surfaces and keep open
     await cardAction(fullPage, 'Edit');
     const title = fullPage.getByLabel('Title', { exact: true });
     await title.fill('Keep this unsaved draft');
+    const settings = await context.newPage();
+    await settings.goto(`${origin}/full-page.html#/settings`);
     const popup = await context.newPage();
-    await popup.goto(`${origin}/popup.html#/settings`);
-    await choose(popup, 'Language', 'Русский');
+    await popup.goto(`${origin}/popup.html`);
+    await choose(settings, 'Language', 'Русский');
     await expect(fullPage.locator('html')).toHaveAttribute('lang', 'ru');
     await expect(fullPage.getByLabel('Название', { exact: true })).toHaveValue(
       'Keep this unsaved draft',
     );
-    // The popup has no theme choice. The theme setting is in the full page Settings.
-    await expect(popup.getByRole('button', { name: 'Тёмное', exact: true })).toHaveCount(0);
-    const settings = await context.newPage();
-    await settings.goto(`${origin}/full-page.html#/settings`);
+    await expect(popup.locator('html')).toHaveAttribute('lang', 'ru');
     await settings.getByRole('button', { name: 'Тёмное', exact: true }).click();
     await expect(fullPage.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect(fullPage.getByLabel('Название', { exact: true })).toHaveValue(
@@ -68,12 +67,9 @@ test('composed extension layouts share preferences across surfaces and keep open
     await fullPage.keyboard.press('Escape');
     await expect(fullPage.getByRole('dialog')).toHaveCount(0);
     await popup.reload();
-    await expect(popup.getByRole('combobox', { name: 'Язык', exact: true })).toContainText(
-      'Русский',
-    );
+    await expect(popup.locator('html')).toHaveAttribute('lang', 'ru');
     // The active tab is the popup page itself, which cannot be read, so the popup uses the setting.
     await expect(popup.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await popup.getByRole('button', { name: 'Назад', exact: true }).click();
     await expect(popup).toHaveURL(/#\/page\/anime$/);
   } finally {
     await context.close();

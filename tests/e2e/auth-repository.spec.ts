@@ -81,7 +81,7 @@ test('shared extension controls retain worker login diagnostics and react to acc
         );
     });
     const page = await context.newPage();
-    await page.goto(`${origin}/popup.html?debug=1#/settings`);
+    await page.goto(`${origin}/full-page.html?debug=1#/settings`);
     await page.getByRole('button', { name: 'Sign in with Google' }).click();
     await expect(page.locator('.auth-controls__failure').getByRole('status')).toContainText(
       'EXTENSION_ORIGINS',

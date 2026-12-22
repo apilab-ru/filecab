@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   LibraryBrowser,
   LibraryNoticeKind,
+  useAuth,
   useLocalStore,
   useWorkspace,
   type LibraryContentProps,
@@ -13,6 +14,7 @@ import {
   installAccount,
   localWorkspaceRepository,
   readCollection,
+  updateBindingEmail,
   type LocalSnapshot,
   type SyncBinding,
 } from '@filecab/local-library';
@@ -38,6 +40,7 @@ function openGeneration(): number {
  */
 export function WebsiteLibrary({ category }: LibraryContentProps) {
   const workspace = useWorkspace();
+  const { extensionSignIn, signInWithExtension } = useAuth();
   const generation = useSyncExternalStore(subscribeLibraryLifecycle, openGeneration);
   const account = useQuery({
     queryKey: ['account'],
@@ -129,7 +132,7 @@ export function WebsiteLibrary({ category }: LibraryContentProps) {
     const controller = new AbortController();
 
     setInstalling(true);
-    installAccount(repository.database, ownerId, websiteSyncRequest, controller.signal)
+    installAccount(repository.database, account.data!, websiteSyncRequest, controller.signal)
       .catch(() => {
         if (!controller.signal.aborted) setInstallFailed(true);
       })
@@ -143,9 +146,22 @@ export function WebsiteLibrary({ category }: LibraryContentProps) {
     };
   }, [repository, binding === null, ownerId, installAttempt]);
 
+  // The account of the binding signed in, so the binding gets its current email.
+  useEffect(() => {
+    if (!repository || !account.data || binding?.ownerId !== account.data.ownerId) return;
+
+    // The email is display data only, so a failed write waits for the next page load.
+    void updateBindingEmail(repository.database, account.data).catch(() => {});
+  }, [repository, binding?.ownerId, account.data?.ownerId, account.data?.email]);
+
   let notice: LibraryNotice | undefined;
 
-  if (binding && account.isSuccess && !ownerId) notice = { kind: LibraryNoticeKind.Locked };
+  if (binding && account.isSuccess && !ownerId)
+    notice = {
+      kind: LibraryNoticeKind.Locked,
+      onExtensionSignIn:
+        extensionSignIn && signInWithExtension ? () => void signInWithExtension() : undefined,
+    };
 
   if (binding && ownerId && binding.ownerId !== ownerId)
     notice = { kind: LibraryNoticeKind.OtherAccount, onSwitch: () => void forgetLibrary() };

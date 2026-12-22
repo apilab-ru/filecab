@@ -16,10 +16,6 @@
   &__row {
     display: flex;
     gap: 12px;
-
-    .popup & {
-      flex-wrap: wrap;
-    }
   }
 
   &__input {

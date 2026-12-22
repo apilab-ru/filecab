@@ -16,6 +16,7 @@ export async function writeLinkedBinding(ownerId: string): Promise<void> {
     await binding.insert({
       key: 'device',
       ownerId,
+      email: null,
       generation: 1,
       phase: 'linked',
       initialCheckpoint: null,

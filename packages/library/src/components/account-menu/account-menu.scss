@@ -1,0 +1,46 @@
+.account-menu {
+  position: relative;
+  display: flex;
+
+  &__trigger {
+    position: relative;
+    display: flex;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--fc-accent);
+      outline-offset: 2px;
+    }
+  }
+
+  &__warning {
+    position: absolute;
+    top: -1px;
+    right: -1px;
+    width: 10px;
+    height: 10px;
+    border: 2px solid var(--fc-surface);
+    border-radius: 50%;
+    background: #f0a830;
+  }
+
+  &__warning-text {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  &__popover {
+    position: absolute;
+    z-index: var(--fc-layer-popup);
+    top: calc(100% + 8px);
+    right: 0;
+  }
+}

@@ -61,7 +61,7 @@ test('maps worker diagnostics and public connection details into the shared erro
     },
   });
   await repository.signIn();
-  expect(mocks.sendMessage).toHaveBeenCalledWith({ action: 'auth.login' });
+  expect(mocks.sendMessage).toHaveBeenCalledWith({ action: 'auth.signIn' });
   expect(repository.getSnapshot()).toEqual({
     account: null,
     busy: false,

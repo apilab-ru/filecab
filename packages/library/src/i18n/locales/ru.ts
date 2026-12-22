@@ -69,14 +69,30 @@ export const RU = {
   account: 'Аккаунт',
   sync: 'Синхронизация',
   syncNow: 'Синхронизировать',
-  back: 'Назад',
   continueGoogle: 'Продолжить с Google',
+  signIn: 'Войти',
+  notSignedInTitle: 'Вы не вошли.',
+  notSignedInText: 'Библиотека хранится только на этом устройстве.',
+  syncPausedTitle: 'Синхронизация приостановлена.',
+  libraryBelongsTo: 'Эта библиотека принадлежит {{email}}.',
+  anotherAccount: 'другому аккаунту',
+  syncStatusSynced: 'Синхронизировано {{time}}',
+  syncStatusSyncing: 'Синхронизация…',
+  syncStatusPaused: 'Синхронизация приостановлена',
+  syncStatusError: 'Ошибка синхронизации',
+  myPublicLibrary: 'Моя публичная библиотека',
+  welcomeTitle: 'Добро пожаловать в Filecab',
+  welcomeText: 'Откройте страницу с аниме, фильмом или сериалом, и Filecab найдёт название за вас.',
+  welcomeFeatureSync: 'Синхронизация между расширением и сайтом',
+  welcomeFeatureBackup: 'Резервная копия в вашем аккаунте',
+  welcomeFeatureShare: 'Делитесь библиотекой по ссылке',
+  welcomeNote:
+    'Уже вошли на {{host}}? Нужно только подтвердить, без повторного входа через Google.',
+  useWithoutAccount: 'Использовать без аккаунта',
   lastSuccessfulSync: 'Последняя успешная синхронизация',
   lastRefresh: 'Последнее обновление библиотеки',
   syncSignIn: 'Войдите, чтобы синхронизировать библиотеку.',
   syncLinking: 'Подключаем библиотеку устройства к аккаунту…',
-  syncAccountMismatch:
-    'Библиотека на устройстве принадлежит другому аккаунту. Переключитесь на библиотеку этого аккаунта или объедините с ней записи устройства.',
   syncSwitchLibrary: 'Переключить библиотеку',
   syncMergeLibrary: 'Объединить данные',
   onlineRefresh:
@@ -313,8 +329,6 @@ export const RU = {
   'Account synchronization is up to date.': 'Библиотека аккаунта синхронизирована.',
   'Synchronizing saved changes, or waiting for another open window…':
     'Синхронизация изменений или ожидание другого окна…',
-  'Synchronization paused: sign in to the account linked to this device library.':
-    'Синхронизация приостановлена: войдите в подключённый аккаунт.',
   'Synchronization paused: history reset requires recovery.':
     'Синхронизация приостановлена: после сброса истории требуется восстановление.',
   'Synchronization storage could not be read. Existing data is preserved.':
@@ -381,7 +395,6 @@ export const RU = {
   libraryImportDescription:
     'Добавьте тайтлы из файла CSV. Нужны столбцы category и title. Также можно указать year, status, rating, progress, comment, link и reference. Разделитель — запятая, точка с запятой или табуляция. Строка без статуса получает «Смотрел», если есть оценка, и «В планах», если оценки нет.',
   libraryImportChoose: 'Выбрать файл CSV',
-  libraryImportFullPage: 'Импорт на полной странице',
   libraryImportUnavailable: 'Импорт сейчас недоступен.',
   libraryImportFailed: 'Не удалось импортировать файл. Повторите попытку.',
   libraryImportStale: 'Библиотека изменилась после проверки. Выберите файл снова.',
@@ -466,7 +479,6 @@ export const RU = {
     'Экспортируйте библиотеку в backup.json или замените библиотеку резервной копией.',
   backupExport: 'Экспорт',
   backupRestore: 'Восстановить',
-  backupRestoreFullPage: 'Восстановить на полной странице',
   backupUnavailable: 'Библиотека ещё недоступна.',
   backupExportFailed: 'Не удалось экспортировать резервную копию.',
   backupInvalid_one: 'В резервной копии {{count, number}} ошибка. Библиотека не изменилась.',
@@ -665,4 +677,18 @@ export const RU = {
   publicLibrariesNoMatches: 'Нет имён, подходящих под запрос.',
   publicLibrariesMore: 'Показать ещё',
   publicLibrariesMoreFailed: 'Не удалось загрузить остальные библиотеки. Попробуйте снова.',
+  signInWithExtension: 'Войти с аккаунтом расширения',
+  connectTitle: 'Подключение расширения',
+  connectChecking: 'Проверяем расширение…',
+  connectNoExtension: 'Установите расширение, чтобы подключить его.',
+  connectInstall: 'Открыть Интернет-магазин Chrome',
+  connectAlready: 'В расширении уже выполнен вход.',
+  connectSignedOut: 'Войдите, чтобы подключить расширение.',
+  connectConnecting: 'Подключаем расширение: {{email}}',
+  connectYourAccount: 'ваш аккаунт Filecab',
+  connectConnected: 'Расширение подключено',
+  connectNotConnected:
+    'Библиотека расширения принадлежит другому аккаунту, или в расширении выполнен выход. Войдите в расширении.',
+  connectExpired: 'Откройте расширение и попробуйте снова.',
+  connectFailed: 'Не удалось подключить расширение. Попробуйте ещё раз.',
 } satisfies Record<keyof typeof EN, string>;

@@ -30,7 +30,11 @@ import {
   ExtensionConfigQueryDto,
   ExtensionLoginConfigDto,
   ExchangeDto,
+  ExtensionLinkDto,
   ExtensionTokensDto,
+  LinkCodeDto,
+  WebsiteExchangeDto,
+  WebsiteLinkDto,
   GoogleCallbackDto,
   LoginStartDto,
   RefreshDto,
@@ -38,6 +42,7 @@ import {
 import { ApiErrorDto } from '../http/openapi.dto';
 import { ApiException } from '../http/api-error';
 import { DATABASE_READINESS, type DatabaseReadiness } from '../health/readiness';
+import { assertOrigin, linkLimiters, takeLinkLimit } from './link-requests';
 
 @ApiTags('Authentication')
 @ApiResponse({
@@ -69,6 +74,10 @@ import { DATABASE_READINESS, type DatabaseReadiness } from '../health/readiness'
 })
 @Controller('auth')
 export class AuthController {
+  private readonly extensionLinkLimits = linkLimiters();
+
+  private readonly websiteLinkLimits = linkLimiters();
+
   constructor(
     @Inject(AuthService) private readonly auth: AuthService,
     @Inject(DATABASE_READINESS) private readonly database: DatabaseReadiness,
@@ -191,7 +200,106 @@ export class AuthController {
   async exchange(
     @Body(new RequestDtoPipe(ExchangeDto)) input: ExchangeDto,
   ): Promise<SessionTokens> {
-    return this.auth.exchange(input.code, input.attempt, input.verifier);
+    return this.auth.exchange(input.code, input.attempt, input.verifier, input.expectedOwnerId);
+  }
+
+  @Post('extension/link')
+  @UseGuards(AuthGuard)
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Approve an extension link attempt for the website session',
+    security: [{ cookie: [] }],
+    description:
+      'Website access cookie only. Requires an exact website Origin and X-Filecab-Request: 1 in every mode. Returns a single-use extension exchange code bound to the attempt and challenge.',
+  })
+  @ApiBody({ type: ExtensionLinkDto })
+  @ApiResponse({ status: 200, type: LinkCodeDto })
+  @ApiResponse({ status: 409, type: ApiErrorDto, description: 'The attempt already has a code' })
+  @ApiResponse({ status: 429, type: ApiErrorDto, description: 'Too many link requests' })
+  async extensionLink(
+    @CurrentAccount() identity: AuthIdentity,
+    @Body(new RequestDtoPipe(ExtensionLinkDto)) input: ExtensionLinkDto,
+    @Req() request: Request,
+  ): Promise<LinkCodeDto> {
+    if (identity.client !== AuthClient.Website)
+      throw new ApiException(401, ApiErrorCode.Unauthorized, 'Authentication required');
+
+    assertOrigin(request, this.auth.environment.websiteOrigins, true);
+
+    if (!this.auth.environment.extensionOrigins.includes(`chrome-extension://${input.extensionId}`))
+      throw new ApiException(400, ApiErrorCode.ValidationError, 'Extension is not allowed');
+
+    takeLinkLimit(this.extensionLinkLimits, identity.ownerId, request);
+
+    return {
+      code: await this.auth.extensionLink(identity.ownerId, input.attempt, input.challenge),
+    };
+  }
+
+  @Post('website/link')
+  @UseGuards(AuthGuard)
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Approve a website link attempt for the extension session',
+    security: [{ bearer: [] }],
+    description:
+      'Extension bearer access only. Requires an exact extension Origin. Returns a single-use website exchange code bound to the attempt and challenge.',
+  })
+  @ApiBody({ type: WebsiteLinkDto })
+  @ApiResponse({ status: 200, type: LinkCodeDto })
+  @ApiResponse({ status: 409, type: ApiErrorDto, description: 'The attempt already has a code' })
+  @ApiResponse({ status: 429, type: ApiErrorDto, description: 'Too many link requests' })
+  async websiteLink(
+    @CurrentAccount() identity: AuthIdentity,
+    @Body(new RequestDtoPipe(WebsiteLinkDto)) input: WebsiteLinkDto,
+    @Req() request: Request,
+  ): Promise<LinkCodeDto> {
+    if (identity.client !== AuthClient.Extension)
+      throw new ApiException(401, ApiErrorCode.Unauthorized, 'Authentication required');
+
+    assertOrigin(request, this.auth.environment.extensionOrigins, false);
+    takeLinkLimit(this.websiteLinkLimits, identity.ownerId, request);
+
+    return { code: await this.auth.websiteLink(identity.ownerId, input.attempt, input.challenge) };
+  }
+
+  @Post('website/exchange')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Redeem a website link code',
+    security: [],
+    description:
+      'No Authorization header. Requires an exact website Origin and X-Filecab-Request: 1 in every mode. Sets the website session cookies.',
+  })
+  @ApiBody({ type: WebsiteExchangeDto })
+  @ApiResponse({ status: 200, type: AccountDto })
+  @ApiResponse({
+    status: 409,
+    type: ApiErrorDto,
+    description: 'The code belongs to another account',
+  })
+  async websiteExchange(
+    @Body(new RequestDtoPipe(WebsiteExchangeDto)) input: WebsiteExchangeDto,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<AccountDto> {
+    if (request.get('authorization'))
+      throw new ApiException(401, ApiErrorCode.Unauthorized, 'Authentication required');
+
+    assertOrigin(request, this.auth.environment.websiteOrigins, true);
+    const tokens = await this.auth.websiteExchange(
+      input.code,
+      input.attempt,
+      input.verifier,
+      input.expectedOwnerId,
+    );
+    this.writeTokens(response, tokens);
+
+    return {
+      schemaVersion: 1,
+      ownerId: tokens.ownerId,
+      email: await this.auth.email(tokens.ownerId),
+    };
   }
 
   @Post('refresh')
@@ -233,7 +341,11 @@ export class AuthController {
 
       this.writeTokens(response, tokens);
 
-      return { schemaVersion: 1, ownerId: tokens.ownerId };
+      return {
+        schemaVersion: 1,
+        ownerId: tokens.ownerId,
+        email: await this.auth.email(tokens.ownerId),
+      };
     } catch (error) {
       if (cookie && error instanceof ApiException && error.httpStatus === 401)
         this.clearCookies(response);
@@ -258,10 +370,14 @@ export class AuthController {
     security: [{ bearer: [] }, { cookie: [] }],
   })
   @ApiResponse({ status: 200, type: AccountDto })
-  me(@CurrentAccount() identity: AuthIdentity, @Req() request: Request): AccountDto {
+  async me(@CurrentAccount() identity: AuthIdentity, @Req() request: Request): Promise<AccountDto> {
     this.assertNoInput(request);
 
-    return { schemaVersion: 1, ownerId: identity.ownerId };
+    return {
+      schemaVersion: 1,
+      ownerId: identity.ownerId,
+      email: await this.auth.email(identity.ownerId),
+    };
   }
 
   private clearCookies(response: Response): void {

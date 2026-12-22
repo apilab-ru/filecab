@@ -8,13 +8,25 @@ import { useAuth } from '../../hooks/use-auth';
 /** Presents shared account actions and consistent localized authentication failures. */
 export function AuthControls() {
   const { t } = useTranslation();
-  const { account, busy, error, signIn, signOut, signOutAll } = useAuth();
+  const {
+    account,
+    busy,
+    error,
+    extensionSignIn,
+    signIn,
+    signInWithExtension,
+    signOut,
+    signOutAll,
+  } = useAuth();
 
   return (
     <AccountCard
       signedIn={!!account}
       busy={busy}
       signIn={() => void signIn()}
+      signInWithExtension={
+        extensionSignIn && signInWithExtension ? () => void signInWithExtension() : undefined
+      }
       signOut={() => void signOut()}
       signOutAll={() => void signOutAll()}
     >

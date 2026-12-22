@@ -10,7 +10,7 @@ import {
   Popup,
   RouterMode,
 } from '@filecab/library';
-import { API_ORIGIN } from '../../src/auth/connection';
+import { API_ORIGIN, WEBSITE_ORIGIN } from '../../src/auth/connection';
 import { extensionPreferences } from '../../src/models/interface-preferences';
 import { DeviceSync } from '../../src/library/components/device-sync/device-sync';
 import { activePageTheme } from '../../src/page/page-theme-reader';
@@ -31,6 +31,7 @@ void activePageTheme().then((theme) =>
             <Popup
               iconUrl={browser.runtime.getURL('/wish-list-icon.png')}
               fullPageUrl={browser.runtime.getURL('/full-page.html')}
+              websiteHost={new URL(WEBSITE_ORIGIN).host}
               page={<PopupPage />}
             >
               <DeviceSync />

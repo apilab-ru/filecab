@@ -8,6 +8,7 @@ import {
   emptySnapshot,
   type CatalogRecord,
 } from '../../packages/contracts/src/index';
+import { skipWelcome } from './fixtures/popup';
 
 const extensionPath = resolve('apps/extension/output/chrome-mv3-dev');
 const catalog: CatalogRecord = {
@@ -30,6 +31,7 @@ async function launch(profile: string): Promise<{ context: BrowserContext; origi
     args: [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`],
   });
   const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
+  await skipWelcome(worker);
   await context.route('http://127.0.0.1:3001/api/v1/catalog/**', async (route) => {
     const url = new URL(route.request().url());
 

@@ -9,6 +9,7 @@ export function AccountCard({
   signedIn,
   busy,
   signIn,
+  signInWithExtension,
   signOut,
   signOutAll,
   children,
@@ -35,14 +36,25 @@ export function AccountCard({
           </div>
         </>
       ) : (
-        <Button
-          className="fc-button--primary account-card__google"
-          aria-label={t('Sign in with Google')}
-          disabled={busy}
-          onClick={signIn}
-        >
-          {t('continueGoogle')}
-        </Button>
+        <>
+          <Button
+            className="fc-button--primary account-card__google"
+            aria-label={t('Sign in with Google')}
+            disabled={busy}
+            onClick={signIn}
+          >
+            {t('continueGoogle')}
+          </Button>
+          {signInWithExtension && (
+            <Button
+              className="account-card__extension"
+              disabled={busy}
+              onClick={signInWithExtension}
+            >
+              {t('signInWithExtension')}
+            </Button>
+          )}
+        </>
       )}
       {children}
     </div>

@@ -39,4 +39,7 @@ export enum IconName {
   Extension = 'puzzle',
   Home = 'house',
   Share = 'share',
+  Cloud = 'cloud',
+  SignOut = 'log-out',
+  Google = 'google',
 }

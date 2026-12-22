@@ -4,6 +4,8 @@ import type { ReactNode } from 'react';
 export interface PopupProps {
   fullPageUrl?: string;
   iconUrl?: string;
+  /** The host of the website, named in the first-run view. */
+  websiteHost?: string;
   /** The Page tab. The platform supplies it, because it reads the page. */
   page: ReactNode;
   children?: ReactNode;

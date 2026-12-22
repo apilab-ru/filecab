@@ -2,7 +2,7 @@ import './backup-settings.scss';
 
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, ConfirmDialog, Icon, IconName } from '@filecab/ui';
+import { Button, ConfirmDialog } from '@filecab/ui';
 import type { ValidationIssue } from '@filecab/contracts';
 import { useWorkspace } from '../../hooks/use-workspace';
 import { BackupValidationError } from '../../models/backup';
@@ -14,11 +14,10 @@ import {
   MAX_SHOWN_ISSUES,
   type BackupNotice,
   type BackupPreviewState,
-  type BackupSettingsProps,
 } from './model-backup-settings';
 
 /** Exports the library and restores it from a validated, previewed and confirmed backup. */
-export function BackupSettings({ restoreUrl }: BackupSettingsProps) {
+export function BackupSettings() {
   const { t } = useTranslation();
   const backup = useWorkspace().state.repository?.backup;
   const input = useRef<HTMLInputElement>(null);
@@ -110,36 +109,22 @@ export function BackupSettings({ restoreUrl }: BackupSettingsProps) {
         >
           {t('backupExport')}
         </Button>
-        {restoreUrl ? (
-          <a
-            className="fc-button backup-settings__button"
-            href={restoreUrl}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <Icon name={IconName.External} />
-            {t('backupRestoreFullPage')}
-          </a>
-        ) : (
-          <>
-            <Button
-              className="backup-settings__button"
-              disabled={busy || !backup}
-              onClick={() => input.current?.click()}
-            >
-              {t('backupRestore')}
-            </Button>
-            <input
-              ref={input}
-              className="backup-settings__file"
-              type="file"
-              accept="application/json,.json"
-              tabIndex={-1}
-              aria-hidden="true"
-              onChange={(event) => void selectFile(event.target.files?.[0])}
-            />
-          </>
-        )}
+        <Button
+          className="backup-settings__button"
+          disabled={busy || !backup}
+          onClick={() => input.current?.click()}
+        >
+          {t('backupRestore')}
+        </Button>
+        <input
+          ref={input}
+          className="backup-settings__file"
+          type="file"
+          accept="application/json,.json"
+          tabIndex={-1}
+          aria-hidden="true"
+          onChange={(event) => void selectFile(event.target.files?.[0])}
+        />
       </div>
       {notice && (
         <p

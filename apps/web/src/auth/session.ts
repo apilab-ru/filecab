@@ -1,6 +1,7 @@
 import type { AccountInfo } from '@filecab/contracts';
 import { QueryClient } from '@tanstack/react-query';
 import { forgetLibrary } from '../library/library-lifecycle';
+import { clearSignInBlock, setSignInBlock } from '../shared-sign-in/sign-in-block';
 
 export const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
@@ -12,6 +13,13 @@ const authEvents =
 let refresh: Promise<AccountInfo | null> | null = null;
 
 let knownOwner: string | null | undefined;
+
+let redirecting = false;
+
+/** Tells whether this page is leaving for the Google sign-in. */
+export function redirectingToLogin(): boolean {
+  return redirecting;
+}
 
 /** Cancels private requests before removing every account-scoped query and mutation. */
 export async function clearAccountCache(broadcast = true): Promise<void> {
@@ -145,28 +153,41 @@ export async function fetchOwnerRequest(
 }
 
 /** Clears old account caches before navigating to the browser-bound Google flow. */
-export async function login(): Promise<void> {
+export async function login(returnPath = '/'): Promise<void> {
+  // A started sign-in removes the block of the last manual sign-out.
+  clearSignInBlock();
+  // The signed-out cache must not start a shared sign-in while the page leaves.
+  redirecting = true;
   await clearAccountCache();
   const url = new URL(`${API_ORIGIN}/api/v1/auth/google/start`);
   url.search = new URLSearchParams({
     client: 'website',
-    returnTo: `${location.origin}/`,
+    returnTo: `${location.origin}${returnPath}`,
   }).toString();
   location.assign(url.href);
 }
 
 /** Revokes the current website session, clears account caches and deletes the website library. */
 export async function logout(all = false): Promise<void> {
-  const account = await currentAccount();
+  // Set the block first, so that no tab takes the extension session during the sign-out.
+  const restoreBlock = setSignInBlock();
 
-  if (account) {
-    const response = await fetch(`${API_ORIGIN}/api/v1/auth/${all ? 'logout-all' : 'logout'}`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'X-Filecab-Request': '1' },
-    });
+  try {
+    const account = await currentAccount();
 
-    if (!response.ok) throw new Error('Sign out failed; please retry');
+    if (account) {
+      const response = await fetch(`${API_ORIGIN}/api/v1/auth/${all ? 'logout-all' : 'logout'}`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'X-Filecab-Request': '1' },
+      });
+
+      if (!response.ok) throw new Error('Sign out failed; please retry');
+    }
+  } catch (error) {
+    restoreBlock();
+
+    throw error;
   }
 
   await clearAccountCache();
@@ -180,9 +201,17 @@ export async function deleteAccount(): Promise<void> {
 
   if (!account) throw new Error('Not signed in');
 
-  const response = await fetchOwnerRequest(account.ownerId, '/account', 'DELETE');
+  const restoreBlock = setSignInBlock();
 
-  if (!response.ok) throw new Error('Account deletion failed');
+  try {
+    const response = await fetchOwnerRequest(account.ownerId, '/account', 'DELETE');
+
+    if (!response.ok) throw new Error('Account deletion failed');
+  } catch (error) {
+    restoreBlock();
+
+    throw error;
+  }
 
   await clearAccountCache();
   await forgetLibrary();

@@ -10,15 +10,16 @@ The next implementation steps cover these changes. See the [implementation plan]
 
 ## Known gaps
 
-| Area                                                                    | Open item                                                                                                                                                |
-| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Category conflicts](functionality.md#3-domain-identity-and-validation) | The client detects a category conflict for a saved catalog item and blocks selection. The user cannot resolve the conflict.                              |
-| [Verification errors](functionality.md#9-backend-and-shared-contracts)  | API-06 does not identify the verification operation. Identify the operation and its error responses, or remove the obsolete reference from API-06.       |
-| [Mobile Settings](library-ui.md#mobile-layout)                          | The mobile layout groups the settings. Compare the cards under Your data with the list rows in the Settings mockup.                                      |
-| [Kinopoisk Dev](integration-kinopoisk-spec.md#genres)                   | Genre filtering stays disabled until the internal genre mappings are verified.                                                                           |
-| [Website sign-out](local-storage.md#website-sign-out)                   | Sign-out and an account switch do not check for pending changes and do not ask for confirmation. An interrupted action does not ask to resume or cancel. |
-| [Website storage fallback](local-storage.md#website-storage-fallback)   | Without IndexedDB or Web Locks, the website library shows the load failure state. It does not use memory storage.                                        |
-| [Rejected intent](local-storage.md#rejected-intent)                     | The website lists rejected edits in Settings with Reapply and Dismiss. It does not have the resolution dialog of the extension.                          |
+| Area                                                                    | Open item                                                                                                                                                                                     |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Category conflicts](functionality.md#3-domain-identity-and-validation) | The client detects a category conflict for a saved catalog item and blocks selection. The user cannot resolve the conflict.                                                                   |
+| [Verification errors](functionality.md#9-backend-and-shared-contracts)  | API-06 does not identify the verification operation. Identify the operation and its error responses, or remove the obsolete reference from API-06.                                            |
+| [Mobile Settings](library-ui.md#mobile-layout)                          | The mobile layout groups the settings. Compare the cards under Your data with the list rows in the Settings mockup.                                                                           |
+| [Kinopoisk Dev](integration-kinopoisk-spec.md#genres)                   | Genre filtering stays disabled until the internal genre mappings are verified.                                                                                                                |
+| [Website sign-out](local-storage.md#website-sign-out)                   | Sign-out and an account switch do not check for pending changes and do not ask for confirmation. An interrupted action does not ask to resume or cancel.                                      |
+| [Website storage fallback](local-storage.md#website-storage-fallback)   | Without IndexedDB or Web Locks, the website library shows the load failure state. It does not use memory storage.                                                                             |
+| [Shared sign-in](auth.md#shared-sign-in)                                | The shared sign-in in both directions, the popup account slot and strip, the first-run view and the connect page are not implemented. See the [implementation plan](plans/extension-link.md). |
+| [Rejected intent](local-storage.md#rejected-intent)                     | The website lists rejected edits in Settings with Reapply and Dismiss. It does not have the resolution dialog of the extension.                                                               |
 
 ## Release verification
 
@@ -31,6 +32,7 @@ Use the [acceptance scenarios](functionality.md#12-release-acceptance) and the v
 - [ ] Check [English and Russian metadata](functionality.md#10-english-and-russian). Switch languages online and offline. Check title and description fallback. Verify that a refresh preserves translations in the other language.
 - [ ] Check [accessibility](functionality.md#11-platform-privacy-and-usability) and responsive layouts. Complete an edit with the keyboard at 200% zoom. Check focus after each dialog closes.
 - [ ] Verify provider integrations with live checks. Confirm production access for [Kinopoisk Dev](integration-kinopoisk-spec.md).
+- [ ] Check the [shared sign-in](auth.md#shared-sign-in) manually: live Google consent with the `email` scope, an install from the Chrome Web Store build and the production extension ID.
 - [ ] Add automated checks for pull requests. The existing GitHub workflows deploy the API and website.
 
 ## Optional ideas

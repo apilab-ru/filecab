@@ -58,7 +58,7 @@ test('catalog association and the latest link converge without replacing the man
     diagnostic: () => {},
     google: {
       authorizationUrl: (state) => `https://accounts.google.com/?state=${state}`,
-      exchange: async () => subject,
+      exchange: async () => ({ subject, email: null }),
     },
   });
   const auth = app.get(AuthService);
@@ -162,6 +162,7 @@ test('catalog association and the latest link converge without replacing the man
         const binding = {
           key: 'device' as const,
           ownerId,
+          email: null,
           generation: 1,
           phase: 'linked' as const,
           initialCheckpoint: null,

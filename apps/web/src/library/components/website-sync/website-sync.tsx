@@ -109,6 +109,9 @@ export function WebsiteSync({ repository, snapshot, binding, ownerId }: WebsiteS
     }
 
     setSyncSettings({
+      // The website locks a library of another account, or of a signed-out owner.
+      accountIssue: null,
+      bindingEmail: binding?.email ?? null,
       enabled: own && binding.phase === 'linked',
       working: busy || (!!ownerId && !binding),
       online: false,
@@ -122,6 +125,7 @@ export function WebsiteSync({ repository, snapshot, binding, ownerId }: WebsiteS
     setSyncSettings,
     ownerId,
     binding?.ownerId,
+    binding?.email,
     binding?.phase,
     own,
     status.phase,
