@@ -118,7 +118,7 @@ export function LibraryCard({
             allowNone
             className="library-card__status"
             value={entry.status}
-            disabled={changes.disabled || changes.busy}
+            disabled={changes.disabled}
             onChange={(status) => void changes.update(statusChange(status, total))}
           />
         )}
@@ -161,7 +161,7 @@ export function LibraryCard({
             className="library-card__episodes"
             value={entry.progress}
             total={total}
-            disabled={changes.disabled || changes.busy}
+            disabled={changes.disabled}
             onChange={(progress) => void changes.update(progressChange(entry.status, progress))}
           />
         )}

@@ -125,7 +125,7 @@ export function PopupCard({ record, row: givenRow, link }: PopupCardProps) {
             <div className="popup-card__row">
               <StatusSelect
                 value={entry.status}
-                disabled={changes.disabled || changes.busy}
+                disabled={changes.disabled}
                 onChange={(status) => void changes.update(statusChange(status, total))}
               />
               <span className="popup-card__rating">
@@ -147,7 +147,7 @@ export function PopupCard({ record, row: givenRow, link }: PopupCardProps) {
               <ProgressControl
                 value={entry.progress}
                 total={total}
-                disabled={changes.disabled || changes.busy}
+                disabled={changes.disabled}
                 onChange={(progress) => void changes.update(progressChange(entry.status, progress))}
               />
             )}

@@ -29,6 +29,8 @@ export function useEntryUpdate(entry?: Entry) {
       return true;
     }
 
+    // The controls stay enabled while the save runs, so they do not blink. The lock ignores a
+    // second change until the first one ends.
     locked.current = true;
     setters.busy(true);
     setters.error('');
