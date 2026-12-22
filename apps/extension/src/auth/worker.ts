@@ -196,12 +196,34 @@ async function unblockSharing(): Promise<void> {
   await browser.storage.local.remove(BLOCK_KEY);
 }
 
-/** Reads the copy of the binding account ID, or undefined for an unbound library. */
-async function boundOwner(): Promise<string | undefined> {
+/** Reads the copy of the binding account ID: null for an unbound library, undefined when unknown. */
+async function boundOwner(): Promise<string | null | undefined> {
   const stored = (await browser.storage.local.get(BINDING_KEY))[BINDING_KEY] as
     { ownerId: string | null } | undefined;
 
-  return stored?.ownerId ?? undefined;
+  return stored ? stored.ownerId : undefined;
+}
+
+/**
+ * Tells whether the extension has a session that the API still accepts. A stored session that
+ * the API rejects is cleared here. An unreachable API keeps the stored session as signed in.
+ */
+async function liveSession(): Promise<boolean> {
+  if (!(await hasCredentials())) return false;
+
+  try {
+    return (await accountState()) !== null;
+  } catch {
+    return await hasCredentials();
+  }
+}
+
+/** Tells whether the stored access token is missing or about to expire. */
+async function accessExpired(): Promise<boolean> {
+  const access = (await browser.storage.session.get(ACCESS_KEY))[ACCESS_KEY] as
+    StoredAccess | undefined;
+
+  return !access || Date.parse(access.accessExpiresAt) <= Date.now() + 5000;
 }
 
 /** Persists refresh state before acknowledging the new short-lived access token. */
@@ -449,9 +471,12 @@ function refused(code: SharedSignInCode): SharedSignInFailure {
 
 /** Replaces the open link attempt with a new one, unless the extension may not receive a link. */
 async function openLinkAttempt(): Promise<LinkAttempt | SharedSignInFailure> {
-  if (await hasCredentials()) return refused(SharedSignInCode.AlreadySignedIn);
+  if (await liveSession()) return refused(SharedSignInCode.AlreadySignedIn);
 
   if (await sharingBlocked()) return refused(SharedSignInCode.SignInBlocked);
+
+  // Without the binding copy the worker cannot check the account, so it shares nothing.
+  if ((await boundOwner()) === undefined) return refused(SharedSignInCode.AccountMismatch);
 
   const link = await createLinkAttempt();
   await browser.storage.session.set({ [LINK_KEY]: link });
@@ -494,7 +519,7 @@ async function completeLink(
   attempt: string,
   code: string,
 ): Promise<LinkSuccess | SharedSignInFailure> {
-  if (await hasCredentials()) return refused(SharedSignInCode.AlreadySignedIn);
+  if (await liveSession()) return refused(SharedSignInCode.AlreadySignedIn);
 
   if (await sharingBlocked()) return refused(SharedSignInCode.SignInBlocked);
 
@@ -505,6 +530,9 @@ async function completeLink(
 
   try {
     const expectedOwnerId = await boundOwner();
+
+    if (expectedOwnerId === undefined) return refused(SharedSignInCode.AccountMismatch);
+
     const response = await linkFetch('auth/exchange', {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -514,6 +542,9 @@ async function completeLink(
         ...(expectedOwnerId ? { expectedOwnerId } : {}),
       }),
     });
+
+    // The website account cannot sign in this library: the popup must use the Google login.
+    if (response === SharedSignInCode.AccountMismatch) await browser.storage.local.remove(HINT_KEY);
 
     if (typeof response === 'string') return refused(response);
 
@@ -785,7 +816,12 @@ export function registerAuthWorker(): void {
   browser.runtime.onInstalled.addListener((details) => {
     if (details.reason !== 'install') return;
 
-    void serialize(openConnectPage).catch(() => {});
+    // A new installation has no device library, so its binding copy is known to be empty.
+    void serialize(async () => {
+      await browser.storage.local.set({ [BINDING_KEY]: { ownerId: null } });
+
+      return openConnectPage();
+    }).catch(() => {});
   });
 }
 
@@ -796,16 +832,16 @@ async function handleWebsiteMessage(
 ): Promise<
   WebsitePingReply | LinkAttemptReply | LinkSuccess | WebsiteLinkSuccess | SharedSignInFailure
 > {
-  if (input.type === WebsiteMessageType.Ping)
-    return serialize(async () => {
-      await recordWebsiteHint(input.websiteSignedIn);
+  // Ping stays outside the queue, so that slow sync requests cannot hide the extension.
+  if (input.type === WebsiteMessageType.Ping) {
+    await recordWebsiteHint(input.websiteSignedIn);
+    const signedIn = await hasCredentials();
 
-      return {
-        installed: true,
-        version: browser.runtime.getManifest().version,
-        signedIn: await hasCredentials(),
-      };
-    });
+    // Check an old session in the background, so that the next ping reports a revoked one.
+    if (signedIn && (await accessExpired())) void serialize(liveSession).catch(() => {});
+
+    return { installed: true, version: browser.runtime.getManifest().version, signedIn };
+  }
 
   if (input.type === WebsiteMessageType.LinkRequest)
     return serialize(async () => {

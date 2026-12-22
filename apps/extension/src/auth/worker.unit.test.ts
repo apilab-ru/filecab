@@ -525,6 +525,7 @@ test('extension link redeems the open attempt with the stored verifier and the b
 });
 
 test('only the newest unexpired attempt can complete a link', async () => {
+  mocks.local['filecab.auth.bindingOwner'] = { ownerId: null };
   const { site } = await external();
   const first = (await site({ type: 'filecab.link-request' }, website)) as { attempt: string };
   const second = (await site({ type: 'filecab.link-request' }, website)) as { attempt: string };
@@ -551,11 +552,14 @@ test('a signed-in extension ignores links from every account', async () => {
   expect(
     await site({ type: 'filecab.link', attempt: 'a'.repeat(43), code: 'c'.repeat(43) }, website),
   ).toEqual({ ok: false, code: 'already-signed-in' });
-  expect(fetch).not.toHaveBeenCalled();
+  expect(vi.mocked(fetch).mock.calls.map(([url]) => String(url))).not.toContainEqual(
+    expect.stringMatching(/exchange$/),
+  );
 });
 
-test('an account mismatch stores no session', async () => {
+test('an account mismatch stores no session and sends the next popup sign-in to Google', async () => {
   mocks.local['filecab.auth.bindingOwner'] = { ownerId: 'bound-owner' };
+  mocks.local['filecab.auth.websiteHint'] = { seenAt: new Date().toISOString() };
   const { site } = await external();
   const link = (await site({ type: 'filecab.link-request' }, website)) as { attempt: string };
   vi.mocked(fetch).mockResolvedValue(Response.json({ code: 'CONFLICT' }, { status: 409 }));
@@ -563,10 +567,38 @@ test('an account mismatch stores no session', async () => {
     await site({ type: 'filecab.link', attempt: link.attempt, code: 'c'.repeat(43) }, website),
   ).toEqual({ ok: false, code: 'account-mismatch' });
   expect(mocks.local['filecab.auth.refresh']).toBeUndefined();
+  expect(mocks.local['filecab.auth.websiteHint']).toBeUndefined();
+});
+
+test('without a known binding the worker shares nothing', async () => {
+  const { site } = await external();
+  expect(await site({ type: 'filecab.link-request' }, website)).toEqual({
+    ok: false,
+    code: 'account-mismatch',
+  });
+  expect(mocks.session['filecab.auth.link']).toBeUndefined();
+});
+
+test('a session that the API revoked does not block a link', async () => {
+  mocks.local['filecab.auth.bindingOwner'] = { ownerId: null };
+  mocks.local['filecab.auth.refresh'] = { ownerId: tokens.ownerId, refreshToken: 'revoked' };
+  vi.mocked(fetch).mockImplementation(async (url) => {
+    if (String(url).endsWith('/health/ready')) return Response.json({ status: 'ok' });
+
+    return Response.json({ code: 'UNAUTHORIZED' }, { status: 401 });
+  });
+  const { site } = await external();
+  expect(await site({ type: 'filecab.ping' }, website)).toMatchObject({ signedIn: true });
+  expect(await site({ type: 'filecab.link-request' }, website)).toEqual({
+    attempt: expect.any(String),
+    challenge: expect.any(String),
+  });
+  expect(await site({ type: 'filecab.ping' }, website)).toMatchObject({ signedIn: false });
 });
 
 test('a manual sign-out blocks links until the user signs in from the popup', async () => {
   signedIn();
+  mocks.local['filecab.auth.bindingOwner'] = { ownerId: null };
   vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 204 }));
   const { handler, site } = await external();
   await handler({ action: 'auth.logout' }, sender);

@@ -11,6 +11,13 @@ import { linkWebsite } from './website-link';
 /** Runs one sharing at a time across tabs. */
 const SHARING_LOCK = 'filecab-shared-sign-in';
 
+/** Runs a task while no other tab of this website shares a sign-in. */
+export async function withSharingLock<T>(task: () => Promise<T>): Promise<T> {
+  if (!navigator.locks) return task();
+
+  return navigator.locks.request(SHARING_LOCK, task);
+}
+
 /** Pings the extension and runs the link that the sharing rules permit. */
 async function share(account: AccountInfo | null | undefined): Promise<void> {
   const signedIn = account === undefined ? undefined : !!account;
@@ -42,8 +49,7 @@ export async function shareSignIn(account: AccountInfo | null | undefined): Prom
   if (redirectingToLogin()) return;
 
   try {
-    if (!navigator.locks) await share(account);
-    else await navigator.locks.request(SHARING_LOCK, () => share(account));
+    await withSharingLock(() => share(account));
   } catch {
     // The next page load or account change tries again.
   }

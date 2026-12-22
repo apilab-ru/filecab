@@ -10,9 +10,10 @@ import { currentAccount, login } from '../../../auth/session';
 import { CONNECT_EXTENSION_PATH } from '../../../home/models/home-links';
 import { selectConnectState } from '../../connect-state';
 import { pingExtension } from '../../extension-client';
+import { withSharingLock } from '../../automatic-sharing';
 import { linkExtension } from '../../extension-link';
 import { parseLinkFragment, removeLinkFragment } from '../../link-fragment';
-import { ConnectState, type LinkOutcome } from '../../models/sharing';
+import { ConnectState, LinkOutcome } from '../../models/sharing';
 import { ConnectCard } from '../connect-card/connect-card';
 
 /** Links the extension to the website account without a user action. */
@@ -61,7 +62,13 @@ export function ConnectExtensionPage() {
     const opened = attempt.current;
     attempt.current = null;
 
-    void linkExtension(opened).then((result) => {
+    // The lock keeps other tabs from replacing the attempt. An attempt that another tab replaced
+    // before the lock is retried one time with a new attempt.
+    void withSharingLock(async () => {
+      const result = await linkExtension(opened);
+
+      return result === LinkOutcome.Expired && opened ? linkExtension() : result;
+    }).then((result) => {
       linking.current = false;
       setOutcome(result);
     });

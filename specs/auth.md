@@ -132,22 +132,23 @@ The worker accepts only these types. It ignores unknown fields.
 | `filecab.website-link` | `attempt` and `challenge`, 43 characters | `{ ok: true, code }`, or `{ ok: false, code }`     |
 
 - `signedIn` is true when the extension has stored credentials. The ping reply has no account data, no email and no owner ID.
+- The worker answers `filecab.ping` outside the credential queue, so that slow requests cannot hide the extension. When the access token has expired, the worker checks the session in the background. The next ping then reports a revoked session as signed out.
 - A missing reply or `runtime.lastError` tells the website that the extension is not installed.
 - When the extension has stored credentials, `filecab.link-request` and `filecab.link` reply `already-signed-in`. The worker does not change the credentials, the attempt or the library.
 - Replies never contain tokens, verifiers or account data. Only the `filecab.website-link` reply contains a single-use exchange code.
 
 Reply codes:
 
-| Code                | Cause                                                             |
-| ------------------- | ----------------------------------------------------------------- |
-| `already-signed-in` | The extension has stored credentials                              |
-| `signed-out`        | `filecab.website-link` while the extension has no credentials     |
-| `sign-in-blocked`   | The extension has the manual sign-out block                       |
-| `attempt-expired`   | No open attempt, a different attempt or an expired attempt        |
-| `account-mismatch`  | The API returned 409 because the account is not the bound account |
-| `invalid-request`   | A field is missing or has a wrong format                          |
-| `api-unreachable`   | The API request did not get a response                            |
-| `exchange-rejected` | The API rejected the request                                      |
+| Code                | Cause                                                                                                          |
+| ------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `already-signed-in` | The extension has stored credentials                                                                           |
+| `signed-out`        | `filecab.website-link` while the extension has no credentials                                                  |
+| `sign-in-blocked`   | The extension has the manual sign-out block                                                                    |
+| `attempt-expired`   | No open attempt, a different attempt or an expired attempt                                                     |
+| `account-mismatch`  | The API returned 409 because the account is not the bound account, or the worker does not know the binding yet |
+| `invalid-request`   | A field is missing or has a wrong format                                                                       |
+| `api-unreachable`   | The API request did not get a response                                                                         |
+| `exchange-rejected` | The API rejected the request                                                                                   |
 
 ### External sender check
 
@@ -217,6 +218,11 @@ On `filecab.link`, the worker:
 
 The worker keeps a copy of the binding account ID in trusted `storage.local`. The extension
 pages update this copy when the binding changes. The copy is not a credential.
+
+- A new installation stores the copy as unbound before it opens the connect page.
+- Until the copy exists, the worker refuses each link with `account-mismatch`.
+- After `account-mismatch`, the worker deletes the [website hint](#website-hint). The next popup **Sign in** then starts the Google login.
+- Before it refuses a link with `already-signed-in`, the worker checks its session with the API. A session that the API rejects is cleared. An unreachable API keeps the session.
 
 After the link, an unbound guest library follows [Guest adoption](replication.md#guest-adoption).
 A library of the same account resumes replication.
