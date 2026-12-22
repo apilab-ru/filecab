@@ -127,7 +127,7 @@ export function FullPage({
               element={<CatalogPage category={category} />}
             />
           ))}
-          <Route path="/settings" element={<SettingsPage popup={false} />} />
+          <Route path="/settings" element={<SettingsPage />} />
           {renderPublicLibrary && <Route path="/u/:username" element={null} />}
           {renderPublicLibrary && <Route path="/u/:username/:category" element={null} />}
           {publicLibraries && <Route path="/public-libs" element={null} />}

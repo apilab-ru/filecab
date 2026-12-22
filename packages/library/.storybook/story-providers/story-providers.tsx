@@ -9,7 +9,17 @@ import type { StoryProvidersProps } from './model-story-providers';
 export function StoryProviders({ locale, theme, children }: StoryProvidersProps) {
   const i18n = useMemo(() => createI18n(locale), [locale]);
   const preferences = useMemo(
-    () => ({ locale, theme, setLocale: () => {}, setTheme: () => {} }),
+    () => ({
+      locale,
+      theme,
+      setLocale: () => {},
+      setTheme: () => {},
+      loaded: true,
+      welcomeShown: true,
+      stripDismissal: null,
+      markWelcomeShown: () => {},
+      dismissStrip: () => {},
+    }),
     [locale, theme],
   );
 

@@ -2,7 +2,7 @@ import './library-import-settings.scss';
 
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, ConfirmDialog, Icon, IconName } from '@filecab/ui';
+import { Button, ConfirmDialog } from '@filecab/ui';
 import { LibraryImportOutcome, type LibraryImportIssue } from '@filecab/contracts';
 import { useWorkspace } from '../../hooks/use-workspace';
 import { WorkspaceConflictError } from '../../models/workspace';
@@ -15,7 +15,7 @@ import {
 } from './model-library-import-settings';
 
 /** Adds entries from a CSV file after a check, a preview with row selection and a confirmation. */
-export function LibraryImportSettings({ importUrl, onImported }: LibraryImportSettingsProps) {
+export function LibraryImportSettings({ onImported }: LibraryImportSettingsProps) {
   const { t } = useTranslation();
   const { state, toast } = useWorkspace();
   const importer = state.repository?.importer;
@@ -113,36 +113,22 @@ export function LibraryImportSettings({ importUrl, onImported }: LibraryImportSe
     <div className="library-import-settings">
       <p className="library-import-settings__description">{t('libraryImportDescription')}</p>
       <div className="library-import-settings__actions">
-        {importUrl ? (
-          <a
-            className="fc-button library-import-settings__button"
-            href={importUrl}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <Icon name={IconName.External} />
-            {t('libraryImportFullPage')}
-          </a>
-        ) : (
-          <>
-            <Button
-              className="library-import-settings__button"
-              disabled={busy || !importer}
-              onClick={() => input.current?.click()}
-            >
-              {t('libraryImportChoose')}
-            </Button>
-            <input
-              ref={input}
-              className="library-import-settings__file"
-              type="file"
-              accept=".csv,text/csv,text/plain"
-              tabIndex={-1}
-              aria-hidden="true"
-              onChange={(event) => void selectFile(event.target.files?.[0])}
-            />
-          </>
-        )}
+        <Button
+          className="library-import-settings__button"
+          disabled={busy || !importer}
+          onClick={() => input.current?.click()}
+        >
+          {t('libraryImportChoose')}
+        </Button>
+        <input
+          ref={input}
+          className="library-import-settings__file"
+          type="file"
+          accept=".csv,text/csv,text/plain"
+          tabIndex={-1}
+          aria-hidden="true"
+          onChange={(event) => void selectFile(event.target.files?.[0])}
+        />
       </div>
       {issues.length > 0 && (
         <div className="library-import-settings__issues" role="alert">

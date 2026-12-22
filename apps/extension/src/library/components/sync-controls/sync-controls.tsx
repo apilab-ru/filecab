@@ -1,4 +1,10 @@
-import { SyncAccountIssue, useTranslation, useInterfacePreferences } from '@filecab/library';
+import {
+  SyncAccountIssue,
+  SyncDisplayStatus,
+  maskEmail,
+  useTranslation,
+  useInterfacePreferences,
+} from '@filecab/library';
 import '../../styles/library-controls-shared.scss';
 import './sync-controls.scss';
 
@@ -8,7 +14,11 @@ import { useLocalStore, useSyncSettings } from '@filecab/library';
 import { ApiErrorCode, SyncErrorCode, type AccountInfo } from '@filecab/contracts';
 import { browser } from 'wxt/browser';
 import type { AuthReply } from '../../../auth/worker';
-import { EXTENSION_SYNC_MESSAGES, type SyncControlsProps } from './model-sync-controls';
+import {
+  EXTENSION_SYNC_MESSAGES,
+  PHASE_DISPLAY_STATUSES,
+  type SyncControlsProps,
+} from './model-sync-controls';
 import {
   SYNC_PHASE_MESSAGES,
   SyncError,
@@ -27,15 +37,9 @@ import { syncRequest } from '../../sync-transport';
 import { API_ORIGIN } from '../../../auth/connection';
 import { Button, ConfirmDialog } from '@filecab/ui';
 
-/** Selects the status message in account and recovery priority order. */
-function synchronizationMessage(
-  binding: SyncBinding | null,
-  own: boolean,
-  status: SyncStatus,
-): string {
+/** Selects the status message of the own library in recovery priority order. */
+function synchronizationMessage(binding: SyncBinding | null, status: SyncStatus): string {
   if (!binding) return 'syncSignIn';
-
-  if (!own) return 'Synchronization paused: sign in to the account linked to this device library.';
 
   if (binding.phase !== 'linked') return 'Synchronization paused: history reset requires recovery.';
 
@@ -46,6 +50,19 @@ function synchronizationMessage(
     );
 
   return SYNC_PHASE_MESSAGES[status.phase];
+}
+
+/** Selects the status that the popup account menu shows. */
+function displayStatus(
+  binding: SyncBinding | null,
+  own: boolean,
+  status: SyncStatus,
+): SyncDisplayStatus {
+  if (!binding) return SyncDisplayStatus.Syncing;
+
+  if (!own || binding.phase !== 'linked') return SyncDisplayStatus.Paused;
+
+  return PHASE_DISPLAY_STATUSES[status.phase];
 }
 
 /** Shows account linking, network state and durable recovery without remounting the editor. */
@@ -242,13 +259,16 @@ export function SyncControls({ repository, snapshot }: SyncControlsProps) {
   }, [validationKey]);
 
   useEffect(() => {
-    let descriptionText = t(synchronizationMessage(binding, own, status), {
-      defaultValue: synchronizationMessage(binding, own, status),
-    });
+    const messageKey = synchronizationMessage(binding, status);
+    let descriptionText: string = t(messageKey, { defaultValue: messageKey });
 
     if (!binding && account) descriptionText = t('syncLinking');
 
-    if (mismatch) descriptionText = t('syncAccountMismatch');
+    // The signed-out and the other-account library share one paused text.
+    if (binding && !own) {
+      const email = maskEmail(binding.email ?? null) ?? t('anotherAccount');
+      descriptionText = `${t('syncPausedTitle')} ${t('libraryBelongsTo', { email })}`;
+    }
 
     let accountIssue: SyncAccountIssue | null = null;
 
@@ -259,6 +279,11 @@ export function SyncControls({ repository, snapshot }: SyncControlsProps) {
     setSyncSettings({
       accountIssue,
       bindingEmail: binding?.email ?? null,
+      known: accountChecked && loaded,
+      status: displayStatus(binding, own, status),
+      error: message ? t(message, { defaultValue: message }) : undefined,
+      switchLibrary: mismatch ? () => changeAccount('replace') : undefined,
+      mergeLibrary: mismatch ? () => changeAccount('merge') : undefined,
       enabled: !!account && own && binding?.phase === 'linked',
       working: busy || (!binding && !!account),
       online: false,
@@ -272,6 +297,8 @@ export function SyncControls({ repository, snapshot }: SyncControlsProps) {
     setSyncSettings,
     account?.ownerId,
     accountChecked,
+    loaded,
+    message,
     binding?.ownerId,
     binding?.email,
     binding?.phase,

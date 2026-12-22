@@ -33,10 +33,12 @@ export function InterfacePreferencesProvider({
   theme: fixedTheme,
   children,
 }: InterfacePreferencesProviderProps) {
-  const [{ preferences, i18n }, { preferences: setPreferences }] = useLocalStore(() => ({
-    preferences: {} as InterfacePreferences,
-    i18n: createI18n(defaultLocale()),
-  }));
+  const [{ preferences, loaded, i18n }, { preferences: setPreferences, loaded: setLoaded }] =
+    useLocalStore(() => ({
+      preferences: {} as InterfacePreferences,
+      loaded: false,
+      i18n: createI18n(defaultLocale()),
+    }));
 
   useEffect(() => {
     let active = true;
@@ -55,6 +57,8 @@ export function InterfacePreferencesProvider({
         if (!active) return;
 
         if (!updated) setPreferences(value);
+
+        setLoaded(true);
       })
       .catch(() => {});
 
@@ -92,6 +96,11 @@ export function InterfacePreferencesProvider({
           theme,
           setLocale: (locale: Locale | string) => persist({ locale: locale as Locale }),
           setTheme: (theme: Theme | string) => persist({ theme: theme as Theme }),
+          loaded,
+          welcomeShown: !!preferences.welcomeShown,
+          stripDismissal: preferences.stripDismissal ?? null,
+          markWelcomeShown: () => persist({ welcomeShown: true }),
+          dismissStrip: (stripDismissal) => persist({ stripDismissal }),
         }}
       >
         {children}

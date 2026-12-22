@@ -5,7 +5,17 @@ import type { SyncSettings } from '../../models/sync-settings';
 const STORAGE_KEY = 'filecab-sync-settings';
 
 /** The saved part of the settings. Account data is live only, so no email stays after sign-out. */
-type StoredSyncSettings = Omit<SyncSettings, 'refresh' | 'accountIssue' | 'bindingEmail'>;
+type StoredSyncSettings = Omit<
+  SyncSettings,
+  | 'refresh'
+  | 'accountIssue'
+  | 'bindingEmail'
+  | 'known'
+  | 'status'
+  | 'error'
+  | 'switchLibrary'
+  | 'mergeLibrary'
+>;
 
 /** Restores status without reviving a stale working state or unavailable refresh action. */
 function readSyncSettings(): SyncSettings | null {
@@ -37,8 +47,15 @@ export function SyncSettingsProvider({ children }: PropsWithChildren) {
     updateSettings(settings);
     try {
       if (settings) {
-        const { accountIssue: _issue, bindingEmail: _email, ...stored } = settings;
-        // JSON serialization omits the refresh callback.
+        const {
+          accountIssue: _issue,
+          bindingEmail: _email,
+          known: _known,
+          status: _status,
+          error: _error,
+          ...stored
+        } = settings;
+        // JSON serialization omits the callbacks.
         localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
       } else {
         localStorage.removeItem(STORAGE_KEY);

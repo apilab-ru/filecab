@@ -1,0 +1,56 @@
+.popup-welcome {
+  display: grid;
+  gap: 12px;
+  padding: 16px 8px 0;
+
+  &__title {
+    margin: 0;
+    font-size: 26px;
+    letter-spacing: -0.5px;
+  }
+
+  &__text {
+    margin: 0;
+    color: var(--fc-muted);
+    font-size: 16px;
+  }
+
+  &__features {
+    display: grid;
+    gap: 14px;
+    margin: 4px 0 48px;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__feature {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+
+    .fc-icon {
+      color: var(--fc-accent);
+    }
+  }
+
+  &__continue {
+    min-height: 46px;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  &__note {
+    margin: 0;
+    color: var(--fc-muted);
+    font-size: 12px;
+    text-align: center;
+  }
+
+  &__skip {
+    border: 0;
+    background: transparent;
+    color: var(--fc-muted);
+    font-weight: 600;
+  }
+}

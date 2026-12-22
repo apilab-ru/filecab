@@ -20,16 +20,14 @@ import { useMobileLayout } from '../../hooks/use-mobile-layout';
 import { useSyncSettings } from '../../hooks/use-sync-settings';
 import { PUBLIC_LIBRARY_SETTINGS_ANCHOR } from '../../models/settings-anchor';
 import { Theme } from '../../models/theme';
-import type { SettingsPageProps } from './model-settings-page';
 
-/** Renders account, synchronization, appearance, and popup language settings. */
-export function SettingsPage({ popup, restoreUrl }: SettingsPageProps) {
+/** Renders account, synchronization, data and appearance settings. */
+export function SettingsPage() {
   const { t } = useTranslation();
   const { locale, theme, setTheme } = useInterfacePreferences();
   const { syncSettings, setSyncPanel } = useSyncSettings();
   const { account, publicLibrary, listSync, catalogMatch } = useAuth();
-  // The popup keeps its own settings layout.
-  const mobile = useMobileLayout() && !popup;
+  const mobile = useMobileLayout();
   // Entries of the latest import. The catalog data job starts for them.
   const [imported, setImported] = useState<CatalogMatchTarget[] | null>(null);
 
@@ -111,11 +109,11 @@ export function SettingsPage({ popup, restoreUrl }: SettingsPageProps) {
     <>
       <section className="settings-card">
         <h2 className="settings-card__title">{t('backup')}</h2>
-        <BackupSettings restoreUrl={restoreUrl} />
+        <BackupSettings />
       </section>
       <section className="settings-card">
         <h2 className="settings-card__title">{t('libraryImport')}</h2>
-        <LibraryImportSettings importUrl={restoreUrl} onImported={setImported} />
+        <LibraryImportSettings onImported={setImported} />
       </section>
       {account && (
         <section className="settings-card">
@@ -174,14 +172,8 @@ export function SettingsPage({ popup, restoreUrl }: SettingsPageProps) {
         <Fragment key="account">{accountCards}</Fragment>,
         <Fragment key="sharing">{sharingCards}</Fragment>,
         <Fragment key="data">{dataCards}</Fragment>,
-        // The popup uses the theme of the active page, so it has no theme choice.
-        ...(popup ? [] : [<Fragment key="theme">{themeCard}</Fragment>]),
+        <Fragment key="theme">{themeCard}</Fragment>,
       ];
 
-  return (
-    <div className="settings-content">
-      {groups}
-      {popup && <section className="settings-card settings-card--language">{language}</section>}
-    </div>
-  );
+  return <div className="settings-content">{groups}</div>;
 }

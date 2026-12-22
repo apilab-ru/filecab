@@ -7,9 +7,8 @@ import {
 import type { MessageKey } from '../../models/message-key';
 import type { LibraryImportPlan } from '../../models/library-import';
 
-/** Opens the import on another surface, such as the full page, instead of a file picker. */
+/** Reports the result of an import. */
 export interface LibraryImportSettingsProps {
-  importUrl?: string;
   /** Receives the new entries after an import. */
   onImported?: (entries: CatalogMatchTarget[]) => void;
 }

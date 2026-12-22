@@ -12,18 +12,20 @@
 
   &__brand {
     @include shell.brand;
+
+    padding-inline: 0;
+    font-size: 19px;
   }
 
   &__mark {
     @include shell.mark;
   }
 
-  &__icon-button,
   &__external {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 32px;
+    width: 28px;
     min-height: 32px;
     padding: 0;
     border: 0;
@@ -40,7 +42,8 @@
   &__header-actions {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
+    margin-left: auto;
   }
 
   &__sidebar {
@@ -56,7 +59,9 @@
   &__header {
     @include shell.header;
 
-    padding: 12px 14px;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px;
   }
 
   &__navigation {
@@ -73,7 +78,8 @@
       justify-content: center;
       min-height: 30px;
       margin: 0;
-      padding: 4px 10px;
+      padding: 4px 6px;
+      font-size: 13px;
       border: 0;
       border-radius: 8px;
       background: transparent;
@@ -98,23 +104,4 @@
     overflow: auto;
     padding: 8px 16px 16px;
   }
-
-  &__back {
-    justify-content: flex-start;
-    gap: 12px;
-    height: 34px;
-    min-height: 34px;
-    padding: 0 12px;
-    border: 0;
-    background: transparent;
-    font-size: 20px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-}
-
-.popup__title {
-  margin: 0;
-  font-size: 20px;
-  letter-spacing: -0.5px;
 }

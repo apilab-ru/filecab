@@ -42,7 +42,3 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
-
-export const Popup: Story = {
-  args: { importUrl: 'https://filecab.example/settings' },
-};

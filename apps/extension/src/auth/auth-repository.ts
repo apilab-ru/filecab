@@ -42,7 +42,8 @@ export class ExtensionAuthRepository implements AuthRepository {
 
   private readonly listeners = new Set<() => void>();
 
-  private state: AuthState = { account: null, busy: false, error: null };
+  // Busy until the first status reply, so the UI does not show a signed-out account before it.
+  private state: AuthState = { account: null, busy: true, error: null };
 
   getSnapshot = (): AuthState => this.state;
 
@@ -61,7 +62,7 @@ export class ExtensionAuthRepository implements AuthRepository {
     };
   };
 
-  signIn = (): Promise<void> => this.run('auth.login');
+  signIn = (): Promise<void> => this.run('auth.signIn');
 
   signOut = (): Promise<void> => this.run('auth.logout');
 

@@ -9,6 +9,7 @@ import {
   type CatalogRecord,
   type PageExtraction,
 } from '../../packages/contracts/src/index';
+import { skipWelcome } from './fixtures/popup';
 
 const extensionPath = resolve('apps/extension/output/chrome-mv3-dev');
 const pageUrl = 'https://www.kinopoisk.ru/film/301/';
@@ -40,6 +41,7 @@ async function launch(profile: string): Promise<{ context: BrowserContext; origi
     args: [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`],
   });
   const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
+  await skipWelcome(worker);
   await context.route('http://127.0.0.1:3001/api/v1/**', async (route) => {
     const url = new URL(route.request().url());
 
@@ -286,14 +288,6 @@ test('the popup uses the theme of the active page and the full page uses the the
   try {
     const dark = await popup(context, origin, pageUrl, extraction, 'dark');
     await expect(dark.locator('html')).toHaveAttribute('data-theme', 'dark');
-    // The popup Settings have no theme choice.
-    await dark.getByRole('button', { name: 'Settings', exact: true }).click();
-    await expect(
-      dark
-        .getByRole('button', { name: 'Sign out', exact: true })
-        .or(dark.getByRole('heading', { name: 'Account', exact: true })),
-    ).toBeVisible();
-    await expect(dark.getByRole('group', { name: 'Appearance', exact: true })).toHaveCount(0);
     const light = await popup(context, origin, pageUrl, extraction, 'light');
     await expect(light.locator('html')).toHaveAttribute('data-theme', 'light');
     // The full page keeps the theme setting. Its Dark choice does not change the popup.

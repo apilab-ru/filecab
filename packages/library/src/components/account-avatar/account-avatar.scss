@@ -1,0 +1,12 @@
+.account-avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #3451cd;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+}

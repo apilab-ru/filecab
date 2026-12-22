@@ -1,11 +1,6 @@
 import type { ValidationIssue } from '@filecab/contracts';
 import type { BackupRestorePreview } from '../../models/backup';
 
-/** Opens restore on another surface, such as the full page, instead of a file picker. */
-export interface BackupSettingsProps {
-  restoreUrl?: string;
-}
-
 /** Identifies the short result message of the last backup action. */
 export type BackupNotice =
   | ''
