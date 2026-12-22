@@ -13,6 +13,7 @@ import {
   installAccount,
   localWorkspaceRepository,
   readCollection,
+  updateBindingEmail,
   type LocalSnapshot,
   type SyncBinding,
 } from '@filecab/local-library';
@@ -129,7 +130,7 @@ export function WebsiteLibrary({ category }: LibraryContentProps) {
     const controller = new AbortController();
 
     setInstalling(true);
-    installAccount(repository.database, ownerId, websiteSyncRequest, controller.signal)
+    installAccount(repository.database, account.data!, websiteSyncRequest, controller.signal)
       .catch(() => {
         if (!controller.signal.aborted) setInstallFailed(true);
       })
@@ -142,6 +143,14 @@ export function WebsiteLibrary({ category }: LibraryContentProps) {
       setInstalling(false);
     };
   }, [repository, binding === null, ownerId, installAttempt]);
+
+  // The account of the binding signed in, so the binding gets its current email.
+  useEffect(() => {
+    if (!repository || !account.data || binding?.ownerId !== account.data.ownerId) return;
+
+    // The email is display data only, so a failed write waits for the next page load.
+    void updateBindingEmail(repository.database, account.data).catch(() => {});
+  }, [repository, binding?.ownerId, account.data?.ownerId, account.data?.email]);
 
   let notice: LibraryNotice | undefined;
 

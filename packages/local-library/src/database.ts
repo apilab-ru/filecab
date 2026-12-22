@@ -4,6 +4,7 @@ import {
   prepareQuery,
   normalizeMangoQuery,
   type RxCollection,
+  type RxStorage,
   type RxDatabase,
   type RxJsonSchema,
   type RxValidationError,
@@ -106,9 +107,13 @@ function dropDevelopmentVersions(schema: { title: string }): Record<number, () =
   return Object.fromEntries(Array.from({ length: first }, (_, index) => [index + 1, () => null]));
 }
 
+/** Adds the account email to a binding of schema 1. The next sign-in of the account fills it. */
+function addBindingEmail(binding: Omit<SyncBinding, 'email'>): SyncBinding {
+  return { ...binding, email: null };
+}
+
 /** Validates user collections without compiling code under the extension CSP. */
-function validatedStorage() {
-  const storage = getRxStorageDexie();
+function validatedStorage<Internals, Options>(storage: RxStorage<Internals, Options>) {
   const wrapped = wrappedValidateStorageFactory(validatorFor, 'filecab-standalone')({ storage });
 
   return {
@@ -122,11 +127,17 @@ function validatedStorage() {
   };
 }
 
-/** Creates versioned local storage; callers handle failure without deleting existing bytes. */
-async function createLocalDatabase(name: string): Promise<LocalDatabase> {
+/**
+ * Creates versioned local storage; callers handle failure without deleting existing bytes. Surfaces
+ * use `openLocalDatabase`. Tests pass another storage to run the migrations without IndexedDB.
+ */
+export async function createLocalDatabase<Internals, Options>(
+  name: string,
+  storage: RxStorage<Internals, Options>,
+): Promise<LocalDatabase> {
   const database = await createRxDatabase<Collections>({
     name,
-    storage: validatedStorage(),
+    storage: validatedStorage(storage),
     multiInstance: true,
     eventReduce: true,
   });
@@ -149,7 +160,10 @@ async function createLocalDatabase(name: string): Promise<LocalDatabase> {
       },
       binding: {
         schema: bindingSchema as RxJsonSchema<SyncBinding>,
-        migrationStrategies: dropDevelopmentVersions(bindingSchema),
+        migrationStrategies: {
+          ...dropDevelopmentVersions(bindingSchema),
+          2: addBindingEmail,
+        },
       },
       issues: {
         schema: issueSchema as RxJsonSchema<SyncIssue>,
@@ -202,7 +216,7 @@ export async function openLocalDatabase(): Promise<LocalDatabase> {
       return existing.database;
     }
 
-    const database = await createLocalDatabase(name);
+    const database = await createLocalDatabase(name, getRxStorageDexie());
     connections.set(name, { database, references: 1 });
 
     return database;

@@ -548,7 +548,7 @@ test('native RxDB replication adopts the guest library, preserves stale intent a
         });
         await repository.update(guest.entryId, guest.localRevision, { progress: 1 });
         const before = await module.readCollection(database.binding);
-        await module.linkDevice(database, ownerId);
+        await module.linkDevice(database, { ownerId, email: null });
         let binding = (await module.readCollection(database.binding))[0];
         const errors: string[] = [];
         let state = module.startLibraryReplication(database, binding, () => {}, request);
@@ -708,6 +708,7 @@ test('history reset blocks uploads and preserves intent before any replacement, 
       await database.binding.insert({
         key: 'device',
         ownerId,
+        email: null,
         generation: 1,
         phase: 'linked',
         initialCheckpoint: null,
@@ -986,7 +987,7 @@ test('account deletion clears the device library of that account and keeps a lib
       const database = repository.database;
       const ownerId = crypto.randomUUID();
       await repository.create(module.Category.Anime, { userTitle: 'Kept entry' });
-      await module.linkDevice(database, ownerId);
+      await module.linkDevice(database, { ownerId, email: null });
       await module.clearDeviceLibrary(database, crypto.randomUUID());
       const kept = (await repository.snapshot()).rows.length;
       await module.clearDeviceLibrary(database, ownerId);
@@ -1066,7 +1067,7 @@ test('collapsed pull pages reach the latest master and missing-master conflicts 
 
         return { schemaVersion: 1, conflicts } as T;
       };
-      await module.linkDevice(database, ownerId);
+      await module.linkDevice(database, { ownerId, email: null });
       const binding = (await module.readCollection(database.binding))[0];
       const state = module.startLibraryReplication(database, binding, () => {}, request);
       await Promise.race([

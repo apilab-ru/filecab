@@ -11,7 +11,7 @@ const imports = [];
 const entries = [];
 
 // Migration validates old documents, so each supported old version keeps its validator. The first
-// public versions are entry 3, issue 4 and merge 5.
+// public versions are entry 3, issue 4, merge 5 and binding 1.
 for (const [index, name] of [
   'entry',
   'settings',
@@ -21,6 +21,7 @@ for (const [index, name] of [
   'entry-v3',
   'issue-v4',
   'merge-v5',
+  'binding-v1',
 ].entries()) {
   const schema = JSON.parse(readFileSync(new URL(`${name}.schema.json`, directory), 'utf8'));
   const jsonSchema = createRxSchema(schema).jsonSchema;

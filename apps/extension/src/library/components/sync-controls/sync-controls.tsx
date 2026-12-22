@@ -1,4 +1,4 @@
-import { useTranslation, useInterfacePreferences } from '@filecab/library';
+import { SyncAccountIssue, useTranslation, useInterfacePreferences } from '@filecab/library';
 import '../../styles/library-controls-shared.scss';
 import './sync-controls.scss';
 
@@ -56,6 +56,7 @@ export function SyncControls({ repository, snapshot }: SyncControlsProps) {
   const [
     {
       account,
+      accountChecked,
       binding,
       issues,
       loaded,
@@ -68,6 +69,7 @@ export function SyncControls({ repository, snapshot }: SyncControlsProps) {
     },
     {
       account: setAccount,
+      accountChecked: setAccountChecked,
       binding: setBinding,
       issues: setIssues,
       loaded: setLoaded,
@@ -80,6 +82,8 @@ export function SyncControls({ repository, snapshot }: SyncControlsProps) {
     },
   ] = useLocalStore(() => ({
     account: null as AccountInfo | null,
+    /** The worker answered, so a missing account means signed out. */
+    accountChecked: false,
     binding: null as SyncBinding | null,
     issues: [] as SyncIssue[],
     /** The binding was read from storage, so a missing binding means an unlinked device. */
@@ -105,6 +109,8 @@ export function SyncControls({ repository, snapshot }: SyncControlsProps) {
       } catch {
         if (active) setAccount(null);
       }
+
+      if (active) setAccountChecked(true);
     };
     const changed = (message: unknown) => {
       if (
@@ -164,12 +170,13 @@ export function SyncControls({ repository, snapshot }: SyncControlsProps) {
     setLastSuccess(null);
   }, [account?.ownerId, binding?.generation]);
   useEffect(() => {
-    if (!loaded || binding || !account) return;
+    if (!loaded || !account || (binding && binding.ownerId !== account.ownerId)) return;
 
-    void linkDevice(database, account.ownerId).catch(() =>
+    // Links an unlinked device. For the bound account, stores a new email.
+    void linkDevice(database, account).catch(() =>
       setMessage('The operation failed. Your local data is preserved.'),
     );
-  }, [database, loaded, binding, account?.ownerId]);
+  }, [database, loaded, binding, account?.ownerId, account?.email]);
 
   useEffect(() => {
     if (!binding || binding.phase !== 'linked' || binding.ownerId !== account?.ownerId) return;
@@ -234,7 +241,15 @@ export function SyncControls({ repository, snapshot }: SyncControlsProps) {
 
     if (mismatch) descriptionText = t('syncAccountMismatch');
 
+    let accountIssue: SyncAccountIssue | null = null;
+
+    if (accountChecked && !account && binding) accountIssue = SyncAccountIssue.SyncPaused;
+
+    if (mismatch) accountIssue = SyncAccountIssue.AccountConflict;
+
     setSyncSettings({
+      accountIssue,
+      bindingEmail: binding?.email ?? null,
       enabled: !!account && own && binding?.phase === 'linked',
       working: busy || (!binding && !!account),
       online: false,
@@ -247,7 +262,9 @@ export function SyncControls({ repository, snapshot }: SyncControlsProps) {
   }, [
     setSyncSettings,
     account?.ownerId,
+    accountChecked,
     binding?.ownerId,
+    binding?.email,
     binding?.phase,
     status.phase,
     status.error,

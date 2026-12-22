@@ -88,6 +88,8 @@ async function recoverAccountSwitch(
 
   await binding.incrementalPatch({
     ownerId: target.ownerId,
+    // The email of the previous account goes. The sign-in of the new account stores its email.
+    email: null,
     generation: target.generation,
     phase: 'linked',
     initialCheckpoint: { cursor: target.revision, entryId: null },

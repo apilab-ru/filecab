@@ -22,12 +22,15 @@ export {
   linkDevice,
   reconcileReset,
   switchAccount,
+  updateBindingEmail,
 } from './sync-session';
+export { observeBindingOwner } from './binding-observer';
 export { SyncError } from './sync-error';
 export { requestSyncRefresh, runLibrarySync } from './sync-runner';
 export { SYNC_DIAGNOSTIC_PREFIX, syncDiagnostic } from './sync-diagnostics';
 export { SYNC_RUN_LOCK } from './models/sync-run-lock';
 export { SYNC_MESSAGES, SYNC_PHASE_MESSAGES } from './models/sync-messages';
+export type { BindingAccount } from './models/binding-account';
 export type { AccountSwitch } from './models/account-switch';
 export type { LocalSnapshot } from './models/local-snapshot';
 export type { SyncBinding, SyncIssue } from './models/sync-models';

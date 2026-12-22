@@ -1,6 +1,6 @@
 {
   "title": "Device account binding",
-  "version": 1,
+  "version": 2,
   "primaryKey": "key",
   "type": "object",
   "properties": {
@@ -13,6 +13,9 @@
       "type": "string",
       "minLength": 36,
       "maxLength": 36
+    },
+    "email": {
+      "anyOf": [{ "type": "string" }, { "type": "null" }]
     },
     "generation": {
       "type": "integer",
@@ -58,6 +61,6 @@
       "maximum": 9007199254740991
     }
   },
-  "required": ["key", "ownerId", "generation", "phase", "initialCheckpoint"],
+  "required": ["key", "ownerId", "email", "generation", "phase", "initialCheckpoint"],
   "additionalProperties": false
 }

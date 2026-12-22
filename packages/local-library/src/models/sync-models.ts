@@ -4,6 +4,8 @@ import type { Entry, Conflict, Checkpoint, ValidationIssue } from '@filecab/cont
 export interface SyncBinding {
   key: 'device';
   ownerId: string;
+  /** Account email from `/auth/me`, for display only; null when unknown. */
+  email: string | null;
   generation: number;
   phase: 'linked' | 'reset-required' | 'resetting';
   initialCheckpoint: Checkpoint | null;
