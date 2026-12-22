@@ -61,7 +61,8 @@ export function CatalogPage({ category }: CatalogPageProps) {
   const allowed = allowedCatalogOptions(search.capability, route.query);
   const total = search.result?.total;
   const lastPage = total === undefined ? undefined : Math.max(1, Math.ceil(total / route.pageSize));
-  const layout = route.view === 'list' ? LibraryLayout.List : LibraryLayout.Grid;
+  // The mobile layout shows only cards.
+  const layout = !mobile && route.view === 'list' ? LibraryLayout.List : LibraryLayout.Grid;
 
   useEffect(() => {
     const response = search.result;
@@ -158,10 +159,6 @@ export function CatalogPage({ category }: CatalogPageProps) {
         queryLabel={t('catalogQuery')}
         onQueryChange={(value) => route.update('q', value)}
         filters={[]}
-        view={{
-          list: route.view === 'list',
-          onToggle: () => route.update('view', route.view === 'list' ? 'grid' : 'list'),
-        }}
         actions={<FiltersButton active={active.length} onOpen={() => setPanel(true)} />}
       />
       {mobile && !loadFailed && (
@@ -198,11 +195,10 @@ export function CatalogPage({ category }: CatalogPageProps) {
         <ResultsRegion mobile controls={controls} regionRef={region}>
           {messages}
           {failure}
-          {records.length > 0 && <CatalogResults records={records} view={route.view} mobile />}
+          {records.length > 0 && <CatalogResults records={records} view="cards" mobile />}
           {search.loading && online && !records.length && <CatalogSkeleton layout={layout} />}
           {activePages?.lastPage === route.page && search.result?.hasMore && (
             <LoadMore
-              layout={layout}
               onLoad={() => {
                 if (!search.loading) route.update('page', String(route.page + 1));
               }}

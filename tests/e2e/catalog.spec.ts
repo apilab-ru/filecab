@@ -862,6 +862,14 @@ test('library and catalog cards share progress, status and category view control
   await choose(page, 'Status', 'Dropped', firstCard);
   await expect(firstCard.getByRole('combobox', { name: 'Status' })).toContainText('Dropped');
   await expect.poll(() => state.entries.some((entry) => entry.status === Status.Drop)).toBe(true);
+  // Watched fills the progress to the total and hides the progress control of the card.
+  await choose(page, 'Status', 'Watched', firstCard);
+  await expect(firstCard.getByRole('textbox', { name: 'Progress' })).toHaveCount(0);
+  await expect
+    .poll(() =>
+      state.entries.some((entry) => entry.status === Status.Complete && entry.progress === 28),
+    )
+    .toBe(true);
   await page.screenshot({ path: testInfo.outputPath('catalog-cards.png') });
   await page.getByRole('button', { name: 'List view', exact: true }).click();
   await expect(page.locator('.title-results:visible')).toHaveClass(/title-results--list/);
@@ -1414,12 +1422,12 @@ test('the mobile layout has a tab bar, loads on scroll, filters in a sheet and d
   await expect(page.getByRole('combobox', { name: 'Language' })).toBeVisible();
   await page.screenshot({ path: 'test-results/mobile-settings.png' });
 
-  // The toolbar switches to the list view, which shows compact rows.
+  // The mobile layout has no list view. A list view URL still shows cards.
   await tabs.getByRole('button', { name: 'Library' }).click();
   await page.getByRole('button', { name: 'Films', exact: true }).click();
-  await page.getByRole('button', { name: 'List view', exact: true }).click();
-  await expect(page.locator('.mobile-entry--list')).toHaveCount(20);
-  await page.screenshot({ path: 'test-results/mobile-list.png' });
+  await expect(page.getByRole('button', { name: 'List view', exact: true })).toHaveCount(0);
+  await page.goto('/library/films?view=list');
+  await expect(page.locator('.mobile-entry .library-card')).toHaveCount(20);
 });
 
 test('the catalog uses the shared filter sheet and, on mobile, the library cards with loading on scroll', async ({
@@ -1465,6 +1473,39 @@ test('the catalog uses the shared filter sheet and, on mobile, the library cards
   await expect.poll(() => state.searches.at(-1)?.searchParams.get('page')).toBe('2');
   await expect(items).toHaveCount(12);
   await page.screenshot({ path: 'test-results/mobile-catalog.png' });
+});
+
+test('the search field keeps the text, the caret and the focus while results load, and Clear empties it', async ({
+  page,
+  context,
+}) => {
+  const state = await backend(context);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/catalog/films');
+  await expect(page.locator('.catalog-page .library-card__title')).toHaveText(['Catalog title']);
+  const query = page.getByRole('searchbox', { name: 'Search catalog' });
+  await query.click();
+  await page.keyboard.type('hello world', { delay: 20 });
+  await expect(page.locator('.catalog-page .library-card__title')).toHaveText(['hello world']);
+
+  // Deletions in the middle of the text stay at the caret while the results update.
+  await query.evaluate((element: HTMLInputElement) => element.setSelectionRange(5, 5));
+
+  for (let index = 0; index < 5; index += 1) await page.keyboard.press('Backspace');
+
+  await expect(page.locator('.catalog-page .library-card__title')).toHaveText([' world']);
+  await expect(query).toBeFocused();
+  await expect(query).toHaveValue(' world');
+  expect(await query.evaluate((element: HTMLInputElement) => element.selectionStart)).toBe(0);
+
+  // Clear empties the field, keeps the focus and searches again.
+  const searches = state.searches.length;
+  await page.getByRole('button', { name: 'Clear search', exact: true }).click();
+  await expect(query).toHaveValue('');
+  await expect(query).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Clear search', exact: true })).toHaveCount(0);
+  await expect.poll(() => state.searches.length).toBeGreaterThan(searches);
+  await expect(page.locator('.catalog-page .library-card__title')).toHaveText(['Catalog title']);
 });
 
 test('a failed mobile catalog search does not display titles from the previous query', async ({

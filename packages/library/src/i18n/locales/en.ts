@@ -448,7 +448,7 @@ export const EN = {
   catalogMatchResolve: 'Choose the catalog title',
   catalogMatchResolveDelete: 'Delete library entry',
   catalogMatchResolveTitle: 'Link a catalog title',
-  catalogMatchResolveClear: 'Clear search',
+  clearSearch: 'Clear search',
   catalogMatchResolveClose: 'Close dialog',
   catalogMatchLink: 'Link',
   catalogMatchResolveDescription:

@@ -21,7 +21,7 @@ import { useLocalStore } from '../../hooks/use-local-store';
 import { useMobileLayout } from '../../hooks/use-mobile-layout';
 import { WorkspaceConflictError, type WorkspacePreview } from '../../models/workspace';
 import { retainedFields } from '../../domain/catalog-selection';
-import { isViewingUrl, progressChange } from '../../domain/entry-form';
+import { isViewingUrl, progressChange, statusChange } from '../../domain/entry-form';
 import { MERGE_FIELD_LABELS, type WorkspaceEditorProps } from './model-workspace-editor';
 import './workspace-editor.scss';
 
@@ -380,7 +380,10 @@ export function WorkspaceEditor({ draft, fullScreen = false }: WorkspaceEditorPr
             <span className="workspace-editor__label" aria-hidden="true">
               {t('Status')}
             </span>
-            <StatusChips value={values.fields.status} onChange={(status) => change({ status })} />
+            <StatusChips
+              value={values.fields.status}
+              onChange={(status) => change(statusChange(status, total))}
+            />
           </div>
           <RatingScale
             value={values.fields.rating}

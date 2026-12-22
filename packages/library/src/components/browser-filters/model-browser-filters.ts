@@ -19,6 +19,4 @@ export interface BrowserFiltersProps {
   disabled?: boolean;
   /** Controls after the filters, such as the library Filters button. */
   actions?: ReactNode;
-  /** The mobile view switch: the current view and a toggle to the other view. */
-  view?: { list: boolean; onToggle: () => void };
 }

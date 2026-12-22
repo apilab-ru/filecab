@@ -49,13 +49,9 @@ export function useLibraryBrowserDatasource({
     setParameters(writeLibraryRoute(parameters, { ...route, page: 1, ...change }), {
       replace: true,
     });
-  const layout = parameters.get('view') === 'list' ? LibraryLayout.List : LibraryLayout.Grid;
-  const setLayout = (value: LibraryLayout) => {
-    const next = new URLSearchParams(parameters);
-    next.set('view', value);
-    setParameters(next, { replace: true });
-  };
-
+  // The mobile layout shows only cards.
+  const layout =
+    !mobile && parameters.get('view') === 'list' ? LibraryLayout.List : LibraryLayout.Grid;
   const pageSize = selectPageSize(pageSizes, route.size).size;
   const size = mobile ? MOBILE_BATCH_SIZE : pageSize;
   // A browser keeps its source, so the same hook runs on each render.
@@ -154,7 +150,6 @@ export function useLibraryBrowserDatasource({
     results,
     setGenre: (genre: string) =>
       update({ filters: { ...filters, includedGenres: [genre], excludedGenres: [] } }),
-    setLayout,
     setOrder: (value: SortDirection) => update({ order: value }),
     setPage: (value: number) => update({ page: value }),
     // The first option is the default, so the URL omits it.

@@ -7,6 +7,9 @@ import type {
 import { catalogCapabilities, catalogSearch } from '../domain/catalog-client';
 import { useLocalStore } from './use-local-store';
 
+/** The pause after the last change of the request before the search starts, in milliseconds. */
+const SEARCH_DELAY_MS = 500;
+
 /** Debounces catalog reads and rejects stale completions even when the transport ignores abort. */
 export function useCatalogSearch(
   origin: string,
@@ -68,7 +71,7 @@ export function useCatalogSearch(
         .catch(() => {
           if (!controller.signal.aborted && latest.current === key) setters.error(key);
         });
-    }, 300);
+    }, SEARCH_DELAY_MS);
 
     return () => {
       clearTimeout(timer);

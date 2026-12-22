@@ -1,0 +1,48 @@
+@use '../../styles/breakpoints.scss';
+
+.search-field {
+  &__input::-webkit-search-cancel-button {
+    display: none;
+    appearance: none;
+  }
+
+  // The field box sets the size of its icons, so this rule is more specific.
+  &__clear.fc-button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    min-height: 0;
+    margin-inline-start: 4px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--fc-muted);
+
+    &:hover {
+      background: var(--fc-selected);
+      color: var(--fc-text);
+    }
+
+    .fc-icon {
+      width: 14px;
+      height: 14px;
+    }
+
+    // A finger needs a larger target, away from the last character of the text.
+    @media #{breakpoints.$mobile} {
+      width: 36px;
+      height: 36px;
+      margin-inline: 10px -8px;
+      background: var(--fc-selected);
+
+      .fc-icon {
+        width: 16px;
+        height: 16px;
+      }
+    }
+  }
+}

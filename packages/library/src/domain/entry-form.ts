@@ -26,3 +26,16 @@ export function progressChange(
     ? { progress, status: Status.Process }
     : { progress };
 }
+
+/**
+ * Returns the fields of a status change. Watched with a known episode total also fills the
+ * progress, because the owner has seen every episode.
+ */
+export function statusChange(
+  status: Status | null,
+  total: number | null,
+): { status: Status | null; progress?: number } {
+  return status === Status.Complete && total !== null && total > 0
+    ? { status, progress: total }
+    : { status };
+}

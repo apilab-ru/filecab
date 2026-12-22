@@ -1,9 +1,9 @@
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { entryTitleFor, normalizeSourceUrl, titleFor } from '@filecab/contracts';
+import { Status, entryTitleFor, normalizeSourceUrl, titleFor } from '@filecab/contracts';
 import { Button, Icon, IconName, RatingPicker } from '@filecab/ui';
 import { catalogResultState, useCatalogSelect } from '../../hooks/use-catalog-select';
-import { progressChange } from '../../domain/entry-form';
+import { progressChange, statusChange } from '../../domain/entry-form';
 import { useEntryUpdate } from '../../hooks/use-entry-update';
 import { ProgressControl } from '../progress-control/progress-control';
 import { DetailsToggle } from '../details-toggle/details-toggle';
@@ -126,7 +126,7 @@ export function PopupCard({ record, row: givenRow, link }: PopupCardProps) {
               <StatusSelect
                 value={entry.status}
                 disabled={changes.disabled || changes.busy}
-                onChange={(status) => void changes.update({ status })}
+                onChange={(status) => void changes.update(statusChange(status, total))}
               />
               <span className="popup-card__rating">
                 <RatingPicker
@@ -142,12 +142,15 @@ export function PopupCard({ record, row: givenRow, link }: PopupCardProps) {
                 />
               </span>
             </div>
-            <ProgressControl
-              value={entry.progress}
-              total={total}
-              disabled={changes.disabled || changes.busy}
-              onChange={(progress) => void changes.update(progressChange(entry.status, progress))}
-            />
+            {/* A watched title has seen every episode, so the card has no progress. */}
+            {entry.status !== Status.Complete && (
+              <ProgressControl
+                value={entry.progress}
+                total={total}
+                disabled={changes.disabled || changes.busy}
+                onChange={(progress) => void changes.update(progressChange(entry.status, progress))}
+              />
+            )}
             {changes.error && (
               <span className="popup-card__alert" role="alert">
                 {changes.error}

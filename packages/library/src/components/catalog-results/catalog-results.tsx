@@ -18,14 +18,9 @@ export function CatalogResults({
 
   if (mobile) {
     return (
-      <MobileResults layout={layout} label={t('catalog')}>
+      <MobileResults label={t('catalog')}>
         {records.map((record) => (
-          <CatalogResult
-            key={record.catalogId}
-            record={record}
-            readOnly={readOnly}
-            mobileLayout={layout}
-          />
+          <CatalogResult key={record.catalogId} record={record} readOnly={readOnly} mobile />
         ))}
       </MobileResults>
     );

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Status } from '@filecab/contracts';
-import { isViewingUrl, progressChange } from './entry-form';
+import { isViewingUrl, progressChange, statusChange } from './entry-form';
 
 describe('entry form', () => {
   it('accepts only absolute HTTP and HTTPS viewing links', () => {
@@ -19,5 +19,14 @@ describe('entry form', () => {
     expect(progressChange(Status.Complete, 5)).toEqual({ progress: 5 });
     expect(progressChange(Status.Drop, 5)).toEqual({ progress: 5 });
     expect(progressChange(Status.Hide, 5)).toEqual({ progress: 5 });
+  });
+
+  it('fills the progress when Watched is selected and the episode total is known', () => {
+    expect(statusChange(Status.Complete, 12)).toEqual({ status: Status.Complete, progress: 12 });
+    // Without a total, and for other statuses, the progress stays.
+    expect(statusChange(Status.Complete, null)).toEqual({ status: Status.Complete });
+    expect(statusChange(Status.Complete, 0)).toEqual({ status: Status.Complete });
+    expect(statusChange(Status.Process, 12)).toEqual({ status: Status.Process });
+    expect(statusChange(null, 12)).toEqual({ status: null });
   });
 });

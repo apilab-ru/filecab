@@ -52,7 +52,9 @@ in Settings. Keep logout, session controls and diagnostics available. Keep draft
 - Read provider capabilities before a search.
 - Permit a blank query only when the provider sets `browse` to true.
 - Show only the filters and orders of the selected operation.
-- Wait 300 ms after a query change.
+- Wait 500 ms after a query change.
+- The search fields of the library, the catalog and the public libraries keep the typed text, the caret and the focus while the results load.
+- A search field with text shows a Clear button. Clear empties the field and keeps the focus in it. In the mobile layout, the button is 36 px and has a gap after the last character.
 - Cancel the previous request when any search input changes. Ignore its result.
 - Reset the page when category, locale, provider, query, filter or order changes.
 - Use `hasMore` for Next. Show Last only with an exact total.
@@ -96,7 +98,7 @@ Every card control that edits a status uses one status dropdown: the popup cards
 
 - It shows the status as a colored label. The list opens below or above the control and stays inside the window.
 - Its width fits the current label and the arrow. An open list does not change the width.
-- Every status label and dropdown has one size: a pill 24 px high with 13 px semibold text. This applies to cards, list rows, the popup, the public library and the mobile rows.
+- Every status label and dropdown has one size: a pill 24 px high with 13 px semibold text. This applies to cards, list rows, the popup, the public library and the mobile cards.
 - An open list does not lock the page scroll.
 - On a card, a status choice saves at once with the current entry version. In the editor, it changes the draft.
 - A full-page card shows the dropdown on the poster. A list row shows it in the status column.
@@ -205,21 +207,20 @@ Use the [filter sheet mockup](screens/mobile-filters.png). The full page and the
 
 ## Mobile layout
 
-A window width of 600 CSS px or less uses the mobile layout on the website and the extension full page. Use the mockups: [cards](screens/mobile-library-cards.png), [list](screens/mobile-library-list.png), [filters](screens/mobile-filters.png), [editor](screens/mobile-editor.png) and [Settings](screens/mobile-settings.png).
+A window width of 600 CSS px or less uses the mobile layout on the website and the extension full page. Use the mockups: [cards](screens/mobile-library-cards.png), [filters](screens/mobile-filters.png), [editor](screens/mobile-editor.png) and [Settings](screens/mobile-settings.png).
 
 - Replace the sidebar with a bottom tab bar: Library, Catalog and Settings, each with its icon and label. The current tab uses the accent color.
 - At the top, show the logo icon without the Filecab name and the category segmented control in one row. In Settings, show the Settings title instead.
-- Below, show the search field, the view switch and the Filters button with the number of active filter groups. The view switch shows the icon of the other view.
+- Below, show the search field and the Filters button with the number of active filter groups. The mobile layout has no list view. It shows cards also when the URL selects the list view.
 - Below the toolbar, show the number of matches and the included and excluded statuses and genres. Show an excluded value as "not" and its name. At the right, show the sort field and the order arrow. A tap on it opens the filter panel.
 - The toolbar and this line stay at the top of the list. A scroll down hides them. A scroll up, the top of the list or focus in them shows them again. Applying filters scrolls the list to the top.
 - A card is the shared library card of the desktop grid: the poster at the full card height with the status, the genre icons and the Details button, then the title, the year, the rating and the progress control. Show the title in up to two lines. Do not show the trash button: a swipe deletes. A released progress drag shows the saved episode in the tooltip.
-- A list row shows a small poster, the title, a line with the year, the rating and the progress, and the status as a colored label. A tap on the row opens the editor.
-- Load 20 entries, then the next 20 when the end of the list becomes visible. While more entries remain, show two skeleton cards or rows in the selected layout at the end of the list and announce "Loading more titles…". Do not show the pagination panel.
-- A swipe to the left on a card or a row shows Edit and Delete. A tap on Edit opens the editor. A tap on Delete deletes with Undo. A tap outside closes the actions.
+- Load 20 entries, then the next 20 when the end of the list becomes visible. While more entries remain, show two skeleton cards at the end of the list and announce "Loading more titles…". Do not show the pagination panel.
+- A swipe to the left on a card shows Edit and Delete. A tap on Edit opens the editor. A tap on Delete deletes with Undo. A tap outside closes the actions.
 - The Undo message is at the bottom, above the tab bar. On all surfaces, it shows the title, Undo with the remaining seconds and a Close button. Close removes the message. Undo stays possible until the period ends.
 - The editor fills the screen. Its header has the title and a Delete button instead of Close. Delete closes the editor and deletes with Undo. Show the section labels in capital letters, the status chips in three columns and the scores in two rows of five. A status chip has no dot. Its bottom edge has the status color. In the Progress section, put the progress bar after the total in the same row. Always show the comment field, 3 lines high, with the Add a note placeholder. Do not show the Enter and Esc hints. Cancel and Save fill the footer. The popup editor keeps its layout.
 - Settings groups its cards under captions: Account & sync, Appearance and Your data. Public library and external lists come after Your data. Appearance has the Light and Dark control and the Language select.
-- The catalog uses the same tab bar, header, toolbar, summary line, cards, rows and loading on scroll as the library. The summary shows the total when the provider gives it, the active filter values. It does not show the order. An unsaved result shows Add title instead of the personal controls. A swipe on a saved result shows Edit and Delete.
+- The catalog uses the same tab bar, header, toolbar, summary line, cards and loading on scroll as the library. The summary shows the total when the provider gives it, the active filter values. It does not show the order. An unsaved result shows Add title instead of the personal controls. A swipe on a saved result shows Edit and Delete.
 
 ## Cards
 
@@ -233,7 +234,8 @@ Library entries and catalog results use the same card component. Follow the
 - Open Edit when the user clicks the surface of an editable card or list row. Make the title a button for keyboard access. Keep the other controls independent.
 - Put the rating on the year row. Show personal values only for saved entries.
 - Films have no episodes. A film card, also in a list row and on mobile, has no episode controls and no progress text. The editor keeps the Progress field.
-- Put episode controls at the bottom of the card body: the minus button, the episode field, the total and, at the right end, the plus button. Put the progress bar below them across the card body.
+- Put episode controls at the bottom of the card body: the minus button, the episode field, the total and, at the right end, the plus button. Put the progress bar below them across the card body. A card of a Watched title, also in a list row, in the popup and in a read-only card, does not show the episode controls, the progress bar or the progress text.
+- When the owner selects Watched on a card or in the editor and the episode total is known, set the progress to the total.
 - Put Add at the bottom of an unsaved catalog card. Open a draft when the user clicks the card surface.
 - Start catalog association with Find catalog title in the manual entry editor. Show an association button on each result during association.
 - Use the same poster height, text sizes, status badge, rating row and progress track in both modes.
@@ -423,9 +425,9 @@ Show the Public library section in Settings only after the user signs in.
 - Put the public library title before the category tabs in the top bar. On narrow screens, put the title above the tabs.
 - The public page uses the library browser in read-only mode: no Add, Edit, Delete or rating and status controls.
 - The public page reads each page of results from the server, as specified in [Public library pages](library-api.md#public-library-pages). It never loads the complete public library.
-- A change of the search, a filter, the sort, the page or the page size sends a new request. The search uses the 300 ms debounce of SEARCH-01. While the next page loads, keep the current results and disable the pagination.
+- A change of the search, a filter, the sort, the page or the page size sends a new request. The search uses the 500 ms debounce of SEARCH-01. While the next page loads, keep the current results and disable the pagination.
 - The category tabs show the counts of the response.
-- The filter panel shows the count of its draft filters. Use the public count route after 300 ms without a change. Keep the previous count while the request runs. Ignore responses for earlier drafts.
+- The filter panel shows the count of its draft filters. Use the public count route after 500 ms without a change. Keep the previous count while the request runs. Ignore responses for earlier drafts.
 - Keep previous results only for the same public library. Clear them when the username changes or access ends. Ignore responses for an earlier query.
 - On mobile, start with page one even if the URL specifies a later page. Load one more page when the end of the list becomes visible. Stop at the last page. Reset the list when the query, filters, category, locale, order, sort or size changes.
 - While the first page of the public library loads, show skeleton cards or rows in the selected layout. Hide the skeleton shapes from assistive technology. Announce the loading status.

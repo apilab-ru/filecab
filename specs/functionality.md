@@ -102,7 +102,7 @@ can have format `movie`, `tv`, `special`, `ova`, `ona` or `music` and stay in th
 
 ## 5. Catalog search, editing and saving
 
-**SEARCH-01.** Support category and text search on all surfaces with a 300 ms debounce. Reset the page when the query, category or locale changes. A blank search needs an advertised browse capability. Keep non-sensitive website filters in URL parameters.
+**SEARCH-01.** Support category and text search on all surfaces with a 500 ms debounce. Reset the page when the query, category or locale changes. A blank search needs an advertised browse capability. Keep non-sensitive website filters in URL parameters.
 
 **SEARCH-02.** Show loading, results, empty, offline and service error states separately. Retry keeps the query and the editor. An old response cannot replace newer results.
 

@@ -157,6 +157,15 @@
     width: 24px;
     font-size: 16px;
     line-height: 1;
+
+    // A finger needs a larger target, away from the last character of the text.
+    @media #{breakpoints.$mobile} {
+      width: 36px;
+      margin-inline-start: 8px;
+      border-radius: 50%;
+      background: var(--fc-selected);
+      font-size: 20px;
+    }
   }
 
   &__close.fc-button,

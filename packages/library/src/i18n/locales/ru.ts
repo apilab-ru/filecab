@@ -453,7 +453,7 @@ export const RU = {
   catalogMatchResolve: 'Выбрать тайтл каталога',
   catalogMatchResolveDelete: 'Удалить запись из библиотеки',
   catalogMatchResolveTitle: 'Связать с тайтлом каталога',
-  catalogMatchResolveClear: 'Очистить поиск',
+  clearSearch: 'Очистить поиск',
   catalogMatchResolveClose: 'Закрыть окно',
   catalogMatchLink: 'Связать',
   catalogMatchResolveDescription:

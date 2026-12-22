@@ -353,9 +353,10 @@ test('the website library shows skeleton cards while it loads, without a loading
   await expect(page.locator('.library-browser__pagination')).toHaveCount(0);
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(loading.locator('.mobile-results--grid .catalog-skeleton').first()).toBeVisible();
+  await expect(loading.locator('.mobile-results .catalog-skeleton').first()).toBeVisible();
+  // The mobile layout shows skeleton cards also for a list view URL.
   await page.goto('/library/anime?view=list');
-  await expect(loading.locator('.mobile-skeleton').first()).toBeVisible();
+  await expect(loading.locator('.mobile-results .catalog-skeleton').first()).toBeVisible();
   await expect(page.getByText('Title', { exact: true })).toHaveCount(0);
 
   release();

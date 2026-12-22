@@ -1,10 +1,10 @@
 import type { MobileResultsProps } from './model-mobile-results';
 import './mobile-results.scss';
 
-/** Lists the mobile cards or rows of the library and the catalog. */
-export function MobileResults({ layout, label, children }: MobileResultsProps) {
+/** Lists the mobile cards of the library and the catalog. */
+export function MobileResults({ label, children }: MobileResultsProps) {
   return (
-    <ul className={`mobile-results mobile-results--${layout}`} aria-label={label}>
+    <ul className="mobile-results" aria-label={label}>
       {children}
     </ul>
   );

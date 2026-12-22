@@ -3,7 +3,12 @@ import './public-libraries.scss';
 import { useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { PublicLibrarySort } from '@filecab/contracts';
-import { PUBLIC_LIBRARY_SETTINGS_ANCHOR, useMobileLayout, useTranslation } from '@filecab/library';
+import {
+  PUBLIC_LIBRARY_SETTINGS_ANCHOR,
+  SearchField,
+  useMobileLayout,
+  useTranslation,
+} from '@filecab/library';
 import { Button, Icon, IconName, Select } from '@filecab/ui';
 import { SETTINGS_PATH } from '../../../home/models/home-links';
 import { usePublicLibraries } from '../../use-public-libraries';
@@ -61,18 +66,14 @@ export function PublicLibraries() {
         </Button>
       </header>
       <div className="public-libraries__toolbar">
-        <label className="public-libraries__search">
-          <Icon name={IconName.Search} />
-          <input
-            className="public-libraries__search-input"
-            type="search"
-            aria-label={t('publicLibrariesSearch')}
-            placeholder={t('publicLibrariesSearch')}
-            maxLength={SEARCH_MAX_LENGTH}
-            value={query}
-            onChange={(event) => update('q', event.target.value)}
-          />
-        </label>
+        <SearchField
+          className="public-libraries__search"
+          inputClassName="public-libraries__search-input"
+          value={query}
+          label={t('publicLibrariesSearch')}
+          maxLength={SEARCH_MAX_LENGTH}
+          onChange={(value) => update('q', value)}
+        />
         <div className="public-libraries__sort">
           <span className="public-libraries__sort-label" aria-hidden="true">
             {t('publicLibrariesSort')}

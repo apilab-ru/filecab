@@ -10,7 +10,7 @@ import { catalogResultState, useCatalogSelect } from '../../hooks/use-catalog-se
 import type { CatalogResultProps } from './model-catalog-result';
 
 /** Shows catalog metadata and separate private saved state without treating titles as identity. */
-export function CatalogResult({ record, readOnly = false, mobileLayout }: CatalogResultProps) {
+export function CatalogResult({ record, readOnly = false, mobile = false }: CatalogResultProps) {
   const { t } = useTranslation();
   const { state, open, draft, reconciling, remove } = useWorkspace();
   const [{ busy, error }, setters] = useLocalStore(() => ({ busy: false, error: '' }));
@@ -92,7 +92,7 @@ export function CatalogResult({ record, readOnly = false, mobileLayout }: Catalo
     alert: conflict ? t('catalogIdentityConflict') : error || undefined,
   };
 
-  if (mobileLayout) return <MobileEntry {...card} layout={mobileLayout} />;
+  if (mobile) return <MobileEntry {...card} />;
 
   return <LibraryCard {...card} />;
 }

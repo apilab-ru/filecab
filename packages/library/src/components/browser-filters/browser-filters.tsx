@@ -1,5 +1,5 @@
-import { Button, Icon, IconName, Select } from '@filecab/ui';
-import { useTranslation } from 'react-i18next';
+import { Select } from '@filecab/ui';
+import { SearchField } from '../search-field/search-field';
 import type { BrowserFiltersProps } from './model-browser-filters';
 import './browser-filters.scss';
 
@@ -11,23 +11,16 @@ export function BrowserFilters({
   filters,
   disabled,
   actions,
-  view,
 }: BrowserFiltersProps) {
-  const { t } = useTranslation();
-
   return (
     <fieldset className="library-browser__toolbar" disabled={disabled}>
-      <label className="library-browser__search">
-        <Icon name={IconName.Search} />
-        <input
-          className="library-browser__search-input"
-          type="search"
-          aria-label={queryLabel}
-          placeholder={queryLabel}
-          value={query}
-          onChange={(event) => onQueryChange(event.target.value)}
-        />
-      </label>
+      <SearchField
+        className="library-browser__search"
+        inputClassName="library-browser__search-input"
+        value={query}
+        label={queryLabel}
+        onChange={onQueryChange}
+      />
       {filters.map((filter) =>
         filter.options ? (
           <Select
@@ -52,18 +45,6 @@ export function BrowserFilters({
             onChange={(event) => filter.onChange(event.target.value)}
           />
         ),
-      )}
-      {view && (
-        // The mobile layout has no category bar, so the toolbar switches the view. The button
-        // shows the icon of the other view.
-        <Button
-          className="library-browser__icon-action library-browser__view-toggle"
-          aria-label={t(view.list ? 'gridView' : 'listView')}
-          title={t(view.list ? 'gridView' : 'listView')}
-          onClick={view.onToggle}
-        >
-          <Icon name={view.list ? IconName.Grid : IconName.List} />
-        </Button>
       )}
       {actions}
     </fieldset>

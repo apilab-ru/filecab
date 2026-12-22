@@ -1,5 +1,5 @@
 import { useId, useRef } from 'react';
-import { progressChange } from '../../domain/entry-form';
+import { progressChange, statusChange } from '../../domain/entry-form';
 import { providerRating } from '../../domain/provider-rating';
 import { useEntryUpdate } from '../../hooks/use-entry-update';
 import { ProgressControl } from '../progress-control/progress-control';
@@ -10,7 +10,7 @@ import './library-card.scss';
 
 import { useLocalStore } from '../../hooks/use-local-store';
 
-import { Category, descriptionFor, entryTitleFor, titleFor } from '@filecab/contracts';
+import { Category, Status, descriptionFor, entryTitleFor, titleFor } from '@filecab/contracts';
 import { Button, Icon, IconName, RatingPicker } from '@filecab/ui';
 import { TitleGenres } from '../title-genres/title-genres';
 import { TitleDetails } from '../title-details/title-details';
@@ -54,8 +54,10 @@ export function LibraryCard({
     entry ? entryTitleFor(entry, locale, t('Untitled')) : titleFor(snapshot, locale, t('Untitled'))
   ).text;
   const total = snapshot.episodeCount;
-  // A film has no episodes to track, so its card has no progress.
-  const progress = entry !== undefined && entry.category !== Category.Films;
+  // A film has no episodes to track, and a watched title has seen them all, so the card has no
+  // progress.
+  const progress =
+    entry !== undefined && entry.category !== Category.Films && entry.status !== Status.Complete;
   const providerScore = providerRating(catalogSnapshot ?? snapshot);
   const rating = showProviderRating ? providerScore : (entry?.rating ?? 0);
   const ratingNumber = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
@@ -117,7 +119,7 @@ export function LibraryCard({
             className="library-card__status"
             value={entry.status}
             disabled={changes.disabled || changes.busy}
-            onChange={(status) => void changes.update({ status })}
+            onChange={(status) => void changes.update(statusChange(status, total))}
           />
         )}
       </div>

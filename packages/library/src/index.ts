@@ -7,6 +7,7 @@ export { SortDirection } from '@filecab/contracts';
 export type { InterfacePreferences, PreferenceStorage } from './models/preferences';
 export { browserLocale } from './i18n/browser-locale';
 export { LibraryBrowser } from './components/library-browser/library-browser';
+export { SearchField } from './components/search-field/search-field';
 export { LibraryNoticeKind, type LibraryNotice } from './models/library-notice';
 export type {
   RemoteLibraryCountRequest,

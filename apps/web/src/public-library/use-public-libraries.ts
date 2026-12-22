@@ -4,7 +4,7 @@ import type { PublicLibraryList, PublicLibrarySort } from '@filecab/contracts';
 import { API_ORIGIN } from '../auth/session';
 
 /** The pause after the last search change before a request starts. */
-const SEARCH_DELAY_MS = 300;
+const SEARCH_DELAY_MS = 500;
 
 /** Reads one page of the public libraries anonymously. Cookies are not sent. */
 async function readPublicLibraries(

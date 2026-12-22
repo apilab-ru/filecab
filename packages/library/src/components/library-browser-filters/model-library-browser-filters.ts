@@ -1,4 +1,4 @@
-/** Configures the library toolbar: search, the view switch and the Filters button. */
+/** Configures the library toolbar: search and the Filters button. */
 export interface LibraryBrowserFiltersProps {
   query: string;
   /** The name of the search field. The default is "Search your library". */
@@ -8,7 +8,4 @@ export interface LibraryBrowserFiltersProps {
   available: boolean;
   onQueryChange: (value: string) => void;
   onOpenFilters: () => void;
-  /** Shows the list view. */
-  list: boolean;
-  onToggleView: () => void;
 }

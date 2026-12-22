@@ -60,7 +60,7 @@
       padding-inline: 12px;
     }
 
-    // The mobile toolbar keeps the search field and the icon buttons in one row.
+    // The mobile toolbar keeps the search field and the Filters button in one row.
     @media #{breakpoints.$mobile} {
       flex: 1 1 0;
       min-height: 44px;
@@ -111,7 +111,7 @@
     }
   }
 
-  // Square icon buttons of the toolbar on mobile: the view switch and Filters.
+  // Square icon buttons of the toolbar on mobile, such as Filters.
   &__toolbar &__icon-action.fc-button {
     @media #{breakpoints.$mobile} {
       position: relative;
@@ -145,14 +145,6 @@
       border-color: var(--fc-accent);
       background: color-mix(in srgb, var(--fc-accent) 14%, var(--fc-input));
       color: var(--fc-accent);
-    }
-  }
-
-  &__view-toggle.fc-button {
-    display: none;
-
-    @media #{breakpoints.$mobile} {
-      display: inline-flex;
     }
   }
 }

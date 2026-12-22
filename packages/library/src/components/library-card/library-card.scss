@@ -25,7 +25,7 @@
     outline-offset: 2px;
   }
 
-  :is(.title-results--grid, .mobile-results--grid) &:has(> .title-details) .library-card__body {
+  :is(.title-results--grid, .mobile-results) &:has(> .title-details) .library-card__body {
     visibility: hidden;
   }
 
@@ -322,7 +322,7 @@
     -webkit-line-clamp: 3;
 
     // A mobile card has a narrower body and shows up to two lines.
-    .mobile-results--grid & {
+    .mobile-results & {
       -webkit-line-clamp: 2;
     }
 
@@ -510,9 +510,7 @@
     margin-top: 0;
     font-size: 14px;
 
-    :is(.title-results--grid, .mobile-results--grid)
-      .library-card__body:has(.library-card__episodes)
-      & {
+    :is(.title-results--grid, .mobile-results) .library-card__body:has(.library-card__episodes) & {
       grid-row: 6;
       margin-top: 10px;
     }

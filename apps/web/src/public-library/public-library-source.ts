@@ -21,7 +21,7 @@ import {
 } from './public-library-request';
 
 /** Wait for typing or draft changes to stop before requesting results. */
-const QUERY_DELAY_MS = 300;
+const QUERY_DELAY_MS = 500;
 
 /** What the page knows about a public library: its category counts or that it does not exist. */
 export interface PublicLibrarySummary {

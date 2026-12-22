@@ -1,7 +1,6 @@
 import { LibrarySort, SORT_DIRECTIONS, type LibraryFilters } from '@filecab/contracts';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LibraryLayout } from '../../models/library-layout';
 import { LibraryNoticeKind } from '../../models/library-notice';
 import { activeFilterGroups } from '../../domain/library-filters';
 import { TitleResults } from '../title-results/title-results';
@@ -73,7 +72,6 @@ export function LibraryBrowser({
     query,
     results,
     setGenre,
-    setLayout,
     setOrder,
     setPage,
     setPageSize,
@@ -119,10 +117,6 @@ export function LibraryBrowser({
         available={available || readOnly}
         onQueryChange={setQuery}
         onOpenFilters={() => setPanel(true)}
-        list={layout === LibraryLayout.List}
-        onToggleView={() =>
-          setLayout(layout === LibraryLayout.List ? LibraryLayout.Grid : LibraryLayout.List)
-        }
       />
       {mobile && !replaced && (
         <LibrarySummary
@@ -215,11 +209,7 @@ export function LibraryBrowser({
             role="status"
             aria-label={loadingLabel ?? t('loadingLibrary')}
           >
-            {mobile ? (
-              <MobileSkeleton layout={layout} />
-            ) : (
-              <CatalogSkeleton layout={layout} count={pageSize} />
-            )}
+            {mobile ? <MobileSkeleton /> : <CatalogSkeleton layout={layout} count={pageSize} />}
           </div>
         )}
         {!replaced && (available || readOnly) && displayed.length === 0 && (
@@ -229,7 +219,7 @@ export function LibraryBrowser({
           </div>
         )}
         {!replaced && mobile && (
-          <MobileResults layout={layout} label={t('library')}>
+          <MobileResults label={t('library')}>
             {displayed.map((entry) => {
               const row = available ? rowFor(entry.entryId) : undefined;
 
@@ -237,7 +227,6 @@ export function LibraryBrowser({
                 <MobileEntry
                   key={entry.entryId}
                   entry={entry}
-                  layout={layout}
                   edit={row ? () => open(category, row) : undefined}
                   remove={row ? () => void remove(row) : undefined}
                   onGenre={setGenre}
@@ -279,7 +268,7 @@ export function LibraryBrowser({
             })}
           </TitleResults>
         )}
-        {!replaced && mobile && hasMore && <LoadMore layout={layout} onLoad={loadMore} />}
+        {!replaced && mobile && hasMore && <LoadMore onLoad={loadMore} />}
       </ResultsRegion>
       {!mobile && !replaced && (
         <LibraryBrowserPagination

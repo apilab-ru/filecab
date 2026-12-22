@@ -115,7 +115,7 @@ export function CatalogMatchResolve({ row, onClose }: CatalogMatchResolveProps) 
               <Button
                 type="button"
                 className="catalog-match-resolve__clear"
-                aria-label={t('catalogMatchResolveClear')}
+                aria-label={t('clearSearch')}
                 onClick={() => {
                   setQuery('');
                   searchInput.current?.focus();
