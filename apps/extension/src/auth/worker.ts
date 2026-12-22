@@ -333,7 +333,7 @@ async function login(): Promise<AccountInfo> {
     const session = (await response.json()) as ExtensionSession;
     await storeSession(session);
 
-    return { schemaVersion: 1, ownerId: session.ownerId };
+    return { schemaVersion: 1, ownerId: session.ownerId, email: null };
   } finally {
     await browser.storage.session.remove(LOGIN_KEY);
   }

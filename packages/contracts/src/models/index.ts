@@ -451,10 +451,14 @@ export interface RejectedIntent {
 export interface AccountInfo {
   schemaVersion: 1;
   ownerId: string;
+  /** Verified Google email for display to its owner only; null when unknown. */
+  email: string | null;
 }
 
 /** Carries Filecab credentials only between the backend and privileged extension worker. */
-export interface ExtensionSession extends AccountInfo {
+export interface ExtensionSession {
+  schemaVersion: 1;
+  ownerId: string;
   accessToken: string;
   refreshToken: string;
   accessExpiresAt: string;
