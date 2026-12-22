@@ -105,7 +105,7 @@ Development and production use different IDs.
 | Build       | Extension ID source                          | `VITE_EXTENSION_ID`                |
 | ----------- | -------------------------------------------- | ---------------------------------- |
 | Production  | The Chrome Web Store                         | `poiackckjbminlmppejhfkmjkfpfegkd` |
-| Development | The public `key` in the development manifest | The ID that this key gives         |
+| Development | The public `key` in the development manifest | `eoejmalflofghlmffkkcogahnjmkminj` |
 
 - Put the development `key` only in the development manifest. The production build has no `key`.
 - The `key` is a public value. Do not commit the private key.

@@ -13,6 +13,7 @@ import {
   SYNC_PHASE_MESSAGES,
   SyncError,
   linkDevice,
+  observeBindingOwner,
   readCollection,
   requestSyncRefresh,
   runLibrarySync,
@@ -166,6 +167,14 @@ export function SyncControls({ repository, snapshot }: SyncControlsProps) {
       subscriptions.forEach((subscription) => subscription.unsubscribe());
     };
   }, [database]);
+  // The worker keeps a copy of the binding owner to refuse shared sign-ins of another account.
+  useEffect(
+    () =>
+      observeBindingOwner(database, (ownerId) => {
+        void browser.runtime.sendMessage({ action: 'auth.binding', ownerId }).catch(() => {});
+      }),
+    [database],
+  );
   useEffect(() => {
     setLastSuccess(null);
   }, [account?.ownerId, binding?.generation]);

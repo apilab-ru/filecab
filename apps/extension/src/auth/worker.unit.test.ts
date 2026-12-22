@@ -21,8 +21,12 @@ const mocks = vi.hoisted(() => {
       id: 'fixture',
       getURL: (path: string) => `chrome-extension://fixture${path}`,
       onMessage: { addListener: vi.fn() },
+      onMessageExternal: { addListener: vi.fn() },
+      onInstalled: { addListener: vi.fn() },
+      getManifest: () => ({ version: '1.2.3' }),
       sendMessage: vi.fn(async () => {}),
     },
+    tabs: { create: vi.fn(async (_input: { url: string }) => ({})) },
     identity: {
       getRedirectURL: () => 'https://fixture.chromiumapp.org/filecab',
       launchWebAuthFlow: vi.fn<(input: { url: string }) => Promise<string>>(),
@@ -169,6 +173,13 @@ test('interactive login binds the callback attempt and never puts reusable token
         JSON.stringify({ schemaVersion: 1, googleEnabled: true, extensionAllowed: true }),
       );
 
+    if (String(_url).endsWith('/auth/me'))
+      return Response.json({
+        schemaVersion: 1,
+        ownerId: tokens.ownerId,
+        email: 'owner@example.test',
+      });
+
     const body = JSON.parse(String(init?.body)) as {
       code: string;
       verifier: string;
@@ -182,7 +193,7 @@ test('interactive login binds the callback attempt and never puts reusable token
   });
   const handler = await worker();
   expect(await handler({ action: 'auth.login' }, sender)).toEqual({
-    account: { schemaVersion: 1, ownerId: tokens.ownerId },
+    account: { schemaVersion: 1, ownerId: tokens.ownerId, email: 'owner@example.test' },
   });
   expect(mocks.session['filecab.auth.login']).toBeUndefined();
 });
@@ -432,4 +443,202 @@ test('database outage is diagnosed before browser login and preserves existing c
   expect(mocks.local['filecab.auth.refresh']).toHaveProperty('refreshToken', tokens.refreshToken);
   expect(JSON.stringify(reply)).not.toContain('private database detail');
   expect(JSON.stringify(reply)).not.toContain(tokens.refreshToken);
+});
+
+type ExternalHandler = (
+  message: unknown,
+  sender: { id?: string; origin?: string; url?: string },
+) => Promise<unknown> | undefined;
+
+const website = { origin: 'http://127.0.0.1:5173', url: 'http://127.0.0.1:5173/library/anime' };
+
+/** Initializes the worker and returns its website message handler. */
+async function external(): Promise<{ handler: MessageHandler; site: ExternalHandler }> {
+  const handler = await worker();
+  const site = mocks.browser.runtime.onMessageExternal.addListener.mock.calls.at(-1)![0];
+
+  return { handler, site: site as ExternalHandler };
+}
+
+/** Stores a signed-in extension session in the mocked trusted areas. */
+function signedIn(): void {
+  mocks.local['filecab.auth.refresh'] = { ownerId: tokens.ownerId, refreshToken: 'stored-refresh' };
+  mocks.session['filecab.auth.access'] = {
+    ownerId: tokens.ownerId,
+    accessToken: tokens.accessToken,
+    accessExpiresAt: tokens.accessExpiresAt,
+  };
+}
+
+test('website messages need an allowlisted web page origin and a known type', async () => {
+  const { site } = await external();
+  expect(await site({ type: 'filecab.ping', extra: 'ignored' }, website)).toEqual({
+    installed: true,
+    version: '1.2.3',
+    signedIn: false,
+  });
+  expect(await site({ type: 'filecab.ping' }, { url: website.url })).toMatchObject({
+    installed: true,
+  });
+  expect(site({ type: 'filecab.ping' }, { origin: 'https://attacker.example' })).toBeUndefined();
+  expect(site({ type: 'filecab.ping' }, { ...website, id: 'other-extension' })).toBeUndefined();
+  expect(site({ type: 'filecab.ping' }, {})).toBeUndefined();
+  expect(site({ type: 'filecab.ping' }, { url: 'not a url' })).toBeUndefined();
+  expect(site({ type: 'filecab.unknown' }, website)).toBeUndefined();
+  expect(await site({ type: 'filecab.link', attempt: 'short', code: 'x' }, website)).toEqual({
+    ok: false,
+    code: 'invalid-request',
+  });
+});
+
+test('extension link redeems the open attempt with the stored verifier and the bound owner', async () => {
+  mocks.local['filecab.auth.bindingOwner'] = { ownerId: tokens.ownerId };
+  const { site } = await external();
+  const link = (await site({ type: 'filecab.link-request' }, website)) as {
+    attempt: string;
+    challenge: string;
+  };
+  expect(Object.keys(link).sort()).toEqual(['attempt', 'challenge']);
+  const stored = mocks.session['filecab.auth.link'] as { verifier: string };
+  vi.mocked(fetch).mockImplementation(async (url, init) => {
+    expect(String(url)).toMatch(/\/auth\/exchange$/);
+    expect(JSON.parse(String(init?.body))).toEqual({
+      code: 'c'.repeat(43),
+      attempt: link.attempt,
+      verifier: stored.verifier,
+      expectedOwnerId: tokens.ownerId,
+    });
+
+    return Response.json(tokens);
+  });
+  const reply = await site(
+    { type: 'filecab.link', attempt: link.attempt, code: 'c'.repeat(43) },
+    website,
+  );
+  expect(reply).toEqual({ ok: true });
+  expect(JSON.stringify(reply)).not.toContain(tokens.accessToken);
+  expect(mocks.local['filecab.auth.refresh']).toHaveProperty('refreshToken', tokens.refreshToken);
+  expect(mocks.session['filecab.auth.link']).toBeUndefined();
+  await vi.waitFor(() =>
+    expect(mocks.browser.runtime.sendMessage).toHaveBeenCalledWith({ action: 'auth.changed' }),
+  );
+});
+
+test('only the newest unexpired attempt can complete a link', async () => {
+  const { site } = await external();
+  const first = (await site({ type: 'filecab.link-request' }, website)) as { attempt: string };
+  const second = (await site({ type: 'filecab.link-request' }, website)) as { attempt: string };
+  const code = 'c'.repeat(43);
+  expect(await site({ type: 'filecab.link', attempt: first.attempt, code }, website)).toEqual({
+    ok: false,
+    code: 'attempt-expired',
+  });
+  (mocks.session['filecab.auth.link'] as { expiresAt: number }).expiresAt = Date.now() - 1;
+  expect(await site({ type: 'filecab.link', attempt: second.attempt, code }, website)).toEqual({
+    ok: false,
+    code: 'attempt-expired',
+  });
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+test('a signed-in extension ignores links from every account', async () => {
+  signedIn();
+  const { site } = await external();
+  expect(await site({ type: 'filecab.link-request' }, website)).toEqual({
+    ok: false,
+    code: 'already-signed-in',
+  });
+  expect(
+    await site({ type: 'filecab.link', attempt: 'a'.repeat(43), code: 'c'.repeat(43) }, website),
+  ).toEqual({ ok: false, code: 'already-signed-in' });
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+test('an account mismatch stores no session', async () => {
+  mocks.local['filecab.auth.bindingOwner'] = { ownerId: 'bound-owner' };
+  const { site } = await external();
+  const link = (await site({ type: 'filecab.link-request' }, website)) as { attempt: string };
+  vi.mocked(fetch).mockResolvedValue(Response.json({ code: 'CONFLICT' }, { status: 409 }));
+  expect(
+    await site({ type: 'filecab.link', attempt: link.attempt, code: 'c'.repeat(43) }, website),
+  ).toEqual({ ok: false, code: 'account-mismatch' });
+  expect(mocks.local['filecab.auth.refresh']).toBeUndefined();
+});
+
+test('a manual sign-out blocks links until the user signs in from the popup', async () => {
+  signedIn();
+  vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 204 }));
+  const { handler, site } = await external();
+  await handler({ action: 'auth.logout' }, sender);
+  expect(await site({ type: 'filecab.link-request' }, website)).toEqual({
+    ok: false,
+    code: 'sign-in-blocked',
+  });
+  await site({ type: 'filecab.ping', websiteSignedIn: true }, website);
+  expect(await handler({ action: 'auth.signIn' }, sender)).toEqual({ account: null });
+  expect(mocks.browser.identity.launchWebAuthFlow).not.toHaveBeenCalled();
+  const opened = new URL(vi.mocked(mocks.browser.tabs.create).mock.calls[0]![0].url);
+  expect(opened.pathname).toBe('/connect-extension');
+  expect(opened.search).toBe('');
+  expect([...new URLSearchParams(opened.hash.slice(1)).keys()]).toEqual(['attempt', 'challenge']);
+  expect(mocks.local['filecab.auth.shareBlocked']).toBeUndefined();
+});
+
+test('website link gives only a one-use code and needs an extension session', async () => {
+  const { site } = await external();
+  const request = {
+    type: 'filecab.website-link',
+    attempt: 'a'.repeat(43),
+    challenge: 'b'.repeat(43),
+  };
+  expect(await site(request, website)).toEqual({ ok: false, code: 'signed-out' });
+  signedIn();
+  vi.mocked(fetch).mockImplementation(async (url, init) => {
+    expect(String(url)).toMatch(/\/auth\/website\/link$/);
+    expect(new Headers(init?.headers).get('Authorization')).toBe(`Bearer ${tokens.accessToken}`);
+
+    return Response.json({ code: 'w'.repeat(43) });
+  });
+  const reply = await site(request, website);
+  expect(reply).toEqual({ ok: true, code: 'w'.repeat(43) });
+  expect(JSON.stringify(reply)).not.toContain(tokens.accessToken);
+});
+
+test('a link waits for a running refresh and then sees the refreshed session', async () => {
+  mocks.local['filecab.auth.refresh'] = { ownerId: tokens.ownerId, refreshToken: 'old-refresh' };
+  let finishRefresh!: () => void;
+  vi.mocked(fetch).mockImplementation(async (url) => {
+    if (String(url).endsWith('/health/ready')) return Response.json({ status: 'ok' });
+
+    if (String(url).endsWith('/refresh')) {
+      await new Promise<void>((resolve) => (finishRefresh = resolve));
+
+      return Response.json(tokens);
+    }
+
+    return Response.json({ schemaVersion: 1, ownerId: tokens.ownerId, email: null });
+  });
+  const { handler, site } = await external();
+  const status = handler({ action: 'auth.status' }, sender);
+  await vi.waitFor(() => expect(finishRefresh).toBeTypeOf('function'));
+  // The refresh cleared the stored credentials before its request; the link must still wait.
+  const link = site({ type: 'filecab.link-request' }, website);
+  finishRefresh();
+  await status;
+  expect(await link).toEqual({ ok: false, code: 'already-signed-in' });
+});
+
+test('install opens the connect page; an update does not', async () => {
+  await worker();
+  const installed = mocks.browser.runtime.onInstalled.addListener.mock.calls.at(
+    -1,
+  )![0] as (details: { reason: string }) => void;
+  installed({ reason: 'update' });
+  installed({ reason: 'install' });
+  await vi.waitFor(() => expect(mocks.browser.tabs.create).toHaveBeenCalledTimes(1));
+  const opened = new URL(vi.mocked(mocks.browser.tabs.create).mock.calls[0]![0].url);
+  expect(opened.origin).toBe(website.origin);
+  expect(opened.hash).not.toContain(
+    (mocks.session['filecab.auth.link'] as { verifier: string }).verifier,
+  );
 });

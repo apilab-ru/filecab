@@ -113,17 +113,18 @@ function addBindingEmail(binding: Omit<SyncBinding, 'email'>): SyncBinding {
 }
 
 /** Validates user collections without compiling code under the extension CSP. */
-function validatedStorage<Internals, Options>(storage: RxStorage<Internals, Options>) {
-  const wrapped = wrappedValidateStorageFactory(validatorFor, 'filecab-standalone')({ storage });
+function validatedStorage<Internals, Options>(base: RxStorage<Internals, Options>) {
+  const wrapped = wrappedValidateStorageFactory(
+    validatorFor,
+    'filecab-standalone',
+  )({ storage: base });
 
   return {
-    ...storage,
-    createStorageInstance: <T>(
-      parameters: Parameters<typeof storage.createStorageInstance<T>>[0],
-    ) =>
+    ...base,
+    createStorageInstance: <T>(parameters: Parameters<typeof base.createStorageInstance<T>>[0]) =>
       ['entries', 'settings', 'binding', 'issues', 'merges'].includes(parameters.collectionName)
         ? wrapped.createStorageInstance(parameters)
-        : storage.createStorageInstance(parameters),
+        : base.createStorageInstance(parameters),
   };
 }
 
@@ -133,11 +134,11 @@ function validatedStorage<Internals, Options>(storage: RxStorage<Internals, Opti
  */
 export async function createLocalDatabase<Internals, Options>(
   name: string,
-  storage: RxStorage<Internals, Options>,
+  rxStorage: RxStorage<Internals, Options>,
 ): Promise<LocalDatabase> {
   const database = await createRxDatabase<Collections>({
     name,
-    storage: validatedStorage(storage),
+    storage: validatedStorage(rxStorage),
     multiInstance: true,
     eventReduce: true,
   });
