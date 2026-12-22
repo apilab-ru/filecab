@@ -1,1 +1,1 @@
-export const FILECAB_ICON_URL = new URL('../assets/filecab-icon.png', import.meta.url).href;
+export const FILECAB_ICON_URL = new URL('../assets/filecab-icon.webp', import.meta.url).href;

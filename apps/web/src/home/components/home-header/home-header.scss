@@ -36,6 +36,12 @@
     }
   }
 
+  // The logo is square and keeps its proportions inside the image box.
+  &__mark {
+    flex-shrink: 0;
+    object-fit: contain;
+  }
+
   &__navigation {
     display: flex;
     gap: 24px;

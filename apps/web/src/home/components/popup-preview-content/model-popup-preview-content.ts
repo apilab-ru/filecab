@@ -5,7 +5,7 @@ import { PageReadStatus, type PageReadResult, type WorkspaceRepository } from '@
 const SAMPLE_URL = 'https://streaming.example/frieren/episode-12';
 
 /** The poster of the sample entry. The website serves it. */
-const SAMPLE_POSTER_URL = new URL('../../assets/frieren-poster.jpg', import.meta.url).href;
+const SAMPLE_POSTER_URL = new URL('../../assets/frieren-poster.webp', import.meta.url).href;
 
 /** The saved sample entry. It is an illustration, not user data. */
 export const SAMPLE_ENTRY: Entry = {
