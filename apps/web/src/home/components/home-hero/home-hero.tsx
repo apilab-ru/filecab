@@ -7,11 +7,13 @@ import { useTranslation } from '@filecab/library';
 import { Icon, IconName } from '@filecab/ui';
 import { CHROME_WEB_STORE_URL, WEB_LIBRARY_PATH } from '../../models/home-links';
 import { PopupPreview } from '../popup-preview/popup-preview';
+import { useExtensionStatus } from '../../../shared-sign-in/use-extension-status';
 import { COPY_MESSAGES, CopyResult } from './model-home-hero';
 
 /** Introduces Filecab with the install and library actions and a picture of the popup. */
 export function HomeHero() {
   const { t } = useTranslation();
+  const { installed } = useExtensionStatus();
   const [copy, setCopy] = useState<CopyResult | null>(null);
 
   const copyInstallLink = () => {
@@ -35,15 +37,17 @@ export function HomeHero() {
             {t('homeMobileNote')}
           </p>
           <div className="home-hero__actions">
-            <a
-              className="home-button home-button--primary home-hero__chrome"
-              href={CHROME_WEB_STORE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <Icon name={IconName.Extension} />
-              {t('homeAddToChrome')}
-            </a>
+            {!installed && (
+              <a
+                className="home-button home-button--primary home-hero__chrome"
+                href={CHROME_WEB_STORE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Icon name={IconName.Extension} />
+                {t('homeAddToChrome')}
+              </a>
+            )}
             <Link className="home-button home-hero__library" to={WEB_LIBRARY_PATH}>
               {t('homeOpenWebLibrary')}
               <Icon name={IconName.Forward} />

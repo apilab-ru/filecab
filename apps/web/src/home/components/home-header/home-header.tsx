@@ -3,19 +3,18 @@ import './home-header.scss';
 
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useTranslation } from '@filecab/library';
+import { useAuth, useTranslation } from '@filecab/library';
 import { FILECAB_ICON_URL, Icon, IconName } from '@filecab/ui';
-import {
-  CHROME_WEB_STORE_URL,
-  FEATURES_ANCHOR,
-  SHARE_ANCHOR,
-  WEB_LIBRARY_PATH,
-} from '../../models/home-links';
+import { FEATURES_ANCHOR, SHARE_ANCHOR, WEB_LIBRARY_PATH } from '../../models/home-links';
+import { useExtensionStatus } from '../../../shared-sign-in/use-extension-status';
+import { HomeHeaderAction } from '../home-header-action/home-header-action';
 
-/** Shows the logo, the section links and Add to Chrome. Narrow screens put the links in a menu. */
+/** Shows the logo, the section links and the header action. Narrow screens put the links in a menu. */
 export function HomeHeader() {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const { account } = useAuth();
+  const { installed } = useExtensionStatus();
 
   useEffect(() => {
     if (!open) return;
@@ -52,15 +51,7 @@ export function HomeHeader() {
         <Link className="home-header__library" to={WEB_LIBRARY_PATH}>
           {t('homeWebLibrary')}
         </Link>
-        <a
-          className="home-button home-button--primary home-button--small home-header__chrome"
-          href={CHROME_WEB_STORE_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Icon name={IconName.Extension} />
-          {t('homeAddToChrome')}
-        </a>
+        <HomeHeaderAction account={account} installed={installed} />
         <button
           className="home-header__menu"
           type="button"

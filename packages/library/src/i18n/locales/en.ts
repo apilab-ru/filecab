@@ -671,4 +671,18 @@ export const EN = {
   publicLibrariesNoMatches: 'No usernames match your search.',
   publicLibrariesMore: 'Show more',
   publicLibrariesMoreFailed: 'More libraries could not be loaded. Try again.',
+  signInWithExtension: 'Sign in with the extension account',
+  connectTitle: 'Connect the extension',
+  connectChecking: 'Checking the extension…',
+  connectNoExtension: 'Install the extension to connect it.',
+  connectInstall: 'Open the Chrome Web Store',
+  connectAlready: 'The extension is already signed in.',
+  connectSignedOut: 'Sign in to connect the extension.',
+  connectConnecting: 'Connecting the extension to {{email}}',
+  connectYourAccount: 'your Filecab account',
+  connectConnected: 'Extension connected',
+  connectNotConnected:
+    'The extension library belongs to another account, or the extension was signed out. Sign in from the extension.',
+  connectExpired: 'Open the extension and try again.',
+  connectFailed: 'The extension could not be connected. Please try again.',
 } as const;

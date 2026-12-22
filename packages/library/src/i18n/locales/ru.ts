@@ -677,4 +677,18 @@ export const RU = {
   publicLibrariesNoMatches: 'Нет имён, подходящих под запрос.',
   publicLibrariesMore: 'Показать ещё',
   publicLibrariesMoreFailed: 'Не удалось загрузить остальные библиотеки. Попробуйте снова.',
+  signInWithExtension: 'Войти с аккаунтом расширения',
+  connectTitle: 'Подключение расширения',
+  connectChecking: 'Проверяем расширение…',
+  connectNoExtension: 'Установите расширение, чтобы подключить его.',
+  connectInstall: 'Открыть Интернет-магазин Chrome',
+  connectAlready: 'В расширении уже выполнен вход.',
+  connectSignedOut: 'Войдите, чтобы подключить расширение.',
+  connectConnecting: 'Подключаем расширение: {{email}}',
+  connectYourAccount: 'ваш аккаунт Filecab',
+  connectConnected: 'Расширение подключено',
+  connectNotConnected:
+    'Библиотека расширения принадлежит другому аккаунту, или в расширении выполнен выход. Войдите в расширении.',
+  connectExpired: 'Откройте расширение и попробуйте снова.',
+  connectFailed: 'Не удалось подключить расширение. Попробуйте ещё раз.',
 } satisfies Record<keyof typeof EN, string>;

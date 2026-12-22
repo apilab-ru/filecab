@@ -1,0 +1,8 @@
+@use '@filecab/library/styles/breakpoints.scss';
+
+// A narrow header has only the logo, Web library and the menu button.
+.home-header-action {
+  @media #{breakpoints.$mobile} {
+    display: none;
+  }
+}

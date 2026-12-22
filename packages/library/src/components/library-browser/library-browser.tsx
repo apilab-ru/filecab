@@ -187,6 +187,13 @@ export function LibraryBrowser({
               label: t('goToSettings'),
               onClick: () => navigate('/settings'),
             }}
+            secondaryAction={
+              notice.onExtensionSignIn && {
+                icon: IconName.User,
+                label: t('signInWithExtension'),
+                onClick: notice.onExtensionSignIn,
+              }
+            }
           />
         )}
         {notice?.kind === LibraryNoticeKind.OtherAccount && (

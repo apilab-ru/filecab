@@ -260,6 +260,7 @@ export function checkBoundaries(root) {
                 'BASE_URL',
                 'SSR',
                 'VITE_API_ORIGIN',
+                'VITE_EXTENSION_ID',
                 'WXT_PUBLIC_API_ORIGIN',
                 'WXT_PUBLIC_WEBSITE_ORIGIN',
               ].includes(key)

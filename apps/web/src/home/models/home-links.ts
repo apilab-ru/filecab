@@ -11,6 +11,9 @@ export const PUBLIC_LIBRARIES_PATH = '/public-libs';
 /** The route of Settings. */
 export const SETTINGS_PATH = '/settings';
 
+/** The route that connects the extension to the website account. */
+export const CONNECT_EXTENSION_PATH = '/connect-extension';
+
 /** The anchor of the Features section. */
 export const FEATURES_ANCHOR = 'features';
 

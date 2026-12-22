@@ -24,13 +24,7 @@ export function PopupPreviewContent() {
   }, [register]);
 
   return (
-    <PopupLayout
-      mode={LibraryMode.Page}
-      fullPageUrl="/library/anime"
-      onModeChange={stay}
-      onSettings={stay}
-      onBack={stay}
-    >
+    <PopupLayout mode={LibraryMode.Page} fullPageUrl="/library/anime" onModeChange={stay}>
       <PageCaptureView
         read={readSamplePage}
         catalog={false}

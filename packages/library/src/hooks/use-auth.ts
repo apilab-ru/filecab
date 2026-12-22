@@ -19,6 +19,7 @@ export function useAuth() {
     listSync: repository.listSync,
     catalogMatch: repository.catalogMatch,
     signIn: repository.signIn,
+    signInWithExtension: repository.signInWithExtension,
     signOut: repository.signOut,
     signOutAll: repository.signOutAll,
     deleteAccount: repository.deleteAccount,

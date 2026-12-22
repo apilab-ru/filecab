@@ -17,6 +17,7 @@ export type {
 } from './models/remote-library';
 export { CatalogSkeleton } from './components/catalog-skeleton/catalog-skeleton';
 export { AccountCard } from './components/account-card/account-card';
+export { AccountAvatar } from './components/account-avatar/account-avatar';
 export type { SyncSettings } from './models/sync-settings';
 export { SyncAccountIssue } from './models/sync-account-issue';
 export { SyncDisplayStatus } from './models/sync-display-status';

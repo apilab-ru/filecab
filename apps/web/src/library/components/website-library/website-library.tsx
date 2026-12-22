@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   LibraryBrowser,
   LibraryNoticeKind,
+  useAuth,
   useLocalStore,
   useWorkspace,
   type LibraryContentProps,
@@ -39,6 +40,7 @@ function openGeneration(): number {
  */
 export function WebsiteLibrary({ category }: LibraryContentProps) {
   const workspace = useWorkspace();
+  const { extensionSignIn, signInWithExtension } = useAuth();
   const generation = useSyncExternalStore(subscribeLibraryLifecycle, openGeneration);
   const account = useQuery({
     queryKey: ['account'],
@@ -154,7 +156,12 @@ export function WebsiteLibrary({ category }: LibraryContentProps) {
 
   let notice: LibraryNotice | undefined;
 
-  if (binding && account.isSuccess && !ownerId) notice = { kind: LibraryNoticeKind.Locked };
+  if (binding && account.isSuccess && !ownerId)
+    notice = {
+      kind: LibraryNoticeKind.Locked,
+      onExtensionSignIn:
+        extensionSignIn && signInWithExtension ? () => void signInWithExtension() : undefined,
+    };
 
   if (binding && ownerId && binding.ownerId !== ownerId)
     notice = { kind: LibraryNoticeKind.OtherAccount, onSwitch: () => void forgetLibrary() };

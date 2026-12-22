@@ -134,7 +134,7 @@ test('changing accounts removes prior private query and mutation caches', async 
 
 test('logout cancels account caches, deletes the website library and never writes credentials to browser storage', async () => {
   const setItem = vi.fn();
-  vi.stubGlobal('localStorage', { setItem });
+  vi.stubGlobal('localStorage', { setItem, getItem: () => null, removeItem: vi.fn() });
   vi.mocked(fetch)
     .mockResolvedValueOnce(new Response(JSON.stringify({ schemaVersion: 1, ownerId: 'first' })))
     .mockResolvedValueOnce(new Response(null, { status: 204 }));
@@ -143,7 +143,10 @@ test('logout cancels account caches, deletes the website library and never write
   await logout();
   expect(queryClient.getQueryData(['library', 'first'])).toBeUndefined();
   expect(queryClient.getQueryData(['account'])).toBeNull();
-  expect(setItem).not.toHaveBeenCalled();
+  // Only the sign-out block, a flag and a time, goes to storage.
+  expect(setItem.mock.calls).toEqual([
+    ['filecab.sign-in-block', expect.stringMatching(/^\{"blocked":true,"at":\d+\}$/)],
+  ]);
   expect(send).toHaveBeenLastCalledWith({ ownerId: null });
   expect(forgetLibrary).toHaveBeenCalledTimes(1);
 });

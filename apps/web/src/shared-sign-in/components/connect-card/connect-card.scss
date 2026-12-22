@@ -1,0 +1,58 @@
+.connect-card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 440px;
+  padding: 32px 24px;
+  border: 1px solid var(--fc-border);
+  border-radius: 14px;
+  background: var(--fc-surface);
+  text-align: center;
+
+  &__title {
+    margin: 0;
+    font-size: 24px;
+    line-height: 1.2;
+  }
+
+  &__spinner {
+    width: 32px;
+    height: 32px;
+    border: 3px solid var(--fc-border);
+    border-top-color: var(--fc-accent);
+    border-radius: 50%;
+    animation: connect-card-spin 0.8s linear infinite;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+
+  &__text {
+    margin: 0;
+    color: var(--fc-muted);
+    font-size: 16px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  &__link {
+    color: var(--fc-accent);
+    font-weight: 600;
+  }
+
+  &__action {
+    min-height: 48px;
+    padding: 10px 26px;
+    font-weight: 700;
+  }
+}
+
+@keyframes connect-card-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

@@ -19,9 +19,5 @@ export interface PopupLayoutProps {
   account?: ReactNode;
   /** Shows only the brand in the header, as the first-run view needs. */
   brandOnly?: boolean;
-  /** @deprecated The popup has no Settings screen. Remove when the website preview drops it. */
-  onSettings?: () => void;
-  /** @deprecated See `onSettings`. */
-  onBack?: () => void;
   children: ReactNode;
 }

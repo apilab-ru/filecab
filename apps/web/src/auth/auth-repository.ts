@@ -9,6 +9,8 @@ import { currentAccount, deleteAccount, login, logout, queryClient } from './ses
 import { publicLibraryRepository } from './public-library-repository';
 import { listSyncRepository } from './list-sync-repository';
 import { catalogMatchRepository } from './catalog-match-repository';
+import { extensionStatus } from '../shared-sign-in/extension-status';
+import { signInWithExtension } from '../shared-sign-in/website-link';
 
 const SERVICE_ERROR = 'Account service unavailable. Please retry.';
 
@@ -28,6 +30,8 @@ export class WebsiteAuthRepository implements AuthRepository {
 
   private unsubscribeAccount?: () => void;
 
+  private unsubscribeExtension?: () => void;
+
   private failure = '';
 
   private state: AuthState = {
@@ -43,6 +47,7 @@ export class WebsiteAuthRepository implements AuthRepository {
 
     if (this.listeners.size === 1) {
       this.unsubscribeAccount = this.observer.subscribe(() => this.update());
+      this.unsubscribeExtension = extensionStatus.subscribe(() => this.update());
       this.update();
     }
 
@@ -52,11 +57,15 @@ export class WebsiteAuthRepository implements AuthRepository {
       if (!this.listeners.size) {
         this.unsubscribeAccount?.();
         this.unsubscribeAccount = undefined;
+        this.unsubscribeExtension?.();
+        this.unsubscribeExtension = undefined;
       }
     };
   };
 
   signIn = (): Promise<void> => this.run(login);
+
+  signInWithExtension = (): Promise<void> => this.run(signInWithExtension);
 
   signOut = (): Promise<void> => this.run(() => logout());
 
@@ -82,6 +91,7 @@ export class WebsiteAuthRepository implements AuthRepository {
     this.state = {
       ...this.state,
       account: result.data ?? null,
+      extensionSignIn: !result.data && extensionStatus.getSnapshot().offerSignIn,
       error: message ? { message } : null,
     };
     this.listeners.forEach((listener) => listener());
