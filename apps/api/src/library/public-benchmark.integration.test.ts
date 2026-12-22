@@ -91,7 +91,7 @@ beforeAll(async () => {
     diagnostic: () => {},
     google: {
       authorizationUrl: (state) => `https://accounts.google.com/?state=${state}`,
-      exchange: async (code) => `${prefix}-${code}`,
+      exchange: async (code) => ({ subject: `${prefix}-${code}`, email: null }),
     },
   });
   await app.listen(0, '127.0.0.1');

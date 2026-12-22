@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEnum, IsString, Matches, MaxLength, ValidateIf } from 'class-validator';
+import { IsEnum, IsString, IsUUID, Matches, MaxLength, ValidateIf } from 'class-validator';
 import { AuthClient } from './credentials';
 
 /** Bounds the login destination and extension attempt binding before issuing state. */
@@ -56,6 +56,46 @@ export class ExchangeDto {
   @ApiProperty({ type: String, pattern: '^[A-Za-z0-9._~-]{43,128}$' })
   @Matches(/^[A-Za-z0-9._~-]{43,128}$/)
   verifier!: string;
+
+  @ApiPropertyOptional({ type: String, format: 'uuid', description: 'Account of the binding' })
+  @ValidateIf((_, value) => value !== undefined)
+  @IsUUID()
+  expectedOwnerId?: string;
+}
+
+/** Redeems a website code with the verifier that only the website page holds. */
+export class WebsiteExchangeDto extends ExchangeDto {}
+
+/** Approves an extension link attempt for the account of the website session. */
+export class ExtensionLinkDto {
+  @ApiProperty({ type: String, pattern: '^[a-p]{32}$' })
+  @Matches(/^[a-p]{32}$/)
+  extensionId!: string;
+
+  @ApiProperty({ type: String, pattern: '^[A-Za-z0-9_-]{43}$' })
+  @Matches(/^[A-Za-z0-9_-]{43}$/)
+  attempt!: string;
+
+  @ApiProperty({ type: String, pattern: '^[A-Za-z0-9_-]{43}$', description: 'S256 challenge' })
+  @Matches(/^[A-Za-z0-9_-]{43}$/)
+  challenge!: string;
+}
+
+/** Approves a website link attempt for the account of the extension session. */
+export class WebsiteLinkDto {
+  @ApiProperty({ type: String, pattern: '^[A-Za-z0-9_-]{43}$' })
+  @Matches(/^[A-Za-z0-9_-]{43}$/)
+  attempt!: string;
+
+  @ApiProperty({ type: String, pattern: '^[A-Za-z0-9_-]{43}$', description: 'S256 challenge' })
+  @Matches(/^[A-Za-z0-9_-]{43}$/)
+  challenge!: string;
+}
+
+/** Returns a single-use exchange code; it is useless without the verifier of its attempt. */
+export class LinkCodeDto {
+  @ApiProperty({ type: String, minLength: 43, maxLength: 43 })
+  code!: string;
 }
 
 /** Supports a JSON extension refresh token or an empty website cookie refresh body. */
@@ -73,10 +113,19 @@ export class AccountDto {
 
   @ApiProperty({ type: String, format: 'uuid' })
   ownerId!: string;
+
+  @ApiProperty({ type: String, nullable: true, description: 'Verified email, display data only' })
+  email!: string | null;
 }
 
 /** Documents credentials returned exclusively to the privileged extension client. */
-export class ExtensionTokensDto extends AccountDto {
+export class ExtensionTokensDto {
+  @ApiProperty({ type: Number, enum: [1] })
+  schemaVersion!: 1;
+
+  @ApiProperty({ type: String, format: 'uuid' })
+  ownerId!: string;
+
   @ApiProperty({ type: String, minLength: 43, maxLength: 43 })
   accessToken!: string;
 

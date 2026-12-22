@@ -62,8 +62,23 @@ test('verified subject is returned for both Google issuer forms', async () => {
         'fixture-nonce',
         keys,
       ),
-    ).toBe('google-subject');
+    ).toEqual({ subject: 'google-subject', email: null });
   }
+});
+
+test('returns the email only when Google marks it verified', async () => {
+  const verify = async (claims: JWTPayload) =>
+    (await verifyGoogleIdentity(await token(claims), 'fixture-client', 'fixture-nonce', keys))
+      .email;
+
+  expect(await verify({ email: 'owner@example.test', email_verified: true })).toBe(
+    'owner@example.test',
+  );
+  expect(await verify({ email: 'owner@example.test', email_verified: false })).toBeNull();
+  expect(await verify({ email: 'owner@example.test', email_verified: 'true' })).toBeNull();
+  expect(
+    await verify({ email: `${'a'.repeat(250)}@example.test`, email_verified: true }),
+  ).toBeNull();
 });
 
 test.each([
@@ -130,9 +145,11 @@ test('code exchange verifies a signed ID token using bounded Google key retrieva
     verifierChallenge('fixture-verifier'),
   );
   expect(authorization.searchParams.has('client_secret')).toBe(false);
-  expect(await provider.exchange('fixture-code', 'fixture-nonce', 'fixture-verifier')).toBe(
-    'google-subject',
-  );
+  expect(authorization.searchParams.get('scope')).toBe('openid email');
+  expect(await provider.exchange('fixture-code', 'fixture-nonce', 'fixture-verifier')).toEqual({
+    subject: 'google-subject',
+    email: null,
+  });
 });
 
 test.each(['network', 'oversized-token', 'oversized-keys', 'upstream-error'])(

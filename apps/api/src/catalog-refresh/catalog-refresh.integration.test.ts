@@ -162,7 +162,7 @@ beforeAll(async () => {
     diagnostic: () => {},
     google: {
       authorizationUrl: (state) => `https://accounts.google.com/?state=${state}`,
-      exchange: async (code) => code,
+      exchange: async (code) => ({ subject: code, email: null }),
     },
     listSync: { adapters: [], pollMs: null },
     catalogMatch: { pollMs: null },

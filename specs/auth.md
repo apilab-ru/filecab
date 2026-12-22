@@ -167,7 +167,7 @@ Both directions use the `LoginExchange` table.
 
 - A row has a `client` value: `extension` or `website`. `POST /auth/exchange` accepts only `extension` codes. `POST /auth/website/exchange` accepts only `website` codes.
 - `LoginExchange.attempt` is unique for every client, also for the Google login. A reused attempt returns 409.
-- A code expires after `AUTH_EXCHANGE_SECONDS`. A code is single-use. A failed check consumes the code.
+- A code expires after `AUTH_EXCHANGE_SECONDS`. A code is single-use. A wrong client, attempt or verifier does not consume the code. A wrong `expectedOwnerId` consumes the code.
 - Both exchanges accept an optional `expectedOwnerId`. When it is present and the account of the code is different, return 409 and issue no session.
 - The new session has the normal lifetimes of its client.
 - Both link endpoints return 503 when Google login is disabled.
