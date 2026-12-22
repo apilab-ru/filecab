@@ -38,9 +38,9 @@ Optional ideas are in the [Roadmap](roadmap.md#optional-ideas). They are not in 
 
 [Library UI](library-ui.md) defines the full-page layout, Settings and the popup routes.
 
-**NAV-01.** The popup has Page, Search and Settings, and an external link that opens the full page in a new tab. The popup starts on Page. Search must work when page parsing fails.
+**NAV-01.** The popup has Page and Search, and an external link that opens the full page in a new tab. The popup has no Settings. The popup starts on Page. Search must work when page parsing fails. The popup header always shows the [account state](library-ui.md#popup-account).
 
-**NAV-02.** The full page and the website have Library and Catalog routes for anime, films and TV. The extension full page starts on Library. Unknown and legacy paths go to the Anime Library. Popup Back follows [Popup routes](library-ui.md#popup-routes).
+**NAV-02.** The full page and the website have Library and Catalog routes for anime, films and TV. The extension full page starts on Library. Unknown and legacy paths go to the Anime Library. Popup routes follow [Popup routes](library-ui.md#popup-routes).
 
 **NAV-03.** The website supports the core library operations without extension APIs. Only the extension reads the active tab. The website adds titles from the catalog and from imports. Only the popup offers manual entry.
 
@@ -51,6 +51,8 @@ Optional ideas are in the [Roadmap](roadmap.md#optional-ideas). They are not in 
 **NAV-06.** The website root `/` shows the [home page](library-ui.md#website-home-page) to all visitors, also when they are signed in. The home page links to the Chrome Web Store, the web library and the public libraries page `/public-libs`.
 
 **NAV-07.** The website sidebar has Home, Library, Catalog, Users and Settings. Home opens `/`. Users opens the [public libraries page](library-ui.md#public-libraries-page) `/public-libs`. Users is current on that page and on a public library. The extension full page has Library, Catalog and Settings.
+
+**NAV-08.** The website and the extension [share a sign-in](auth.md#shared-sign-in) automatically, in both directions, without a second Google login. Sharing occurs only when one surface has a session and the other surface has no session. When both surfaces have a session, or when the library of the surface without a session belongs to another account, nothing changes. A manual sign-out on a surface blocks automatic sharing to it until the user signs in there.
 
 ## 3. Domain, identity and validation
 

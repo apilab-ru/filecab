@@ -11,12 +11,20 @@ rules. [Library API](library-api.md) owns owner data.
 Use Google login only. Do not add password registration or password reset.
 Identify an account by its verified Google `sub`. Do not identify it by email.
 
+Request the `openid email` scopes. Store the email of the ID token only when
+`email_verified` is true. Otherwise store null. Update the stored email at each login.
+The email is display data for its owner only:
+
+- Never use the email to find, match or merge accounts.
+- Never show the email in a public library or send it to another account.
+- Do not store the Google name or profile picture.
+
 `GET /api/v1/auth/google/start` accepts `client=website|extension` and an allowlisted `returnTo`:
 
-| Client    | Allowed `returnTo`                                          | Additional input                                   |
-| --------- | ----------------------------------------------------------- | -------------------------------------------------- |
-| Website   | A configured website origin plus `/`                        | None                                               |
-| Extension | `https://<configured-extension-id>.chromiumapp.org/filecab` | Random 43-character `attempt` and S256 `challenge` |
+| Client    | Allowed `returnTo`                                           | Additional input                                   |
+| --------- | ------------------------------------------------------------ | -------------------------------------------------- |
+| Website   | A configured website origin plus `/` or `/connect-extension` | None                                               |
+| Extension | `https://<configured-extension-id>.chromiumapp.org/filecab`  | Random 43-character `attempt` and S256 `challenge` |
 
 The server generates state, nonce, a Google PKCE verifier and an HttpOnly browser-binding
 cookie. Store each login attempt in PostgreSQL. A login attempt is single-use.
@@ -60,6 +68,194 @@ Before the extension opens the login window, it reads
 
 When this check fails, the extension keeps its stored credentials and does not open the login window.
 
+## Shared sign-in
+
+The website and the extension share a sign-in automatically. When one surface has a
+session and the other surface has no session, the surface without a session gets its own
+session for the same account. It does not open a second Google window.
+
+Each surface keeps its own session and its own refresh credential. No surface gives its
+cookies or tokens to the other surface. The signed-in surface only approves a single-use
+exchange code for an attempt that the other surface started. The verifier stays with the
+surface that started the attempt, so a stolen code is not sufficient for an exchange.
+
+The website session and the extension session are independent. A sign-out on one surface
+does not end the session of the other surface.
+
+### Sharing rules
+
+"Bound to A" means that the device library has an [account binding](local-storage.md#account-binding) to account A.
+
+| Website                                   | Extension                                 | Result                                        |
+| ----------------------------------------- | ----------------------------------------- | --------------------------------------------- |
+| Signed in as A                            | Signed out, library unbound or bound to A | [Extension link](#extension-link)             |
+| Signed out, library unbound or bound to A | Signed in as A                            | [Website link](#website-link)                 |
+| Signed in                                 | Signed in, any account                    | Nothing                                       |
+| Signed in as A                            | Signed out, library bound to B            | Nothing. The extension shows Sync paused      |
+| Signed out, library bound to B            | Signed in as A                            | Nothing. The website keeps the library locked |
+| Signed out                                | Signed out                                | Nothing                                       |
+
+- The surface that receives the session checks the account of its binding. The API returns 409 when the account of the code is not the expected account, and issues no session. See `expectedOwnerId` below.
+- A shared sign-in never switches or merges a library.
+
+### Automatic sharing
+
+Only the website can see the state of both surfaces, so the website starts each sharing.
+
+- The website sends [`filecab.ping`](#website-messages) when a page loads, after its session check, and after each website sign-in.
+- When the [sharing rules](#sharing-rules) permit it, the website starts the extension link or the website link without a user action.
+- After `runtime.onInstalled` with reason `install`, the worker opens the [connect page](library-ui.md#connect-extension-page). The page starts the extension link automatically.
+
+A manual sign-out blocks automatic sharing to that surface. Without this block, the
+other surface signs the user in again at once.
+
+| Surface   | Set the block                                         | Remove the block                                                                                          | Store                   |
+| --------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------- |
+| Extension | Sign out, Sign out everywhere and Delete all data     | Popup **Sign in** and each completed sign-in in the extension                                             | Trusted `storage.local` |
+| Website   | Manual sign-out, Sign out everywhere, Delete all data | **Sign in with Google**, **Sign in with the extension account** and each completed sign-in on the website | Website `localStorage`  |
+
+- An expired or revoked session does not set the block.
+- The block is not a credential. It contains only a flag and a time.
+- A blocked extension replies `sign-in-blocked` to `filecab.link-request`.
+- A blocked website does not start the website link. It shows **Sign in with the extension account** when the extension has a session. This action starts the website link and removes the block.
+
+### Website messages
+
+The website sends messages with `chrome.runtime.sendMessage(<extension ID>, message)`.
+The worker accepts only these types. It ignores unknown fields.
+
+| Type                   | Request fields                           | Reply                                              |
+| ---------------------- | ---------------------------------------- | -------------------------------------------------- |
+| `filecab.ping`         | Optional `websiteSignedIn: boolean`      | `{ installed: true, version, signedIn }`           |
+| `filecab.link-request` | None                                     | `{ attempt, challenge }`, or `{ ok: false, code }` |
+| `filecab.link`         | `attempt` and `code`, 43 characters      | `{ ok: true }`, or `{ ok: false, code }`           |
+| `filecab.website-link` | `attempt` and `challenge`, 43 characters | `{ ok: true, code }`, or `{ ok: false, code }`     |
+
+- `signedIn` is true when the extension has stored credentials. The ping reply has no account data, no email and no owner ID.
+- A missing reply or `runtime.lastError` tells the website that the extension is not installed.
+- When the extension has stored credentials, `filecab.link-request` and `filecab.link` reply `already-signed-in`. The worker does not change the credentials, the attempt or the library.
+- Replies never contain tokens, verifiers or account data. Only the `filecab.website-link` reply contains a single-use exchange code.
+
+Reply codes:
+
+| Code                | Cause                                                             |
+| ------------------- | ----------------------------------------------------------------- |
+| `already-signed-in` | The extension has stored credentials                              |
+| `signed-out`        | `filecab.website-link` while the extension has no credentials     |
+| `sign-in-blocked`   | The extension has the manual sign-out block                       |
+| `attempt-expired`   | No open attempt, a different attempt or an expired attempt        |
+| `account-mismatch`  | The API returned 409 because the account is not the bound account |
+| `invalid-request`   | A field is missing or has a wrong format                          |
+| `api-unreachable`   | The API request did not get a response                            |
+| `exchange-rejected` | The API rejected the request                                      |
+
+### External sender check
+
+`runtime.onMessageExternal` applies these checks before it reads the message:
+
+1. The sender has no `id`. A sender with an `id` is an extension.
+2. The sender origin is `sender.origin`. When it is missing, use `new URL(sender.url).origin`. When both are missing or invalid, reject the message.
+3. The sender origin is equal to an allowlisted website origin.
+
+Reject every other sender without a reply body. The manifest
+`externally_connectable.matches` contains only the production website origin.
+A development build also contains the local website origin. Do not add `ids` or other hosts.
+
+### Exchange codes
+
+Both directions use the `LoginExchange` table.
+
+- A row has a `client` value: `extension` or `website`. `POST /auth/exchange` accepts only `extension` codes. `POST /auth/website/exchange` accepts only `website` codes.
+- `LoginExchange.attempt` is unique for every client, also for the Google login. A reused attempt returns 409.
+- A code expires after `AUTH_EXCHANGE_SECONDS`. A code is single-use. A failed check consumes the code.
+- Both exchanges accept an optional `expectedOwnerId`. When it is present and the account of the code is different, return 409 and issue no session.
+- The new session has the normal lifetimes of its client.
+- Both link endpoints return 503 when Google login is disabled.
+- Limit each link endpoint to 10 requests for each account and 30 requests for each IP address in 60 s. Return 429 with `Retry-After`.
+- Respond with `Cache-Control: no-store`. Do not log codes, attempts, challenges or verifiers.
+
+### Extension link
+
+The extension link gives the extension a session for the account of the website session.
+
+The worker creates a link attempt: a random 43-character `attempt`, a PKCE verifier and its
+S256 `challenge`.
+
+- The worker stores the attempt, the verifier and the expiry in trusted `storage.session`. The attempt expires after 600 s, the default of `AUTH_LOGIN_SECONDS`.
+- Keep a maximum of one open link attempt. A new attempt replaces the previous attempt.
+- Do not create a link attempt when the extension has stored credentials or the block.
+
+| Trigger                                                            | Result                                   |
+| ------------------------------------------------------------------ | ---------------------------------------- |
+| `runtime.onInstalled` with reason `install`                        | Open the connect page in a new tab       |
+| Popup **Sign in** while the [website hint](#website-hint) is fresh | Open the connect page in a new tab       |
+| A `filecab.link-request` message from the website                  | Reply with the attempt and the challenge |
+
+The connect page address is
+`<website origin>/connect-extension#attempt=<attempt>&challenge=<challenge>`.
+Put these values only in the URL fragment, so that the server and its logs do not get them.
+The page reads the fragment. Then it removes the fragment with `history.replaceState`.
+
+`POST /api/v1/auth/extension/link` creates the code:
+
+- Authenticate with the website access cookie only. Reject a bearer token with 401. Reject a request with a bearer token and a cookie with 401.
+- Require an `Origin` header that is equal to a configured website origin. Otherwise return 403. Apply this check in every `NODE_ENV`, also in `development`.
+- Require `X-Filecab-Request: 1`. Otherwise return 403.
+- Validate the body `{ extensionId, attempt, challenge }` with class-validator. `extensionId` has 32 letters from `a` to `p`. `attempt` and `challenge` match `^[A-Za-z0-9_-]{43}$`. An invalid body returns 400.
+- `extensionId` must be in `EXTENSION_ORIGINS`. Otherwise return 400.
+- Return 200 with `{ code }`, an `extension` code for the account of the cookie.
+
+On `filecab.link`, the worker:
+
+1. Checks the external sender, the format of the fields, the stored credentials and the block.
+2. Checks that the attempt is the open attempt and that it has not expired.
+3. Calls `POST /auth/exchange` with the code, the attempt, the stored verifier and `expectedOwnerId`. `expectedOwnerId` is the account of the binding, when the library has a binding.
+4. Stores the credentials as after `launchWebAuthFlow`.
+5. Deletes the attempt after the exchange request, for each result.
+6. Replies `{ ok: true }` or `{ ok: false, code }`.
+7. After a success, sends `auth.changed` to the open popups and full pages.
+
+The worker keeps a copy of the binding account ID in trusted `storage.local`. The extension
+pages update this copy when the binding changes. The copy is not a credential.
+
+After the link, an unbound guest library follows [Guest adoption](replication.md#guest-adoption).
+A library of the same account resumes replication.
+
+### Website link
+
+The website link gives the website a session for the account of the extension session.
+
+1. The website creates a random 43-character `attempt`, a PKCE verifier and its S256 `challenge`. It keeps the verifier only in page memory. It never stores the verifier.
+2. The website sends `filecab.website-link` with the attempt and the challenge.
+3. The worker checks the external sender and its stored credentials. It calls `POST /api/v1/auth/website/link` with its bearer access token, the attempt and the challenge. It replies `{ ok: true, code }`.
+4. The website calls `POST /api/v1/auth/website/exchange` with the code, the attempt, the verifier and `expectedOwnerId`. `expectedOwnerId` is the account of the website binding, when the website library has a binding.
+5. The API sets the website session cookies and returns `{ schemaVersion: 1, ownerId, email }`.
+6. The website continues as after a Google login. It follows [Website first sign-in](local-storage.md#website-first-sign-in) or unlocks the library of the same owner.
+
+`POST /api/v1/auth/website/link`:
+
+- Authenticate with an extension bearer access token only. Reject a cookie with 401.
+- Require an `Origin` header of an allowlisted extension origin. Otherwise return 403.
+- Validate the body `{ attempt, challenge }` with class-validator. An invalid body returns 400.
+- Return 200 with `{ code }`, a `website` code for the account of the bearer token.
+
+`POST /api/v1/auth/website/exchange`:
+
+- Reject an `Authorization` header with 401.
+- Require an `Origin` header that is equal to a configured website origin and `X-Filecab-Request: 1`, in every `NODE_ENV`. Otherwise return 403.
+- Validate the body `{ code, attempt, verifier, expectedOwnerId? }` with class-validator.
+- An invalid, expired or used code, a wrong attempt or a wrong verifier returns 401.
+- On success, replace the website session cookies. Do not revoke an earlier website session in this request.
+
+### Website hint
+
+The extension cannot read the website session. `filecab.ping` carries `websiteSignedIn`.
+
+- `websiteSignedIn: true` stores the current time as the website hint in trusted `storage.local`. `false` deletes the hint.
+- The hint is fresh for 7 days.
+- The hint selects only the sign-in path. It never authorizes an operation.
+- Popup **Sign in** removes the block. Then it opens the connect page when the hint is fresh. Otherwise it starts `launchWebAuthFlow`.
+
 ## Credentials and session lifetimes
 
 Filecab access and refresh tokens are independent random 256-bit opaque values.
@@ -90,6 +286,7 @@ independent of account locks.
 `GET /auth/me`, `POST /auth/refresh`, `POST /auth/logout` and `POST /auth/logout-all`
 use the authenticated credential. They never use a submitted owner ID.
 
+- `GET /auth/me` and `POST /auth/website/exchange` return `{ schemaVersion: 1, ownerId, email }`. `email` is the stored email or null.
 - Bearer access is for the extension only. Access cookies are for the website only.
 - The website replicates its local library with its access cookie and the `X-Filecab-Owner` header.
 - Reject a request that carries both a bearer token and a cookie credential.
@@ -101,21 +298,25 @@ use the authenticated credential. They never use a submitted owner ID.
 
 - Store the refresh token in `storage.local`, restricted to `TRUSTED_CONTEXTS`.
 - Store the access token in trusted `storage.session`.
-- Serialize login, refresh and logout in the worker.
+- Serialize login, the [extension link](#extension-link), the [website link](#website-link), refresh and logout in the worker.
 - Before a refresh, check `GET /api/v1/health/ready`. When the API is not reachable or not ready, keep the refresh credential and report that the API is unreachable. A stopped or restarting API then does not end the session.
 - Clear local credentials before the refresh request. Worker suspension or an uncertain result then requires a new login, not a replay.
 - Reject messages from content scripts and other extensions.
-- Never return credentials to popup or full-page messages.
+- Never return credentials to popup, full-page or website messages.
 - A missing worker reply is a recoverable error. It must not replace account state with `undefined`.
 
 Trusted sender checks compare the extension identity, protocol, host and exact path.
-They allow query strings and fragments.
+They allow query strings and fragments. `runtime.onMessage` accepts only the popup and
+the full page.
+
+The allowlisted website origins are the only external senders. `runtime.onMessageExternal`
+accepts only the [website messages](#website-messages) of the shared sign-in.
 
 ## Authentication diagnostics
 
 An authentication failure reports:
 
-- the stage: storage, configuration, browser login, callback, exchange, refresh, account or logout;
+- the stage: storage, configuration, browser login, callback, exchange, link, refresh, account or logout;
 - a stable diagnostic code;
 - the HTTP status and correlation ID, when available.
 
@@ -154,3 +355,17 @@ Guest adoption and library replication are separate from login. See [Guest adopt
 Test idle and absolute expiry, rotation, replay, concurrent refresh, logout and all-session
 revocation. Test account deletion and its cascade. Test OAuth replay and account switching. Live Google consent and the Chrome
 identity window need a separate manual check.
+
+For the shared sign-in, test:
+
+- the extension link endpoint with a valid cookie, without a cookie, with a bearer token, with a wrong `Origin`, without `X-Filecab-Request`, with a wrong extension ID, with a reused attempt and over the rate limit;
+- the website link endpoint with a valid bearer token, with a cookie, with a website `Origin`, with a reused attempt and over the rate limit;
+- for both exchanges: a code that is used two times, an expired code, a wrong verifier, a code of the other client and a wrong `expectedOwnerId`;
+- the external sender checks, unknown message types, an expired or unknown attempt, one open attempt, an extension with credentials, the block, and replies without tokens;
+- serialization of the links with refresh and logout;
+- each row of the sharing rules, and that a manual sign-out on one surface is not undone by the other surface;
+- the connect page states and the removal of the fragment;
+- end-to-end: a website session signs in the extension, and an extension session signs in the website, without a Google window.
+
+Check manually the live Google consent with the `email` scope, an install from the Chrome
+Web Store and the production extension ID.

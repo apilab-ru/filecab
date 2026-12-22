@@ -41,7 +41,7 @@ catalog services.
 - A disallowed origin gets a structured 403.
 - An unsafe request with cookies requires an allowlisted `Origin` and `X-Filecab-Request: 1`. This applies also when the request has an `Authorization` header.
 - Requests without cookies also reject untrusted origins.
-- When `NODE_ENV` is `development`, accept any origin. CORS returns the request origin with credentials. Skip the cookie check for `Origin` and `X-Filecab-Request`. Never use this mode on a public host. `test` and `production` keep the exact allowlist.
+- When `NODE_ENV` is `development`, accept any origin. CORS returns the request origin with credentials. Skip the cookie check for `Origin` and `X-Filecab-Request`. Never use this mode on a public host. `test` and `production` keep the exact allowlist. The [shared sign-in](auth.md#shared-sign-in) endpoints `POST /auth/extension/link` and `POST /auth/website/exchange` keep their `Origin` and `X-Filecab-Request` checks in every mode.
 - Preflight allows only supported methods and explicit headers.
 
 ### Production transport

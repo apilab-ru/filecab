@@ -97,6 +97,22 @@ Nx also runs individual targets, for example `pnpm exec nx build web`,
 - Never put server credentials in `VITE_` or `WXT_PUBLIC_` variables.
 - Use the same local host for the website and the API. Use `127.0.0.1` for both.
 
+### Extension ID
+
+The website needs the extension ID to send [website messages](auth.md#website-messages).
+Development and production use different IDs.
+
+| Build       | Extension ID source                          | `VITE_EXTENSION_ID`                |
+| ----------- | -------------------------------------------- | ---------------------------------- |
+| Production  | The Chrome Web Store                         | `poiackckjbminlmppejhfkmjkfpfegkd` |
+| Development | The public `key` in the development manifest | The ID that this key gives         |
+
+- Put the development `key` only in the development manifest. The production build has no `key`.
+- The `key` is a public value. Do not commit the private key.
+- Browser tests use the development build, so they get the development ID.
+- Put `VITE_EXTENSION_ID` in `apps/web/.env.development` and `apps/web/.env.production`.
+- Add the `chrome-extension://<id>` origin of each build to `EXTENSION_ORIGINS` of its API.
+
 ## Database (macOS)
 
 Install PostgreSQL 17 and create the development and test databases:
@@ -142,6 +158,7 @@ Git ignores the generated Prisma source. The API build and typecheck generate it
 - Use a different callback URL for production. Register it exactly in Google Cloud.
 - Never copy the Google client secret to a client environment file.
 - For extension login, add the exact `chrome-extension://<32-character-id>` origin to `EXTENSION_ORIGINS`.
+- Login requests the `openid email` scopes. Add the `email` scope to the OAuth consent screen.
 - Automated tests use synthetic Google identities. Do a manual check of live Google consent and of the Chrome identity window. A visible Google sign-in screen does not prove a completed code exchange.
 - For extension login failures, see [debugging sign-in](../apps/extension/README.md#debugging-sign-in).
 
