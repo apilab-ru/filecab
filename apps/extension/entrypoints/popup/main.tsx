@@ -1,7 +1,9 @@
+import { startErrorReporting } from '../../src/instrumentation/sentry';
 import { PopupPage } from '../../src/popup/pages/popup-page/popup-page';
 import { authRepository } from '../../src/auth/auth-repository';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { reactErrorHandler } from '@sentry/react';
 import { browser } from 'wxt/browser';
 import {
   AuthProvider,
@@ -16,9 +18,15 @@ import { DeviceSync } from '../../src/library/components/device-sync/device-sync
 import { activePageTheme } from '../../src/page/page-theme-reader';
 import '../../styles.scss';
 
+startErrorReporting();
+
 // The popup uses the theme of the active page. It renders after the read, so it does not flash.
 void activePageTheme().then((theme) =>
-  createRoot(document.getElementById('root')!).render(
+  createRoot(document.getElementById('root')!, {
+    onUncaughtError: reactErrorHandler(),
+    onCaughtError: reactErrorHandler(),
+    onRecoverableError: reactErrorHandler(),
+  }).render(
     <StrictMode>
       <AuthProvider repository={authRepository}>
         <ApplicationShell

@@ -97,6 +97,27 @@ Nx also runs individual targets, for example `pnpm exec nx build web`,
 - Never put server credentials in `VITE_` or `WXT_PUBLIC_` variables.
 - Use the same local host for the website and the API. Use `127.0.0.1` for both.
 
+### Client error reporting
+
+The website and the extension report failures to the Sentry project `apilab/filecab-front`. The DSN is in
+`VITE_SENTRY_DSN` for the website and in `WXT_PUBLIC_SENTRY_DSN` for the extension. A missing DSN disables reporting.
+
+- Put the public DSN only in `apps/web/.env.production` and `apps/extension/.env.production`. Development builds do not report.
+- Start reporting in the website, the extension popup, the extension full page and the extension service worker. Do not start it in scripts that run in web pages.
+- Report uncaught errors, unhandled promise rejections and errors that React catches or recovers from.
+- Tag each event with the application: `web` or `extension`.
+- Do not record traces, breadcrumbs, user identity or extra data.
+- Keep only the origin and the path of the page URL. Remove the query and the hash.
+
+#### Source maps
+
+- A production build uploads its source maps to Sentry when `SENTRY_AUTH_TOKEN` is set. Without the token, the build makes no source maps.
+- The upload deletes the source maps from the build. The website and the store archive never contain them.
+- The website release is `web@<commit SHA>`. The extension release is `extension@<package version>`.
+- The website workflow reads the token from the `SENTRY_AUTH_TOKEN` repository secret. The workflow fails when a source map stays in the build.
+- For the extension, set `SENTRY_AUTH_TOKEN` in the shell before `pnpm build:extension`.
+- Use an organization token with the `project:releases` and `org:read` scopes. Never put the token in a committed file or in a `VITE_` or `WXT_PUBLIC_` variable.
+
 ### Extension ID
 
 The website needs the extension ID to send [website messages](auth.md#website-messages).

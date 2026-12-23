@@ -5,10 +5,13 @@ dist/
 output/
 .env
 .env.*
+*/*.env*
 !.env.example
 # Public website build values.
 !apps/web/.env.development
 !apps/web/.env.production
+# Public extension store build values.
+!apps/extension/.env.production
 *.tsbuildinfo
 .DS_Store
 apps/api/src/generated/
