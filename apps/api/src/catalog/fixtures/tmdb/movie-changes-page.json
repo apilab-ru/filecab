@@ -1,0 +1,32 @@
+{
+  "page": 1,
+  "total_pages": 136,
+  "total_results": 13585,
+  "results": [
+    {
+      "id": 1238520,
+      "adult": false,
+      "softcore": false
+    },
+    {
+      "id": 1509039,
+      "adult": false,
+      "softcore": false
+    },
+    {
+      "id": 1450108,
+      "adult": false,
+      "softcore": false
+    },
+    {
+      "id": 1888167,
+      "adult": null,
+      "softcore": null
+    },
+    {
+      "id": 1742024,
+      "adult": false,
+      "softcore": false
+    }
+  ]
+}

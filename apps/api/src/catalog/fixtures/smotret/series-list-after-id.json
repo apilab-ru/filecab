@@ -1,0 +1,553 @@
+{
+  "data": [
+    {
+      "id": 2,
+      "links": [
+        {
+          "title": "World Art",
+          "url": "http://www.world-art.ru/animation/animation.php?id=657"
+        },
+        {
+          "title": "Шикимори",
+          "url": "https://shikimori.io/animes/1384"
+        },
+        {
+          "title": "MyAnimeList",
+          "url": "https://myanimelist.net/anime/1384"
+        },
+        {
+          "title": "AniList",
+          "url": "https://anilist.co/anime/1384"
+        },
+        {
+          "title": "AniDb ",
+          "url": "https://anidb.net/perl-bin/animedb.pl?show=anime&aid=172"
+        },
+        {
+          "title": "Anime News Network",
+          "url": "https://www.animenewsnetwork.com/encyclopedia/anime.php?id=92"
+        },
+        {
+          "title": "Kage Project",
+          "url": "http://fansubs.ru/base.php?id=847"
+        },
+        {
+          "url": "http://www.allcinema.net/prog/show_c.php?num_c=88713",
+          "title": "Allcinema"
+        },
+        {
+          "url": "http://en.wikipedia.org/wiki/Vampire_Princess_Miyu",
+          "title": "Wikipedia"
+        },
+        {
+          "url": "http://ja.wikipedia.org/wiki/%E5%90%B8%E8%A1%80%E5%A7%AB%E7%BE%8E%E5%A4%95",
+          "title": "ウィキペディア"
+        }
+      ],
+      "myAnimeListId": 1384,
+      "myAnimeListScore": 6.99,
+      "worldArtScore": 7.6184,
+      "numberOfEpisodes": 4,
+      "season": "Лето 1988",
+      "year": 1988,
+      "type": "ova",
+      "typeTitle": "OVA",
+      "titles": {
+        "ru": "Принцесса-вампир Мию OVA",
+        "romaji": "Kyuuketsuhime Miyu",
+        "en": "Vampire Princess Miyu",
+        "ja": "吸血姫美夕",
+        "short": "Miyu ova"
+      },
+      "posterUrl": "https://smotret-anime.online/posters/2.37374155924.jpg",
+      "posterUrlSmall": "https://smotret-anime.online/posters/2.37374155924.200x600.0.jpg",
+      "allTitles": [
+        "Принцесса-вампир Мию OVA",
+        "Kyuuketsuhime Miyu",
+        "Kyuuketsuki Miyu",
+        "Vampire Princess Miyu",
+        "吸血姫美夕",
+        "Miyu ova",
+        "Vampire Miyu",
+        "Kyuuketsu Hime Miyu",
+        "Вампирша Мию",
+        "ヴァンパイア ミユ",
+        "Kyuuketsu-hime Miyu"
+      ],
+      "genres": [
+        {
+          "id": 1,
+          "title": "Экшен",
+          "url": "https://smotret-anime.online/anime/genres/1-ekshen"
+        },
+        {
+          "id": 6,
+          "title": "Демоны",
+          "url": "https://smotret-anime.online/anime/genres/6-demony"
+        },
+        {
+          "id": 8,
+          "title": "Драма",
+          "url": "https://smotret-anime.online/anime/genres/8-drama"
+        },
+        {
+          "id": 14,
+          "title": "Ужасы",
+          "url": "https://smotret-anime.online/anime/genres/14-uzhasy"
+        },
+        {
+          "id": 32,
+          "title": "Вампиры",
+          "url": "https://smotret-anime.online/anime/genres/32-vampiry"
+        },
+        {
+          "id": 25,
+          "title": "Сёдзе",
+          "url": "https://smotret-anime.online/anime/genres/25-sedze"
+        },
+        {
+          "id": 37,
+          "title": "Сверхъестественное",
+          "url": "https://smotret-anime.online/anime/genres/37-sverhestestvennoe"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "links": [
+        {
+          "title": "World Art",
+          "url": "http://www.world-art.ru/animation/animation.php?id=2915"
+        },
+        {
+          "title": "Шикимори",
+          "url": "https://shikimori.io/animes/157"
+        },
+        {
+          "title": "MyAnimeList",
+          "url": "https://myanimelist.net/anime/157"
+        },
+        {
+          "title": "AniList",
+          "url": "https://anilist.co/anime/157"
+        },
+        {
+          "title": "AniDb ",
+          "url": "https://anidb.net/perl-bin/animedb.pl?show=anime&aid=2605"
+        },
+        {
+          "title": "Anime News Network",
+          "url": "https://www.animenewsnetwork.com/encyclopedia/anime.php?id=4380"
+        },
+        {
+          "title": "Kage Project",
+          "url": "http://fansubs.ru/base.php?id=593"
+        },
+        {
+          "title": "Official website - оф.сайт",
+          "url": "http://www.negima.ne.jp"
+        },
+        {
+          "url": "http://cal.syoboi.jp/tid/331/time",
+          "title": "Сетка вещания"
+        },
+        {
+          "url": "http://www.allcinema.net/prog/show_c.php?num_c=321609",
+          "title": "Allcinema"
+        },
+        {
+          "url": "http://en.wikipedia.org/wiki/Negima%21:_Magister_Negi_Magi",
+          "title": "Wikipedia"
+        },
+        {
+          "url": "http://ru.wikipedia.org/wiki/Negima!:_Magister_Negi_Magi",
+          "title": "Википедия"
+        },
+        {
+          "url": "http://ja.wikipedia.org/wiki/%E9%AD%94%E6%B3%95%E5%85%88%E7%94%9F%E3%83%8D%E3%82%AE%E3%81%BE%21_%28%E3%82%A2%E3%83%8B%E3%83%A1%29",
+          "title": "ウィキペディア"
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Negima!_Magister_Negi_Magi",
+          "title": "Wikipedia"
+        },
+        {
+          "url": "https://seesaawiki.jp/w/radioi_34/d/%cb%e2%cb%a1%c0%e8%c0%b8%a5%cd%a5%ae%a4%de%21",
+          "title": "seesaa"
+        }
+      ],
+      "myAnimeListId": 157,
+      "myAnimeListScore": 6.93,
+      "worldArtScore": 7.776,
+      "numberOfEpisodes": 26,
+      "season": "Зима 2005",
+      "year": 2005,
+      "type": "tv",
+      "typeTitle": "ТВ сериал",
+      "titles": {
+        "ru": "Волшебный учитель Нэгима!",
+        "romaji": "Mahou Sensei Negima!",
+        "en": "Negima!",
+        "ja": "魔法先生 ネギま!",
+        "short": "negi"
+      },
+      "posterUrl": "https://smotret-anime.online/posters/3.36560868134.jpg",
+      "posterUrlSmall": "https://smotret-anime.online/posters/3.36560868134.200x600.0.jpg",
+      "allTitles": [
+        "Волшебный учитель Нэгима!",
+        "Mahou Sensei Negima!",
+        "Negima!",
+        "魔法先生 ネギま!",
+        "Magic Teacher Negima",
+        "Mahou Sensei Negima",
+        "negi",
+        "negima",
+        "魔法先生 ネギま！",
+        "Волшебный учитель Нэгима! [ТВ-1]",
+        "msn",
+        "Magister Negi Magi",
+        "Negima! Magister Negi Magi"
+      ],
+      "genres": [
+        {
+          "id": 4,
+          "title": "Комедия",
+          "url": "https://smotret-anime.online/anime/genres/4-komediya"
+        },
+        {
+          "id": 9,
+          "title": "Этти",
+          "url": "https://smotret-anime.online/anime/genres/9-etti"
+        },
+        {
+          "id": 10,
+          "title": "Фэнтези",
+          "url": "https://smotret-anime.online/anime/genres/10-fentezi"
+        },
+        {
+          "id": 22,
+          "title": "Романтика",
+          "url": "https://smotret-anime.online/anime/genres/22-romantika"
+        },
+        {
+          "id": 23,
+          "title": "Школа",
+          "url": "https://smotret-anime.online/anime/genres/23-shkola"
+        },
+        {
+          "id": 27,
+          "title": "Сёнен",
+          "url": "https://smotret-anime.online/anime/genres/27-senen"
+        },
+        {
+          "id": 31,
+          "title": "Супер сила",
+          "url": "https://smotret-anime.online/anime/genres/31-super-sila"
+        },
+        {
+          "id": 35,
+          "title": "Гарем",
+          "url": "https://smotret-anime.online/anime/genres/35-garem"
+        },
+        {
+          "id": 1,
+          "title": "Экшен",
+          "url": "https://smotret-anime.online/anime/genres/1-ekshen"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "links": [
+        {
+          "title": "World Art",
+          "url": "http://www.world-art.ru/cinema/cinema.php?id=18341"
+        },
+        {
+          "title": "IMDb",
+          "url": "https://www.imdb.com/title/tt0969666"
+        },
+        {
+          "title": "Kage Project",
+          "url": "http://fansubs.ru/base.php?id=1294"
+        },
+        {
+          "title": "14 Sai no Haha - оф.сайт - яп",
+          "url": "http://www.ntv.co.jp/14"
+        },
+        {
+          "title": "DramaWiki: 14 Sai no Haha - инфо - ан",
+          "url": "http://wiki.d-addicts.com/14_Sai_no_Haha"
+        },
+        {
+          "url": "cinema_full_cast.php?id=18341",
+          "title": "съёмочная группа"
+        },
+        {
+          "url": "cinema_release.php?id=18341",
+          "title": "релизы и компании"
+        },
+        {
+          "url": "cinema_poster.php?id=18341",
+          "title": "постеры"
+        },
+        {
+          "url": "http://web.archive.org/web/*/http://www.ntv.co.jp/14",
+          "title": "архив"
+        },
+        {
+          "url": "http://www.allcinema.net/prog/show_c.php?num_c=326095",
+          "title": "allcinema"
+        },
+        {
+          "url": "https://movie.douban.com/subject/2017805",
+          "title": "douban"
+        },
+        {
+          "url": "http://mydramalist.info/title/49/14_sai_no_haha",
+          "title": "mydramalist"
+        },
+        {
+          "url": "https://www.kinopoisk.ru/film/402910",
+          "title": "kinopoisk"
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/14-sai_no_Haha",
+          "title": "wikipedia"
+        },
+        {
+          "url": "https://ja.wikipedia.org/wiki/14%E6%89%8D%E3%81%AE%E6%AF%8D",
+          "title": "ウィキペディア"
+        },
+        {
+          "url": "http://web.archive.org/web/*/http://mydramalist.info/title/49/14_sai_no_haha",
+          "title": "mydramalist"
+        },
+        {
+          "url": "https://web.archive.org/web/*/http://www.ntv.co.jp/14",
+          "title": "оф. сайт"
+        }
+      ],
+      "myAnimeListId": 0,
+      "myAnimeListScore": -1,
+      "worldArtScore": -1,
+      "numberOfEpisodes": 0,
+      "season": "",
+      "year": 0,
+      "type": "tv",
+      "typeTitle": "ТВ сериал",
+      "titles": {
+        "en": "14 sai no Haha",
+        "romaji": "14 sai no Haha"
+      },
+      "posterUrl": "https://smotret-anime.online",
+      "posterUrlSmall": "https://smotret-anime.online",
+      "allTitles": ["14 sai no Haha", "Juyon-sai no Haha", "14-year-old Mother"]
+    },
+    {
+      "id": 5,
+      "links": [
+        {
+          "title": "World Art",
+          "url": "http://www.world-art.ru/animation/animation.php?id=565"
+        },
+        {
+          "title": "Шикимори",
+          "url": "https://shikimori.io/animes/2612"
+        },
+        {
+          "title": "MyAnimeList",
+          "url": "https://myanimelist.net/anime/2612"
+        },
+        {
+          "title": "AniList",
+          "url": "https://anilist.co/anime/2612"
+        },
+        {
+          "title": "AniDb ",
+          "url": "https://anidb.net/perl-bin/animedb.pl?show=anime&aid=2738"
+        },
+        {
+          "title": "Anime News Network",
+          "url": "https://www.animenewsnetwork.com/encyclopedia/anime.php?id=1467"
+        },
+        {
+          "title": "Kage Project",
+          "url": "http://fansubs.ru/base.php?id=2058"
+        },
+        {
+          "url": "http://www.allcinema.net/prog/show_c.php?num_c=89327",
+          "title": "Allcinema"
+        },
+        {
+          "url": "http://en.wikipedia.org/wiki/Mrs._Pepper_Pot_(anime)",
+          "title": "Wikipedia"
+        },
+        {
+          "url": "http://ru.wikipedia.org/wiki/Spoon_Obaasan",
+          "title": "Википедия"
+        },
+        {
+          "url": "http://ja.wikipedia.org/wiki/%E3%82%B9%E3%83%97%E3%83%BC%E3%83%B3%E3%81%8A%E3%81%B0%E3%81%95%E3%82%93_(%E3%82%A2%E3%83%8B%E3%83%A1)",
+          "title": "ウィキペディア"
+        }
+      ],
+      "myAnimeListId": 2612,
+      "myAnimeListScore": 6.9,
+      "worldArtScore": -1,
+      "numberOfEpisodes": 130,
+      "season": "Весна 1983",
+      "year": 1983,
+      "type": "tv",
+      "typeTitle": "ТВ сериал",
+      "titles": {
+        "romaji": "Spoon Obasan",
+        "ru": "Тётушка Перечница",
+        "en": "Mrs. Pepperpot",
+        "ja": "スプーンおばさん"
+      },
+      "posterUrl": "https://smotret-anime.online/posters/5.25948430604.jpg",
+      "posterUrlSmall": "https://smotret-anime.online/posters/5.25948430604.200x600.0.jpg",
+      "allTitles": [
+        "Spoon Obasan",
+        "Тётушка Перечница",
+        "Mrs. Pepperpot",
+        "スプーンおばさん",
+        "Mrs. Pepper Pot",
+        "Aunt Spoon",
+        "Old-Lady Spoon",
+        "Тетушка Перечница",
+        "Spoon Obaasan",
+        "Spoon Oba-san",
+        "Pani Łyżeczka",
+        "Frau Pfeffertopf",
+        "גברת פלפלת",
+        "Teskedsgumman",
+        "Teskjekjerringa",
+        "Alf Prøysen’s Teskjekjerringa",
+        "Lo strano mondo di Minù",
+        "Cudowny talizman"
+      ],
+      "genres": [
+        {
+          "id": 15,
+          "title": "Детское",
+          "url": "https://smotret-anime.online/anime/genres/15-detskoe"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "links": [
+        {
+          "title": "World Art",
+          "url": "http://www.world-art.ru/animation/animation.php?id=8161"
+        },
+        {
+          "title": "Шикимори",
+          "url": "https://shikimori.io/animes/10156"
+        },
+        {
+          "title": "MyAnimeList",
+          "url": "https://myanimelist.net/anime/10156"
+        },
+        {
+          "title": "AniList",
+          "url": "https://anilist.co/anime/10156"
+        },
+        {
+          "title": "AniDb ",
+          "url": "https://anidb.net/perl-bin/animedb.pl?show=anime&aid=8205"
+        },
+        {
+          "title": "Anime News Network",
+          "url": "https://www.animenewsnetwork.com/encyclopedia/anime.php?id=12393"
+        },
+        {
+          "title": "Kage Project",
+          "url": "http://fansubs.ru/base.php?id=3471"
+        },
+        {
+          "url": "http://cal.syoboi.jp/tid/2213/time",
+          "title": "Сетка вещания"
+        },
+        {
+          "url": "http://www.allcinema.net/prog/show_c.php?num_c=340087",
+          "title": "Allcinema"
+        },
+        {
+          "url": "http://wiki.livedoor.jp/radioi_34/d/%a5%bb%a5%a4%a5%af%a5%ea%a5%c3%a5%c9%a5%bb%a5%d6%a5%f3",
+          "title": "seesaa"
+        },
+        {
+          "url": "http://en.wikipedia.org/wiki/Sacred_Seven",
+          "title": "Wikipedia"
+        },
+        {
+          "url": "http://ru.wikipedia.org/wiki/Sacred_Seven",
+          "title": "Википедия"
+        },
+        {
+          "url": "http://ja.wikipedia.org/wiki/%E3%82%BB%E3%82%A4%E3%82%AF%E3%83%AA%E3%83%83%E3%83%89%E3%82%BB%E3%83%96%E3%83%B3",
+          "title": "ウィキペディア"
+        },
+        {
+          "url": "http://seesaawiki.jp/w/radioi_34/d/%a5%bb%a5%a4%a5%af%a5%ea%a5%c3%a5%c9%a5%bb%a5%d6%a5%f3",
+          "title": "seesaa"
+        }
+      ],
+      "myAnimeListId": 10156,
+      "myAnimeListScore": 6.59,
+      "worldArtScore": 7.0825,
+      "numberOfEpisodes": 12,
+      "season": "Лето 2011",
+      "year": 2011,
+      "type": "tv",
+      "typeTitle": "ТВ сериал",
+      "titles": {
+        "ru": "Священная семёрка",
+        "ja": "セイクリッドセブン",
+        "short-ja": "Священная Семерка",
+        "short": "Sacred7",
+        "romaji": "Sacred Seven"
+      },
+      "posterUrl": "https://smotret-anime.online/posters/6.35547647704.jpg",
+      "posterUrlSmall": "https://smotret-anime.online/posters/6.35547647704.200x600.0.jpg",
+      "allTitles": [
+        "Священная семёрка",
+        "セイクリッドセブン",
+        "Священная Семерка",
+        "Sacred7",
+        "Sacred Seven",
+        "Священная семерка",
+        "Sacred TV-7",
+        "Sacred 7th Season",
+        "Sacred S7",
+        "Sacred 7 сезон",
+        "Sacred 7"
+      ],
+      "genres": [
+        {
+          "id": 1,
+          "title": "Экшен",
+          "url": "https://smotret-anime.online/anime/genres/1-ekshen"
+        },
+        {
+          "id": 23,
+          "title": "Школа",
+          "url": "https://smotret-anime.online/anime/genres/23-shkola"
+        },
+        {
+          "id": 24,
+          "title": "Фантастика",
+          "url": "https://smotret-anime.online/anime/genres/24-fantastika"
+        },
+        {
+          "id": 31,
+          "title": "Супер сила",
+          "url": "https://smotret-anime.online/anime/genres/31-super-sila"
+        }
+      ]
+    }
+  ]
+}

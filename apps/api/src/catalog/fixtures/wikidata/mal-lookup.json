@@ -1,0 +1,69 @@
+{
+  "head": {
+    "vars": ["item", "itemLabel", "mal"]
+  },
+  "results": {
+    "bindings": [
+      {
+        "mal": {
+          "type": "literal",
+          "value": "1535"
+        },
+        "item": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q718624"
+        },
+        "itemLabel": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Death Note"
+        }
+      },
+      {
+        "mal": {
+          "type": "literal",
+          "value": "16498"
+        },
+        "item": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q22126305"
+        },
+        "itemLabel": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Attack on Titan"
+        }
+      },
+      {
+        "mal": {
+          "type": "literal",
+          "value": "16498"
+        },
+        "item": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q47388290"
+        },
+        "itemLabel": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Attack on Titan, season 1"
+        }
+      },
+      {
+        "mal": {
+          "type": "literal",
+          "value": "5114"
+        },
+        "item": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q437808"
+        },
+        "itemLabel": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Fullmetal Alchemist: Brotherhood"
+        }
+      }
+    ]
+  }
+}

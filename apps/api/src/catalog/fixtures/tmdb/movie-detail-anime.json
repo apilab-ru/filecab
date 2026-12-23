@@ -1,0 +1,997 @@
+{
+  "adult": false,
+  "backdrop_path": "/mSDsSDwaP3E7dEfUPWy4J0djt4O.jpg",
+  "belongs_to_collection": null,
+  "budget": 19000000,
+  "genres": [
+    {
+      "id": 16,
+      "name": "Animation"
+    },
+    {
+      "id": 10751,
+      "name": "Family"
+    },
+    {
+      "id": 14,
+      "name": "Fantasy"
+    },
+    {
+      "id": 12,
+      "name": "Adventure"
+    }
+  ],
+  "id": 129,
+  "imdb_id": "tt0245429",
+  "origin_country": ["JP"],
+  "original_language": "ja",
+  "original_title": "千と千尋の神隠し",
+  "overview": "A young girl, Chihiro, becomes trapped in a strange new world of spirits. When her parents undergo a mysterious transformation, she must call upon the courage she never knew she had to free her family.",
+  "popularity": 46.5229,
+  "poster_path": "/jUo8cNmU400WtZiJss45HNXlQ2e.jpg",
+  "production_countries": [
+    {
+      "iso_3166_1": "JP",
+      "name": "Japan"
+    }
+  ],
+  "release_date": "2001-07-20",
+  "revenue": 274925095,
+  "runtime": 125,
+  "softcore": false,
+  "spoken_languages": [
+    {
+      "english_name": "Japanese",
+      "iso_639_1": "ja",
+      "name": "日本語"
+    }
+  ],
+  "status": "Released",
+  "tagline": "Prepare to be spirited away.",
+  "title": "Spirited Away",
+  "video": false,
+  "vote_average": 8.536,
+  "vote_count": 19464,
+  "translations": {
+    "translations": [
+      {
+        "iso_639_1": "en",
+        "iso_3166_1": "US",
+        "name": "English",
+        "english_name": "English",
+        "data": {
+          "tagline": "Prepare to be spirited away.",
+          "title": "Spirited Away"
+        }
+      },
+      {
+        "iso_639_1": "de",
+        "iso_3166_1": "DE",
+        "name": "Deutsch",
+        "english_name": "German",
+        "data": {
+          "tagline": "",
+          "title": "Chihiros Reise ins Zauberland"
+        }
+      },
+      {
+        "iso_639_1": "hu",
+        "iso_3166_1": "HU",
+        "name": "magyar",
+        "english_name": "Hungarian",
+        "data": {
+          "tagline": "",
+          "title": "Chihiro szellemországban"
+        }
+      },
+      {
+        "iso_639_1": "zh",
+        "iso_3166_1": "CN",
+        "name": "汉语",
+        "english_name": "Chinese",
+        "data": {
+          "tagline": "隧道的另一头，是不可思议的小镇。",
+          "title": "千与千寻"
+        }
+      },
+      {
+        "iso_639_1": "fi",
+        "iso_3166_1": "FI",
+        "name": "suomi",
+        "english_name": "Finnish",
+        "data": {
+          "tagline": "",
+          "title": "Henkien kätkemä"
+        }
+      },
+      {
+        "iso_639_1": "es",
+        "iso_3166_1": "ES",
+        "name": "Español",
+        "english_name": "Spanish",
+        "data": {
+          "tagline": "El túnel llevó a Chihiro a una ciudad misteriosa...",
+          "title": "El viaje de Chihiro"
+        }
+      },
+      {
+        "iso_639_1": "sv",
+        "iso_3166_1": "SE",
+        "name": "Svenska",
+        "english_name": "Swedish",
+        "data": {
+          "tagline": "Bortom tunneln låg en mystisk stad.",
+          "title": "Spirited Away"
+        }
+      },
+      {
+        "iso_639_1": "fr",
+        "iso_3166_1": "FR",
+        "name": "français",
+        "english_name": "French",
+        "data": {
+          "tagline": "Un tunnel qui emmènera cette petite fille vers un monde mystérieux.",
+          "title": "Le Voyage de Chihiro"
+        }
+      },
+      {
+        "iso_639_1": "it",
+        "iso_3166_1": "IT",
+        "name": "Italiano",
+        "english_name": "Italian",
+        "data": {
+          "tagline": "Il tunnel porta Chihiro in una città misteriosa...",
+          "title": "La città incantata"
+        }
+      },
+      {
+        "iso_639_1": "ru",
+        "iso_3166_1": "RU",
+        "name": "русский",
+        "english_name": "Russian",
+        "data": {
+          "tagline": "«Туннель привел Тихиро в таинственный город ...»",
+          "title": "Унесённые призраками"
+        }
+      },
+      {
+        "iso_639_1": "pt",
+        "iso_3166_1": "PT",
+        "name": "Português",
+        "english_name": "Portuguese",
+        "data": {
+          "tagline": "O túnel levou Chihiro para uma cidade misteriosa ...",
+          "title": "A Viagem de Chihiro"
+        }
+      },
+      {
+        "iso_639_1": "ja",
+        "iso_3166_1": "JP",
+        "name": "日本語",
+        "english_name": "Japanese",
+        "data": {
+          "tagline": "トンネルのむこうは、不思議の町でした。",
+          "title": ""
+        }
+      },
+      {
+        "iso_639_1": "da",
+        "iso_3166_1": "DK",
+        "name": "dansk",
+        "english_name": "Danish",
+        "data": {
+          "tagline": "",
+          "title": "Chihiro og heksene"
+        }
+      },
+      {
+        "iso_639_1": "pl",
+        "iso_3166_1": "PL",
+        "name": "polski",
+        "english_name": "Polish",
+        "data": {
+          "tagline": "",
+          "title": "Spirited Away: W krainie Bogów"
+        }
+      },
+      {
+        "iso_639_1": "cs",
+        "iso_3166_1": "CZ",
+        "name": "čeština",
+        "english_name": "Czech",
+        "data": {
+          "tagline": "Na druhé straně tunelu se nacházelo tajemné město.",
+          "title": "Cesta do fantazie"
+        }
+      },
+      {
+        "iso_639_1": "nb",
+        "iso_3166_1": "NO",
+        "name": "Norsk, bokmål",
+        "english_name": "Norwegian Bokmål",
+        "data": {
+          "tagline": "",
+          "title": "Chihiro og heksene"
+        }
+      },
+      {
+        "iso_639_1": "no",
+        "iso_3166_1": "NO",
+        "name": "Norsk",
+        "english_name": "Norwegian",
+        "data": {
+          "tagline": "",
+          "title": "Chihiro og heksene"
+        }
+      },
+      {
+        "iso_639_1": "nl",
+        "iso_3166_1": "NL",
+        "name": "Nederlands",
+        "english_name": "Dutch; Flemish",
+        "data": {
+          "tagline": "",
+          "title": "Spirited Away"
+        }
+      },
+      {
+        "iso_639_1": "tr",
+        "iso_3166_1": "TR",
+        "name": "Türkçe",
+        "english_name": "Turkish",
+        "data": {
+          "tagline": "",
+          "title": "Ruhların Kaçışı"
+        }
+      },
+      {
+        "iso_639_1": "el",
+        "iso_3166_1": "GR",
+        "name": "Ελληνικά",
+        "english_name": "Greek",
+        "data": {
+          "tagline": "",
+          "title": "Ταξίδι στη Χώρα των Θαυμάτων"
+        }
+      },
+      {
+        "iso_639_1": "ko",
+        "iso_3166_1": "KR",
+        "name": "한국어",
+        "english_name": "Korean",
+        "data": {
+          "tagline": "금지된 세계의 문이 열렸다",
+          "title": "센과 치히로의 행방불명"
+        }
+      },
+      {
+        "iso_639_1": "he",
+        "iso_3166_1": "IL",
+        "name": "עברית",
+        "english_name": "Hebrew",
+        "data": {
+          "tagline": "מעבר למנהרה הייתה עיירה מסתורית.",
+          "title": "המסע המופלא"
+        }
+      },
+      {
+        "iso_639_1": "lv",
+        "iso_3166_1": "LV",
+        "name": "Latviešu",
+        "english_name": "Latvian",
+        "data": {
+          "tagline": "Ceļš ieveda Čihiro noslēpumainajā pilsētā...",
+          "title": "Gariem līdzi"
+        }
+      },
+      {
+        "iso_639_1": "ca",
+        "iso_3166_1": "ES",
+        "name": "català; valencià",
+        "english_name": "Catalan; Valencian",
+        "data": {
+          "tagline": "Et farà somiar",
+          "title": "El viatge de Chihiro"
+        }
+      },
+      {
+        "iso_639_1": "uk",
+        "iso_3166_1": "UA",
+        "name": "українська",
+        "english_name": "Ukrainian",
+        "data": {
+          "tagline": "По той бік тунелю було таємниче місто.",
+          "title": "Віднесені привидами"
+        }
+      },
+      {
+        "iso_639_1": "bg",
+        "iso_3166_1": "BG",
+        "name": "Български",
+        "english_name": "Bulgarian",
+        "data": {
+          "tagline": "",
+          "title": "Отнесени от духове"
+        }
+      },
+      {
+        "iso_639_1": "zh",
+        "iso_3166_1": "TW",
+        "name": "汉语",
+        "english_name": "Chinese",
+        "data": {
+          "tagline": "曾發生過的事情不會忘記，只是想不起而已……",
+          "title": "神隱少女"
+        }
+      },
+      {
+        "iso_639_1": "pt",
+        "iso_3166_1": "BR",
+        "name": "Português",
+        "english_name": "Portuguese",
+        "data": {
+          "tagline": "Do outro lado do túnel havia uma cidade misteriosa.",
+          "title": "A Viagem de Chihiro"
+        }
+      },
+      {
+        "iso_639_1": "es",
+        "iso_3166_1": "MX",
+        "name": "Español",
+        "english_name": "Spanish",
+        "data": {
+          "tagline": "",
+          "title": "El viaje de Chihiro"
+        }
+      },
+      {
+        "iso_639_1": "th",
+        "iso_3166_1": "TH",
+        "name": "ไทย",
+        "english_name": "Thai",
+        "data": {
+          "tagline": "",
+          "title": "มิติวิญญาณมหัศจรรย์"
+        }
+      },
+      {
+        "iso_639_1": "sr",
+        "iso_3166_1": "RS",
+        "name": "српски",
+        "english_name": "Serbian",
+        "data": {
+          "tagline": "",
+          "title": "Зачарани град"
+        }
+      },
+      {
+        "iso_639_1": "sk",
+        "iso_3166_1": "SK",
+        "name": "slovenčina",
+        "english_name": "Slovak",
+        "data": {
+          "tagline": "",
+          "title": "Cesta do fantázie"
+        }
+      },
+      {
+        "iso_639_1": "eo",
+        "iso_3166_1": "EO",
+        "name": "Esperanto",
+        "english_name": "Esperanto",
+        "data": {
+          "tagline": "",
+          "title": "La vojaĝo de Ĉihiro"
+        }
+      },
+      {
+        "iso_639_1": "id",
+        "iso_3166_1": "ID",
+        "name": "Bahasa Indonesia",
+        "english_name": "Indonesian",
+        "data": {
+          "tagline": "",
+          "title": "Spirited Away"
+        }
+      },
+      {
+        "iso_639_1": "fa",
+        "iso_3166_1": "IR",
+        "name": "فارسی",
+        "english_name": "Persian",
+        "data": {
+          "tagline": "",
+          "title": "شهر اشباح"
+        }
+      },
+      {
+        "iso_639_1": "hr",
+        "iso_3166_1": "HR",
+        "name": "hrvatski",
+        "english_name": "Croatian",
+        "data": {
+          "tagline": "",
+          "title": "Avanture Male Chihiro"
+        }
+      },
+      {
+        "iso_639_1": "zh",
+        "iso_3166_1": "HK",
+        "name": "汉语",
+        "english_name": "Chinese",
+        "data": {
+          "tagline": "",
+          "title": "千與千尋"
+        }
+      },
+      {
+        "iso_639_1": "ro",
+        "iso_3166_1": "RO",
+        "name": "Română",
+        "english_name": "Romanian",
+        "data": {
+          "tagline": "Dincolo de tunel se afla un oraș misterios.",
+          "title": "Călătoria lui Chihiro"
+        }
+      },
+      {
+        "iso_639_1": "lt",
+        "iso_3166_1": "LT",
+        "name": "Lietuvių",
+        "english_name": "Lithuanian",
+        "data": {
+          "tagline": "",
+          "title": "Stebuklingi Šihiros nuotykiai Dvasių pasaulyje"
+        }
+      },
+      {
+        "iso_639_1": "ar",
+        "iso_3166_1": "SA",
+        "name": "العربية",
+        "english_name": "Arabic",
+        "data": {
+          "tagline": "إختطاف سان وتشيهيرو بعيداً",
+          "title": "المخطوفة"
+        }
+      },
+      {
+        "iso_639_1": "vi",
+        "iso_3166_1": "VN",
+        "name": "Tiếng Việt",
+        "english_name": "Vietnamese",
+        "data": {
+          "tagline": "",
+          "title": "Vùng Đất Linh Hồn"
+        }
+      },
+      {
+        "iso_639_1": "sl",
+        "iso_3166_1": "SI",
+        "name": "slovenščina",
+        "english_name": "Slovenian",
+        "data": {
+          "tagline": "",
+          "title": "Čudežno potovanje"
+        }
+      },
+      {
+        "iso_639_1": "hi",
+        "iso_3166_1": "IN",
+        "name": "हिंदी",
+        "english_name": "Hindi",
+        "data": {
+          "tagline": "",
+          "title": "स्पिरिटेड अवे"
+        }
+      },
+      {
+        "iso_639_1": "eu",
+        "iso_3166_1": "ES",
+        "name": "Euskara",
+        "english_name": "Basque",
+        "data": {
+          "tagline": "",
+          "title": "Chihiroren Bidaia"
+        }
+      },
+      {
+        "iso_639_1": "be",
+        "iso_3166_1": "BY",
+        "name": "Беларуская",
+        "english_name": "Belarusian",
+        "data": {
+          "tagline": "",
+          "title": "Скрадзеныя прывідамі"
+        }
+      },
+      {
+        "iso_639_1": "et",
+        "iso_3166_1": "EE",
+        "name": "Eesti",
+        "english_name": "Estonian",
+        "data": {
+          "tagline": "",
+          "title": "Vaimudest viidud"
+        }
+      },
+      {
+        "iso_639_1": "ka",
+        "iso_3166_1": "GE",
+        "name": "ქართული",
+        "english_name": "Georgian",
+        "data": {
+          "tagline": "",
+          "title": "მოჩვენებების მიერ გატაცებული"
+        }
+      },
+      {
+        "iso_639_1": "fr",
+        "iso_3166_1": "CA",
+        "name": "français",
+        "english_name": "French",
+        "data": {
+          "tagline": "",
+          "title": "Le voyage de Chihiro"
+        }
+      },
+      {
+        "iso_639_1": "tl",
+        "iso_3166_1": "PH",
+        "name": "",
+        "english_name": "Tagalog",
+        "data": {
+          "tagline": "",
+          "title": "Spirited Away"
+        }
+      },
+      {
+        "iso_639_1": "ur",
+        "iso_3166_1": "PK",
+        "name": "اردو",
+        "english_name": "Urdu",
+        "data": {
+          "tagline": "",
+          "title": "سپیریٹڈ اوے"
+        }
+      },
+      {
+        "iso_639_1": "ar",
+        "iso_3166_1": "AE",
+        "name": "العربية",
+        "english_name": "Arabic",
+        "data": {
+          "tagline": "إختطاف سان وتشيهيرو بعيداً",
+          "title": "المخطوفة"
+        }
+      },
+      {
+        "iso_639_1": "az",
+        "iso_3166_1": "AZ",
+        "name": "Azərbaycan türkçəsi",
+        "english_name": "Azerbaijani",
+        "data": {
+          "tagline": "",
+          "title": "Ruhlarla sovrulanlar"
+        }
+      },
+      {
+        "iso_639_1": "bn",
+        "iso_3166_1": "BD",
+        "name": "বাংলা",
+        "english_name": "Bengali",
+        "data": {
+          "tagline": "",
+          "title": "স্পিরিটেড অ্যাওয়ে"
+        }
+      },
+      {
+        "iso_639_1": "bn",
+        "iso_3166_1": "IN",
+        "name": "বাংলা",
+        "english_name": "Bengali",
+        "data": {
+          "tagline": "",
+          "title": "স্পিরিটেড অ্যাওয়ে"
+        }
+      },
+      {
+        "iso_639_1": "bo",
+        "iso_3166_1": "BO",
+        "name": "བོད་སྐད་།",
+        "english_name": "Tibetan",
+        "data": {
+          "tagline": "",
+          "title": "སྟོང་དང་སྟོང་འཚོལ་"
+        }
+      },
+      {
+        "iso_639_1": "bs",
+        "iso_3166_1": "BS",
+        "name": "Bosanski",
+        "english_name": "Bosnian",
+        "data": {
+          "tagline": "",
+          "title": "Avanture male Chihiro"
+        }
+      },
+      {
+        "iso_639_1": "de",
+        "iso_3166_1": "AT",
+        "name": "Deutsch",
+        "english_name": "German",
+        "data": {
+          "tagline": "",
+          "title": "Chihiros Reise ins Zauberland"
+        }
+      },
+      {
+        "iso_639_1": "de",
+        "iso_3166_1": "CH",
+        "name": "Deutsch",
+        "english_name": "German",
+        "data": {
+          "tagline": "",
+          "title": "Chihiros Reise ins Zauberland"
+        }
+      },
+      {
+        "iso_639_1": "gl",
+        "iso_3166_1": "ES",
+        "name": "Galego",
+        "english_name": "Galician",
+        "data": {
+          "tagline": "",
+          "title": "A viaxe de Chihiro"
+        }
+      },
+      {
+        "iso_639_1": "gu",
+        "iso_3166_1": "GU",
+        "name": "",
+        "english_name": "Gujarati",
+        "data": {
+          "tagline": "",
+          "title": "સ્પિરિટેડ અવે"
+        }
+      },
+      {
+        "iso_639_1": "hy",
+        "iso_3166_1": "AM",
+        "name": "",
+        "english_name": "Armenian",
+        "data": {
+          "tagline": "",
+          "title": "Ուրվականներից քշվածները"
+        }
+      },
+      {
+        "iso_639_1": "ia",
+        "iso_3166_1": "IA",
+        "name": "",
+        "english_name": "Interlingua",
+        "data": {
+          "tagline": "",
+          "title": "Sen to Chihiro no Kamikakushi"
+        }
+      },
+      {
+        "iso_639_1": "ky",
+        "iso_3166_1": "KG",
+        "name": "??????",
+        "english_name": "Kyrgyz",
+        "data": {
+          "tagline": "",
+          "title": "Сен менен Чихиронун кайып болушу"
+        }
+      },
+      {
+        "iso_639_1": "kw",
+        "iso_3166_1": "KW",
+        "name": "",
+        "english_name": "Cornish",
+        "data": {
+          "tagline": "",
+          "title": "Sen to Chihiro no Kamikakushi"
+        }
+      },
+      {
+        "iso_639_1": "lb",
+        "iso_3166_1": "LB",
+        "name": "",
+        "english_name": "Luxembourgish",
+        "data": {
+          "tagline": "",
+          "title": "Sen to Chihiro no Kamikakushi"
+        }
+      },
+      {
+        "iso_639_1": "li",
+        "iso_3166_1": "LI",
+        "name": "",
+        "english_name": "Limburgan",
+        "data": {
+          "tagline": "",
+          "title": "Sen to Chihiro no kamikakushi"
+        }
+      },
+      {
+        "iso_639_1": "mk",
+        "iso_3166_1": "MK",
+        "name": "Македонски",
+        "english_name": "Macedonian",
+        "data": {
+          "tagline": "",
+          "title": "Патување со душите"
+        }
+      },
+      {
+        "iso_639_1": "mn",
+        "iso_3166_1": "MN",
+        "name": "Монгол",
+        "english_name": "Mongolian",
+        "data": {
+          "tagline": "",
+          "title": "Чихиро сүнсний ертөнцөд очсон нь"
+        }
+      },
+      {
+        "iso_639_1": "my",
+        "iso_3166_1": "MY",
+        "name": "",
+        "english_name": "Burmese",
+        "data": {
+          "tagline": "",
+          "title": "ဝိဉာဉ်လွင့်ပြေး အဝေး"
+        }
+      },
+      {
+        "iso_639_1": "ne",
+        "iso_3166_1": "NP",
+        "name": "",
+        "english_name": "Nepali",
+        "data": {
+          "tagline": "",
+          "title": "स्पिरिटेड अवे"
+        }
+      },
+      {
+        "iso_639_1": "nl",
+        "iso_3166_1": "BE",
+        "name": "Nederlands",
+        "english_name": "Dutch; Flemish",
+        "data": {
+          "tagline": "",
+          "title": "Spirited Away"
+        }
+      },
+      {
+        "iso_639_1": "nn",
+        "iso_3166_1": "NN",
+        "name": "",
+        "english_name": "Norwegian Nynorsk",
+        "data": {
+          "tagline": "",
+          "title": "Sen to Chihiro no kamikakushi"
+        }
+      },
+      {
+        "iso_639_1": "sc",
+        "iso_3166_1": "SC",
+        "name": "",
+        "english_name": "Sardinian",
+        "data": {
+          "tagline": "",
+          "title": "Sa tzittade incantada"
+        }
+      },
+      {
+        "iso_639_1": "se",
+        "iso_3166_1": "SE",
+        "name": "",
+        "english_name": "Northern Sami",
+        "data": {
+          "tagline": "",
+          "title": "Chihiro ilmmiid gaskkas"
+        }
+      },
+      {
+        "iso_639_1": "si",
+        "iso_3166_1": "LK",
+        "name": "සිංහල",
+        "english_name": "Sinhala",
+        "data": {
+          "tagline": "",
+          "title": ""
+        }
+      },
+      {
+        "iso_639_1": "ta",
+        "iso_3166_1": "IN",
+        "name": "தமிழ்",
+        "english_name": "Tamil",
+        "data": {
+          "tagline": "",
+          "title": "ஸ்பிரிட்டட் அவே"
+        }
+      },
+      {
+        "iso_639_1": "te",
+        "iso_3166_1": "IN",
+        "name": "తెలుగు",
+        "english_name": "Telugu",
+        "data": {
+          "tagline": "",
+          "title": "స్పిరిటెడ్ అవే"
+        }
+      },
+      {
+        "iso_639_1": "ug",
+        "iso_3166_1": "UG",
+        "name": "",
+        "english_name": "Uighur",
+        "data": {
+          "tagline": "",
+          "title": "چىھىرونىڭ سەرگۈزەشتىلىرى"
+        }
+      },
+      {
+        "iso_639_1": "uz",
+        "iso_3166_1": "UZ",
+        "name": "ozbek",
+        "english_name": "Uzbek",
+        "data": {
+          "tagline": "",
+          "title": "Ruhlar olami"
+        }
+      },
+      {
+        "iso_639_1": "zu",
+        "iso_3166_1": "ZA",
+        "name": "isiZulu",
+        "english_name": "Zulu",
+        "data": {
+          "tagline": "",
+          "title": "Sen to Chihiro no Kamikakushi"
+        }
+      },
+      {
+        "iso_639_1": "zh",
+        "iso_3166_1": "SG",
+        "name": "汉语",
+        "english_name": "Chinese",
+        "data": {
+          "tagline": "",
+          "title": "神隐少女"
+        }
+      },
+      {
+        "iso_639_1": "cy",
+        "iso_3166_1": "GB",
+        "name": "Cymraeg",
+        "english_name": "Welsh",
+        "data": {
+          "tagline": "",
+          "title": "Spirited Away"
+        }
+      },
+      {
+        "iso_639_1": "gv",
+        "iso_3166_1": "GV",
+        "name": "",
+        "english_name": "Manx",
+        "data": {
+          "tagline": "",
+          "title": "Spirited Away"
+        }
+      },
+      {
+        "iso_639_1": "ha",
+        "iso_3166_1": "HA",
+        "name": "Hausa",
+        "english_name": "Hausa",
+        "data": {
+          "tagline": "",
+          "title": "Spirited Away"
+        }
+      },
+      {
+        "iso_639_1": "ht",
+        "iso_3166_1": "HT",
+        "name": "",
+        "english_name": "Haitian",
+        "data": {
+          "tagline": "",
+          "title": "Spirited Away"
+        }
+      },
+      {
+        "iso_639_1": "is",
+        "iso_3166_1": "IS",
+        "name": "Íslenska",
+        "english_name": "Icelandic",
+        "data": {
+          "tagline": "",
+          "title": "Spirited Away"
+        }
+      },
+      {
+        "iso_639_1": "jv",
+        "iso_3166_1": "JV",
+        "name": "",
+        "english_name": "Javanese",
+        "data": {
+          "tagline": "",
+          "title": "Spirited Away"
+        }
+      },
+      {
+        "iso_639_1": "ms",
+        "iso_3166_1": "MY",
+        "name": "Bahasa melayu",
+        "english_name": "Malay",
+        "data": {
+          "tagline": "",
+          "title": "Spirited Away"
+        }
+      },
+      {
+        "iso_639_1": "ms",
+        "iso_3166_1": "SG",
+        "name": "Bahasa melayu",
+        "english_name": "Malay",
+        "data": {
+          "tagline": "",
+          "title": "Spirited Away"
+        }
+      },
+      {
+        "iso_639_1": "om",
+        "iso_3166_1": "OM",
+        "name": "",
+        "english_name": "Oromo",
+        "data": {
+          "tagline": "",
+          "title": "Spirited Away"
+        }
+      },
+      {
+        "iso_639_1": "kk",
+        "iso_3166_1": "KZ",
+        "name": "қазақ",
+        "english_name": "Kazakh",
+        "data": {
+          "tagline": "",
+          "title": "Елес ерткен"
+        }
+      }
+    ]
+  },
+  "external_ids": {
+    "imdb_id": "tt0245429",
+    "wikidata_id": "Q155653"
+  },
+  "keywords": {
+    "keywords": [
+      {
+        "id": 616,
+        "name": "witch"
+      },
+      {
+        "id": 970,
+        "name": "parent child relationship"
+      },
+      {
+        "id": 3762,
+        "name": "darkness"
+      },
+      {
+        "id": 4652,
+        "name": "bath house"
+      },
+      {
+        "id": 2343,
+        "name": "magic"
+      }
+    ]
+  }
+}

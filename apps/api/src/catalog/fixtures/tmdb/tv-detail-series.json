@@ -1,0 +1,1099 @@
+{
+  "adult": false,
+  "backdrop_path": "/zZqpAXxVSBtxV9qPBcscfXBcL2w.jpg",
+  "created_by": [
+    {
+      "id": 9813,
+      "credit_id": "5256c8c219c2956ff604858a",
+      "name": "David Benioff",
+      "original_name": "David Benioff",
+      "gender": 2,
+      "profile_path": "/xvNN5huL0X8yJ7h3IZfGG4O2zBD.jpg"
+    },
+    {
+      "id": 228068,
+      "credit_id": "552e611e9251413fea000901",
+      "name": "D.B. Weiss",
+      "original_name": "D.B. Weiss",
+      "gender": 2,
+      "profile_path": "/6Wt006TIQoDSSnl0YaKihfn3w7K.jpg"
+    }
+  ],
+  "episode_run_time": [],
+  "first_air_date": "2011-04-17",
+  "genres": [
+    {
+      "id": 10765,
+      "name": "Sci-Fi & Fantasy"
+    },
+    {
+      "id": 18,
+      "name": "Drama"
+    },
+    {
+      "id": 10759,
+      "name": "Action & Adventure"
+    }
+  ],
+  "id": 1399,
+  "in_production": false,
+  "languages": ["en"],
+  "last_air_date": "2019-05-19",
+  "last_episode_to_air": {
+    "id": 1551830,
+    "name": "The Iron Throne",
+    "overview": "In the aftermath of the devastating attack on King's Landing, Daenerys must face the survivors.",
+    "vote_average": 4.5,
+    "vote_count": 485,
+    "air_date": "2019-05-19",
+    "episode_number": 6,
+    "episode_type": "finale",
+    "production_code": "806",
+    "runtime": 80,
+    "season_number": 8,
+    "show_id": 1399,
+    "still_path": "/zBi2O5EJfgTS6Ae0HdAYLm9o2nf.jpg"
+  },
+  "name": "Game of Thrones",
+  "next_episode_to_air": null,
+  "networks": [
+    {
+      "id": 49,
+      "logo_path": "/tuomPhY2UtuPTqqFnKMVHvSb724.png",
+      "name": "HBO",
+      "origin_country": "US"
+    }
+  ],
+  "number_of_episodes": 73,
+  "number_of_seasons": 8,
+  "origin_country": ["US"],
+  "original_language": "en",
+  "original_name": "Game of Thrones",
+  "overview": "Seven noble families fight for control of the mythical land of Westeros. Friction between the houses leads to full-scale war. All while a very ancient evil awakens in the farthest north. Amidst the war, a neglected military order of misfits, the Night's Watch, is all that stands between the realms of men and icy horrors beyond.",
+  "popularity": 381.1083,
+  "poster_path": "/1XS1oqL89opfnbLl8WnZY1O1uJx.jpg",
+  "production_countries": [
+    {
+      "iso_3166_1": "GB",
+      "name": "United Kingdom"
+    },
+    {
+      "iso_3166_1": "US",
+      "name": "United States"
+    }
+  ],
+  "seasons": [
+    {
+      "air_date": "2010-12-05",
+      "episode_count": 300,
+      "id": 3627,
+      "name": "Specials",
+      "overview": "",
+      "poster_path": "/aos6lC1JGYt6ZRL85lgstNsfSeY.jpg",
+      "season_number": 0,
+      "vote_average": 0.0
+    },
+    {
+      "air_date": "2011-04-17",
+      "episode_count": 10,
+      "id": 3624,
+      "name": "Season 1",
+      "overview": "Trouble is brewing in the Seven Kingdoms of Westeros. For the driven inhabitants of this visionary world, control of Westeros' Iron Throne holds the lure of great power. But in a land where the seasons can last a lifetime, winter is coming...and beyond the Great Wall that protects them, an ancient evil has returned. In Season One, the story centers on three primary areas: the Stark and the Lannister families, whose designs on controlling the throne threaten a tenuous peace; the dragon princess Daenerys, heir to the former dynasty, who waits just over the Narrow Sea with her malevolent brother Viserys; and the Great Wall--a massive barrier of ice where a forgotten danger is stirring.",
+      "poster_path": "/wgfKiqzuMrFIkU1M68DDDY8kGC1.jpg",
+      "season_number": 1,
+      "vote_average": 8.4
+    },
+    {
+      "air_date": "2012-04-01",
+      "episode_count": 10,
+      "id": 3625,
+      "name": "Season 2",
+      "overview": "The cold winds of winter are rising in Westeros...war is coming...and five kings continue their savage quest for control of the all-powerful Iron Throne. With winter fast approaching, the coveted Iron Throne is occupied by the cruel Joffrey, counseled by his conniving mother Cersei and uncle Tyrion. But the Lannister hold on the Throne is under assault on many fronts. Meanwhile, a new leader is rising among the wildings outside the Great Wall, adding new perils for Jon Snow and the order of the Night's Watch.",
+      "poster_path": "/9xfNkPwDOqyeUvfNhs1XlWA0esP.jpg",
+      "season_number": 2,
+      "vote_average": 8.3
+    }
+  ],
+  "softcore": false,
+  "spoken_languages": [
+    {
+      "english_name": "English",
+      "iso_639_1": "en",
+      "name": "English"
+    }
+  ],
+  "status": "Ended",
+  "tagline": "Winter is coming.",
+  "type": "Scripted",
+  "vote_average": 8.476,
+  "vote_count": 28400,
+  "translations": {
+    "translations": [
+      {
+        "iso_639_1": "en",
+        "iso_3166_1": "US",
+        "name": "English",
+        "english_name": "English",
+        "data": {
+          "name": "",
+          "tagline": "Winter is coming."
+        }
+      },
+      {
+        "iso_639_1": "de",
+        "iso_3166_1": "DE",
+        "name": "Deutsch",
+        "english_name": "German",
+        "data": {
+          "name": "",
+          "tagline": "Das Lied von Eis und Feuer"
+        }
+      },
+      {
+        "iso_639_1": "nl",
+        "iso_3166_1": "NL",
+        "name": "Nederlands",
+        "english_name": "Dutch; Flemish",
+        "data": {
+          "name": "",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "fr",
+        "iso_3166_1": "FR",
+        "name": "français",
+        "english_name": "French",
+        "data": {
+          "name": "",
+          "tagline": "L'hiver arrive."
+        }
+      },
+      {
+        "iso_639_1": "it",
+        "iso_3166_1": "IT",
+        "name": "Italiano",
+        "english_name": "Italian",
+        "data": {
+          "name": "Il Trono di Spade",
+          "tagline": "L'inverno sta arrivando."
+        }
+      },
+      {
+        "iso_639_1": "es",
+        "iso_3166_1": "ES",
+        "name": "Español",
+        "english_name": "Spanish",
+        "data": {
+          "name": "Juego de tronos",
+          "tagline": "Se acerca el invierno"
+        }
+      },
+      {
+        "iso_639_1": "ru",
+        "iso_3166_1": "RU",
+        "name": "русский",
+        "english_name": "Russian",
+        "data": {
+          "name": "Игра Престолов",
+          "tagline": "Рыцари, мертвецы и драконы — в эпической битве за судьбы мира. Сериал, который навсегда изменил телевидение"
+        }
+      },
+      {
+        "iso_639_1": "hu",
+        "iso_3166_1": "HU",
+        "name": "magyar",
+        "english_name": "Hungarian",
+        "data": {
+          "name": "Trónok harca",
+          "tagline": "A tél közeleg."
+        }
+      },
+      {
+        "iso_639_1": "zh",
+        "iso_3166_1": "CN",
+        "name": "汉语",
+        "english_name": "Chinese",
+        "data": {
+          "name": "权力的游戏",
+          "tagline": "凛冬将至。"
+        }
+      },
+      {
+        "iso_639_1": "el",
+        "iso_3166_1": "GR",
+        "name": "Ελληνικά",
+        "english_name": "Greek",
+        "data": {
+          "name": "",
+          "tagline": "Έρχεται ο χειμώνας"
+        }
+      },
+      {
+        "iso_639_1": "cs",
+        "iso_3166_1": "CZ",
+        "name": "čeština",
+        "english_name": "Czech",
+        "data": {
+          "name": "Hra o trůny",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "pt",
+        "iso_3166_1": "PT",
+        "name": "Português",
+        "english_name": "Portuguese",
+        "data": {
+          "name": "A Guerra dos Tronos",
+          "tagline": "O inverno está a chegar."
+        }
+      },
+      {
+        "iso_639_1": "fa",
+        "iso_3166_1": "IR",
+        "name": "فارسی",
+        "english_name": "Persian",
+        "data": {
+          "name": "بازی تاج‌وتخت",
+          "tagline": "زمستان در راه است."
+        }
+      },
+      {
+        "iso_639_1": "bg",
+        "iso_3166_1": "BG",
+        "name": "Български",
+        "english_name": "Bulgarian",
+        "data": {
+          "name": "Игра на тронове",
+          "tagline": "Зимата идва."
+        }
+      },
+      {
+        "iso_639_1": "sk",
+        "iso_3166_1": "SK",
+        "name": "slovenčina",
+        "english_name": "Slovak",
+        "data": {
+          "name": "Hra o tróny",
+          "tagline": "Zima prichádza"
+        }
+      },
+      {
+        "iso_639_1": "he",
+        "iso_3166_1": "IL",
+        "name": "עברית",
+        "english_name": "Hebrew",
+        "data": {
+          "name": "משחקי הכס",
+          "tagline": "החורף מגיע"
+        }
+      },
+      {
+        "iso_639_1": "pl",
+        "iso_3166_1": "PL",
+        "name": "polski",
+        "english_name": "Polish",
+        "data": {
+          "name": "Gra o tron",
+          "tagline": "Nadchodzi zima"
+        }
+      },
+      {
+        "iso_639_1": "sv",
+        "iso_3166_1": "SE",
+        "name": "Svenska",
+        "english_name": "Swedish",
+        "data": {
+          "name": "",
+          "tagline": "Den långa vintern kommer."
+        }
+      },
+      {
+        "iso_639_1": "da",
+        "iso_3166_1": "DK",
+        "name": "dansk",
+        "english_name": "Danish",
+        "data": {
+          "name": "",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "tr",
+        "iso_3166_1": "TR",
+        "name": "Türkçe",
+        "english_name": "Turkish",
+        "data": {
+          "name": "",
+          "tagline": "Kış geliyor."
+        }
+      },
+      {
+        "iso_639_1": "ro",
+        "iso_3166_1": "RO",
+        "name": "Română",
+        "english_name": "Romanian",
+        "data": {
+          "name": "Urzeala tronurilor",
+          "tagline": "Vine iarna."
+        }
+      },
+      {
+        "iso_639_1": "fi",
+        "iso_3166_1": "FI",
+        "name": "suomi",
+        "english_name": "Finnish",
+        "data": {
+          "name": "",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "th",
+        "iso_3166_1": "TH",
+        "name": "ไทย",
+        "english_name": "Thai",
+        "data": {
+          "name": "มหาศึกชิงบัลลังก์",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "ko",
+        "iso_3166_1": "KR",
+        "name": "한국어",
+        "english_name": "Korean",
+        "data": {
+          "name": "왕좌의 게임",
+          "tagline": "겨울이 오고 있다"
+        }
+      },
+      {
+        "iso_639_1": "uk",
+        "iso_3166_1": "UA",
+        "name": "українська",
+        "english_name": "Ukrainian",
+        "data": {
+          "name": "Гра престолів",
+          "tagline": "Зима близько."
+        }
+      },
+      {
+        "iso_639_1": "is",
+        "iso_3166_1": "IS",
+        "name": "Íslenska",
+        "english_name": "Icelandic",
+        "data": {
+          "name": "Krúnuleikar",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "lt",
+        "iso_3166_1": "LT",
+        "name": "Lietuvių",
+        "english_name": "Lithuanian",
+        "data": {
+          "name": "Sostų karai",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "hr",
+        "iso_3166_1": "HR",
+        "name": "hrvatski",
+        "english_name": "Croatian",
+        "data": {
+          "name": "Igra prijestolja",
+          "tagline": "Zima dolazi."
+        }
+      },
+      {
+        "iso_639_1": "bs",
+        "iso_3166_1": "BS",
+        "name": "Bosanski",
+        "english_name": "Bosnian",
+        "data": {
+          "name": "",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "ar",
+        "iso_3166_1": "SA",
+        "name": "العربية",
+        "english_name": "Arabic",
+        "data": {
+          "name": "صراع العروش",
+          "tagline": "الشتاء قادم."
+        }
+      },
+      {
+        "iso_639_1": "id",
+        "iso_3166_1": "ID",
+        "name": "Bahasa Indonesia",
+        "english_name": "Indonesian",
+        "data": {
+          "name": "Game of Thrones",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "tw",
+        "iso_3166_1": "TW",
+        "name": "",
+        "english_name": "Twi",
+        "data": {
+          "name": "",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "pt",
+        "iso_3166_1": "BR",
+        "name": "Português",
+        "english_name": "Portuguese",
+        "data": {
+          "name": "",
+          "tagline": "O inverno está chegando!"
+        }
+      },
+      {
+        "iso_639_1": "lb",
+        "iso_3166_1": "LB",
+        "name": "",
+        "english_name": "Luxembourgish",
+        "data": {
+          "name": "Spill vun Instanzen",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "vi",
+        "iso_3166_1": "VN",
+        "name": "Tiếng Việt",
+        "english_name": "Vietnamese",
+        "data": {
+          "name": "Trò Chơi Vương Quyền",
+          "tagline": "Mùa đông sắp đến."
+        }
+      },
+      {
+        "iso_639_1": "es",
+        "iso_3166_1": "MX",
+        "name": "Español",
+        "english_name": "Spanish",
+        "data": {
+          "name": "Juego De Tronos",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "fr",
+        "iso_3166_1": "CA",
+        "name": "français",
+        "english_name": "French",
+        "data": {
+          "name": "Le trône de fer",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "zh",
+        "iso_3166_1": "TW",
+        "name": "汉语",
+        "english_name": "Chinese",
+        "data": {
+          "name": "冰與火之歌：權力遊戲",
+          "tagline": "冬天正在來臨"
+        }
+      },
+      {
+        "iso_639_1": "sr",
+        "iso_3166_1": "RS",
+        "name": "српски",
+        "english_name": "Serbian",
+        "data": {
+          "name": "Игра престола",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "eo",
+        "iso_3166_1": "EO",
+        "name": "Esperanto",
+        "english_name": "Esperanto",
+        "data": {
+          "name": "Ludo de Tronoj",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "no",
+        "iso_3166_1": "NO",
+        "name": "Norsk",
+        "english_name": "Norwegian",
+        "data": {
+          "name": "",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "lv",
+        "iso_3166_1": "LV",
+        "name": "Latviešu",
+        "english_name": "Latvian",
+        "data": {
+          "name": "Troņu spēle",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "be",
+        "iso_3166_1": "BY",
+        "name": "Беларуская",
+        "english_name": "Belarusian",
+        "data": {
+          "name": "Гульня тронаў",
+          "tagline": "Зіма блізка"
+        }
+      },
+      {
+        "iso_639_1": "ja",
+        "iso_3166_1": "JP",
+        "name": "日本語",
+        "english_name": "Japanese",
+        "data": {
+          "name": "ゲーム・オブ・スローンズ",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "ka",
+        "iso_3166_1": "GE",
+        "name": "ქართული",
+        "english_name": "Georgian",
+        "data": {
+          "name": "სამეფო კარის თამაშები",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "uz",
+        "iso_3166_1": "UZ",
+        "name": "ozbek",
+        "english_name": "Uzbek",
+        "data": {
+          "name": "Taxtlar oʻyini",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "ml",
+        "iso_3166_1": "IN",
+        "name": "മലയാളം",
+        "english_name": "Malayalam",
+        "data": {
+          "name": "ഗെയിം ഓഫ് ത്രോൺസ്",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "zh",
+        "iso_3166_1": "HK",
+        "name": "汉语",
+        "english_name": "Chinese",
+        "data": {
+          "name": "權力遊戲",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "ta",
+        "iso_3166_1": "IN",
+        "name": "தமிழ்",
+        "english_name": "Tamil",
+        "data": {
+          "name": "அரியணை விளையாட்டு",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "et",
+        "iso_3166_1": "EE",
+        "name": "Eesti",
+        "english_name": "Estonian",
+        "data": {
+          "name": "Troonide mäng",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "so",
+        "iso_3166_1": "SO",
+        "name": "Somali",
+        "english_name": "Somali",
+        "data": {
+          "name": "Ciyaarta Boqorrada",
+          "tagline": "Jiilaalku wuu soo socdaa"
+        }
+      },
+      {
+        "iso_639_1": "sl",
+        "iso_3166_1": "SI",
+        "name": "slovenščina",
+        "english_name": "Slovenian",
+        "data": {
+          "name": "Igra prestolov",
+          "tagline": "Zima prihaja."
+        }
+      },
+      {
+        "iso_639_1": "ca",
+        "iso_3166_1": "ES",
+        "name": "català; valencià",
+        "english_name": "Catalan; Valencian",
+        "data": {
+          "name": "Joc de trons",
+          "tagline": "S'acosta l'hivern"
+        }
+      },
+      {
+        "iso_639_1": "ar",
+        "iso_3166_1": "AE",
+        "name": "العربية",
+        "english_name": "Arabic",
+        "data": {
+          "name": "صراع العروش",
+          "tagline": "الشتاء قادم."
+        }
+      },
+      {
+        "iso_639_1": "zh",
+        "iso_3166_1": "SG",
+        "name": "汉语",
+        "english_name": "Chinese",
+        "data": {
+          "name": "冰与火之歌：权力游戏",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "az",
+        "iso_3166_1": "AZ",
+        "name": "Azərbaycan türkçəsi",
+        "english_name": "Azerbaijani",
+        "data": {
+          "name": "Taxt Oyunları",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "ur",
+        "iso_3166_1": "PK",
+        "name": "اردو",
+        "english_name": "Urdu",
+        "data": {
+          "name": "گیم آف تھرونز",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "am",
+        "iso_3166_1": "AM",
+        "name": "",
+        "english_name": "Amharic",
+        "data": {
+          "name": "ዙፋኖች ላይ ጨዋታ",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "as",
+        "iso_3166_1": "AS",
+        "name": "অসমীয়া",
+        "english_name": "Assamese",
+        "data": {
+          "name": "গেম অৱ থ্ৰোনছ",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "av",
+        "iso_3166_1": "AV",
+        "name": "магӏарул мацӏ",
+        "english_name": "Avaric",
+        "data": {
+          "name": "Игра престолов",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "ba",
+        "iso_3166_1": "BA",
+        "name": "Башҡорт теле",
+        "english_name": "Bashkir",
+        "data": {
+          "name": "Тәхеттәр уйыны",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "bn",
+        "iso_3166_1": "BD",
+        "name": "বাংলা",
+        "english_name": "Bengali",
+        "data": {
+          "name": "গেম অব থ্রোনস",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "bn",
+        "iso_3166_1": "IN",
+        "name": "বাংলা",
+        "english_name": "Bengali",
+        "data": {
+          "name": "গেম অব থ্রোনস",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "ga",
+        "iso_3166_1": "IE",
+        "name": "Gaeilge",
+        "english_name": "Irish",
+        "data": {
+          "name": "",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "gu",
+        "iso_3166_1": "GU",
+        "name": "",
+        "english_name": "Gujarati",
+        "data": {
+          "name": "ગેમ ઑફ થ્રોન્સ",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "hi",
+        "iso_3166_1": "IN",
+        "name": "हिंदी",
+        "english_name": "Hindi",
+        "data": {
+          "name": "गेम ऑफ़ थ्रोन्स",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "hy",
+        "iso_3166_1": "AM",
+        "name": "",
+        "english_name": "Armenian",
+        "data": {
+          "name": "Գահերի խաղ",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "ig",
+        "iso_3166_1": "IG",
+        "name": "",
+        "english_name": "Igbo",
+        "data": {
+          "name": "Egwuregwu nke n'ocheeze",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "kk",
+        "iso_3166_1": "KZ",
+        "name": "қазақ",
+        "english_name": "Kazakh",
+        "data": {
+          "name": "Тақтар ойыны",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "km",
+        "iso_3166_1": "KM",
+        "name": "",
+        "english_name": "Central Khmer",
+        "data": {
+          "name": "ល្បែងដណ្ដើមបល្ល័ង្ក",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "kn",
+        "iso_3166_1": "IN",
+        "name": "ಕನ್ನಡ",
+        "english_name": "Kannada",
+        "data": {
+          "name": "ಗೇಮ್ ಆಫ್ ಥ್ರೋನ್ಸ್",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "ks",
+        "iso_3166_1": "KS",
+        "name": "",
+        "english_name": "Kashmiri",
+        "data": {
+          "name": "گیم آف تھرٛونز",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "ku",
+        "iso_3166_1": "TR",
+        "name": "",
+        "english_name": "Kurdish",
+        "data": {
+          "name": "Lîstikên Text",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "ky",
+        "iso_3166_1": "KG",
+        "name": "??????",
+        "english_name": "Kyrgyz",
+        "data": {
+          "name": "Тактылар оюну",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "mk",
+        "iso_3166_1": "MK",
+        "name": "Македонски",
+        "english_name": "Macedonian",
+        "data": {
+          "name": "Игра на тронови",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "mn",
+        "iso_3166_1": "MN",
+        "name": "Монгол",
+        "english_name": "Mongolian",
+        "data": {
+          "name": "Хаан ширээний тоглоом",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "mr",
+        "iso_3166_1": "IN",
+        "name": "मराठी",
+        "english_name": "Marathi",
+        "data": {
+          "name": "गेम ऑफ थ्रोन्स",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "my",
+        "iso_3166_1": "MY",
+        "name": "",
+        "english_name": "Burmese",
+        "data": {
+          "name": "ထီးနန်းများရဲ့ကစားပွဲ",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "ne",
+        "iso_3166_1": "NP",
+        "name": "",
+        "english_name": "Nepali",
+        "data": {
+          "name": "गेम अफ थ्रोन्स",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "or",
+        "iso_3166_1": "OR",
+        "name": "",
+        "english_name": "Oriya",
+        "data": {
+          "name": "ଗେମ ଅଫ ଥ୍ରୋନ୍ସ",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "os",
+        "iso_3166_1": "OS",
+        "name": "",
+        "english_name": "Ossetian",
+        "data": {
+          "name": "Тронты хъазт",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "pa",
+        "iso_3166_1": "IN",
+        "name": "ਪੰਜਾਬੀ",
+        "english_name": "Punjabi",
+        "data": {
+          "name": "ਗੇਮ ਆਫ਼ ਥਰੋਨਜ਼",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "ps",
+        "iso_3166_1": "PS",
+        "name": "پښتو",
+        "english_name": "Pashto",
+        "data": {
+          "name": "گېم اوف ترونز",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "si",
+        "iso_3166_1": "LK",
+        "name": "සිංහල",
+        "english_name": "Sinhala",
+        "data": {
+          "name": "",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "sq",
+        "iso_3166_1": "AL",
+        "name": "shqip",
+        "english_name": "Albanian",
+        "data": {
+          "name": "Froni i shpatave",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "te",
+        "iso_3166_1": "IN",
+        "name": "తెలుగు",
+        "english_name": "Telugu",
+        "data": {
+          "name": "గేమ్ ఆఫ్ థ్రోన్స్",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "tg",
+        "iso_3166_1": "TG",
+        "name": "",
+        "english_name": "Tajik",
+        "data": {
+          "name": "Бозии тоҷу тахт",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "tt",
+        "iso_3166_1": "TT",
+        "name": "",
+        "english_name": "Tatar",
+        "data": {
+          "name": "Тәхетләр уены",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "vo",
+        "iso_3166_1": "VO",
+        "name": "",
+        "english_name": "Volapük",
+        "data": {
+          "name": "Pled tronas",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "yi",
+        "iso_3166_1": "YI",
+        "name": "",
+        "english_name": "Yiddish",
+        "data": {
+          "name": "שפיל דער טראנע",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "nl",
+        "iso_3166_1": "BE",
+        "name": "Nederlands",
+        "english_name": "Dutch; Flemish",
+        "data": {
+          "name": "",
+          "tagline": ""
+        }
+      },
+      {
+        "iso_639_1": "de",
+        "iso_3166_1": "AT",
+        "name": "Deutsch",
+        "english_name": "German",
+        "data": {
+          "name": "",
+          "tagline": "Das Lied von Eis und Feuer"
+        }
+      },
+      {
+        "iso_639_1": "de",
+        "iso_3166_1": "CH",
+        "name": "Deutsch",
+        "english_name": "German",
+        "data": {
+          "name": "",
+          "tagline": "Das Lied von Eis und Feuer"
+        }
+      }
+    ]
+  },
+  "external_ids": {
+    "imdb_id": "tt0944947",
+    "freebase_mid": "/m/0524b41",
+    "freebase_id": "/en/game_of_thrones",
+    "tvdb_id": 121361,
+    "tvrage_id": 24493,
+    "wikidata_id": "Q23572",
+    "facebook_id": "GameOfThrones",
+    "instagram_id": "gameofthrones",
+    "twitter_id": "GameOfThrones"
+  },
+  "keywords": {
+    "results": [
+      {
+        "name": "based on novel or book",
+        "id": 818
+      },
+      {
+        "name": "kingdom",
+        "id": 4152
+      },
+      {
+        "name": "dragon",
+        "id": 12554
+      },
+      {
+        "name": "king",
+        "id": 13084
+      },
+      {
+        "name": "intrigue",
+        "id": 34038
+      }
+    ]
+  }
+}

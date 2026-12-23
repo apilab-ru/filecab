@@ -1,0 +1,381 @@
+{
+  "_request": {
+    "path": "/v1.5/movie",
+    "externalId.tmdb_ids": 250,
+    "type": ["tv-series", "animated-series"],
+    "limit": 250
+  },
+  "_result_count": 174,
+  "docs": [
+    {
+      "seriesLength": 90,
+      "votes": {
+        "imdb": 58638,
+        "kp": 8180
+      },
+      "releaseYears": [
+        {
+          "end": 0,
+          "start": 1975
+        }
+      ],
+      "ticketsOnSale": false,
+      "typeNumber": 2,
+      "ageRating": 18,
+      "poster": {
+        "previewUrl": "https://cdnrrviubnyuntopbez5.svc.cdn.yandex.net/get-kinopoisk-image/1629390/054a568c-d7b7-47d0-82aa-04e9288ca73a/300x450",
+        "url": "https://cdnrrviubnyuntopbez5.svc.cdn.yandex.net/get-kinopoisk-image/1629390/054a568c-d7b7-47d0-82aa-04e9288ca73a/600x900"
+      },
+      "genres": [
+        {
+          "id": 6,
+          "name": "комедия",
+          "slug": "comedy"
+        },
+        {
+          "id": 21,
+          "name": "музыка",
+          "slug": "music"
+        }
+      ],
+      "rating": {
+        "imdb": 8,
+        "kp": 8.325
+      },
+      "name": "Saturday Night Live",
+      "description": "Популярное телешоу, транслируемое американским телеканалом NBC, собирающее у экранов телевизоров вот уже который десяток лет всю семью.",
+      "backdrop": {
+        "previewUrl": "https://cdnrrviubnyuntopbez5.svc.cdn.yandex.net/get-ott/1672343/2a000001772afe7a055256e9df6cb6590cbe/678x380",
+        "url": "https://cdnrrviubnyuntopbez5.svc.cdn.yandex.net/get-ott/1672343/2a000001772afe7a055256e9df6cb6590cbe/1344x756"
+      },
+      "year": 1975,
+      "shortDescription": "Концентрированный злободневный юмор, классная музыка и знаменитости. Самое популярное американское скетч-шоу",
+      "names": [
+        {
+          "language": "EN",
+          "name": "Saturday Night Live",
+          "type": "Original title on tmdb"
+        },
+        {
+          "language": "RU",
+          "name": "Субботним вечером в прямом эфире",
+          "type": "Russian title on tmdb"
+        },
+        {
+          "language": "AM",
+          "name": "Շաբաթ երեկոյան ուղիղ եթերում",
+          "type": "Alternative title on tmdb"
+        },
+        {
+          "language": "EG",
+          "name": "ساتارداى نايت لايڤ",
+          "type": "Alternative title on tmdb"
+        },
+        {
+          "language": "JP",
+          "name": "サタデー・ナイト・ライヴ",
+          "type": "Alternative title on tmdb"
+        },
+        {
+          "language": "MA",
+          "name": "ساترداي نايت لايڤ",
+          "type": "Alternative title on tmdb"
+        },
+        {
+          "language": "US",
+          "name": "SNL",
+          "type": "Alternative title on tmdb (initialism)"
+        },
+        {
+          "language": "US",
+          "name": "NBC's Saturday Night",
+          "type": "Alternative title on tmdb (1975–1977)"
+        },
+        {
+          "language": "US",
+          "name": "Saturday Night Live '80",
+          "type": "Alternative title on tmdb (1980)"
+        },
+        {
+          "language": "US",
+          "name": "Saturday Night",
+          "type": "Alternative title on tmdb"
+        },
+        {
+          "language": "RU",
+          "name": "Saturday Night Live",
+          "type": "Russian title on kinopoisk"
+        },
+        {
+          "language": null,
+          "name": "Saturday Night Live",
+          "type": "Original title on kinopoisk"
+        }
+      ],
+      "alternativeName": "Saturday Night Live",
+      "countries": [
+        {
+          "id": 1,
+          "name": "США"
+        }
+      ],
+      "isSeries": true,
+      "id": 400753,
+      "type": "tv-series",
+      "logo": {
+        "url": "https://image.tmdb.org/t/p/original/4KQ5l62J6hgOXYGFd0hrWDh4TBb.png",
+        "previewUrl": "https://image.tmdb.org/t/p/w500/4KQ5l62J6hgOXYGFd0hrWDh4TBb.png"
+      },
+      "totalSeriesLength": 1001
+    },
+    {
+      "typeNumber": 2,
+      "releaseYears": [
+        {
+          "end": 2015,
+          "start": 2015
+        }
+      ],
+      "id": 1346691,
+      "alternativeName": "Critical Role",
+      "isSeries": true,
+      "votes": {
+        "imdb": 15000,
+        "kp": 709
+      },
+      "year": 2015,
+      "seriesLength": 180,
+      "ticketsOnSale": false,
+      "rating": {
+        "imdb": 9,
+        "kp": 8.942
+      },
+      "poster": {
+        "previewUrl": "https://cdnrrviubnyuntopbez5.svc.cdn.yandex.net/get-kinopoisk-image/4774061/361fa146-a7a3-4d4c-a904-25ab2f6cea8c/300x450",
+        "url": "https://cdnrrviubnyuntopbez5.svc.cdn.yandex.net/get-kinopoisk-image/4774061/361fa146-a7a3-4d4c-a904-25ab2f6cea8c/600x900"
+      },
+      "countries": [
+        {
+          "id": 1,
+          "name": "США"
+        }
+      ],
+      "type": "tv-series",
+      "genres": [
+        {
+          "id": 5,
+          "name": "фэнтези",
+          "slug": "fantasy"
+        },
+        {
+          "id": 10,
+          "name": "приключения",
+          "slug": "adventure"
+        }
+      ],
+      "names": [
+        {
+          "language": "EN",
+          "name": "Critical Role",
+          "type": "Original title on tmdb"
+        },
+        {
+          "language": null,
+          "name": "Critical Role",
+          "type": "Original title on kinopoisk"
+        }
+      ],
+      "logo": {
+        "url": null,
+        "previewUrl": null
+      },
+      "totalSeriesLength": 394,
+      "name": "Critical Role",
+      "backdrop": {
+        "previewUrl": "https://image.tmdb.org/t/p/w500/aqjNyP1wSPcMau2rCqwNfFeLR3V.jpg",
+        "url": "https://image.tmdb.org/t/p/w1280/aqjNyP1wSPcMau2rCqwNfFeLR3V.jpg"
+      }
+    },
+    {
+      "id": 1316604,
+      "alternativeName": "Demain nous appartient",
+      "isSeries": true,
+      "seriesLength": 26,
+      "ticketsOnSale": false,
+      "type": "tv-series",
+      "typeNumber": 2,
+      "votes": {
+        "imdb": 211,
+        "kp": 871
+      },
+      "releaseYears": [
+        {
+          "end": 2017,
+          "start": 2017
+        }
+      ],
+      "names": [
+        {
+          "language": "RU",
+          "name": "Завтрашний день — наш",
+          "type": "Russian title on kinopoisk"
+        },
+        {
+          "language": null,
+          "name": "Demain nous appartient",
+          "type": "Original title on kinopoisk"
+        }
+      ],
+      "poster": {
+        "previewUrl": "https://cdnrrviubnyuntopbez5.svc.cdn.yandex.net/get-kinopoisk-image/1773646/328c93a6-76cb-4c61-b414-4adc7c0c0677/300x450",
+        "url": "https://cdnrrviubnyuntopbez5.svc.cdn.yandex.net/get-kinopoisk-image/1773646/328c93a6-76cb-4c61-b414-4adc7c0c0677/600x900"
+      },
+      "name": "Завтрашний день — наш",
+      "year": 2017,
+      "rating": {
+        "imdb": 5.2
+      },
+      "countries": [
+        {
+          "id": 8,
+          "name": "Франция"
+        }
+      ],
+      "genres": [
+        {
+          "id": 4,
+          "name": "триллер",
+          "slug": "thriller"
+        },
+        {
+          "id": 16,
+          "name": "криминал",
+          "slug": "crime"
+        }
+      ]
+    },
+    {
+      "seriesLength": 120,
+      "names": [
+        {
+          "language": "EN",
+          "name": "All Elite Wrestling: Dynamite",
+          "type": "Original title on tmdb"
+        },
+        {
+          "language": "GB",
+          "name": "AEW Dynamite",
+          "type": "Alternative title on tmdb"
+        },
+        {
+          "language": "US",
+          "name": "AEW: Dynamite",
+          "type": "Alternative title on tmdb (Name of show)"
+        },
+        {
+          "language": null,
+          "name": "All Elite Wrestling: Dynamite",
+          "type": "Original title on kinopoisk"
+        }
+      ],
+      "rating": {
+        "imdb": 8.3
+      },
+      "genres": [
+        {
+          "id": 3,
+          "name": "боевик",
+          "slug": "action"
+        },
+        {
+          "id": 24,
+          "name": "спорт",
+          "slug": "sport"
+        }
+      ],
+      "countries": [
+        {
+          "id": 1,
+          "name": "США"
+        }
+      ],
+      "type": "tv-series",
+      "ticketsOnSale": false,
+      "votes": {
+        "imdb": 2000,
+        "kp": 104
+      },
+      "id": 1289010,
+      "typeNumber": 2,
+      "year": 2019,
+      "poster": {
+        "previewUrl": "https://cdnrrviubnyuntopbez5.svc.cdn.yandex.net/get-kinopoisk-image/1946459/f767e19b-2880-4a4e-9ecb-b0a40faa6663/300x450",
+        "url": "https://cdnrrviubnyuntopbez5.svc.cdn.yandex.net/get-kinopoisk-image/1946459/f767e19b-2880-4a4e-9ecb-b0a40faa6663/600x900"
+      },
+      "releaseYears": [
+        {
+          "end": 0,
+          "start": 2019
+        }
+      ],
+      "alternativeName": "All Elite Wrestling: Dynamite",
+      "isSeries": true,
+      "logo": {
+        "url": "https://image.tmdb.org/t/p/original/3abhCrdeZn5tm2YQHoAlkwSPVRV.png",
+        "previewUrl": "https://image.tmdb.org/t/p/w500/3abhCrdeZn5tm2YQHoAlkwSPVRV.png"
+      },
+      "backdrop": {
+        "previewUrl": "https://image.tmdb.org/t/p/w500/9t110PF9GL9XVAasdeG2GFqeAb6.jpg",
+        "url": "https://image.tmdb.org/t/p/w1280/9t110PF9GL9XVAasdeG2GFqeAb6.jpg"
+      },
+      "name": "All Elite Wrestling: Dynamite",
+      "totalSeriesLength": 334
+    },
+    {
+      "alternativeName": "7de Laan",
+      "isSeries": true,
+      "countries": [
+        {
+          "id": 30,
+          "name": "ЮАР"
+        }
+      ],
+      "releaseYears": [
+        {
+          "end": 2000,
+          "start": 2000
+        }
+      ],
+      "type": "tv-series",
+      "votes": {
+        "kp": 4
+      },
+      "genres": [
+        {
+          "id": 11,
+          "name": "семейный",
+          "slug": "family"
+        }
+      ],
+      "names": [
+        {
+          "language": null,
+          "name": "7de Laan",
+          "type": "Original title on kinopoisk"
+        }
+      ],
+      "id": 1239051,
+      "typeNumber": 2,
+      "year": 2000,
+      "ticketsOnSale": false,
+      "logo": {
+        "url": null
+      }
+    }
+  ],
+  "hasNext": false,
+  "hasPrev": false,
+  "limit": 250,
+  "next": null,
+  "prev": null
+}
