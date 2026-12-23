@@ -1,4 +1,4 @@
-import { chromium, expect, test, type BrowserContext } from '@playwright/test';
+import { chromium, expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -62,6 +62,104 @@ async function launch(profile: string): Promise<{ context: BrowserContext; origi
 
   return { context, origin: `chrome-extension://${new URL(worker.url()).host}` };
 }
+
+/** Stubs the active-tab grant and runs the selection reader on selected document text. */
+async function stubPageSelection(page: Page, text: string): Promise<void> {
+  await page.addInitScript((selectedText) => {
+    const scope = globalThis as unknown as Record<string, Record<string, object> | undefined>;
+
+    for (const api of [scope.chrome, scope.browser]) {
+      if (!api) continue;
+
+      Object.defineProperty(api.tabs, 'query', {
+        value: async () => [{ id: 7, url: 'https://example.com/title' }],
+      });
+      Object.defineProperty(api, 'scripting', {
+        configurable: true,
+        value: {
+          executeScript: async (options: {
+            func: (...args: unknown[]) => unknown;
+            args?: unknown[];
+          }) => {
+            if (!options.args) return [{ result: 'light' }];
+
+            if (options.args.length !== 1) throw new Error('Page extraction unavailable');
+
+            const text = document.createTextNode(selectedText);
+            document.body.append(text);
+            const range = document.createRange();
+            range.selectNodeContents(text);
+            const selection = window.getSelection()!;
+            selection.removeAllRanges();
+            selection.addRange(range);
+            try {
+              return [{ result: options.func(...options.args) }];
+            } finally {
+              selection.removeAllRanges();
+              text.remove();
+            }
+          },
+        },
+      });
+    }
+  }, text);
+}
+
+test('opening the popup searches the selected page text, and a blank selection opens Page', async () => {
+  test.setTimeout(60000);
+  const profile = await mkdtemp(join(tmpdir(), 'filecab-popup-selection-'));
+  const { context, origin } = await launch(profile);
+  try {
+    await context.route('http://127.0.0.1:3001/api/v1/catalog/capabilities', (route) =>
+      route.fulfill({
+        json: {
+          schemaVersion: 1,
+          defaults: { anime: 'fixture' },
+          providers: [
+            {
+              provider: 'fixture',
+              categories: ['anime'],
+              operations: ['search'],
+              filters: [],
+              ordering: [],
+              languages: ['en', 'ru'],
+              referenceSources: [],
+              browse: false,
+            },
+          ],
+        },
+      }),
+    );
+    const popup = await context.newPage();
+    await stubPageSelection(popup, '  A & B\n  東京  ');
+    const search = popup.waitForRequest((request) => {
+      const url = new URL(request.url());
+
+      return (
+        url.pathname === '/api/v1/catalog/search' && url.searchParams.get('query') === 'A & B 東京'
+      );
+    });
+    await popup.goto(`${origin}/popup.html`);
+    await expect(popup.getByRole('button', { name: 'Search', exact: true })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await expect(popup.getByRole('searchbox', { name: 'Title' })).toHaveValue('A & B 東京');
+    await search;
+    await popup.close();
+
+    const blank = await context.newPage();
+    await stubPageSelection(blank, '  \n  ');
+    await blank.goto(`${origin}/popup.html`);
+    await expect(blank.getByRole('button', { name: 'Page', exact: true })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  } finally {
+    await context.close();
+    await rm(profile, { recursive: true, force: true });
+  }
+});
 
 test('popup search shows skeleton cards while the search runs', async () => {
   test.setTimeout(60000);
