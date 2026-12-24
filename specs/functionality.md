@@ -74,7 +74,7 @@ can have format `movie`, `tv`, `special`, `ova`, `ona` or `music` and stay in th
 
 **MODEL-02.** Keep provider sources and string IDs separate. Keep prefixes and leading zeros, for example IMDb `tt1234567`. IMDb, TMDB, MAL, Shikimori, Kinopoisk and internal IDs are not interchangeable.
 
-**MODEL-03.** An entry keeps category, user title, at most one viewing link, status, rating, progress, comment, added and modified times, references and a snapshot. The snapshot has titles, descriptions, poster, year, genre keys, format and an optional episode total. See [Titles and descriptions](domain-contract.md#titles-and-descriptions).
+**MODEL-03.** An entry keeps category, user title, at most one viewing link, status, rating, progress, comment, added and modified times, references and a snapshot. The snapshot has titles, descriptions with their sources, a global poster link, a poster link that works in Russia, year, genre keys, format and an optional episode total. See [Titles and descriptions](domain-contract.md#titles-and-descriptions) and [Posters](domain-contract.md#posters).
 
 **MODEL-04.** A manual entry requires a category and a nonblank user title. A catalog entry needs a fallback title for display. Missing titles, descriptions, posters, genres, years and totals must display safely.
 
@@ -219,7 +219,7 @@ An entry with a catalog link shows the catalog title in the requested locale. It
 
 **LANG-04.** Catalog search and details require `locale: en | ru`. The genre list has no locale. It returns Russian and English labels. Reject a missing or unsupported value. Return the requested locale. Machine translation is optional.
 
-**LANG-05.** Keep several translations or locale-keyed projections under stable media and genre IDs. A Russian refresh must not overwrite English. Snapshot titles and descriptions are language maps without provenance. Snapshots keep provenance for scores and references. Snapshots keep only genre keys. Genre labels are `{ ru, en }` without provenance in the genre list. An unknown language is not the current UI locale.
+**LANG-05.** Keep several translations or locale-keyed projections under stable media and genre IDs. A Russian refresh must not overwrite English. Snapshot titles and descriptions are language maps. Titles have no provenance. Each description language has a [source](domain-contract.md#description-sources). Snapshots keep provenance for scores and references. Snapshots keep only genre keys. Genre labels are `{ ru, en }` without provenance in the genre list. An unknown language is not the current UI locale.
 
 **LANG-06.** Send query text unchanged. Cross-language remote search is not guaranteed. Local search reads all available translations. A locale switch keeps identities, user fields, timestamps, sources and filter keys. Offline fallbacks never erase data.
 
@@ -233,7 +233,7 @@ An entry with a catalog link shows the catalog title in the requested locale. It
 
 **PLAT-04.** A signed-in user can delete the account and all its data from Settings after a confirmation. Both clients clear the matching device library. Delete all data includes manual sign-out on the website. See [Account deletion](auth.md#account-deletion) and [Account deletion settings](library-ui.md#account-deletion-settings).
 
-**UX-01.** Support keyboard operation, visible focus, semantic labels, error and result announcements and 200% zoom on all surfaces and dialogs. Keep context during loading and errors. Handle poster failures and give suitable alt text.
+**UX-01.** Support keyboard operation, visible focus, semantic labels, error and result announcements and 200% zoom on all surfaces and dialogs. Keep context during loading and errors. Handle poster failures and give suitable alt text. When a poster link fails, try the other poster link one time, then show the poster fallback. See [Client selection](catalog-posters.md#client-selection).
 
 ## 12. Release acceptance
 

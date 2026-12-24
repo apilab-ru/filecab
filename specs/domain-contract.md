@@ -107,6 +107,12 @@ Exclude per-entry `schemaVersion`, `serverVersion`, deletion state, account data
 settings and credentials. Reject missing or invalid timestamps, unknown fields and old
 formats. Product rules are in [Backup and restore](functionality.md#8-backup-and-restore).
 
+The snapshot of a backup entry keeps both [poster links](#posters) and the
+[description sources](#description-sources). Import accepts a backup without `posterUrlRu` or
+`descriptionSources`: a missing `posterUrlRu` is null, and missing sources mean the catalog
+provider. The backup stays at `schemaVersion: 1`. An older client rejects the new fields as
+unknown fields. See [API versions](backend.md#api-versions) for the release order.
+
 Snapshot genres are genre keys, for example `["adventure", "comedy"]`. Import rejects the genre
 objects of earlier backups, `{ genreId, key, labels }`. Import rejects the title and description
 lists of earlier backups. Export the backup again.
@@ -138,7 +144,53 @@ A snapshot keeps one title for each language code and one description for each a
 - When a provider gives several values for one key, keep the first value. Values are trimmed and
   not empty.
 - A refresh replaces the values of the keys that it supplies and keeps the other keys.
-- Titles and descriptions have no provenance. A snapshot has no separate original title.
+- Titles have no provenance. Descriptions have a source for each language. See [Description sources](#description-sources). A snapshot has no separate original title.
+
+## Description sources
+
+A snapshot keeps the source of each description language in `descriptionSources`:
+
+```json
+{
+  "descriptions": { "ru": "Описание", "en": "Description" },
+  "descriptionSources": {
+    "ru": { "source": "smotret" },
+    "en": {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Example"
+    }
+  }
+}
+```
+
+| Field    | Rule                                                                           |
+| -------- | ------------------------------------------------------------------------------ |
+| `source` | A catalog provider key, `wikipedia` or `machine-translation`                   |
+| `url`    | Optional. The absolute HTTPS URL of the source page. Required for `wikipedia`. |
+
+- A description key without a source entry has the source of the catalog provider.
+- The snapshot keeps no license name. A `wikipedia` description has the license CC BY-SA 4.0. Clients use this constant.
+- A refresh from one source replaces only the descriptions and the source entries of its languages.
+- Clients show the source line of a `wikipedia` or `machine-translation` description. See [Library UI](library-ui.md#attribution).
+- Assumption: the design plan does not give the field name or the shape. This section defines them.
+
+## Posters
+
+A snapshot keeps two poster links: `posterUrl: string | null` and `posterUrlRu: string | null`.
+[Catalog posters](catalog-posters.md#poster-links) owns the value order and the link formats.
+A poster link is an absolute URL or a stored file path, for example `/posters/123.jpg`.
+
+Merge rule for a provider refresh:
+
+| Field         | Rank, highest first                             |
+| ------------- | ----------------------------------------------- |
+| `posterUrl`   | TMDB image URL, Kinopoisk URL, stored file path |
+| `posterUrlRu` | Kinopoisk URL, stored file path                 |
+
+- An incoming link replaces the stored link only when its rank is equal or higher.
+- A null incoming link keeps the stored link.
+- A Smotret poster URL has the highest rank in both fields. A Smotret series has no other links.
+- A download or an eviction in the poster store does not change the poster links.
 
 ## Provider references
 

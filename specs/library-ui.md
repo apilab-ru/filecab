@@ -34,6 +34,7 @@ the full page and the website. The popup has no Settings. It shows the account s
 | Website sync | Show the local replication status. In memory storage, show the warning about data loss on reload or tab closure.                                                                                                             |
 | Appearance   | Accessible Light and Dark segmented buttons and explicit language selection.                                                                                                                                                 |
 | Icons        | Use the supplied navigation, theme, sync, rating and pagination SVGs. Shared copies keep the original data.                                                                                                                  |
+| Attribution  | The [TMDB attribution](#attribution), on the full page and the website.                                                                                                                                                      |
 
 ## Popup routes
 
@@ -247,6 +248,19 @@ Use the [entry editor mockup](screens/entry-editor.png). Add and Edit use the sa
 - Below the comment, show the catalog description as read-only text with the Description label. Use the description in the interface language, or else the other language. If there is no description, do not show the section. Show it in all modes: Add and Edit, the popup, the full page, the website and the mobile layout.
 - Put the viewing link next to its label.
 - Put the Enter and Esc key hints at the bottom left. Put Cancel and Save at the bottom right. Use the primary button style for Save.
+
+## Attribution
+
+| Source              | Where                                                                       | Content                                                                                                                               |
+| ------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| TMDB                | The website footer and Settings                                             | The TMDB logo and "This product uses the TMDB API but is not endorsed or certified by TMDB."                                          |
+| Wikipedia           | Below the description in card details, read-only cards and the entry editor | "Description: Wikipedia, CC BY-SA" with a link to the article URL of the [description source](domain-contract.md#description-sources) |
+| Machine translation | The same places as Wikipedia                                                | A localized "Machine translation" label                                                                                               |
+
+- Show the source line only for the description that the card shows. A fallback to the other language shows the source of that language.
+- Open the article link in a new tab with `noopener noreferrer`.
+- Translate the labels into English and Russian. Keep the TMDB notice in English. Assumption: the TMDB terms give the notice text in English only.
+- Use the TMDB logo from the TMDB brand assets without changes.
 
 ## Association and merge
 
@@ -538,7 +552,7 @@ define the layout of the website root `/`. The extension full page has no home p
 | Features       | Six feature cards. Features and the menu link go to this section.                                                                                         |
 | Share          | Public library text, the sample public libraries and Browse public libraries. Public libraries and the menu link go to this section.                      |
 | Call to action | Add to Chrome and Open web library on a colored panel.                                                                                                    |
-| Footer         | Logo, Web library, Public libraries and Settings links, and the language control.                                                                         |
+| Footer         | Logo, Web library, Public libraries and Settings links, the language control and the [TMDB attribution](#attribution).                                    |
 
 - The popup preview shows the real popup on the Page tab with sample data. The sample is one saved anime entry that holds the sample page link. The preview is read-only: it does not take focus or clicks, does not save and does not send catalog requests. It follows the selected language and theme.
 - The [signed-in mockup](screens/home-signed-in.png) shows the header of a signed-in visitor.

@@ -19,7 +19,7 @@ The owner made these decisions on 2026-12-22 and 2026-12-23.
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | TMDB role         | TMDB is the default provider for films and TV. Kinopoisk Dev stays an optional provider.                                                                                                            |
 | Kinopoisk items   | A stored Kinopoisk item that matches a TMDB title keeps its Kinopoisk poster and Russian data. The import adds the English title, the English description, the TMDB poster link and the popularity. |
-| Poster links      | Each snapshot has `posterUrl` (global: TMDB, else Kinopoisk, else a stored file) and `posterUrlRu` (Kinopoisk, else a stored file, else a resolve link). The client selects the link.               |
+| Poster links      | Each snapshot has `posterUrl` (global: TMDB, else Kinopoisk, else a stored file) and `posterUrlRu` (Kinopoisk, else a stored file). The client selects the link.                                    |
 | Poster worker     | A separate worker takes the most popular titles without a Russia link. It finds Kinopoisk posters within the API limit. Out of limit, it downloads and stores the TMDB poster, within the size cap. |
 | Missing in Russia | When a title has no Russia link, the client calls the server. The server downloads and stores the poster and returns the new link. The client updates the item in the result list and the library.  |
 | Poster store      | Files on disk, not in the database. The size cap is `CATALOG_POSTER_MAX_BYTES`, default 10 GB.                                                                                                      |
@@ -139,7 +139,7 @@ The catalog already has Kinopoisk items from earlier searches. Before the import
 | ----------------------------- | --------------------------------------- | ----------------- |
 | Russian title and description | Keep Kinopoisk. Fill only when missing. | TMDB              |
 | English title and description | Add from TMDB                           | TMDB              |
-| `posterUrlRu`                 | Keep the Kinopoisk URL                  | The resolve link  |
+| `posterUrlRu`                 | Keep the Kinopoisk URL                  | Stored file path  |
 | `posterUrl`                   | TMDB URL, else keep the Kinopoisk URL   | TMDB URL          |
 | Year, genres, episodes        | Keep. Fill only when missing.           | TMDB              |
 | References                    | Add `tmdb` and `imdb`                   | `tmdb` and `imdb` |
@@ -169,16 +169,16 @@ Estimated duration: about 5,000 discover requests and 130,000 detail requests at
 
 TMDB images do not load reliably in Russia. So each snapshot keeps two poster links, and the client selects one at display time. A library that a user loads in another country and then opens in Russia still shows posters.
 
-| Field         | Use                         | Value, in order of preference                                                   |
-| ------------- | --------------------------- | ------------------------------------------------------------------------------- |
-| `posterUrl`   | Global link, outside Russia | TMDB image URL, else Kinopoisk URL, else stored Filecab file                    |
-| `posterUrlRu` | Link that works in Russia   | Kinopoisk URL, else stored Filecab file, else the [resolve link](#resolve-link) |
+| Field         | Use                         | Value, in order of preference                                |
+| ------------- | --------------------------- | ------------------------------------------------------------ |
+| `posterUrl`   | Global link, outside Russia | TMDB image URL, else Kinopoisk URL, else stored Filecab file |
+| `posterUrlRu` | Link that works in Russia   | Kinopoisk URL, else stored Filecab file                      |
 
 - A TMDB link is the direct URL `https://image.tmdb.org/t/p/w342/<file>`. Filecab does not proxy it.
-- A stored file link is `<API origin>/api/v1/catalog/posters/{catalogId}.jpg`. Static, served from disk.
+- A stored file path is `/posters/{catalogId}.jpg`, without the origin and outside `/api/v1`. Static, served from disk. The client adds the API origin. A missing file keeps the path; see [Resolve link](#resolve-link).
 - Smotret series use their current poster URL in both fields. Smotret posters are never downloaded.
 - A title without any poster has null in both fields.
-- `posterUrlRu` changes when the poster worker or a resolve finds a better link. This changes the snapshot hash, so linked library entries get the new snapshot with the next pull. See [Details and safe enrichment](../catalog-spec.md#details-and-safe-enrichment).
+- `posterUrlRu` changes when the poster worker finds a Kinopoisk link. A download or an eviction does not change it. This changes the snapshot hash, so linked library entries get the new snapshot with the next pull. See [Details and safe enrichment](../catalog-spec.md#details-and-safe-enrichment).
 
 #### Client selection
 
@@ -190,12 +190,12 @@ TMDB images do not load reliably in Russia. So each snapshot keeps two poster li
 
 #### Resolve link
 
-When `posterUrlRu` has no Kinopoisk or stored link, it is the special link
-`<API origin>/api/v1/catalog/posters/{catalogId}/resolve`. The client never uses it as an image source.
+Snapshots never keep the resolve route. When a stored file path fails to load, the card sends
+`POST /api/v1/catalog/posters/{catalogId}/resolve`. It takes the catalog ID from the path.
 
-1. In Russia mode, each visible card with a resolve link sends its own `POST` to that link. A screen shows about 6 cards, so the requests run in parallel. The client sends no batch.
-2. The client sends the request only when the card is on screen (IntersectionObserver), and only one time for each catalog item in a session.
-3. The server downloads the TMDB poster, stores it on disk, updates `posterUrlRu` of the catalog item to the stored file link and returns `200 { posterUrlRu }`.
+1. Each card with a failed stored file sends its own request. A screen shows about 6 cards, so the requests run in parallel. The client sends no batch.
+2. The client sends only one request for each catalog item in a session.
+3. The server downloads the TMDB poster, stores it on disk and returns `200 { posterUrlRu }`. The card loads the returned link one time.
 4. The client replaces the link of the item in the result list and in the library view at once. This is display state, not a user edit. The next pull brings the same link in the snapshot.
 5. `202` with `Retry-After` means the download waits in the server queue. The client asks again one time after that wait. `404` means no poster at any source. The client shows the poster fallback.
 
@@ -213,7 +213,7 @@ Server limits:
 
 A separate background worker improves the Russia links in advance, most popular titles first. It uses `CatalogItem.popularity`.
 
-1. Select titles whose `posterUrlRu` is the resolve link: library titles first, then popularity.
+1. Select titles whose `posterUrlRu` is a stored file path without a stored file: library titles first, then popularity.
 2. While the Kinopoisk day budget allows, find their Kinopoisk posters in batches of 250: `GET /v1.5/movie?limit=250&type=movie&type=cartoon&externalId.tmdb=<id>…&selectFields=id&selectFields=externalId&selectFields=poster&selectFields=type&notNullFields=poster.url`. Films and TV go in separate batches; TV uses `type=tv-series&type=animated-series`. Use a result only when its `externalId.tmdb` is in the batch, its type matches the category, and its poster host is a Kinopoisk host, not `image.tmdb.org`. A found URL becomes `posterUrlRu`. When the title also has a stored file, delete the file.
 3. When the budget is used up, download the TMDB poster and store it, at the pace of the download limiter. The worker can use at most 80 % of the store cap. The other 20 % stays for resolve requests.
 4. The next day, titles with stored files get another Kinopoisk check. A Kinopoisk link frees their disk space.
@@ -233,18 +233,18 @@ Kinopoisk day budget:
 - Table `CatalogPoster` (`catalogId`, `state` downloading or stored, `claimedUntil`, `byteSize`, `contentType`, `pinned`, `origin` worker or resolve, `createdAt`, `lastAccessedAt`). The sum of `byteSize` is the store size. `lastAccessedAt` updates at most once an hour.
 - `pinned` is true when a library entry links the catalog item.
 - Size cap `CATALOG_POSTER_MAX_BYTES`, default 10 GB. Before a new file goes over the cap, delete unpinned files in the order of last access, oldest first. Never delete a pinned file.
-- An evicted file sets `posterUrlRu` back to the resolve link. Unpinned items have no library entries, so no entry is published.
+- An evicted file keeps the stored file path. The next display sends a resolve request.
 - When the cap is full of pinned files, the resolve returns `unavailable` and Sentry gets one warning each day.
 - Write to a temporary file, then rename. Delete orphan files and rows at startup.
 - Accept only `image/jpeg`, `image/png` and `image/webp`, at most 1 MB. TMDB file names must match `^[A-Za-z0-9]+\.(jpg|png)$`. The server never fetches another origin.
-- Serve the file with `Cache-Control: public, max-age=2592000`. A request for an evicted file returns 404, and the client tries the other link.
+- Serve the file with `Cache-Control: public, max-age=2592000`. A request for an evicted file returns 404 with `Cache-Control: no-store`, and the client sends a resolve request.
 - The extension and website CSP `img-src` must allow the API origin, `image.tmdb.org`, the Kinopoisk image hosts and the Smotret image hosts.
 
 ### Local search
 
-- One search table `CatalogSearchDocument` (`catalogId`, `category`, `year`, `popularity`, `genreKeys`, `text`), updated in the same transaction as the catalog item.
-- `text` holds the normalized Russian, English, original and romaji titles and the other names. Normalize with lowercase, `unaccent` and `ё` to `е`.
-- A `pg_trgm` GIN index on `text` and B-tree indexes on `category`, `year` and `popularity`.
+- No separate search table. `CatalogItem` gets the search columns `year`, `format`, `genreKeys` and `searchText`, next to `category` and `popularity`. The function that writes the snapshot also writes them, in the same statement.
+- `searchText` holds the normalized Russian, English, original and romaji titles and the other names. Normalize with lowercase, `unaccent` and `ё` to `е`. The API computes it.
+- A `pg_trgm` GIN index on `searchText` and a B-tree index on `category`, `popularity` and `id`.
 - Match: trigram similarity and word prefix. Order: match rank, then popularity, then `catalogId`. The order is deterministic.
 - Filters: category, year range, format and genre keys. Local data makes genre filtering possible, after the [genre mappings](../catalog-spec.md#genres) are verified.
 - Pagination: offset and limit. `total` is exact. `hasMore` comes from a lookahead row.
@@ -256,7 +256,7 @@ Kinopoisk day budget:
 
 | Phase    | Source                                                                   | Cursor         |
 | -------- | ------------------------------------------------------------------------ | -------------- |
-| `list`   | `GET /api/series?afterId=<cursor>&limit=1000&fields=…`                   | Last series ID |
+| `list`   | `GET /api/series?afterId=<cursor>&order=id&limit=1000&fields=…`          | Last series ID |
 | `detail` | `GET /api/series/{id}` for each series without a description or episodes | Last series ID |
 
 - The detail phase writes through the shared identity service and the genre resolver.
@@ -268,15 +268,15 @@ About 40 list requests and one detail for each series at 1 each second: about 8�
 
 Smotret gives Russian descriptions only. Most Smotret series have a MyAnimeList ID, so the plan finds the English text through that ID.
 
-| Order | Source                                             | Lookup                                                                                                                                                | License and status                                                                                  |
-| ----- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| 1     | English Wikipedia, through Wikidata                | Wikidata SPARQL `wdt:P4086` (MAL anime ID) for 200 IDs in each query, then the `en.wikipedia.org` article. Read the lead with the REST summary route. | CC BY-SA 4.0. Store the article URL and show "Description: Wikipedia, CC BY-SA". Verified.          |
-| 2     | AniList GraphQL                                    | `Page(perPage: 50) { media(idMal_in: […], type: ANIME) { idMal description } }`                                                                       | Terms, rate limit and the `idMal_in` filter not verified. Use only after the owner reads the terms. |
-| 3     | Machine translation of the Russian text (optional) | An LLM or a translation API translates the Smotret description.                                                                                       | The text stays Smotret content. Mark it as a machine translation. Off by default.                   |
+| Order | Source                                             | Lookup                                                                                                                                                | License and status                                                                         |
+| ----- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| 1     | English Wikipedia, through Wikidata                | Wikidata SPARQL `wdt:P4086` (MAL anime ID) for 200 IDs in each query, then the `en.wikipedia.org` article. Read the lead with the REST summary route. | CC BY-SA 4.0. Store the article URL and show "Description: Wikipedia, CC BY-SA". Verified. |
+| 2     | AniList GraphQL                                    | `Page(perPage: 50) { media(idMal_in: […], type: ANIME) { idMal description } }`                                                                       | Rejected. The terms forbid list and tracker services, mass collection and data storage.    |
+| 3     | Machine translation of the Russian text (optional) | An LLM or a translation API translates the Smotret description.                                                                                       | The text stays Smotret content. Mark it as a machine translation. Off by default.          |
 
 - Shikimori does not fit. The research read the Shikimori API docs and the GraphQL schema on 2026-12-23. Anime records have only `description`, `descriptionHtml` and `descriptionSource`, and the text is Russian. `english` is a title, not a description. The terms give no license for the descriptions, and many are copied from other sites. Shikimori can still give a missing English title through `english` (GraphQL `animes(ids: "…", limit: 50)`, 5 requests each second and 90 each minute, with the application name in `User-Agent`). This is optional.
 - Do not use MyAnimeList or Jikan text. The MAL API agreement permits internal business use only and forbids changes to MAL content without written permission. Jikan returns MAL content.
-- The description map gets the provenance of each language: source, URL and license. The current snapshot keeps `ru` from Smotret and `en` from the enrichment.
+- The description map gets the provenance of each language: source and URL. The Wikipedia license is a constant, CC BY-SA 4.0. The current snapshot keeps `ru` from Smotret and `en` from the enrichment.
 - A Smotret refresh replaces only `ru`. An enrichment refresh replaces only `en`. See [Localization](../catalog-spec.md#localization).
 - Wikipedia leads are often about the whole franchise, not about one season. Use a Wikipedia article only when its Wikidata item has the MAL ID of this series. Never match by title.
 - Pace: Wikidata SPARQL 1 query each 2 seconds, Wikipedia 5 requests each second, with a descriptive `User-Agent`.
@@ -297,7 +297,7 @@ The [implementation plan](catalog-import-implementation.md) gives the waves, the
 
 ### 2. Schema and contracts
 
-- Prisma migration: `CatalogImportJob`, `CatalogImportEntry`, `CatalogPoster`, `CatalogSearchDocument`, `CatalogItem.fetchedAt`, `CatalogItem.popularity`, `CatalogItem.upstreamMissing`, the `pg_trgm` and `unaccent` extensions and the indexes. Backfill `CatalogSearchDocument` for existing items.
+- Prisma migration: `CatalogImportJob`, `CatalogImportEntry`, `CatalogPoster`, `CatalogItem.fetchedAt`, `CatalogItem.popularity`, `CatalogItem.upstreamMissing`, the search columns `CatalogItem.year`, `format`, `genreKeys` and `searchText`, the `pg_trgm` and `unaccent` extensions and the indexes. Backfill the search columns of existing items.
 - `packages/contracts`: `posterUrlRu: string | null` in the snapshot and in the snapshot merge rules (`domain/rules.ts`), the `tmdb` provider value, the import job models, the resolve response, the description provenance and the local search response. No runtime parsers.
 - `packages/local-library`: entry schema version 4 to 5 with `posterUrlRu`, the migration (copy `posterUrl` into `posterUrlRu` for non-TMDB posters, else null), the backup schema. `apps/api/src/library/backup.dto.ts` and `public-library-list.ts`: both links.
 
@@ -308,13 +308,13 @@ The [implementation plan](catalog-import-implementation.md) gives the waves, the
 
 ### 4. Posters
 
-- `apps/api/src/catalog-poster/`: the static file route, `POST /api/v1/catalog/posters/{catalogId}/resolve`, the deduplication in the process and across instances, the shared download limiter, the poster worker with the Kinopoisk batch lookup and the day budget, the disk store, the cap, the eviction and the startup cleanup.
+- `apps/api/src/catalog-poster/`: the static file route `GET /posters/{catalogId}.jpg` outside the API prefix, `POST /api/v1/catalog/posters/{catalogId}/resolve`, the deduplication in the process and across instances, the shared download limiter, the poster worker with the Kinopoisk batch lookup and the day budget, the disk store, the cap, the eviction and the startup cleanup.
 - Extension and website CSP: `img-src`.
-- Tests: 1,000 parallel resolve requests for one title give one download, also across two instances; an expired claim is taken again; requests above the limiter get `202` after the wait; the IP and account rate limit; the worker takes library titles and then popular titles; a Kinopoisk batch with a foreign ID is not used; the budget from `/v1.5/token` and the 403 limit response; out of budget the worker downloads; the worker stops at 80 % of the cap; the stop on TMDB 429; eviction keeps pinned files and sets the resolve link again; a rejected file name and content type; a Kinopoisk URL found later deletes the file.
+- Tests: 1,000 parallel resolve requests for one title give one download, also across two instances; an expired claim is taken again; requests above the limiter get `202` after the wait; the IP and account rate limit; the worker takes library titles and then popular titles; a Kinopoisk batch with a foreign ID is not used; the budget from `/v1.5/token` and the 403 limit response; out of budget the worker downloads; the worker stops at 80 % of the cap; the stop on TMDB 429; eviction keeps pinned files and does not change `posterUrlRu`; a failed stored file path sends one resolve request; a rejected file name and content type; a Kinopoisk URL found later deletes the file.
 
 ### 5. Local search
 
-- `apps/api/src/catalog-search/`: the search document writer, the query, the filters, the pagination and the fallback. Connect it to `GET /api/v1/catalog/search`.
+- `apps/api/src/catalog-search/`: the query, the filters, the pagination and the fallback. Connect it to `GET /api/v1/catalog/search`.
 - Tests: integration tests for Russian and English titles, `ё`, typos, other names, the category filter, deterministic order, `hasMore`, `total` and the fallback on an empty result.
 
 ### 6. Import and update jobs
@@ -324,7 +324,7 @@ The [implementation plan](catalog-import-implementation.md) gives the waves, the
 
 ### 7. English anime descriptions
 
-- `apps/api/src/catalog-enrichment/`: the Wikidata SPARQL client, the Wikipedia summary client, the provenance, the job. Add AniList only after the owner approves it.
+- `apps/api/src/catalog-enrichment/`: the Wikidata SPARQL client, the Wikipedia summary client, the provenance, the job.
 - Tests: a MAL ID with an article, a MAL ID without an article, a franchise article on another Wikidata item is not used, a Smotret refresh keeps `en`.
 
 ### 8. UI

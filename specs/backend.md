@@ -23,6 +23,14 @@ catalog services.
 - `GET /api/v1/health/ready` runs a bounded database probe. It returns the same body on success and a generic retryable 503 on failure.
 - Both health routes reject unknown query parameters.
 
+### API versions
+
+- [Poster links](domain-contract.md#posters), [description sources](domain-contract.md#description-sources) and the public poster pairs do not change the API version. The routes stay at `/api/v1`.
+- Release the extension before the API when a change adds snapshot fields. The new extension accepts a snapshot with and without the new fields.
+- The API accepts a push without the new snapshot fields. A missing `posterUrlRu` is null. A missing `descriptionSources` means the catalog provider.
+- The website and the API deploy together. The website does not need a compatibility rule.
+- Decision: the owner is the only extension user now. When the extension has other users, a change that breaks older clients gets a new API version.
+
 ### Requests and errors
 
 - Every response has a server-generated UUID `X-Correlation-ID`. Never trust a submitted ID.
@@ -61,6 +69,8 @@ catalog services.
 - `WEBSITE_ORIGINS` holds website URLs. `EXTENSION_ORIGINS` accepts exact Chrome extension origins only. It can be empty before an extension ID exists.
 - After listening, log the bound address with scheme, host and port. Do not log paths, queries or credentials.
 - Keep development and production credentials and storage separate.
+- Validate the catalog import and poster variables at startup. See [Catalog configuration](development.md#catalog-configuration) for the list and the owners.
+- An enabled TMDB adapter needs `TMDB_ACCESS_TOKEN` and a writable `CATALOG_POSTER_DIR`. Otherwise startup fails.
 
 ### Logging and error reporting
 

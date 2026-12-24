@@ -5,12 +5,13 @@
 This document defines provider-independent discovery and metadata for anime, films and TV.
 Integration specs add provider-specific rules. [Library UI](library-ui.md) defines the
 catalog screens. [Library API](library-api.md) owns private library access.
+[Catalog posters](catalog-posters.md) owns the poster links and the poster store.
 
 ## Requirements
 
 ### Provider adapters and capabilities
 
-- Configure Smotret and Kinopoisk Dev independently.
+- Configure Smotret, [TMDB](integration-tmdb-spec.md) and Kinopoisk Dev independently. Kinopoisk Dev is an optional provider.
 - Expose the enabled categories, operations, filters, ordering, reference sources and language support of each provider.
 - Report only operations of a verified, wired adapter.
 - Reject an unsupported capability explicitly. Never ignore input or simulate success.
@@ -25,8 +26,10 @@ Use the requested enabled provider. Otherwise use the deployment default:
 | Category | Default provider |
 | -------- | ---------------- |
 | Anime    | `smotret`        |
-| Films    | `kinopoisk`      |
-| TV       | `kinopoisk`      |
+| Films    | `tmdb`           |
+| TV       | `tmdb`           |
+
+Anime comes only from Smotret Anime. TMDB skips anime records.
 
 A disabled default returns an unavailable error. Never switch providers silently.
 One search uses one provider. After a failure, the user can choose another provider.
@@ -43,6 +46,43 @@ limit 1–50 and advertised filters.
 
 Output: `{ page, results, hasMore, total? }` with internal catalog IDs and namespaced
 references. Omit an unknown or inexact total. An empty result and an upstream failure are different results.
+
+### Local search
+
+`GET /api/v1/catalog/search` searches the local catalog database for all categories. It uses
+the input and the output of the [search contract](#search-contract).
+
+- Search reads the columns of `CatalogItem`. There is no separate search table.
+
+| Column       | Value                                                                                           |
+| ------------ | ----------------------------------------------------------------------------------------------- |
+| `category`   | The category of the item                                                                        |
+| `popularity` | The provider popularity, or null                                                                |
+| `year`       | A copy of the snapshot `year`                                                                   |
+| `format`     | A copy of the snapshot `format`                                                                 |
+| `genreKeys`  | A copy of the snapshot `genres`                                                                 |
+| `searchText` | The normalized Russian, English, original and romaji titles and the [other names](#other-names) |
+
+- The function that writes the snapshot also writes these columns, in the same statement. No other code writes them.
+- Normalize the search text and the query in the same way: lowercase, `unaccent`, and `ё` to `е`. The API computes `searchText`. It is not a generated column.
+- A match is a trigram similarity or a word prefix. Use a `pg_trgm` GIN index on `searchText`.
+- Use a B-tree index on `category`, `popularity` (highest first) and `id` for the filter and the order.
+- Order: match rank, then `popularity` (highest first, null last), then `catalogId`. The order is deterministic.
+- Filters: category, year range, format and genre keys. The genre filter stays unavailable until the [genre mappings](#genres) are verified.
+- Pagination: offset and limit. `total` is exact. `hasMore` comes from one lookahead row.
+- The results contain internal catalog IDs and snapshots, as a provider search does.
+- A local search uses no search cache.
+- Open decision: the design plan does not say how a request that names a provider works. Assumption: such a request searches that provider directly, with the [search cache](#search-cache).
+
+### Search fallback
+
+Assumption: the owner did not decide this rule. It keeps titles outside the import reachable.
+
+- When a local search finds no result on page 1, the API searches the default provider of the category one time.
+- The fallback stores each accepted result through the identity service and returns the results.
+- The fallback uses the [search cache](#search-cache).
+- A disabled default provider gives the empty local result, not an error. This is an exception to [Routing](#routing). Assumption: the design plan does not give this rule.
+- The TMDB fallback removes anime records.
 
 ### Pagination integrity
 
@@ -81,6 +121,7 @@ automatic installment grouping are not in scope.
 - A library entry with a catalog link shows the snapshot of its catalog item. It stores no copy. See [Transactional persistence](library-api.md#transactional-persistence).
 - A catalog refresh publishes each active library entry whose stored catalog hash is different from the hash of the catalog snapshot. This is a metadata refresh, not a user edit. Devices get the new snapshot with the next pull.
 - A published entry gets a new server version and a change record. Its `updatedAt` does not change. An entry with the same hash keeps its version. Deleted entries do not change.
+- Never delete a catalog item. A provider record that is no longer available (HTTP 404) keeps its catalog item and its snapshot. Mark the item `upstreamMissing` and stop its refresh.
 
 ### Other names
 
@@ -100,12 +141,20 @@ entries and devices do not copy them.
 - Provider scores are attributed. They are never personal ratings or unlabeled popularity.
 - Keep declared and available episode counts separate.
 
+### Popularity
+
+- A catalog item keeps the TMDB `popularity`, also an item that came first from Kinopoisk. It is not in the snapshot.
+- Each TMDB detail read and each TMDB discover row updates it.
+- Popularity is not a provider score. Do not show it as a rating.
+- Local search, the poster worker and the import growth use it, highest first. An item without a TMDB match has null popularity and comes last.
+
 ### Localization
 
 - Return the requested locale. Titles and descriptions use the language maps in [Titles and descriptions](domain-contract.md#titles-and-descriptions).
 - Title fallback: see the title row of [LANG-03](functionality.md#10-english-and-russian). A localized "unavailable" label shows when the snapshot has no title.
 - Descriptions and genres use their own fallbacks. See [LANG-03](functionality.md#10-english-and-russian).
 - Refreshing one language replaces only the value of that language. It never removes another language or changes user text.
+- Each description language has its own source. See [Description sources](domain-contract.md#description-sources). A refresh from one source replaces only the languages of that source.
 - Machine translation and cross-language search are optional.
 
 ### Genres
@@ -139,7 +188,50 @@ entries and devices do not copy them.
 - Keep secrets on the server.
 - Keep these errors separate: unavailable, credentials, quota, capability, missing record, malformed response, timeout and mapping conflict. Do not show secrets or upstream payloads.
 
+### Import jobs
+
+An import job fills the local catalog from one provider. The integration specs define the
+phases: [TMDB](integration-tmdb-spec.md#partial-import) and
+[Smotret Anime](integration-smotret-anime-spec.md#import-job).
+
+- `POST /api/v1/catalog/admin/import` with `{ "provider": "tmdb" }` or `{ "provider": "smotret" }` starts a job. When a job of the provider is active, the route returns the active job.
+- `GET /api/v1/catalog/admin/import?provider=…` returns the last job of the provider, or null.
+- Only an account in `CATALOG_OPERATOR_ACCOUNT_IDS` can use these routes. See [Genres](#genres) for the development exception.
+- One job is active for each provider. The job keeps a cursor, counts, pauses and a lock. It continues after a server restart, as the [Smotret detail refresh job](integration-smotret-anime-spec.md#detail-refresh-job) does.
+- The TMDB queue table `CatalogImportEntry` has `source`, `externalId`, `popularity`, `year`, `state` and `fetchedAt`.
+- A failure of one record fails only that record. Report it to Sentry as a warning.
+- Each record goes through the shared identity service and the genre resolver.
+- An import never deletes a catalog item.
+
+### Job schedule
+
+A scheduler in the API starts the daily catalog jobs. A job that is not in this table starts
+only through its admin route.
+
+| Job                                                                            | Start                                                                               | Condition                                                          |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| [TMDB daily update](integration-tmdb-spec.md#partial-updates)                  | Each day at `CATALOG_SCHEDULE_TIME_UTC`                                             | TMDB is enabled and the first scan is complete                     |
+| [Smotret new series](integration-smotret-anime-spec.md#new-series)             | Each day at `CATALOG_SCHEDULE_TIME_UTC`                                             | `SMOTRET_IMPORT_ENABLED` is `true` and the last import is complete |
+| [Poster worker](catalog-posters.md#poster-worker)                              | Each day at the Kinopoisk budget reset                                              | TMDB is enabled                                                    |
+| [Smotret detail refresh](integration-smotret-anime-spec.md#detail-refresh-job) | `CATALOG_REFRESH_INTERVAL_SECONDS` after the last start. This rule does not change. | Smotret is enabled                                                 |
+
+| Variable                    | Rule                                                                                                              |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `CATALOG_SCHEDULE_ENABLED`  | Default `false`. Set `true` in production. `false` stops the daily starts. The detail refresh keeps its own rule. |
+| `CATALOG_SCHEDULE_TIME_UTC` | `HH:MM` in UTC. Default `22:00`, 01:00 Moscow time.                                                               |
+
+- The scheduler checks the jobs each minute.
+- A job is due when its last scheduled start is before the most recent start time. So a run that a server stop missed starts at the next check.
+- Missed days give one run, not one run for each day. The TMDB changes window and the age rule cover the gap.
+- The scheduled start uses a unique key of the job and the UTC date. With several instances, only one instance starts the job.
+- When a job of the provider is still active at the start time, the scheduler starts no new job. The next day tries again.
+- The scheduler never starts the first TMDB scan or a full Smotret import. An operator starts them through the [import route](#import-jobs).
+- A job that the scheduler starts is the same durable job as an operator job. It has the same cursor, pauses, lock and counts.
+- `GET /api/v1/catalog/admin/import?provider=…` also returns `nextRunAt`, the next scheduled start, or null.
+
 ### Search cache
+
+A cached page serves an explicit provider search and the [search fallback](#search-fallback).
 
 Catalog details by `catalogId` read the catalog item. There is no separate metadata cache.
 
@@ -165,7 +257,7 @@ page size, page and adapter schema version. Any change of input gives a separate
 - Never use stale data to hide an empty result or an explicit removal.
 - Exclude private fields.
 - Store the provider with each search page.
-- `DELETE /api/v1/catalog/admin/cache` removes the search pages of all providers. The optional `provider` query (`smotret` or `kinopoisk`) removes only that provider. An unknown provider gives a validation error.
+- `DELETE /api/v1/catalog/admin/cache` removes the search pages of all providers. The optional `provider` query (`smotret`, `tmdb` or `kinopoisk`) removes only that provider. An unknown provider gives a validation error.
 - Only an account in `CATALOG_OPERATOR_ACCOUNT_IDS` can clear the cache. A clear does not change catalog identities or owner libraries.
 
 ### API boundaries
@@ -179,5 +271,10 @@ credentials stay on the backend.
 ## Verification
 
 Use deterministic request and response fixtures. Test identity and upserts, category,
-pagination, locale and failures. Authorized live checks add to fixtures. Report them
+pagination, locale and failures. Test local search with Russian and English titles, `ё`,
+typos, other names, the category filter, the deterministic order, `hasMore`, `total` and the
+fallback on an empty result. Test that an import continues after a restart and never deletes
+an item. Test the schedule with a fake clock: a due job starts one time with two instances, a
+missed day starts one run after a restart, an active job blocks the start, and the first scan
+never starts on schedule. Authorized live checks add to fixtures. Report them
 separately. Fixtures do not prove live availability.

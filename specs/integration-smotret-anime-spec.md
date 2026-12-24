@@ -22,17 +22,29 @@ All [Catalog rules](catalog-spec.md) apply. This file defines the adapter differ
 
 The public catalog routes need no credentials:
 
-| Route                  | Use               |
-| ---------------------- | ----------------- |
-| `GET /api/series`      | Search and lookup |
-| `GET /api/series/{id}` | Series details    |
+| Route                  | Use                                               |
+| ---------------------- | ------------------------------------------------- |
+| `GET /api/series`      | Search, lookup and the [import](#import-job) list |
+| `GET /api/series/{id}` | Series details                                    |
+
+`GET /api/series` parameters that Filecab uses:
+
+| Parameter | Rule                                                                                |
+| --------- | ----------------------------------------------------------------------------------- |
+| `limit`   | Default 50, maximum 1000                                                            |
+| `offset`  | Search only. The documentation says that it is slow for large lists.                |
+| `afterId` | Returns only the series with an ID greater than the value. The import list uses it. |
+| `order`   | Only the value `id`: ascending series ID                                            |
+| `fields`  | A comma-separated list of the fields to return                                      |
+
+- The documentation does not give a default order for `/api/series`. Send `order=id` with `afterId`.
 
 User data, playback and embed APIs need a token and are not in scope. Catalog operations
 exclude playback, subtitles, translation media and provider accounts.
 
 Filecab exposes the provider through:
 
-- `GET /api/v1/catalog/search`
+- `GET /api/v1/catalog/search`, for an explicit provider search and the [search fallback](catalog-spec.md#search-fallback). A search without a provider reads the [local catalog](catalog-spec.md#local-search).
 - `GET /api/v1/catalog/provider-items/smotret/{id}?locale=en|ru`
 - `GET /api/v1/catalog/providers/{source}/{id}?locale=en|ru`
 
@@ -43,8 +55,8 @@ internal catalog ID.
 
 - Forward only the documented exact filters `myAnimeListId`, `type`, `year` and `season`. Never forward `chips` or other user keys.
 - The only verified order is `order=id`, ascending. Do not offer year, title or score order. Other values return HTTP 200 but have no effect.
-- The provider limit is 1000. Filecab requests at most 50 results.
-- Use offset `(page - 1) × limit` and one bounded lookahead row, before normalization.
+- The provider limit is 1000. A search requests at most 50 results.
+- A search uses offset `(page - 1) × limit` and one bounded lookahead row, before normalization. The [import job](#import-job) uses `afterId` instead.
 - Anime movies stay in the anime category.
 
 ### Search details
@@ -83,6 +95,67 @@ descriptions and changed episode counts.
 - Report each failed series to Sentry as a warning. The report contains the job ID, the provider, the series ID, the catalog ID and the reason: the error code, the HTTP status, the safe message and the validation issues.
 - After each refreshed series, update the linked library entries. See [Details and safe enrichment](catalog-spec.md#details-and-safe-enrichment).
 
+### Import job
+
+A [catalog import job](catalog-spec.md#import-jobs) reads all Smotret series through the
+documented API. It downloads no posters. After the import, the
+[detail refresh job](#detail-refresh-job) continues the updates.
+
+| Phase    | Request                                                                  | Cursor                         |
+| -------- | ------------------------------------------------------------------------ | ------------------------------ |
+| `list`   | `GET /api/series?afterId=<cursor>&order=id&limit=1000&fields=…`          | The largest received series ID |
+| `detail` | `GET /api/series/{id}` for each series without a description or episodes | The last series ID             |
+
+1. The list phase starts with the cursor 0.
+2. After each page, store the largest series ID of the page as the cursor.
+3. The list phase stops when a page is empty. Then the detail phase starts.
+4. The detail phase reads the series in ascending ID order.
+
+- The list phase requests only the fields that it stores, through `fields`.
+- The detail phase writes through the shared identity service and the genre resolver.
+- Send at most 1 request each second.
+- On HTTP 403 or 429, stop the job and report it to Sentry. An operator starts the job again.
+- The operator switch `SMOTRET_IMPORT_ENABLED` has the default `false`. When it is `false`, the import route rejects a Smotret import.
+- A series keeps its Smotret poster URL. See [Poster links](catalog-posters.md#poster-links).
+- Assumption: a 403 or 429 stops the job and does not pause it, because the terms forbid excessive load. The design plan does not say if the job continues after a wait.
+
+### New series
+
+The [job schedule](catalog-spec.md#job-schedule) starts a daily import job for new series only.
+
+1. The list phase starts with the largest series ID of the last complete import.
+2. The detail phase reads only the series of this list phase.
+
+- The job uses the rules of the [import job](#import-job), also the pace and the stop on HTTP 403 or 429.
+- After a stopped job, the scheduler starts no Smotret import until an operator import is complete.
+
+### English descriptions
+
+Smotret gives Russian descriptions only. An enrichment job adds English descriptions
+through the MyAnimeList ID of the series.
+
+| Order | Source                                  | Status                    |
+| ----- | --------------------------------------- | ------------------------- |
+| 1     | English Wikipedia, through Wikidata     | Required                  |
+| 2     | Machine translation of the Russian text | Optional. Off by default. |
+
+Wikipedia lookup:
+
+1. Find the Wikidata items with `wdt:P4086` (MyAnimeList anime ID). Send at most 200 IDs in each SPARQL query.
+2. Get the `en.wikipedia.org` article of each item.
+3. Read the lead of the article with the REST summary route.
+
+- Use an article only when its Wikidata item has the MyAnimeList ID of this series. Never match by title. A franchise article on another Wikidata item is not a match.
+- Store the article URL as the source of the `en` description. The license is always CC BY-SA 4.0, so the snapshot does not keep it. See [Description sources](domain-contract.md#description-sources).
+- A changed text keeps the same license.
+- A machine translation is Smotret content. Mark its source as a machine translation.
+- An enrichment refresh replaces only `en`. A Smotret refresh replaces only `ru`.
+- Optional: the same Wikidata lookup can fill a missing Russian description from `ru.wikipedia.org`.
+- Pace: 1 Wikidata SPARQL query each 2 seconds. At most 5 Wikipedia requests each second. Send a descriptive `User-Agent`.
+- Do not use AniList. Its API terms forbid list and tracker services, mass collection and data storage.
+- Do not use Shikimori, MyAnimeList or Jikan text. Shikimori descriptions are Russian and have no license. The MyAnimeList API agreement forbids this use, and Jikan returns MyAnimeList content.
+- Optional: Shikimori can give a missing English title through its `english` field.
+
 ### External references
 
 | Source field    | Reference                                              |
@@ -105,6 +178,7 @@ descriptions and changed episode counts.
 - Keep one title for each language code: `ru`, `en`, `ja` and `ja-Latn` for romaji. `titles.en` is not necessarily the original title.
 - Ignore the `short`, `short-ja` and `other` titles. They are not languages.
 - Keep the first description of each language in a documented fixed source order. Descriptions have no language tag: Cyrillic text is `ru`, Latin text is `en`.
+- A Latin Smotret description does not replace an `en` description from the [English descriptions](#english-descriptions) job. Assumption: the design plan does not give this case.
 - An empty map means missing metadata.
 
 ### Media and episodes
@@ -149,6 +223,11 @@ The site terms prohibit unauthorized bulk collection and automation that bypasse
 API or its limits. Use documented routes only. Apply Filecab timeout, payload, retry,
 concurrency and page-size limits.
 
+The terms also forbid "unauthorized mass data collection" and "excessive load" (section 3).
+The [import job](#import-job) is mass collection. The owner accepts this risk. The job uses
+documented routes only, a descriptive `User-Agent`, 1 request each second, a stop on HTTP 403
+or 429 and the switch `SMOTRET_IMPORT_ENABLED`.
+
 ## Verification
 
 Verify the mirror schema, lookup, pagination, credentials and usage conditions before
@@ -156,8 +235,17 @@ activation. Test namespace separation, offset arithmetic, empty titles, descript
 episodes, incomplete totals, genre mapping, records without cross-provider IDs,
 persistence completion and continuation.
 
+Import job: the list request sends `afterId`, `order=id` and `limit=1000`. The cursor is the
+largest received ID. An empty page ends the list phase. A restart continues from the cursor.
+HTTP 403 and 429 stop the job. The switch `false` rejects the import.
+
+English descriptions: a MyAnimeList ID with an article, a MyAnimeList ID without an article,
+a franchise article on another Wikidata item is not used, and a Smotret refresh keeps `en`.
+
 ## Provider documentation
 
 - [API documentation](https://smotret-anime.org/api-docs)
 - [OpenAPI description](https://smotret-anime.org/api/openapi.yaml)
 - [Usage conditions](https://smotret-anime.org/docs/terms)
+- [Wikidata SPARQL service](https://query.wikidata.org/)
+- [Wikipedia REST summary](https://en.wikipedia.org/api/rest_v1/)

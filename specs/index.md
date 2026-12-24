@@ -16,20 +16,22 @@ describe target behavior, not implementation status.
 
 ## Feature specifications
 
-| Document                                           | Owns                                                             |
-| -------------------------------------------------- | ---------------------------------------------------------------- |
-| [Backend](backend.md)                              | API foundation and server-managed parser configuration           |
-| [Accounts and sessions](auth.md)                   | Google login, sessions and credential storage                    |
-| [Library API](library-api.md)                      | Owner library data and operations, public library, server backup |
-| [Replication server](replication.md)               | Pull, push, change tracking and guest adoption                   |
-| [Local storage](local-storage.md)                  | Device persistence, recovery and client replication              |
-| [Library UI](library-ui.md)                        | Layout, Settings, popup, library and catalog screens, cards      |
-| [Catalog](catalog-spec.md)                         | Provider-independent discovery, metadata, genres and cache       |
-| [Library import](library-import.md)                | CSV import of entries of any category, format and duplicates     |
-| [External list sync](user-list-sync-spec.md)       | Manual export and import, jobs, privacy and deletion rules       |
-| [Kinopoisk Dev](integration-kinopoisk-spec.md)     | Film and TV catalog adapter                                      |
-| [Smotret Anime](integration-smotret-anime-spec.md) | Anime catalog adapter                                            |
-| [Shikimori](integration-shikimori-spec.md)         | Personal-list adapter, OAuth and field mapping                   |
+| Document                                           | Owns                                                                                  |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| [Backend](backend.md)                              | API foundation and server-managed parser configuration                                |
+| [Accounts and sessions](auth.md)                   | Google login, sessions and credential storage                                         |
+| [Library API](library-api.md)                      | Owner library data and operations, public library, server backup                      |
+| [Replication server](replication.md)               | Pull, push, change tracking and guest adoption                                        |
+| [Local storage](local-storage.md)                  | Device persistence, recovery and client replication                                   |
+| [Library UI](library-ui.md)                        | Layout, Settings, popup, library and catalog screens, cards                           |
+| [Catalog](catalog-spec.md)                         | Provider-independent discovery, local search, import jobs, metadata, genres and cache |
+| [Catalog posters](catalog-posters.md)              | Poster links, client selection, resolve route, poster worker and poster store         |
+| [Library import](library-import.md)                | CSV import of entries of any category, format and duplicates                          |
+| [External list sync](user-list-sync-spec.md)       | Manual export and import, jobs, privacy and deletion rules                            |
+| [TMDB](integration-tmdb-spec.md)                   | Default film and TV adapter, partial import and updates                               |
+| [Kinopoisk Dev](integration-kinopoisk-spec.md)     | Optional film and TV adapter, poster lookup and day budget                            |
+| [Smotret Anime](integration-smotret-anime-spec.md) | Anime catalog adapter, import job and English descriptions                            |
+| [Shikimori](integration-shikimori-spec.md)         | Personal-list adapter, OAuth and field mapping                                        |
 
 ## Roadmap
 
