@@ -1,5 +1,7 @@
+import { TMDB_IMAGE_HOST } from '@filecab/contracts';
 import { config } from 'dotenv';
-import { resolve } from 'node:path';
+import { accessSync, constants, statSync } from 'node:fs';
+import { isAbsolute, resolve } from 'node:path';
 
 type Environment = Readonly<Record<string, string | undefined>>;
 
@@ -8,6 +10,23 @@ export class EnvironmentValidationError extends Error {
   constructor(readonly fields: string[]) {
     super(`Invalid configuration fields: ${fields.join(', ')}`);
     this.name = 'EnvironmentValidationError';
+  }
+}
+
+/** The default size cap of the poster store: 10 GB. */
+const DEFAULT_POSTER_MAX_BYTES = 10_000_000_000;
+
+/** A UTC time of day, `HH:MM`. */
+const SCHEDULE_TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+/** Tells whether a path is an existing directory that the server can write. */
+function isWritableDirectory(path: string): boolean {
+  try {
+    accessSync(path, constants.W_OK | constants.X_OK);
+
+    return statSync(path).isDirectory();
+  } catch {
+    return false;
   }
 }
 
@@ -178,7 +197,39 @@ export function validateEnvironment(env: Environment) {
 
     return value;
   };
+  const tmdbEnabled = flag('TMDB_ENABLED');
+  const posterDirectory = env.CATALOG_POSTER_DIR?.trim() || undefined;
+
+  if (
+    (tmdbEnabled || posterDirectory) &&
+    (!posterDirectory || !isAbsolute(posterDirectory) || !isWritableDirectory(posterDirectory))
+  )
+    invalid.add('CATALOG_POSTER_DIR');
+
+  const scheduleTime = env.CATALOG_SCHEDULE_TIME_UTC?.trim() || '22:00';
+  const [, scheduleHour, scheduleMinute] = SCHEDULE_TIME.exec(scheduleTime) ?? [];
+
+  if (scheduleHour === undefined) invalid.add('CATALOG_SCHEDULE_TIME_UTC');
+
   const catalog = {
+    schedule: {
+      enabled: flag('CATALOG_SCHEDULE_ENABLED'),
+      hourUtc: Number(scheduleHour ?? 0),
+      minuteUtc: Number(scheduleMinute ?? 0),
+    },
+    posters: {
+      /** Required when TMDB is enabled. */
+      directory: posterDirectory,
+      maxBytes: boundedInteger(
+        'CATALOG_POSTER_MAX_BYTES',
+        DEFAULT_POSTER_MAX_BYTES,
+        1_048_576,
+        Number.MAX_SAFE_INTEGER,
+      ),
+      downloadsPerSecond: boundedInteger('CATALOG_POSTER_DOWNLOADS_PER_SECOND', 4, 1, 40),
+      /** Percent of the Kinopoisk day budget that the poster worker can use. */
+      kinopoiskSharePercent: boundedInteger('KINOPOISK_POSTER_SHARE', 50, 0, 100),
+    },
     operatorAccountIds: catalogOperatorAccountIds,
     searchCacheTtlSeconds: duration('CATALOG_SEARCH_CACHE_TTL_SECONDS', 86_400, 2_592_000),
     refreshIntervalSeconds: boundedInteger(
@@ -239,11 +290,23 @@ export function validateEnvironment(env: Environment) {
     smotret: {
       enabled: smotretEnabled,
       origin: integrationUrl('SMOTRET_API_ORIGIN', 'https://smotret-anime.online'),
+      importEnabled: flag('SMOTRET_IMPORT_ENABLED'),
+    },
+    tmdb: {
+      enabled: tmdbEnabled,
+      accessToken: tmdbEnabled ? required('TMDB_ACCESS_TOKEN') : undefined,
+      origin: integrationUrl('TMDB_API_ORIGIN', 'https://api.themoviedb.org'),
+      imageOrigin: integrationUrl('TMDB_IMAGE_ORIGIN', `https://${TMDB_IMAGE_HOST}`),
+      requestsPerSecond: boundedInteger('TMDB_REQUESTS_PER_SECOND', 20, 1, 40),
+      importMaxMovies: boundedInteger('TMDB_IMPORT_MAX_MOVIES', 100_000, 0, 1_000_000),
+      importMaxTv: boundedInteger('TMDB_IMPORT_MAX_TV', 30_000, 0, 1_000_000),
+      importDailyTitles: boundedInteger('TMDB_IMPORT_DAILY_TITLES', 5_000, 1_000, 10_000),
     },
     kinopoisk: {
       enabled: kinopoiskEnabled,
       origin: integrationUrl('KINOPOISK_API_ORIGIN', 'https://api.poiskkino.dev'),
       apiKey: kinopoiskEnabled ? required('KINOPOISK_API_KEY') : undefined,
+      dailyRequests: boundedInteger('KINOPOISK_DAILY_REQUESTS', 200, 1, 1_000_000),
     },
     shikimori,
   };
@@ -271,6 +334,16 @@ export function validateEnvironment(env: Environment) {
       invalid.add('SHIKIMORI_API_ORIGIN');
   } catch {
     invalid.add('SHIKIMORI_API_ORIGIN');
+  }
+
+  try {
+    // Snapshot merge rules recognize TMDB posters by this host.
+    const imageOrigin = new URL(providers.tmdb.imageOrigin);
+
+    if (imageOrigin.hostname !== TMDB_IMAGE_HOST || imageOrigin.port)
+      invalid.add('TMDB_IMAGE_ORIGIN');
+  } catch {
+    invalid.add('TMDB_IMAGE_ORIGIN');
   }
 
   if (invalid.size) throw new EnvironmentValidationError([...invalid].sort());
