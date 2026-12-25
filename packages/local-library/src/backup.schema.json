@@ -118,6 +118,64 @@
                 },
                 "additionalProperties": false
               },
+              "descriptionSources": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "ru": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string",
+                            "maxLength": 200,
+                            "pattern": "^[a-z][a-z0-9-]*$"
+                          },
+                          "url": {
+                            "type": "string",
+                            "maxLength": 8192,
+                            "pattern": "^[Hh][Tt][Tt][Pp][Ss]://[^/?#\\s]+"
+                          }
+                        },
+                        "required": ["source"],
+                        "additionalProperties": false,
+                        "if": {
+                          "type": "object",
+                          "properties": { "source": { "const": "wikipedia" } }
+                        },
+                        "then": { "required": ["url"] }
+                      },
+                      "en": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string",
+                            "maxLength": 200,
+                            "pattern": "^[a-z][a-z0-9-]*$"
+                          },
+                          "url": {
+                            "type": "string",
+                            "maxLength": 8192,
+                            "pattern": "^[Hh][Tt][Tt][Pp][Ss]://[^/?#\\s]+"
+                          }
+                        },
+                        "required": ["source"],
+                        "additionalProperties": false,
+                        "if": {
+                          "type": "object",
+                          "properties": { "source": { "const": "wikipedia" } }
+                        },
+                        "then": { "required": ["url"] }
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  { "type": "null" }
+                ]
+              },
+              "posterUrlRu": {
+                "anyOf": [{ "type": "string" }, { "type": "null" }]
+              },
               "posterUrl": {
                 "anyOf": [
                   {

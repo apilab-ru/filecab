@@ -1,6 +1,6 @@
 {
   "title": "Recoverable synchronization intent",
-  "version": 5,
+  "version": 6,
   "primaryKey": "id",
   "type": "object",
   "properties": {
@@ -183,6 +183,32 @@
                 }
               },
               "additionalProperties": false
+            },
+            "descriptionSources": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "ru": {
+                      "type": "object",
+                      "properties": { "source": { "type": "string" }, "url": { "type": "string" } },
+                      "required": ["source"],
+                      "additionalProperties": false
+                    },
+                    "en": {
+                      "type": "object",
+                      "properties": { "source": { "type": "string" }, "url": { "type": "string" } },
+                      "required": ["source"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                { "type": "null" }
+              ]
+            },
+            "posterUrlRu": {
+              "anyOf": [{ "type": "string" }, { "type": "null" }]
             },
             "posterUrl": {
               "anyOf": [
