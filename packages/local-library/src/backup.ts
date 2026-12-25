@@ -110,6 +110,13 @@ export function parseBackup(text: string): Backup {
     );
 
   const backup = value as Backup;
+
+  // Earlier backups have no Russia poster link and no description sources.
+  for (const { snapshot } of backup.entries) {
+    snapshot.posterUrlRu ??= null;
+    snapshot.descriptionSources ??= null;
+  }
+
   const issues = backupIssues(backup);
 
   if (issues.length) throw new BackupValidationError(issues);

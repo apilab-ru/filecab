@@ -20,12 +20,14 @@ import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import type { ApiEnvironment } from '../config/environment';
 import { ApiException } from '../http/api-error';
+import { retryAfterSeconds } from '../http/retry-after';
 import { alternativeTitlesFrom } from './alternative-titles';
 import { CatalogIdentityService } from './catalog-identity.service';
 import type { CatalogSearchAdapter } from './catalog-search.service';
 import {
   SmotretSeriesDetailResponseDto,
   SmotretSeriesDto,
+  SmotretSeriesPageDto,
   SmotretSeriesResponseDto,
 } from './smotret-anime.dto';
 
@@ -84,9 +86,31 @@ const SMOTRET_FIELDS = [
   'genres',
 ].join(',');
 
-interface ProviderFailure {
-  status?: number;
-  retryAfterSeconds?: number;
+/** The most series of one list page. The provider allows no more. */
+const SMOTRET_LIST_LIMIT = 1000;
+
+/** The list of the import job requests only the fields that it stores. */
+const SMOTRET_LIST_FIELDS = [
+  'id',
+  'myAnimeListId',
+  'myAnimeListScore',
+  'numberOfEpisodes',
+  'year',
+  'type',
+  'posterUrl',
+  'posterUrlSmall',
+  'titles',
+  'allTitles',
+  'links',
+  'genres',
+].join(',');
+
+/** A normalized series that is ready for the identity service. */
+export interface SmotretSeriesRecord {
+  category: Category;
+  granularity: Granularity;
+  snapshot: Snapshot;
+  alternativeTitles: string[];
 }
 
 /** Validates a provider response without retaining class instances or unknown fields. */
@@ -186,12 +210,7 @@ function normalizeSeries(
   origin: string,
   retrievedAt: string,
   detailed: boolean,
-): {
-  category: Category;
-  granularity: Granularity;
-  snapshot: Snapshot;
-  alternativeTitles: string[];
-} {
+): SmotretSeriesRecord {
   const source = new URL('/api/series', origin).toString();
   const provenance: Provenance = { source, retrievedAt, verified: true };
   const granularity = granularityFor(series.type);
@@ -219,6 +238,8 @@ function normalizeSeries(
   ];
   const score = series.myAnimeListScore;
 
+  const poster = posterUrl(series.posterUrl) ?? posterUrl(series.posterUrlSmall);
+
   return {
     category: Category.Anime,
     granularity,
@@ -226,7 +247,10 @@ function normalizeSeries(
     snapshot: {
       titles,
       descriptions: detailed ? descriptions : {},
-      posterUrl: posterUrl(series.posterUrl) ?? posterUrl(series.posterUrlSmall),
+      descriptionSources: null,
+      // A Smotret poster link works everywhere, and Filecab never downloads it.
+      posterUrl: poster,
+      posterUrlRu: poster,
       year:
         series.year !== undefined && Number.isSafeInteger(series.year) && series.year > 0
           ? series.year
@@ -311,26 +335,6 @@ async function readJson(response: Response, maxResponseBytes: number): Promise<u
       'Smotret response was not valid JSON',
     );
   }
-}
-
-/** Resolves safe retry metadata from a provider failure response. */
-function failureFromResponse(response: Response): ProviderFailure {
-  const value = response.headers.get('retry-after');
-  let retryAfterSeconds: number | undefined;
-
-  if (value && /^\d+$/.test(value)) retryAfterSeconds = Number(value);
-
-  if (value && retryAfterSeconds === undefined) {
-    const retryAt = Date.parse(value);
-
-    if (Number.isFinite(retryAt))
-      retryAfterSeconds = Math.max(0, Math.ceil((retryAt - Date.now()) / 1000));
-  }
-
-  return {
-    status: response.status,
-    ...(retryAfterSeconds !== undefined ? { retryAfterSeconds } : {}),
-  };
 }
 
 /** Waits for a bounded provider retry delay. */
@@ -430,6 +434,56 @@ export class SmotretAnimeAdapter implements CatalogSearchAdapter {
       results,
       hasMore,
     };
+  }
+
+  /**
+   * Reads the next list page of the import job: the series with a greater ID, in ID order. The
+   * rows are not validated, so that one bad row does not reject the page.
+   */
+  async listSeriesAfter(afterId: number): Promise<unknown[]> {
+    const parameters = new URLSearchParams({
+      afterId: String(afterId),
+      order: 'id',
+      limit: String(SMOTRET_LIST_LIMIT),
+      fields: SMOTRET_LIST_FIELDS,
+    });
+    const raw = await this.requestJson(`/series?${parameters.toString()}`);
+    const { data } = validateResponse(raw, SmotretSeriesPageDto);
+
+    if (data.length > SMOTRET_LIST_LIMIT)
+      throw new ApiException(
+        502,
+        ApiErrorCode.InvalidResponse,
+        'Smotret returned too many catalog records',
+        true,
+      );
+
+    return data;
+  }
+
+  /** Validates and normalizes one list row. It has no descriptions or episodes. */
+  listRecord(row: unknown): SmotretSeriesRecord {
+    const series = validateResponse(row ?? {}, SmotretSeriesDto);
+    assertDetailCollectionLimits(series, this.environment.budgets.maxGenres);
+
+    return normalizeSeries(series, this.origin, new Date().toISOString(), false);
+  }
+
+  /** Reads and normalizes the detail of one series without storing it. */
+  async detailRecord(id: number): Promise<SmotretSeriesRecord> {
+    const series = await this.fetchSeries(id);
+
+    if (series.id !== id)
+      throw new ApiException(
+        502,
+        ApiErrorCode.InvalidResponse,
+        'Smotret returned another series',
+        true,
+      );
+
+    assertDetailCollectionLimits(series, this.environment.budgets.maxGenres);
+
+    return normalizeSeries(series, this.origin, new Date().toISOString(), true);
   }
 
   /** Resolves exact Smotret or MAL references before returning a persisted catalog identity. */
@@ -652,23 +706,21 @@ export class SmotretAnimeAdapter implements CatalogSearchAdapter {
           ]);
 
           if (!response.ok) {
-            const failure = failureFromResponse(response);
-
-            if (failure.status === 404)
+            if (response.status === 404)
               throw new ApiException(
                 404,
                 ApiErrorCode.NotFound,
                 'Provider catalog record was not found',
               );
 
-            if (failure.status === 429)
+            if (response.status === 429)
               throw new ApiException(
                 429,
                 ApiErrorCode.RateLimited,
                 'Smotret API rate limit was reached',
                 true,
                 undefined,
-                failure.retryAfterSeconds,
+                retryAfterSeconds(response),
               );
 
             if ([401, 403].includes(response.status))

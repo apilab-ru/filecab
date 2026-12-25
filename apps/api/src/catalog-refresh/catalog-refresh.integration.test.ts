@@ -7,6 +7,7 @@ import {
   Category,
   CatalogRefreshJobState,
   CatalogRefreshOutcome,
+  DescriptionSourceKey,
   emptySnapshot,
   Granularity,
   type CatalogRecord,
@@ -116,7 +117,7 @@ function stubCatalog(details: (id: string) => Promise<CatalogRecord>) {
   const catalog = {
     capabilities: () => ({
       schemaVersion: 1,
-      defaults: { anime: 'smotret', films: 'kinopoisk', tv: 'kinopoisk' },
+      defaults: { anime: 'smotret', films: 'tmdb', tv: 'tmdb' },
       providers: [
         {
           provider: 'smotret',
@@ -304,4 +305,23 @@ test('a provider rate limit pauses the job and keeps its progress', async () => 
     where: { id: job!.jobId },
   });
   expect(row.pauses).toBe(2);
+});
+
+test('a Wikipedia text does not hide a missing provider description', async () => {
+  const counts = { episodeCount: 12, availableEpisodeCount: 12 };
+  const enriched = await storedSeries({
+    ...counts,
+    descriptions: { en: 'Article' },
+    descriptionSources: {
+      en: { source: DescriptionSourceKey.Wikipedia, url: 'https://en.wikipedia.org/wiki/Example' },
+    },
+  });
+  const latin = await storedSeries({ ...counts, descriptions: { en: 'Provider text' } });
+  const { catalog, calls } = stubCatalog(async () => missing());
+  const jobs = runner(catalog);
+
+  await jobs.tick();
+
+  expect(calls).toContain(enriched.id);
+  expect(calls).not.toContain(latin.id);
 });

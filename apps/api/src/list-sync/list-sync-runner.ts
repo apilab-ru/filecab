@@ -13,6 +13,7 @@ import {
   type ListSyncValues,
   type ServerEntry,
   type Snapshot,
+  russianPosterUrl,
 } from '@filecab/contracts';
 import { randomUUID } from 'node:crypto';
 import * as Sentry from '@sentry/nestjs';
@@ -136,7 +137,9 @@ function importedSnapshot(record: RemoteListRecord): Snapshot {
   return {
     titles: record.titles,
     descriptions: {},
+    descriptionSources: null,
     posterUrl: record.posterUrl,
+    posterUrlRu: russianPosterUrl(record.posterUrl),
     year: record.year,
     genres: [],
     format: null,

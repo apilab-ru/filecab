@@ -1,0 +1,49 @@
+{
+  "type": "standard",
+  "title": "Attack on Titan",
+  "displaytitle": "<i>Attack on Titan</i>",
+  "namespace": {
+    "id": 0,
+    "text": ""
+  },
+  "wikibase_item": "Q586025",
+  "titles": {
+    "canonical": "Attack_on_Titan",
+    "normalized": "Attack on Titan",
+    "display": "<i>Attack on Titan</i>"
+  },
+  "pageid": 31773051,
+  "thumbnail": {
+    "source": "https://upload.wikimedia.org/wikipedia/en/d/d6/Shingeki_no_Kyojin_manga_volume_1.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "width": 258,
+    "height": 385
+  },
+  "originalimage": {
+    "source": "https://upload.wikimedia.org/wikipedia/en/d/d6/Shingeki_no_Kyojin_manga_volume_1.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "width": 258,
+    "height": 385
+  },
+  "lang": "en",
+  "dir": "ltr",
+  "revision": "1392165153",
+  "tid": "e20a0654-fa88-11f1-91a7-b36a747b82bd",
+  "timestamp": "2026-12-18T02:15:24Z",
+  "description": "Japanese manga series and franchise",
+  "description_source": "local",
+  "content_urls": {
+    "desktop": {
+      "page": "https://en.wikipedia.org/wiki/Attack_on_Titan",
+      "revisions": "https://en.wikipedia.org/wiki/Attack_on_Titan?action=history",
+      "edit": "https://en.wikipedia.org/wiki/Attack_on_Titan?action=edit",
+      "talk": "https://en.wikipedia.org/wiki/Talk:Attack_on_Titan"
+    },
+    "mobile": {
+      "page": "https://en.wikipedia.org/wiki/Attack_on_Titan",
+      "revisions": "https://en.wikipedia.org/wiki/Special:History/Attack_on_Titan",
+      "edit": "https://en.wikipedia.org/wiki/Attack_on_Titan?action=edit",
+      "talk": "https://en.wikipedia.org/wiki/Talk:Attack_on_Titan"
+    }
+  },
+  "extract": "Attack on Titan  is a Japanese manga series written and illustrated by Hajime Isayama. Set in a world where humanity is forced to live in cities surrounded by three enormous walls that protect them from gigantic man-eating humanoids referred to as Titans, the story follows Eren Yeager, an adolescent boy who vows to exterminate the Titans after they bring about the destruction of his hometown and the death of his mother. It was serialized in Kodansha's monthly shōnen manga magazine Bessatsu Shōnen Magazine from September 2009 to April 2021, with its chapters collected in 34 tankōbon volumes.",
+  "extract_html": "<p><i><b>Attack on Titan</b></i><span style=\"font-weight:normal\"> </span> is a Japanese manga series written and illustrated by Hajime Isayama. Set in a world where humanity is forced to live in cities surrounded by three enormous walls that protect them from gigantic man-eating humanoids referred to as Titans, the story follows Eren Yeager, an adolescent boy who vows to exterminate the Titans after they bring about the destruction of his hometown and the death of his mother. It was serialized in Kodansha's monthly <span><span><i lang=\"ja-Latn\">shōnen</i></span> manga</span> magazine <i>Bessatsu Shōnen Magazine</i> from September 2009 to April 2021, with its chapters collected in 34 <span><i lang=\"ja-Latn\">tankōbon</i></span> volumes.</p>"
+}

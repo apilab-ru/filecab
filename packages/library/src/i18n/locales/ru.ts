@@ -16,6 +16,8 @@ export const RU = {
   catalogEmpty: 'В каталоге ничего не найдено.',
   catalogStale: 'Результаты из кеша от {{date}}.',
   catalogLimited: 'Достигнут предел просмотра каталога. Возможны другие результаты.',
+  catalogUpstreamUnavailable:
+    'Сервис каталога сейчас недоступен. Показаны только локальные результаты.',
   catalogSaved: 'Сохранено',
   catalogIdentityConflict:
     'Конфликт идентификаторов или категорий. Проверьте записи перед продолжением.',
@@ -382,6 +384,9 @@ export const RU = {
   episodeTotalUnknown: 'Число эпизодов неизвестно',
   details: 'Подробнее',
   noDescription: 'Нет описания.',
+  descriptionSourceWikipedia: 'Описание: Википедия, CC BY-SA',
+  descriptionSourceMachineTranslation: 'Машинный перевод',
+  tmdbNotice: 'This product uses the TMDB API but is not endorsed or certified by TMDB.',
   personalNote: 'Ваша заметка',
   filterByGenre: 'Фильтр по жанру: {{genre}}',
   ViewingLink: 'Ссылка для просмотра',

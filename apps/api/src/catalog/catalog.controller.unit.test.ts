@@ -7,6 +7,7 @@ import {
 } from '@filecab/contracts';
 import { expect, test } from 'vitest';
 import type { AuthService } from '../auth/auth.service';
+import type { LocalCatalogSearchService } from '../catalog-search/local-catalog-search.service';
 import { CatalogController } from './catalog.controller';
 import type { CatalogGenreService } from './catalog-genre.service';
 import type { CatalogSearchService } from './catalog-search.service';
@@ -20,9 +21,9 @@ const record: CatalogRecord = {
   alternativeTitles: ['Эльф не может похудеть'],
 };
 
-/** Creates the controller with a search service that returns the record with other names. */
+/** Creates the controller with search services that return the record with other names. */
 function controller(): CatalogController {
-  const catalog = {
+  const local = {
     search: async () => ({
       schemaVersion: 1,
       locale: Locale.Ru,
@@ -30,11 +31,13 @@ function controller(): CatalogController {
       results: [record],
       hasMore: false,
     }),
+  } as unknown as LocalCatalogSearchService;
+  const catalog = {
     resolveReference: async () => record,
     details: async () => record,
   } as unknown as CatalogSearchService;
 
-  return new CatalogController({} as AuthService, catalog, {} as CatalogGenreService);
+  return new CatalogController({} as AuthService, catalog, {} as CatalogGenreService, local);
 }
 
 test('catalog responses do not include the other names that only the server uses', async () => {

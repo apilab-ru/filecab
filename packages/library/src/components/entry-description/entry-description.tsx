@@ -2,6 +2,8 @@ import { useId } from 'react';
 import { descriptionFor } from '@filecab/contracts';
 import { useTranslation } from 'react-i18next';
 import { useInterfacePreferences } from '../../hooks/use-interface-preferences';
+import { descriptionSourceFor } from '../../domain/description-source';
+import { DescriptionSource } from '../description-source/description-source';
 import type { EntryDescriptionProps } from './model-entry-description';
 import './entry-description.scss';
 
@@ -15,6 +17,8 @@ export function EntryDescription({ snapshot }: EntryDescriptionProps) {
 
   if (description.origin !== 'catalog') return null;
 
+  const descriptionSource = descriptionSourceFor(snapshot, description);
+
   return (
     <section className="entry-description" aria-labelledby={labelId}>
       <span className="entry-description__label" id={labelId}>
@@ -23,6 +27,7 @@ export function EntryDescription({ snapshot }: EntryDescriptionProps) {
       <p className="entry-description__text" lang={description.language ?? undefined}>
         {description.text}
       </p>
+      <DescriptionSource source={descriptionSource} />
     </section>
   );
 }

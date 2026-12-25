@@ -136,18 +136,18 @@ its own job, so a limit or failure of one provider does not stop the entries of 
 provider. The jobs run only for an account. A device library without an account keeps the plain imported entries until the
 owner signs in and syncs.
 
-- An entry goes to the job of the default provider of its category: Smotret Anime for `anime` and Kinopoisk for `films` and `tv`. A category without an enabled provider is not searched.
+- An entry goes to the job of the default provider of its category: Smotret Anime for `anime` and TMDB for `films` and `tv`. See [Routing](catalog-spec.md#routing). An entry does not join a job when the default provider of its category is disabled.
+- A job keeps the provider that it was created for while that provider is enabled. Otherwise, the job uses the current default provider of the entry category. When neither provider is enabled, an entry without a [stored match](#match-order) counts as failed.
 - After an import, the jobs start for the new entries. The import result gives the ID and the category of each new entry. A device entry can reach the server after the start, so the server uses this category until it has the entry. In Settings, Find catalog data adds all active entries without a catalog item.
 - One queued or running job at a time for each account and provider. New entries of a provider with an active job join that job. An entry that is already in the job is not added again. A job holds at most 10,000 entries.
 - The jobs take turns by batches of 25 entries. A job that waits does not block the other jobs. The jobs are durable and continue after a restart.
 - An entry whose category changed to the category of another provider after it joined is skipped.
-- Only exact matches link:
-  - A reference with a source of the provider is resolved by its ID.
-  - Otherwise, the job searches by the entry title. It links only when exactly one result has the same category, an equal title and the same year. The comparison ignores case, extra spaces, quotes, the difference between `ё` and `е` and the kind of dash. The titles and the [other names](catalog-spec.md#other-names) of the catalog item count. The other names are not stored in the entry.
+- Only exact matches link. See [Match order](#match-order).
+  - The title search links only when exactly one result has the same category, an equal title and the same year. The comparison ignores case, extra spaces, quotes, the difference between `ё` and `е` and the kind of dash. The titles and the [other names](catalog-spec.md#other-names) of the catalog item count. The other names are not stored in the entry.
   - For an entry without a year, the year is not compared. It links only when exactly one result has the same category and an equal title.
 - The link uses the ordinary catalog association, with version and claim checks. User fields stay. A user title that only repeats a localized or original catalog title is cleared, so the catalog shows the title in each language. A user title that equals only another provider name stays.
 - An entry that another entry already links to the same catalog title stays unlinked and is reported.
-- The job waits after each request: 1.2 seconds for Kinopoisk and 0.3 seconds for Smotret Anime.
+- The job waits after each request: 0.05 seconds for TMDB, 0.3 seconds for Smotret Anime and 1.2 seconds for Kinopoisk.
 - A refused quota (HTTP 403) pauses the job for 6 hours. A rate limit pauses it for the Retry-After time, at least 1 minute. An unavailable provider or a timeout pauses it for 5 minutes, then twice as long each time, up to 6 hours. After 40 pauses the job fails.
 - A provider response that fails the provider schema fails only its entry. The job continues, and the response goes to Sentry as a warning. A reference that cannot be resolved falls back to the title search.
 - Entries that a device has not synced yet are awaited for 10 minutes after they last joined the job.
@@ -162,12 +162,20 @@ owner signs in and syncs.
 - Link opens the shared editor. Save links the entry with the ordinary catalog association. Delete library entry closes the dialog and offers the usual Undo.
 - An unexpected failure ends only the job of that provider and goes to Sentry.
 
+#### Match order
+
+The job does these steps for each entry. It stops at the first step that gives a result.
+
+1. Find all references of the entry in the stored catalog references. Use only catalog items in the category of the entry. One item links without a provider request. Two or more items give an ambiguous result.
+2. Ask the provider to resolve each reference whose source it supports.
+3. Search the provider by the entry title.
+
 ## Verification
 
 Test the format errors with line numbers, each reference format and category check,
 skipped references and links, possible duplicates and their selection, cancel, stale
 previews and the absence of provider requests during the import. For the catalog data job,
 test exact, ambiguous, missing and yearless matches, the initial focus of the link dialog, alternative provider names,
-references, duplicates, quota pauses, waiting for sync and Stop. Test that a paused provider
+stored references, references to two items, provider references, a disabled job provider, duplicates, quota pauses, waiting for sync and Stop. Test that a paused provider
 does not stop another provider, that an invalid provider response fails only its entry and
 that new entries join an active job.

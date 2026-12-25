@@ -10,6 +10,7 @@ import {
 import * as Sentry from '@sentry/nestjs';
 import type { OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { WITHOUT_PROVIDER_DESCRIPTION } from '../catalog/provider-description';
 import type { CatalogSearchService } from '../catalog/catalog-search.service';
 import {
   itemFailure,
@@ -291,8 +292,10 @@ export class CatalogRefreshRunner implements OnApplicationBootstrap, OnModuleDes
   }
 
   /**
-   * Selects the next stored items of the provider in ID order: items without a description,
-   * with an unknown episode total or count, or with fewer available episodes than declared.
+   * Selects the next stored items of the provider in ID order: items without a provider
+   * description, with an unknown episode total or count, or with fewer available episodes than
+   * declared. An `en` text of the enrichment job is not a provider description. A Latin provider text
+   * without `ru` counts, so the job does not read such an item again for it.
    */
   private candidates(cursor: string, target: RefreshTarget): Promise<RefreshCandidate[]> {
     return this.database.$queryRaw<RefreshCandidate[]>`
@@ -302,7 +305,7 @@ export class CatalogRefreshRunner implements OnApplicationBootstrap, OnModuleDes
       WHERE r."source" = ${target.source}
         AND r."catalogId" > ${cursor}::uuid
         AND (
-          COALESCE(c."snapshot" -> 'descriptions', '{}'::jsonb) = '{}'::jsonb
+          ${WITHOUT_PROVIDER_DESCRIPTION}
           OR c."snapshot" ->> 'episodeCount' IS NULL
           OR c."snapshot" ->> 'availableEpisodeCount' IS NULL
           OR (c."snapshot" ->> 'availableEpisodeCount')::numeric

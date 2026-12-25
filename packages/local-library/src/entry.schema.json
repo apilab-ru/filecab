@@ -46,7 +46,7 @@
   "required": ["entryId", "entry", "localRevision", "localUpdatedAt", "undoBefore", "undoUntil"],
   "additionalProperties": false,
   "title": "Local library entry",
-  "version": 4,
+  "version": 5,
   "primaryKey": "entryId",
   "definitions": {
     "entry": {
@@ -151,6 +151,32 @@
                 }
               },
               "additionalProperties": false
+            },
+            "descriptionSources": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "ru": {
+                      "type": "object",
+                      "properties": { "source": { "type": "string" }, "url": { "type": "string" } },
+                      "required": ["source"],
+                      "additionalProperties": false
+                    },
+                    "en": {
+                      "type": "object",
+                      "properties": { "source": { "type": "string" }, "url": { "type": "string" } },
+                      "required": ["source"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                { "type": "null" }
+              ]
+            },
+            "posterUrlRu": {
+              "anyOf": [{ "type": "string" }, { "type": "null" }]
             },
             "posterUrl": {
               "anyOf": [

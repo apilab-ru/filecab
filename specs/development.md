@@ -64,6 +64,22 @@ Nx also runs individual targets, for example `pnpm exec nx build web`,
 - `SENTRY_DSN` is optional. Leave it empty to disable Sentry.
 - To keep the file outside the repository, use `~/.config/filecab/api.env` with permissions `600`. Link `apps/api/.env` to it.
 
+### Catalog configuration
+
+The owner spec of each variable gives its default and its limits.
+
+| Variable                                                                                                          | Owner                                                         |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `TMDB_ENABLED`, `TMDB_ACCESS_TOKEN`, `TMDB_API_ORIGIN`, `TMDB_IMAGE_ORIGIN`, `TMDB_REQUESTS_PER_SECOND`           | [TMDB](integration-tmdb-spec.md#configuration-and-scope)      |
+| `TMDB_IMPORT_MAX_MOVIES`, `TMDB_IMPORT_MAX_TV`, `TMDB_IMPORT_DAILY_TITLES`                                        | [TMDB](integration-tmdb-spec.md#configuration-and-scope)      |
+| `SMOTRET_IMPORT_ENABLED`                                                                                          | [Smotret Anime](integration-smotret-anime-spec.md#import-job) |
+| `CATALOG_SCHEDULE_ENABLED`, `CATALOG_SCHEDULE_TIME_UTC`                                                           | [Catalog](catalog-spec.md#job-schedule)                       |
+| `KINOPOISK_DAILY_REQUESTS`                                                                                        | [Kinopoisk Dev](integration-kinopoisk-spec.md#poster-lookup)  |
+| `KINOPOISK_POSTER_SHARE`, `CATALOG_POSTER_DIR`, `CATALOG_POSTER_MAX_BYTES`, `CATALOG_POSTER_DOWNLOADS_PER_SECOND` | [Catalog posters](catalog-posters.md#configuration)           |
+
+- Local search needs the PostgreSQL extensions `pg_trgm` and `unaccent`. The migration creates them. The database user must have permission for `CREATE EXTENSION`.
+- In development, set `CATALOG_POSTER_DIR` to a directory outside the repository.
+
 ### Production secrets
 
 - Production requires HTTPS website and callback origins.

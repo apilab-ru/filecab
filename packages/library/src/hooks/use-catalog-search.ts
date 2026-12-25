@@ -6,6 +6,7 @@ import type {
 } from '@filecab/contracts';
 import { catalogCapabilities, catalogSearch } from '../domain/catalog-client';
 import { useLocalStore } from './use-local-store';
+import { providerRequest } from '../domain/catalog-order';
 
 /** The pause after the last change of the request before the search starts, in milliseconds. */
 const SEARCH_DELAY_MS = 500;
@@ -63,7 +64,7 @@ export function useCatalogSearch(
     if (!canSearch) return;
 
     const timer = setTimeout(() => {
-      void catalogSearch(origin, request, controller.signal)
+      void catalogSearch(origin, providerRequest(request, capability!), controller.signal)
         .then((response) => {
           if (!controller.signal.aborted && latest.current === key)
             setters.result({ key, response });

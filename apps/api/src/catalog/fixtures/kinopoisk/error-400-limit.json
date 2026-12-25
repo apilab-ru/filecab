@@ -1,0 +1,6 @@
+{
+  "_note": "Hand-written from the Kinopoisk Dev validation format. Not captured live; limit 251 was not sent.",
+  "statusCode": 400,
+  "message": ["limit must not be greater than 250"],
+  "error": "Bad Request"
+}

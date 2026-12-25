@@ -185,11 +185,6 @@ export const LIBRARY_QUERY_CASES: readonly LibraryQueryCase[] = [
     expected: ['delta_x', 'Gamma 100%', 'alpha 10', 'Alpha 2', 'Бета'],
   },
   {
-    name: 'episodes, descending',
-    query: { sort: LibrarySort.Episodes },
-    expected: ['Бета', 'Alpha 2', 'delta_x', 'Gamma 100%', 'alpha 10'],
-  },
-  {
     name: 'search without regard to case',
     query: { query: 'ALPHA' },
     expected: ['alpha 10', 'Alpha 2'],

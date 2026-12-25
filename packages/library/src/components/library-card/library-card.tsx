@@ -1,20 +1,29 @@
 import { useId, useRef } from 'react';
 import { progressChange, statusChange } from '../../domain/entry-form';
-import { providerRating } from '../../domain/provider-rating';
 import { useEntryUpdate } from '../../hooks/use-entry-update';
 import { ProgressControl } from '../progress-control/progress-control';
 import { StatusSelect } from '../status-select/status-select';
 import { useInterfacePreferences } from '../../hooks/use-interface-preferences';
 import { useTranslation } from 'react-i18next';
 import './library-card.scss';
+import { usePosterSource } from '../../poster/use-poster-source';
 
 import { useLocalStore } from '../../hooks/use-local-store';
 
-import { Category, Status, descriptionFor, entryTitleFor, titleFor } from '@filecab/contracts';
+import {
+  Category,
+  Status,
+  descriptionFor,
+  entryTitleFor,
+  providerRating,
+  titleFor,
+} from '@filecab/contracts';
 import { Button, Icon, IconName, RatingPicker } from '@filecab/ui';
 import { TitleGenres } from '../title-genres/title-genres';
 import { TitleDetails } from '../title-details/title-details';
 import { DetailsToggle } from '../details-toggle/details-toggle';
+import { DescriptionSource } from '../description-source/description-source';
+import { descriptionSourceFor } from '../../domain/description-source';
 import type { LibraryCardProps } from './model-library-card';
 
 const CARD_CONTROL_SELECTOR =
@@ -41,12 +50,9 @@ export function LibraryCard({
   const { locale } = useInterfacePreferences();
   const detailsId = useId();
   const detailsToggle = useRef<HTMLButtonElement>(null);
-  const [{ failedPoster, details }, { failedPoster: setFailedPoster, details: setDetails }] =
-    useLocalStore(() => ({
-      failedPoster: null as string | null,
-      details: false,
-    }));
+  const [{ details }, { details: setDetails }] = useLocalStore(() => ({ details: false }));
   const snapshot = entry?.snapshot ?? catalogSnapshot;
+  const poster = usePosterSource(snapshot);
 
   if (!snapshot) return null;
 
@@ -66,6 +72,7 @@ export function LibraryCard({
   const description = readOnly
     ? descriptionFor(snapshot, locale, entry?.comment ?? '', t('noDescription'))
     : null;
+  const descriptionSource = description ? descriptionSourceFor(snapshot, description) : null;
   const metadata = [snapshot.year, category ? t(category) : null].filter((item) => item !== null);
   const ratingText =
     rating > 0 ? `${ratingPrefix}${ratingNumber.format(rating)} / 10` : t('unrated');
@@ -93,14 +100,15 @@ export function LibraryCard({
       }}
     >
       <div className="library-card__artwork">
-        {snapshot.posterUrl && failedPoster !== snapshot.posterUrl ? (
+        {poster.src ? (
           <img
+            key={poster.imageKey}
             className="library-card__poster"
-            src={snapshot.posterUrl}
+            src={poster.src}
             alt=""
             loading="lazy"
             referrerPolicy="no-referrer"
-            onError={() => setFailedPoster(snapshot.posterUrl)}
+            onError={poster.onError}
           />
         ) : (
           <div className="library-card__placeholder">
@@ -204,6 +212,7 @@ export function LibraryCard({
             {description.text}
           </p>
         )}
+        {description && <DescriptionSource source={descriptionSource} />}
         {primaryAction && (
           <Button
             className={`library-card__primary-action ${primaryAction.appearance === 'link' ? 'library-card__primary-action--link' : 'fc-button--primary'}`}

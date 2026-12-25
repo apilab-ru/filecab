@@ -1,0 +1,6 @@
+{
+  "_note": "Hand-written from the Kinopoisk Dev error format. Not captured live; the day limit was not triggered.",
+  "statusCode": 403,
+  "message": "Daily request limit reached",
+  "error": "Forbidden"
+}

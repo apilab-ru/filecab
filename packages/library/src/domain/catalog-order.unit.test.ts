@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { allowedCatalogOptions, orderForField } from './catalog-order';
-import type { CatalogProviderCapability } from '@filecab/contracts';
+import { allowedCatalogOptions, orderForField, providerRequest } from './catalog-order';
+import { Category, Locale, type CatalogProviderCapability } from '@filecab/contracts';
 
 const orders = ['id', 'year-asc', 'year-desc', 'rating-desc'];
 
@@ -31,5 +31,40 @@ describe('catalog order', () => {
       orders,
     });
     expect(allowedCatalogOptions(capability, 'title')).toEqual({ filters: ['year'], orders: [] });
+  });
+});
+
+describe('year filter', () => {
+  const request = {
+    category: Category.Films,
+    query: '',
+    locale: Locale.En,
+    page: 1,
+    pageSize: 12,
+    filters: { year: 2020, format: 'movie' },
+    order: 'year-desc',
+  };
+
+  it('sends one year as a range to a provider without a year filter or orders', () => {
+    const local = {
+      filters: ['yearFrom', 'yearTo', 'format'],
+      ordering: [],
+    } as unknown as CatalogProviderCapability;
+
+    expect(allowedCatalogOptions(local, '').filters).toContain('year');
+    expect(providerRequest(request, local)).toEqual({
+      ...request,
+      filters: { yearFrom: 2020, yearTo: 2020, format: 'movie' },
+      order: undefined,
+    });
+  });
+
+  it('keeps the year and the order for a provider that advertises them', () => {
+    const provider = {
+      filters: ['year', 'format'],
+      ordering: ['year-desc'],
+    } as unknown as CatalogProviderCapability;
+
+    expect(providerRequest(request, provider)).toEqual(request);
   });
 });

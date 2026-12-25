@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, expect, test } from 'vitest';
+import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import {
   ApiErrorCode,
@@ -29,7 +29,7 @@ import {
   randomCredential,
   verifierChallenge,
 } from '../auth/credentials';
-import type { CatalogSearchService } from '../catalog/catalog-search.service';
+import { CatalogSearchService } from '../catalog/catalog-search.service';
 import { CatalogGenreResolver } from '../catalog/catalog-genre-resolver';
 import { CatalogIdentityService } from '../catalog/catalog-identity.service';
 import { LibraryMutationService } from '../library/mutation.service';
@@ -47,10 +47,8 @@ const environment = validateEnvironment({
   GOOGLE_CLIENT_SECRET: 'fixture-secret',
   GOOGLE_CALLBACK_URL: 'http://127.0.0.1:3001/api/v1/auth/google/callback',
   SESSION_SECRET: secret,
-  // Enabled providers receive jobs. The runner uses a stub catalog, so nothing calls them.
-  KINOPOISK_ENABLED: 'true',
-  KINOPOISK_API_KEY: 'fixture-key',
-  SMOTRET_ENABLED: 'true',
+  KINOPOISK_ENABLED: 'false',
+  SMOTRET_ENABLED: 'false',
   SHIKIMORI_ENABLED: 'false',
 });
 const stateHashes: string[] = [];
@@ -139,10 +137,10 @@ function stubCatalog(
     searches,
     capabilities: () => ({
       schemaVersion: 1,
-      defaults: { anime: 'smotret', films: 'kinopoisk', tv: 'kinopoisk' },
+      defaults: { anime: 'smotret', films: 'tmdb', tv: 'tmdb' },
       providers: [
         {
-          provider: 'kinopoisk',
+          provider: 'tmdb',
           categories: [Category.Films, Category.Tv],
           operations: ['search', 'resolve-reference'],
           browse: false,
@@ -239,6 +237,10 @@ beforeAll(async () => {
   base = await app.getUrl();
   auth = app.get(AuthService);
   identity = new CatalogIdentityService(auth.database, new CatalogGenreResolver(auth.database));
+  // Providers with an adapter receive jobs. The runner uses a stub catalog, so nothing calls them.
+  vi.spyOn(app.get(CatalogSearchService), 'capabilities').mockReturnValue(
+    stubCatalog(() => []).capabilities(),
+  );
 });
 
 afterAll(async () => {
@@ -293,7 +295,7 @@ test('imported entries link only on exact matches and report the rest', async ()
   );
   await runner(catalog).drain();
 
-  const { kinopoisk: job, ...others } = await status(owner);
+  const { tmdb: job, ...others } = await status(owner);
   expect(others).toEqual({});
   expect(job).toMatchObject({
     state: CatalogMatchJobState.Succeeded,
@@ -311,8 +313,8 @@ test('imported entries link only on exact matches and report the rest', async ()
     ['Нет такого', CatalogMatchOutcome.NotFound],
   ]);
   // The entry without a year linked by title; the reference needed no search.
-  expect(catalog.searches).toContain('kinopoisk:Без года');
-  expect(catalog.searches).not.toContain('kinopoisk:Anon');
+  expect(catalog.searches).toContain('tmdb:Без года');
+  expect(catalog.searches).not.toContain('tmdb:Anon');
 
   const library = (await (await request(owner, '/library')).json()) as OwnerSnapshot;
   const linked = library.entries.find((entry) => entry.catalogId === kursk.catalogId)!;
@@ -329,13 +331,44 @@ test('imported entries link only on exact matches and report the rest', async ()
     expectedVersion: twin.serverVersion,
   });
   expect(removed.status).toBe(200);
-  const { kinopoisk: pruned } = await status(owner);
+  const { tmdb: pruned } = await status(owner);
   expect(pruned!.counts[CatalogMatchOutcome.Ambiguous]).toBeUndefined();
   expect(pruned!.items.map((item) => item.title)).toEqual(['КУРСК', 'Нет такого']);
   const stored = await auth.database.catalogMatchJob.findUniqueOrThrow({
     where: { id: pruned!.jobId },
   });
   expect(stored.items).toEqual(pruned!.items);
+});
+
+test('stored references link without a provider and an old job keeps its provider', async () => {
+  const owner = await login('stored');
+  const stored = await catalogTitle('Сохранённый', 2016);
+  const wrongCategory = await catalogTitle('Сериал', 2016, Category.Tv);
+  const found = await catalogTitle('Старая очередь', 2019);
+  const entries = await importRows(
+    owner,
+    [
+      'Title;Type;Rating;Year;Reference',
+      `Имя А;Film;;;kinopoisk:${stored.snapshot.references[0]!.id}`,
+      `Имя Б;Film;;;kinopoisk:${wrongCategory.snapshot.references[0]!.id}`,
+      'Старая очередь;Film;;2019;',
+    ].join('\n'),
+  );
+  await request(owner, '/library/catalog-match', 'POST', { entries });
+  // The job started before TMDB became the default provider.
+  await auth.database.catalogMatchJob.updateMany({
+    where: { provider: 'tmdb', owner: { googleSubject: `${prefix}-stored` } },
+    data: { provider: 'kinopoisk' },
+  });
+  const catalog = stubCatalog((input) => (input.query === 'Старая очередь' ? [found] : []));
+  await runner(catalog).drain();
+
+  // Kinopoisk is not enabled here, so the job uses the current default provider.
+  expect((await status(owner)).kinopoisk).toMatchObject({
+    state: CatalogMatchJobState.Succeeded,
+    counts: { [CatalogMatchOutcome.Linked]: 2, [CatalogMatchOutcome.NotFound]: 1 },
+  });
+  expect(catalog.searches).toEqual(['tmdb:Имя Б', 'tmdb:Старая очередь']);
 });
 
 test('a broken provider pauses or fails only its own job; anime still links', async () => {
@@ -353,9 +386,8 @@ test('a broken provider pauses or fails only its own job; anime still links', as
   );
   await request(owner, '/library/catalog-match', 'POST', { entries });
   const catalog = stubCatalog((input) => {
-    // Kinopoisk refuses the quota.
-    if (input.provider === 'kinopoisk')
-      throw providerFailure(ApiErrorCode.ProviderUnavailable, 403);
+    // TMDB refuses the quota.
+    if (input.provider === 'tmdb') throw providerFailure(ApiErrorCode.ProviderUnavailable, 403);
 
     // One unreadable response fails only its entry.
     if (input.query === 'Сломанный ответ') throw providerFailure(ApiErrorCode.InvalidResponse);
@@ -368,7 +400,7 @@ test('a broken provider pauses or fails only its own job; anime still links', as
   await runner(catalog).drain();
 
   const jobs = await status(owner);
-  expect(jobs.kinopoisk).toMatchObject({
+  expect(jobs.tmdb).toMatchObject({
     state: CatalogMatchJobState.Queued,
     pause: CatalogMatchPause.ProviderLimit,
     progress: { done: 0, total: 1 },
@@ -383,7 +415,7 @@ test('a broken provider pauses or fails only its own job; anime still links', as
     },
   });
 
-  // A later anime import starts a new anime job while Kinopoisk still waits.
+  // A later anime import starts a new anime job while TMDB still waits.
   const [later] = await importRows(owner, 'category,title,year\nanime,Позже,2023\n');
   await request(owner, '/library/catalog-match', 'POST', { entries: [later] });
   await runner(catalog).drain();
@@ -392,7 +424,7 @@ test('a broken provider pauses or fails only its own job; anime still links', as
     state: CatalogMatchJobState.Succeeded,
     progress: { done: 1, total: 1 },
   });
-  expect(after.kinopoisk!.jobId).toBe(jobs.kinopoisk!.jobId);
+  expect(after.tmdb!.jobId).toBe(jobs.tmdb!.jobId);
 });
 
 test('unsynced entries wait, new entries join the active job and Stop ends it', async () => {
@@ -404,7 +436,7 @@ test('unsynced entries wait, new entries join the active job and Stop ends it', 
       throw providerFailure(ApiErrorCode.ProviderUnavailable, 403);
     }),
   ).drain();
-  let { kinopoisk: job } = await status(owner);
+  let { tmdb: job } = await status(owner);
   expect(job).toMatchObject({
     state: CatalogMatchJobState.Queued,
     progress: { done: 0, total: 1 },
@@ -416,10 +448,10 @@ test('unsynced entries wait, new entries join the active job and Stop ends it', 
   await request(owner, '/library/catalog-match', 'POST', {
     entries: [{ entryId: randomUUID(), category: Category.Films }, entry],
   });
-  ({ kinopoisk: job } = await status(owner));
+  ({ tmdb: job } = await status(owner));
   expect(job).toMatchObject({ progress: { done: 0, total: 2 } });
 
-  ({ kinopoisk: job } = Object.fromEntries(
+  ({ tmdb: job } = Object.fromEntries(
     (
       (await (
         await request(owner, '/library/catalog-match/stop', 'POST')
@@ -432,7 +464,7 @@ test('unsynced entries wait, new entries join the active job and Stop ends it', 
     entries: [{ entryId: randomUUID(), category: Category.Films }, entry],
   });
   await runner(stubCatalog(() => [])).drain();
-  ({ kinopoisk: job } = await status(owner));
+  ({ tmdb: job } = await status(owner));
   expect(job).toMatchObject({
     state: CatalogMatchJobState.Queued,
     pause: CatalogMatchPause.WaitingSync,

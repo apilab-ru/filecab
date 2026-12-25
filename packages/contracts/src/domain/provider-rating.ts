@@ -1,4 +1,4 @@
-import type { Snapshot } from '@filecab/contracts';
+import type { Snapshot } from '../models/index';
 
 /** Returns the average provider rating on a 10-point scale, or 0 when no provider rates the title. */
 export function providerRating(snapshot: Snapshot): number {

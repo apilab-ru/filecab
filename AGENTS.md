@@ -102,3 +102,5 @@ Before starting a task:
 3. Review the answers and clarify any remaining critical uncertainties.
 4. Once requirements are clear, execute the task.
 5. Skip questions when requirements are already clear. Use existing project conventions for minor details.
+
+Before you report a completed code change to the owner, run the review gate in `.claude/skills/filecab-review-gate/SKILL.md`: checks, a Claude review and an independent Codex review, then fixes. Codex itself only reviews; it does not run the gate.

@@ -28,25 +28,14 @@ const COLLATIONS = {
   [Locale.Ru]: Prisma.sql`"filecab_title_ru"`,
 };
 
-// PostgreSQL regular expressions have no Script=Latin property. These are its Unicode ranges.
-const LATIN =
-  '[A-Za-zªºÀ-ÖØ-öø-ʸˠ-ˤᴀ-ᴥᴬ-ᵜᵢ-ᵥᵫ-ᵷᵹ-ᶾḀ-ỿⁱⁿₐ-ₜK-ÅℲⅎⅠ-ↈⱠ-ⱿꜢ-ꞇꞋ-Ƛ꟱-ꟿꬰ-ꭚꭜ-ꭤꭦ-ꭩﬀ-ﬆＡ-Ｚａ-ｚ𐞀-𐞅𐞇-𐞰𐞲-𐞺𝼀-𝼞𝼥-𝼪]';
-const TITLE_FALLBACK = {
-  [Locale.En]: Prisma.sql`WHEN language ~ '(^|-)Latn(-|$)' THEN 2
-    WHEN value COLLATE "C" ~ ${LATIN}
-      AND regexp_replace(value COLLATE "C", ${LATIN}, '', 'g') COLLATE "und-x-icu" !~ '[[:alpha:]]' THEN 3`,
-  [Locale.Ru]: Prisma.sql`WHEN language = 'en' THEN 2 WHEN language ~ '(^|-)Latn(-|$)' THEN 3`,
-};
-
-/** Selects the public display title in LANG-03 order, preserving the snapshot's key order. */
+/**
+ * Selects the public display title: the user title, then the catalog title in LANG-03 order, in
+ * the key order of the snapshot.
+ */
 function titleOrder(locale: Locale): Prisma.Sql {
   return Prisma.sql`COALESCE(
     CASE WHEN btrim(e."document" ->> 'userTitle') <> '' THEN e."document" ->> 'userTitle' END,
-    (SELECT NULLIF(value, '') FROM jsonb_each_text(${SNAPSHOT} -> 'titles')
-      WITH ORDINALITY AS title(language, value, position)
-      ORDER BY CASE WHEN language = ${locale} THEN 0
-        WHEN language LIKE ${locale + '-%'} THEN 1
-        ${TITLE_FALLBACK[locale]} ELSE 4 END, position LIMIT 1)
+    filecab_catalog_title(${SNAPSHOT} -> 'titles', ${locale})
   ) COLLATE ${COLLATIONS[locale]}`;
 }
 
@@ -55,7 +44,6 @@ const SORT_VALUES = {
   [LibrarySort.Updated]: Prisma.sql`e."document" ->> 'updatedAt'`,
   [LibrarySort.Year]: YEAR,
   [LibrarySort.Rating]: RATING,
-  [LibrarySort.Episodes]: Prisma.sql`(${SNAPSHOT} ->> 'episodeCount')::int`,
   [LibrarySort.Status]: Prisma.sql`array_position(ARRAY[${Prisma.join([...STATUS_ORDER])}]::text[], ${STATUS})`,
 };
 

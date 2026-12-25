@@ -24,5 +24,4 @@ export const SORT_FIELDS = [
   { value: LibrarySort.Rating, label: 'Rating' },
   { value: LibrarySort.Year, label: 'year' },
   { value: LibrarySort.Status, label: 'Status' },
-  { value: LibrarySort.Episodes, label: 'episodes' },
 ] as const satisfies readonly { value: LibrarySort; label: MessageKey }[];

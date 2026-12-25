@@ -1611,7 +1611,12 @@ test('the public libraries list summarizes only shared titles of accounts with a
     data: {
       id: catalogId,
       category: 'tv',
-      snapshot: { ...emptySnapshot(), titles: { en: 'Catalog title' }, posterUrl } as object,
+      snapshot: {
+        ...emptySnapshot(),
+        titles: { en: 'Catalog title' },
+        posterUrl,
+        posterUrlRu: posterUrl,
+      } as object,
     },
   });
   await create({ userTitle: 'First', status: 'process' }, large);
@@ -1641,7 +1646,7 @@ test('the public libraries list summarizes only shared titles of accounts with a
         username: names.large,
         updatedAt: expect.any(String),
         counts: { anime: 1, films: 1, tv: 1 },
-        posters: [posterUrl],
+        posters: [{ posterUrl, posterUrlRu: posterUrl }],
         watching: { userTitle: expect.any(String), titles: { en: 'Catalog title' } },
       },
       {

@@ -1,4 +1,4 @@
-import { LibrarySort, SORT_DIRECTIONS, type LibraryFilters } from '@filecab/contracts';
+import { SORT_DIRECTIONS, type LibraryFilters } from '@filecab/contracts';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LibraryNoticeKind } from '../../models/library-notice';
@@ -24,7 +24,7 @@ import { useLibraryBrowserDatasource } from './library-browser-datasource';
 import { useMobileLayout } from '../../hooks/use-mobile-layout';
 import { useWorkspace } from '../../hooks/use-workspace';
 import { usePageSizeOptions } from '../../hooks/use-page-sizes';
-import type { LibraryBrowserProps } from './model-library-browser';
+import { LIBRARY_COLUMNS, type LibraryBrowserProps } from './model-library-browser';
 import type { LibraryNotice } from '../../models/library-notice';
 
 /** Gives no draft count, for a local library. Its browser counts the local matches. */
@@ -246,18 +246,17 @@ export function LibraryBrowser({
         {!replaced && !mobile && (
           <TitleResults
             layout={layout}
-            columns={[
-              { key: LibrarySort.Title, label: t('Title') },
-              { key: LibrarySort.Year, label: t('year') },
-              { key: LibrarySort.Status, label: t('Status') },
-              { key: LibrarySort.Episodes, label: t('episodes') },
-              { key: LibrarySort.Rating, label: t('Rating') },
-            ].map((column) => ({
-              ...column,
-              direction: sort === column.key ? order : undefined,
-              directions: SORT_DIRECTIONS,
-              onSort: (direction) => setView({ filters, sort: column.key, order: direction }),
-            }))}
+            columns={LIBRARY_COLUMNS.map((column) => {
+              if (!('sort' in column)) return { key: column.key, label: t(column.label) };
+
+              return {
+                key: column.key,
+                label: t(column.label),
+                direction: sort === column.sort ? order : undefined,
+                directions: SORT_DIRECTIONS,
+                onSort: (direction) => setView({ filters, sort: column.sort, order: direction }),
+              };
+            })}
           >
             {displayed.map((entry) => {
               const row = available ? rowFor(entry.entryId) : undefined;

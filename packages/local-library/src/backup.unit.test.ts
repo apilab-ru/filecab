@@ -44,6 +44,39 @@ describe('device backup validation', () => {
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
   });
 
+  it('reads a backup without the newer snapshot fields', () => {
+    const { posterUrlRu, descriptionSources, ...snapshot } = emptySnapshot();
+    const backup = { schemaVersion: 1, entries: [{ ...entry(first), snapshot }] };
+
+    expect(parseBackup(JSON.stringify(backup)).entries[0]!.snapshot).toEqual(emptySnapshot());
+  });
+
+  it('applies the description source rules of the server', () => {
+    const backup = (locale: string, source: { source: string; url?: string }) => ({
+      schemaVersion: 1,
+      entries: [
+        {
+          ...entry(first),
+          snapshot: { ...emptySnapshot(), descriptionSources: { [locale]: source } },
+        },
+      ],
+    });
+    const url = 'https://en.wikipedia.org/wiki/Example';
+
+    for (const locale of ['ru', 'en']) {
+      expect(issuePaths(backup(locale, { source: 'wikipedia' })).length).toBeGreaterThan(0);
+      expect(
+        issuePaths(backup(locale, { source: 'wikipedia', url: url.replace('https', 'http') }))
+          .length,
+      ).toBeGreaterThan(0);
+
+      for (const accepted of [{ source: 'wikipedia', url }, { source: 'smotret' }])
+        expect(parseBackup(JSON.stringify(backup(locale, accepted)))).toEqual(
+          backup(locale, accepted),
+        );
+    }
+  });
+
   it('keeps genre keys and rejects the genre objects of earlier backups', () => {
     const backup = (genres: unknown[]) => ({
       schemaVersion: 1,

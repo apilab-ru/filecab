@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Button } from '@filecab/ui';
 import { useWorkspace } from '../../hooks/use-workspace';
+import { limitationMessageKey } from '../../domain/catalog-limitation';
 import type { CatalogMessage, CatalogMessagesProps } from './model-catalog-messages';
 import './catalog-messages.scss';
 
@@ -16,6 +17,7 @@ export function CatalogMessages({
   const { t } = useTranslation();
   const { reconciling, reconcile } = useWorkspace();
   const { result } = search;
+  const limitationKey = limitationMessageKey(result?.limitation);
   const messages: CatalogMessage[] = [
     {
       key: 'matching',
@@ -49,8 +51,8 @@ export function CatalogMessages({
     },
     {
       key: 'limited',
-      visible: Boolean(result?.limitation && result.limitation !== 'none'),
-      text: t('catalogLimited'),
+      visible: Boolean(limitationKey),
+      text: limitationKey ? t(limitationKey) : '',
       role: 'status',
     },
     {

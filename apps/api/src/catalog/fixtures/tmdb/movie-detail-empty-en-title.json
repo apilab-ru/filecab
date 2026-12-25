@@ -1,0 +1,721 @@
+{
+  "adult": false,
+  "backdrop_path": "/tXNt66khUBZcusc22INKCeGRr4l.jpg",
+  "belongs_to_collection": {
+    "id": 86311,
+    "name": "The Avengers Collection",
+    "poster_path": "/yFSIUVTCvgYrpalUktulvk3Gi5Y.jpg",
+    "backdrop_path": "/2UNUv4NJdC36E5myDHACBJ99EwL.jpg"
+  },
+  "budget": 400000000,
+  "genres": [
+    {
+      "id": 878,
+      "name": "Science Fiction"
+    },
+    {
+      "id": 28,
+      "name": "Action"
+    },
+    {
+      "id": 12,
+      "name": "Adventure"
+    }
+  ],
+  "id": 1003596,
+  "imdb_id": "tt21357150",
+  "origin_country": ["US"],
+  "original_language": "en",
+  "original_title": "Avengers: Doomsday",
+  "overview": "Beloved heroes from three distinct universes are set on a deadly collision course and face an existential threat unlike anything they've ever encountered.",
+  "popularity": 1570.7845,
+  "poster_path": "/jzPwsojjFStf5lR5Nm07w2hH56G.jpg",
+  "production_countries": [
+    {
+      "iso_3166_1": "US",
+      "name": "United States"
+    }
+  ],
+  "release_date": "2026-12-16",
+  "revenue": 1032317242,
+  "runtime": 152,
+  "softcore": false,
+  "spoken_languages": [
+    {
+      "english_name": "English",
+      "iso_639_1": "en",
+      "name": "English"
+    }
+  ],
+  "status": "Released",
+  "tagline": "Meet your doom.",
+  "title": "Avengers: Doomsday",
+  "video": false,
+  "vote_average": 6.6,
+  "vote_count": 1140,
+  "translations": {
+    "translations": [
+      {
+        "iso_639_1": "en",
+        "iso_3166_1": "US",
+        "name": "English",
+        "english_name": "English",
+        "data": {
+          "tagline": "Meet your doom.",
+          "title": ""
+        }
+      },
+      {
+        "iso_639_1": "ko",
+        "iso_3166_1": "KR",
+        "name": "한국어",
+        "english_name": "Korean",
+        "data": {
+          "tagline": "어벤져스 사상 최대의 전투",
+          "title": "어벤져스: 둠스데이"
+        }
+      },
+      {
+        "iso_639_1": "pt",
+        "iso_3166_1": "BR",
+        "name": "Português",
+        "english_name": "Portuguese",
+        "data": {
+          "tagline": "Encare o seu destino.",
+          "title": "Vingadores: Doutor Destino"
+        }
+      },
+      {
+        "iso_639_1": "es",
+        "iso_3166_1": "ES",
+        "name": "Español",
+        "english_name": "Spanish",
+        "data": {
+          "tagline": "Te espera tu fin.",
+          "title": "Vengadores: Doomsday"
+        }
+      },
+      {
+        "iso_639_1": "es",
+        "iso_3166_1": "MX",
+        "name": "Español",
+        "english_name": "Spanish",
+        "data": {
+          "tagline": "Enfréntate a tu perdición.",
+          "title": ""
+        }
+      },
+      {
+        "iso_639_1": "it",
+        "iso_3166_1": "IT",
+        "name": "Italiano",
+        "english_name": "Italian",
+        "data": {
+          "tagline": "",
+          "title": ""
+        }
+      },
+      {
+        "iso_639_1": "fr",
+        "iso_3166_1": "FR",
+        "name": "français",
+        "english_name": "French",
+        "data": {
+          "tagline": "",
+          "title": "Avengers : Doomsday"
+        }
+      },
+      {
+        "iso_639_1": "ka",
+        "iso_3166_1": "GE",
+        "name": "ქართული",
+        "english_name": "Georgian",
+        "data": {
+          "tagline": "",
+          "title": "შურისმაძიებლები: დოქტორი დუმი"
+        }
+      },
+      {
+        "iso_639_1": "ru",
+        "iso_3166_1": "RU",
+        "name": "русский",
+        "english_name": "Russian",
+        "data": {
+          "tagline": "«Время объединиться»",
+          "title": "Мстители: Доктор Дум"
+        }
+      },
+      {
+        "iso_639_1": "vi",
+        "iso_3166_1": "VN",
+        "name": "Tiếng Việt",
+        "english_name": "Vietnamese",
+        "data": {
+          "tagline": "",
+          "title": "Avengers: Ngày Tận Thế"
+        }
+      },
+      {
+        "iso_639_1": "tr",
+        "iso_3166_1": "TR",
+        "name": "Türkçe",
+        "english_name": "Turkish",
+        "data": {
+          "tagline": "Kıyametle yüzleş.",
+          "title": ""
+        }
+      },
+      {
+        "iso_639_1": "he",
+        "iso_3166_1": "IL",
+        "name": "עברית",
+        "english_name": "Hebrew",
+        "data": {
+          "tagline": "",
+          "title": "הנוקמים: עלייתו של ד\"ר דום"
+        }
+      },
+      {
+        "iso_639_1": "uk",
+        "iso_3166_1": "UA",
+        "name": "українська",
+        "english_name": "Ukrainian",
+        "data": {
+          "tagline": "Усі дороги ведуть до Дума.",
+          "title": "Месники: Сходження Доктора Дума"
+        }
+      },
+      {
+        "iso_639_1": "de",
+        "iso_3166_1": "DE",
+        "name": "Deutsch",
+        "english_name": "German",
+        "data": {
+          "tagline": "",
+          "title": ""
+        }
+      },
+      {
+        "iso_639_1": "my",
+        "iso_3166_1": "MY",
+        "name": "",
+        "english_name": "Burmese",
+        "data": {
+          "tagline": "",
+          "title": ""
+        }
+      },
+      {
+        "iso_639_1": "zh",
+        "iso_3166_1": "CN",
+        "name": "汉语",
+        "english_name": "Chinese",
+        "data": {
+          "tagline": "迎接你的末日吧",
+          "title": "复仇者联盟5"
+        }
+      },
+      {
+        "iso_639_1": "cs",
+        "iso_3166_1": "CZ",
+        "name": "čeština",
+        "english_name": "Czech",
+        "data": {
+          "tagline": "",
+          "title": ""
+        }
+      },
+      {
+        "iso_639_1": "ro",
+        "iso_3166_1": "RO",
+        "name": "Română",
+        "english_name": "Romanian",
+        "data": {
+          "tagline": "",
+          "title": ""
+        }
+      },
+      {
+        "iso_639_1": "pt",
+        "iso_3166_1": "PT",
+        "name": "Português",
+        "english_name": "Portuguese",
+        "data": {
+          "tagline": "",
+          "title": "Vingadores: Doomsday"
+        }
+      },
+      {
+        "iso_639_1": "id",
+        "iso_3166_1": "ID",
+        "name": "Bahasa Indonesia",
+        "english_name": "Indonesian",
+        "data": {
+          "tagline": "",
+          "title": "Avengers: Hari Kiamat"
+        }
+      },
+      {
+        "iso_639_1": "ja",
+        "iso_3166_1": "JP",
+        "name": "日本語",
+        "english_name": "Japanese",
+        "data": {
+          "tagline": "",
+          "title": "アベンジャーズ／ドゥームズデイ"
+        }
+      },
+      {
+        "iso_639_1": "zh",
+        "iso_3166_1": "TW",
+        "name": "汉语",
+        "english_name": "Chinese",
+        "data": {
+          "tagline": "迎接你的末日吧",
+          "title": "復仇者聯盟：末日崛起"
+        }
+      },
+      {
+        "iso_639_1": "bg",
+        "iso_3166_1": "BG",
+        "name": "Български",
+        "english_name": "Bulgarian",
+        "data": {
+          "tagline": "",
+          "title": "Отмъстителите: Възходът на Доктор Дуум"
+        }
+      },
+      {
+        "iso_639_1": "hi",
+        "iso_3166_1": "IN",
+        "name": "हिंदी",
+        "english_name": "Hindi",
+        "data": {
+          "tagline": "",
+          "title": "अवेंजर्स: डूम्सडे"
+        }
+      },
+      {
+        "iso_639_1": "zh",
+        "iso_3166_1": "HK",
+        "name": "汉语",
+        "english_name": "Chinese",
+        "data": {
+          "tagline": "",
+          "title": "復仇者聯盟5：末日降臨"
+        }
+      },
+      {
+        "iso_639_1": "ar",
+        "iso_3166_1": "SA",
+        "name": "العربية",
+        "english_name": "Arabic",
+        "data": {
+          "tagline": "قناعٌ جديد. والمهمّة ذاتها.",
+          "title": "أفنجرز: ظهور دكتور دووم"
+        }
+      },
+      {
+        "iso_639_1": "hu",
+        "iso_3166_1": "HU",
+        "name": "magyar",
+        "english_name": "Hungarian",
+        "data": {
+          "tagline": "",
+          "title": "Bosszúállók: Doctor Doom ébredése"
+        }
+      },
+      {
+        "iso_639_1": "hr",
+        "iso_3166_1": "HR",
+        "name": "hrvatski",
+        "english_name": "Croatian",
+        "data": {
+          "tagline": "",
+          "title": "Osvetnici: Uspon doktora Dooma"
+        }
+      },
+      {
+        "iso_639_1": "fa",
+        "iso_3166_1": "IR",
+        "name": "فارسی",
+        "english_name": "Persian",
+        "data": {
+          "tagline": "",
+          "title": "انتقام جویان: روز نابودی"
+        }
+      },
+      {
+        "iso_639_1": "th",
+        "iso_3166_1": "TH",
+        "name": "ไทย",
+        "english_name": "Thai",
+        "data": {
+          "tagline": "",
+          "title": "อเวนเจอร์ส ดูมส์เดย์"
+        }
+      },
+      {
+        "iso_639_1": "fr",
+        "iso_3166_1": "CA",
+        "name": "français",
+        "english_name": "French",
+        "data": {
+          "tagline": "",
+          "title": "Avengers : Docteur Doom"
+        }
+      },
+      {
+        "iso_639_1": "ml",
+        "iso_3166_1": "IN",
+        "name": "മലയാളം",
+        "english_name": "Malayalam",
+        "data": {
+          "tagline": "",
+          "title": "അവഞ്ചേഴ്‌സ്: ഡൂംസ്‌ഡേ"
+        }
+      },
+      {
+        "iso_639_1": "et",
+        "iso_3166_1": "EE",
+        "name": "Eesti",
+        "english_name": "Estonian",
+        "data": {
+          "tagline": "",
+          "title": "Tasujad: Doktor Doomi sünd"
+        }
+      },
+      {
+        "iso_639_1": "pl",
+        "iso_3166_1": "PL",
+        "name": "polski",
+        "english_name": "Polish",
+        "data": {
+          "tagline": "Spotkaj się ze swoim przeznaczeniem.",
+          "title": ""
+        }
+      },
+      {
+        "iso_639_1": "bn",
+        "iso_3166_1": "BD",
+        "name": "বাংলা",
+        "english_name": "Bengali",
+        "data": {
+          "tagline": "",
+          "title": "অ্যাভেঞ্জার্স: ডুমসডে"
+        }
+      },
+      {
+        "iso_639_1": "kk",
+        "iso_3166_1": "KZ",
+        "name": "қазақ",
+        "english_name": "Kazakh",
+        "data": {
+          "tagline": "",
+          "title": "Кек алушылар: Қиямет күні"
+        }
+      },
+      {
+        "iso_639_1": "mk",
+        "iso_3166_1": "MK",
+        "name": "Македонски",
+        "english_name": "Macedonian",
+        "data": {
+          "tagline": "",
+          "title": "Одмаздници: Подемот на Доктор Дум"
+        }
+      },
+      {
+        "iso_639_1": "ur",
+        "iso_3166_1": "PK",
+        "name": "اردو",
+        "english_name": "Urdu",
+        "data": {
+          "tagline": "",
+          "title": "ایونجرز: ڈومزڈے"
+        }
+      },
+      {
+        "iso_639_1": "sv",
+        "iso_3166_1": "SE",
+        "name": "Svenska",
+        "english_name": "Swedish",
+        "data": {
+          "tagline": "",
+          "title": ""
+        }
+      },
+      {
+        "iso_639_1": "hy",
+        "iso_3166_1": "AM",
+        "name": "",
+        "english_name": "Armenian",
+        "data": {
+          "tagline": "",
+          "title": "Վրիժառուները ։ Դումսդեյ"
+        }
+      },
+      {
+        "iso_639_1": "ta",
+        "iso_3166_1": "IN",
+        "name": "தமிழ்",
+        "english_name": "Tamil",
+        "data": {
+          "tagline": "",
+          "title": "அவெஞ்சர்ஸ் : டூம்ஸ்டே"
+        }
+      },
+      {
+        "iso_639_1": "te",
+        "iso_3166_1": "IN",
+        "name": "తెలుగు",
+        "english_name": "Telugu",
+        "data": {
+          "tagline": "",
+          "title": "అవెంజర్స్‌: డూమ్స్‌డే"
+        }
+      },
+      {
+        "iso_639_1": "uz",
+        "iso_3166_1": "UZ",
+        "name": "ozbek",
+        "english_name": "Uzbek",
+        "data": {
+          "tagline": "",
+          "title": "Qasoskorlar: Qiyomat Kuni"
+        }
+      },
+      {
+        "iso_639_1": "nl",
+        "iso_3166_1": "NL",
+        "name": "Nederlands",
+        "english_name": "Dutch; Flemish",
+        "data": {
+          "tagline": "Bereid je voor op je ondergang.",
+          "title": ""
+        }
+      },
+      {
+        "iso_639_1": "lv",
+        "iso_3166_1": "LV",
+        "name": "Latviešu",
+        "english_name": "Latvian",
+        "data": {
+          "tagline": "",
+          "title": "Atriebēji: Doktora Dūma atnākšana"
+        }
+      },
+      {
+        "iso_639_1": "el",
+        "iso_3166_1": "GR",
+        "name": "Ελληνικά",
+        "english_name": "Greek",
+        "data": {
+          "tagline": "",
+          "title": "Εκδικητές: Η Άνοδος του Doctor Doom"
+        }
+      },
+      {
+        "iso_639_1": "az",
+        "iso_3166_1": "AZ",
+        "name": "Azərbaycan türkçəsi",
+        "english_name": "Azerbaijani",
+        "data": {
+          "tagline": "",
+          "title": "Qisasçılar: Qiyamət günü"
+        }
+      },
+      {
+        "iso_639_1": "si",
+        "iso_3166_1": "LK",
+        "name": "සිංහල",
+        "english_name": "Sinhala",
+        "data": {
+          "tagline": "",
+          "title": "ඇවෙන්ජර්ස්: ලෝක විනාශය"
+        }
+      },
+      {
+        "iso_639_1": "da",
+        "iso_3166_1": "DK",
+        "name": "dansk",
+        "english_name": "Danish",
+        "data": {
+          "tagline": "",
+          "title": ""
+        }
+      },
+      {
+        "iso_639_1": "lt",
+        "iso_3166_1": "LT",
+        "name": "Lietuvių",
+        "english_name": "Lithuanian",
+        "data": {
+          "tagline": "",
+          "title": "Keršytojai. Daktaro Doomo iškilimas"
+        }
+      },
+      {
+        "iso_639_1": "sr",
+        "iso_3166_1": "RS",
+        "name": "српски",
+        "english_name": "Serbian",
+        "data": {
+          "tagline": "",
+          "title": "Осветници: Успон Доктора Дума"
+        }
+      },
+      {
+        "iso_639_1": "nl",
+        "iso_3166_1": "BE",
+        "name": "Nederlands",
+        "english_name": "Dutch; Flemish",
+        "data": {
+          "tagline": "",
+          "title": ""
+        }
+      },
+      {
+        "iso_639_1": "ca",
+        "iso_3166_1": "ES",
+        "name": "català; valencià",
+        "english_name": "Catalan; Valencian",
+        "data": {
+          "tagline": "Coneix el teu final.",
+          "title": ""
+        }
+      },
+      {
+        "iso_639_1": "ar",
+        "iso_3166_1": "AE",
+        "name": "العربية",
+        "english_name": "Arabic",
+        "data": {
+          "tagline": "",
+          "title": "أفنجرز: ظهور دكتور دووم"
+        }
+      },
+      {
+        "iso_639_1": "bn",
+        "iso_3166_1": "IN",
+        "name": "বাংলা",
+        "english_name": "Bengali",
+        "data": {
+          "tagline": "",
+          "title": "অ্যাভেঞ্জার্স: ডুমসডে"
+        }
+      },
+      {
+        "iso_639_1": "de",
+        "iso_3166_1": "AT",
+        "name": "Deutsch",
+        "english_name": "German",
+        "data": {
+          "tagline": "",
+          "title": ""
+        }
+      },
+      {
+        "iso_639_1": "de",
+        "iso_3166_1": "CH",
+        "name": "Deutsch",
+        "english_name": "German",
+        "data": {
+          "tagline": "",
+          "title": ""
+        }
+      },
+      {
+        "iso_639_1": "lo",
+        "iso_3166_1": "LO",
+        "name": "",
+        "english_name": "Lao",
+        "data": {
+          "tagline": "",
+          "title": "ອະເວັນເຈີສ໌: ດູມສ໌ເດ"
+        }
+      },
+      {
+        "iso_639_1": "sl",
+        "iso_3166_1": "SI",
+        "name": "slovenščina",
+        "english_name": "Slovenian",
+        "data": {
+          "tagline": "Spoznaj svojo pogubo.",
+          "title": "Maščevalci: Vzpon doktorja Dooma"
+        }
+      },
+      {
+        "iso_639_1": "fi",
+        "iso_3166_1": "FI",
+        "name": "suomi",
+        "english_name": "Finnish",
+        "data": {
+          "tagline": "",
+          "title": ""
+        }
+      },
+      {
+        "iso_639_1": "sk",
+        "iso_3166_1": "SK",
+        "name": "slovenčina",
+        "english_name": "Slovak",
+        "data": {
+          "tagline": "",
+          "title": "Avengers: Zrod Doctora Dooma"
+        }
+      },
+      {
+        "iso_639_1": "la",
+        "iso_3166_1": "LA",
+        "name": "Latin",
+        "english_name": "Latin",
+        "data": {
+          "tagline": "",
+          "title": ""
+        }
+      },
+      {
+        "iso_639_1": "sq",
+        "iso_3166_1": "AL",
+        "name": "shqip",
+        "english_name": "Albanian",
+        "data": {
+          "tagline": "",
+          "title": "Hakmarrësit:Ngritja e Doomit"
+        }
+      }
+    ]
+  },
+  "external_ids": {
+    "imdb_id": "tt21357150",
+    "wikidata_id": "Q113244839",
+    "facebook_id": "avengers",
+    "instagram_id": "avengers",
+    "twitter_id": "Avengers"
+  },
+  "keywords": {
+    "keywords": [
+      {
+        "id": 2858,
+        "name": "sacrifice"
+      },
+      {
+        "id": 9715,
+        "name": "superhero"
+      },
+      {
+        "id": 1852,
+        "name": "mutant"
+      },
+      {
+        "id": 9717,
+        "name": "based on comic"
+      },
+      {
+        "id": 9663,
+        "name": "sequel"
+      }
+    ]
+  }
+}

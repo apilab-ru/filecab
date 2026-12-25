@@ -20,7 +20,7 @@ export interface CatalogPaginationProps {
 
 export const SORT_FIELD_LABELS = {
   year: 'year',
-  rating: 'catalogFilter_providerRating',
+  rating: 'Rating',
   title: 'Title',
 } as const satisfies Record<string, MessageKey>;
 

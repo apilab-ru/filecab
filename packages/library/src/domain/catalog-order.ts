@@ -1,5 +1,5 @@
 import { SortDirection } from '@filecab/contracts';
-import type { CatalogProviderCapability } from '@filecab/contracts';
+import type { CatalogProviderCapability, CatalogSearchRequest } from '@filecab/contracts';
 
 const DIRECTION_SUFFIX = /-(asc|desc)$/;
 
@@ -10,6 +10,26 @@ export function parseOrder(value: string) {
   return { field: value.replace(DIRECTION_SUFFIX, ''), direction };
 }
 
+/** Returns the filters and orders that the provider takes for a browse or a text search. */
+function providerOptions(capability: CatalogProviderCapability, query: string) {
+  if (!query.trim()) return { filters: capability.filters, orders: capability.ordering };
+
+  return {
+    filters: capability.searchFilters ?? capability.filters,
+    orders: capability.searchOrdering ?? capability.ordering,
+  };
+}
+
+/** True when the provider takes a year range in place of one year. */
+function takesYearRange(filters: string[]) {
+  return !filters.includes('year') && filters.includes('yearFrom') && filters.includes('yearTo');
+}
+
+/** Returns the filter controls of the advertised filters. A year range shows as one year. */
+export function catalogFilterKeys(filters: string[]) {
+  return takesYearRange(filters) ? [...filters, 'year'] : filters;
+}
+
 /** Returns the filters and orders that the provider supports for a browse or a text search. */
 export function allowedCatalogOptions(
   capability: CatalogProviderCapability | undefined,
@@ -17,11 +37,27 @@ export function allowedCatalogOptions(
 ) {
   if (!capability) return { filters: [], orders: [] };
 
-  if (!query.trim()) return { filters: capability.filters, orders: capability.ordering };
+  const { filters, orders } = providerOptions(capability, query);
+
+  return { filters: catalogFilterKeys(filters), orders };
+}
+
+/**
+ * Adapts a request to the provider before it is sent: a provider with a year range gets the
+ * selected year as both bounds, and an order that the provider does not have is left out.
+ */
+export function providerRequest(
+  request: CatalogSearchRequest,
+  capability: CatalogProviderCapability,
+): CatalogSearchRequest {
+  const { filters: supported, orders } = providerOptions(capability, request.query);
+  const { year, ...rest } = request.filters ?? {};
+  const range = year !== undefined && takesYearRange(supported);
 
   return {
-    filters: capability.searchFilters ?? capability.filters,
-    orders: capability.searchOrdering ?? capability.ordering,
+    ...request,
+    filters: range ? { ...rest, yearFrom: year, yearTo: year } : request.filters,
+    order: request.order && orders.includes(request.order) ? request.order : undefined,
   };
 }
 

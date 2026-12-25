@@ -1,20 +1,27 @@
-import { Category, Locale } from '@filecab/contracts';
+import { ApiErrorCode, Category, Locale } from '@filecab/contracts';
 import { describe, expect, it, vi } from 'vitest';
+import { ApiException } from '../http/api-error';
 import type { CatalogIdentityService } from './catalog-identity.service';
 import { KinopoiskDevAdapter } from './kinopoisk-dev.adapter';
 import type { KinopoiskMovieDto } from './kinopoisk-dev.dto';
 
 /** Supplies isolated provider pages and observable persistence for pagination regressions. */
-function fixture(pages: KinopoiskMovieDto[][], total?: number) {
+function fixture(pages: KinopoiskMovieDto[][], total?: number, conflicts: number[] = []) {
+  const stored = new Set<string>();
   const observe = vi
     .fn<CatalogIdentityService['observe']>()
-    .mockImplementation(async (category, granularity, snapshot) => ({
-      schemaVersion: 1,
-      catalogId: snapshot.references[0].id,
-      category,
-      granularity,
-      snapshot,
-    }));
+    .mockImplementation(async (category, granularity, snapshot) => {
+      const { id } = snapshot.references[0];
+
+      if (conflicts.includes(Number(id)))
+        throw new ApiException(409, ApiErrorCode.Conflict, 'Catalog identity conflicts');
+
+      stored.add(id);
+
+      return { schemaVersion: 1, catalogId: id, category, granularity, snapshot };
+    });
+  const storedIds = async (_source: string, ids: string[]) =>
+    new Set(ids.filter((id) => stored.has(id)));
   const fetcher = vi.fn<typeof fetch>().mockImplementation(async (input) => {
     const page = Number(new URL(String(input)).searchParams.get('page'));
 
@@ -23,7 +30,7 @@ function fixture(pages: KinopoiskMovieDto[][], total?: number) {
   const adapter = new KinopoiskDevAdapter(
     'https://api.poiskkino.dev',
     'private-key',
-    { observe } as unknown as CatalogIdentityService,
+    { observe, storedIds } as unknown as CatalogIdentityService,
     fetcher,
   );
   const search = (page: number, category = Category.Films, query = 'Fixture') =>
@@ -96,8 +103,48 @@ describe('Kinopoisk pagination', () => {
     );
 
     expect((await search(1)).results.map((record) => record.catalogId)).toEqual(['1', '2']);
-    expect(observe).toHaveBeenCalledTimes(2);
+    // The two results and the record after the page.
+    expect(observe).toHaveBeenCalledTimes(3);
     expect((await search(2)).results.map((record) => record.catalogId)).toEqual(['3']);
+  });
+
+  it('fills a page with the results after a conflict and keeps the next page complete', async () => {
+    const movies = Array.from({ length: 5 }, (_, index) => ({ id: index + 1, type: 'movie' }));
+    const { search, fetcher } = fixture([movies], 5, [1, 4]);
+    const first = await search(1);
+    const second = await search(2);
+
+    expect(first.results.map((record) => record.catalogId)).toEqual(['2', '3']);
+    expect(first.hasMore).toBe(true);
+    expect(second.results.map((record) => record.catalogId)).toEqual(['5']);
+    expect(second.hasMore).toBe(false);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not claim continuation when the only record after the page has a conflict', async () => {
+    const movies = Array.from({ length: 3 }, (_, index) => ({ id: index + 1, type: 'movie' }));
+    const result = await fixture([movies], 3, [3]).search(1);
+
+    expect(result.results.map((record) => record.catalogId)).toEqual(['1', '2']);
+    expect(result.hasMore).toBe(false);
+    expect(result.limitation).toBeUndefined();
+  });
+
+  it('bounds the upstream requests that replace records with a conflict', async () => {
+    const movies = Array.from({ length: 500 }, (_, index) => ({ id: index + 1, type: 'movie' }));
+    const pages = Array.from({ length: 10 }, (_, page) => movies.slice(page * 50, page * 50 + 50));
+    const conflicts = movies.map(({ id }) => id);
+    const next = fixture(pages, 500, conflicts.slice(0, 50));
+    const none = fixture(pages, 500, conflicts);
+
+    expect((await next.search(1)).results.map((record) => record.catalogId)).toEqual(['51', '52']);
+    expect(next.fetcher).toHaveBeenCalledTimes(2);
+    expect(await none.search(1)).toMatchObject({
+      results: [],
+      hasMore: false,
+      limitation: 'lookahead-exhausted',
+    });
+    expect(none.fetcher).toHaveBeenCalledTimes(4);
   });
 
   it('does not claim continuation from a mixed-category total', async () => {
@@ -249,7 +296,7 @@ describe('Kinopoisk ordered discovery page budget', () => {
     const adapter = new KinopoiskDevAdapter(
       'https://api.poiskkino.dev',
       'private-key',
-      { observe } as unknown as CatalogIdentityService,
+      { observe, storedIds: async () => new Set() } as unknown as CatalogIdentityService,
       fetcher,
     );
     for (const page of [1, 2, 3]) {
@@ -289,7 +336,7 @@ it.each([
   const adapter = new KinopoiskDevAdapter(
     'https://api.poiskkino.dev',
     'private-key',
-    { observe } as unknown as CatalogIdentityService,
+    { observe, storedIds: async () => new Set() } as unknown as CatalogIdentityService,
     fetcher,
   );
   await expect(
@@ -322,7 +369,7 @@ it('rejects a repeated provider cursor instead of looping or committing partial 
   const adapter = new KinopoiskDevAdapter(
     'https://api.poiskkino.dev',
     'private-key',
-    { observe } as unknown as CatalogIdentityService,
+    { observe, storedIds: async () => new Set() } as unknown as CatalogIdentityService,
     fetcher,
   );
   await expect(

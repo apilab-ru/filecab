@@ -198,12 +198,15 @@ website origin for the public address.
 
 ### Shared data
 
-| Include                                                   | Exclude                                                |
-| --------------------------------------------------------- | ------------------------------------------------------ |
-| User title, category                                      | Hidden and deleted entries                             |
-| Catalog snapshot: titles, poster, year, format, genres    | Notes and viewing URLs                                 |
-| Catalog descriptions, episode totals, ratings, references | Entry UUIDs, catalog IDs and server versions           |
-| Status, rating, progress, creation and modification times | Account and email data, sessions, replication metadata |
+| Include                                                                     | Exclude                                                |
+| --------------------------------------------------------------------------- | ------------------------------------------------------ |
+| User title, category                                                        | Hidden and deleted entries                             |
+| Catalog snapshot: titles, both poster links, year, format, genres           | Notes and viewing URLs                                 |
+| Catalog descriptions and their sources, episode totals, ratings, references | Entry UUIDs, catalog IDs and server versions           |
+| Status, rating, progress, creation and modification times                   | Account and email data, sessions, replication metadata |
+
+Catalog IDs are not secret. A stored file path in a poster link contains the catalog ID.
+Shared data has no separate catalog ID field.
 
 The shared data of one title is `PublicEntry`. See [Public library pages](#public-library-pages) for the response.
 The account routes return `AccountUsername`: `{ schemaVersion: 1, username: string | null }`.
@@ -221,19 +224,19 @@ Use the [shared library rules](domain-contract.md#library-queries). Apply visibi
 rules before search, filters, sorting, counts and pagination. Never use comments,
 hidden entries or deleted entries to select public matches or calculate totals.
 
-| Parameter                 | Rule                                                                             |
-| ------------------------- | -------------------------------------------------------------------------------- |
-| `category`                | Required. Use `anime`, `films` or `tv`.                                          |
-| `q`                       | Optional search text, up to 200 characters.                                      |
-| `status`, `excludeStatus` | Repeat the parameter for each included or excluded status.                       |
-| `genre`, `excludeGenre`   | Repeat the parameter for each included or excluded genre key.                    |
-| `ratingFrom`, `ratingTo`  | Optional integers from 1 to 10.                                                  |
-| `yearFrom`, `yearTo`      | Optional integers from 1 to 9999.                                                |
-| `sort`                    | `added` (default), `updated`, `title`, `year`, `rating`, `status` or `episodes`. |
-| `order`                   | `asc` or `desc`. The default is `desc`.                                          |
-| `page`                    | Start at 1. The default is 1. Return the last page for a larger page number.     |
-| `size`                    | From 1 to 50. The default is 20.                                                 |
-| `locale`                  | Use `en` or `ru` for the displayed title and title order.                        |
+| Parameter                 | Rule                                                                         |
+| ------------------------- | ---------------------------------------------------------------------------- |
+| `category`                | Required. Use `anime`, `films` or `tv`.                                      |
+| `q`                       | Optional search text, up to 200 characters.                                  |
+| `status`, `excludeStatus` | Repeat the parameter for each included or excluded status.                   |
+| `genre`, `excludeGenre`   | Repeat the parameter for each included or excluded genre key.                |
+| `ratingFrom`, `ratingTo`  | Optional integers from 1 to 10.                                              |
+| `yearFrom`, `yearTo`      | Optional integers from 1 to 9999.                                            |
+| `sort`                    | `added` (default), `updated`, `title`, `year`, `rating` or `status`.         |
+| `order`                   | `asc` or `desc`. The default is `desc`.                                      |
+| `page`                    | Start at 1. The default is 1. Return the last page for a larger page number. |
+| `size`                    | From 1 to 50. The default is 20.                                             |
+| `locale`                  | Use `en` or `ru` for the displayed title and title order.                    |
 
 The website reads the [library URL](functionality.md#6-library-browsing) first.
 Use the same keys and repeated values, for example
@@ -293,11 +296,15 @@ The response is `PublicLibraryList`: `{ schemaVersion: 1, libraries: PublicLibra
 | `username`    | The stored username                                                                                    |
 | `updatedAt`   | The latest modification time of the shared titles                                                      |
 | `counts`      | The number of shared titles for each category                                                          |
-| `posters`     | A maximum of five poster URLs, from the titles that changed last                                       |
+| `posters`     | A maximum of five `{ posterUrl, posterUrlRu }` pairs, from the titles that changed last                |
 | `watching`    | The user title and the catalog titles of the `process` title that changed last, or null if none exists |
 
 Compute each field only from the shared projection. A hidden or deleted title must not
 change a count, a time, a poster or `watching`.
+
+- A poster pair comes from a title with one or more poster links. The client selects the link as in [Client selection](catalog-posters.md#client-selection).
+- Assumption: the design plan does not give the shape of `posters`. This section defines it.
+- The pair shape does not change the API version. See [API versions](backend.md#api-versions).
 
 ### Freshness and privacy
 
@@ -320,6 +327,7 @@ Use the [backup rules](functionality.md#8-backup-and-restore) and the
 [v1 format](domain-contract.md#backup-format).
 
 - Reject backup bodies larger than 10 MiB before parsing.
+- Export and restore keep both [poster links](domain-contract.md#posters) of the snapshot. The server sets the snapshot again on restore, so the links come from the catalog item.
 - Bind restore confirmation to the owner, payload digest and library revision.
 - An empty replacement needs a separate confirmation.
 - Apply the replacement atomically and publish tombstones. A failure keeps the library unchanged.

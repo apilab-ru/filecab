@@ -1,6 +1,7 @@
 import { ApiErrorCode } from '@filecab/contracts';
 import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
+import { RequestMethod } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -8,6 +9,7 @@ import { json, type Request, type Response, type NextFunction } from 'express';
 import {
   AppModule,
   type CatalogMatchOptions,
+  type CatalogModuleOptions,
   type CatalogRefreshOptions,
   type ListSyncOptions,
 } from '../app.module';
@@ -34,6 +36,7 @@ export interface ApiOptions {
   listSync?: ListSyncOptions;
   catalogMatch?: CatalogMatchOptions;
   catalogRefresh?: CatalogRefreshOptions;
+  catalogModules?: CatalogModuleOptions;
 }
 
 /** Configures the HTTP boundary shared by production and test applications. */
@@ -48,7 +51,10 @@ export function configureApiApplication(
   const trusted = (origin: string) => anyOrigin || origins.has(origin);
   app.disable('x-powered-by');
   app.set('trust proxy', environment.mode === 'production' ? 'loopback' : false);
-  app.setGlobalPrefix('api/v1');
+  // Stored posters are outside the API version, so that stored links stay valid.
+  app.setGlobalPrefix('api/v1', {
+    exclude: [{ path: 'posters/:file', method: RequestMethod.GET }],
+  });
   app.useGlobalFilters(new ApiExceptionFilter());
   app.useGlobalPipes(new StrictValidationPipe());
   app.use((request: Request, response: Response, next: NextFunction) => {
@@ -119,7 +125,7 @@ export function configureApiApplication(
     credentials: true,
     methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Filecab-Request', 'X-Filecab-Owner'],
-    exposedHeaders: ['X-Correlation-ID'],
+    exposedHeaders: ['X-Correlation-ID', 'Retry-After'],
     maxAge: 600,
   });
   app.use('/api/v1/public', publicRouteMiddleware());
@@ -202,6 +208,7 @@ export async function createApiApplication(
       options.listSync,
       options.catalogMatch,
       options.catalogRefresh,
+      options.catalogModules,
     ),
     { logger: false, bodyParser: false, abortOnError: false },
   );

@@ -24,6 +24,7 @@ import type { SyncBinding, SyncIssue } from './models/sync-models';
 import { libraryConflictHandler } from './sync-recovery';
 import { validatorBySchema } from './generated-validators.mjs';
 import { migrateSourceReferences } from './reference-migration';
+import { migratePosterLinks } from './snapshot-migration';
 
 /** Stores a single durable entry mutation and its recoverable deletion state. */
 export interface LocalEntry {
@@ -149,6 +150,7 @@ export async function createLocalDatabase<Internals, Options>(
         migrationStrategies: {
           ...dropDevelopmentVersions(mergeSchema),
           6: migrateSourceReferences,
+          7: migratePosterLinks,
         },
       },
       entries: {
@@ -156,6 +158,7 @@ export async function createLocalDatabase<Internals, Options>(
         migrationStrategies: {
           ...dropDevelopmentVersions(entrySchema),
           4: migrateSourceReferences,
+          5: migratePosterLinks,
         },
         conflictHandler: libraryConflictHandler(() => database),
       },
@@ -171,6 +174,7 @@ export async function createLocalDatabase<Internals, Options>(
         migrationStrategies: {
           ...dropDevelopmentVersions(issueSchema),
           5: migrateSourceReferences,
+          6: migratePosterLinks,
         },
       },
       settings: { schema: settingsSchema as RxJsonSchema<LocalSettings>, migrationStrategies: {} },

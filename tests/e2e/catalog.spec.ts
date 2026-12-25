@@ -1230,7 +1230,7 @@ test('catalog separates sort field and supported direction and can restore provi
   await page.getByRole('option', { name: 'Newest first', exact: true }).click();
   await expect.poll(() => state.searches.at(-1)?.searchParams.get('order')).toBe('year-desc');
   await sort.click();
-  await page.getByRole('option', { name: 'Provider rating', exact: true }).click();
+  await page.getByRole('option', { name: 'Rating', exact: true }).click();
   await expect.poll(() => state.searches.at(-1)?.searchParams.get('order')).toBe('rating-desc');
   await direction.click();
   await expect(page.getByRole('option', { name: 'Lowest first', exact: true })).toHaveCount(0);

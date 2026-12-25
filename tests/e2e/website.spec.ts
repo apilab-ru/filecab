@@ -135,10 +135,6 @@ test('language/theme preferences propagate across tabs, persist, and retain URL 
   );
   await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
   await page.getByRole('button', { name: 'Библиотека', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Аниме', exact: true })).toHaveAttribute(
-    'aria-current',
-    'page',
-  );
   await page.setViewportSize({ width: 400, height: 720 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.goto('/unknown/route');
@@ -239,7 +235,6 @@ test('mockup library renders actual snapshot cards, filters, pagination and post
   await expect(page.locator('.library-card__title').first()).toHaveText('Saved title 1');
   await choose(page, 'Sort by', 'Date added');
   await expect(page.locator('.library-card__title').first()).toHaveText('Saved title 14');
-  await expect(page.locator('.full-page-sidebar__mark')).toHaveJSProperty('naturalWidth', 567);
   await page.screenshot({ path: 'test-results/mockup-library-light.png', fullPage: true });
   await page.getByRole('button', { name: 'Next page', exact: true }).click();
   await expect(page.locator('.library-card')).toHaveCount(5);

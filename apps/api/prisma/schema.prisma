@@ -76,8 +76,38 @@ model CatalogItem {
   snapshot          Json
   /// Other provider names of the title, for the catalog match job only. Not in the snapshot.
   alternativeTitles String[]           @default([])
+  /// TMDB popularity, or null without a TMDB match. Not in the snapshot.
+  popularity        Float?
+  /// Time of the last successful TMDB detail read, for the 6-month age rule.
+  fetchedAt         DateTime?          @db.Timestamptz(3)
+  /// The provider no longer returns the record. The item stays and is not refreshed.
+  upstreamMissing   Boolean            @default(false)
+  /// TMDB or Kinopoisk says that this stored title is anime. The catalog search leaves it out.
+  isAnime           Boolean            @default(false)
+  /// Time of the last Kinopoisk poster lookup of the poster worker.
+  posterCheckedAt   DateTime?          @db.Timestamptz(3)
+  /// Search columns: copies of the snapshot, written in the same statement as the snapshot by
+  /// catalogItemData. See specs/catalog-spec.md#local-search.
+  year              Int?
+  format            String?
+  genreKeys         String[]           @default([])
+  /// Normalized titles and other names, one on each line. See filecab_search_names (SQL).
+  searchText        String             @default("")
+  /// Sort columns: the first 256 characters of the displayed English and Russian titles
+  /// (filecab_catalog_title, SQL) and the
+  /// average provider rating on a 10-point scale, or null. catalogItemData writes them with the
+  /// snapshot. The SQL migration has one index for each sort order.
+  titleEn           String?
+  titleRu           String?
+  providerRating    Float?
   references        CatalogReference[]
   entries           LibraryEntry[]
+  poster            CatalogPoster?
+
+  /// The SQL migration orders popularity with nulls last and leaves out `isAnime` items.
+  @@index([category, popularity(sort: Desc), id])
+  @@index([searchText(ops: raw("gin_trgm_ops"))], type: Gin)
+  @@index([fetchedAt])
 }
 
 /// Bounded provider search pages, keyed by a canonical effective request hash.
@@ -113,6 +143,7 @@ model CatalogReference {
   catalog    CatalogItem @relation(fields: [catalogId], references: [id], onDelete: Cascade)
 
   @@id([source, externalId])
+  @@index([catalogId])
 }
 
 /// Stable internal genre identity with Russian and English labels.
@@ -185,6 +216,7 @@ model LibraryEntry {
   catalogSnapshotHash String?
 
   @@index([ownerId, deleted])
+  @@index([catalogId])
 }
 
 /// Full server-document history ordered by owner revision, including deletion tombstones.
@@ -398,4 +430,144 @@ model CatalogRefreshJob {
 
   @@index([state, runAfter])
   @@index([provider, createdAt])
+}
+
+/// One stored or claimed poster file. See specs/catalog-posters.md#poster-store.
+model CatalogPoster {
+  catalogId      String      @id @db.Uuid
+  catalog        CatalogItem @relation(fields: [catalogId], references: [id], onDelete: Cascade)
+  /// CatalogPosterState value.
+  state          String
+  claimedUntil   DateTime?   @db.Timestamptz(3)
+  /// Zero until the file is stored. The sum is the store size.
+  byteSize       Int         @default(0)
+  contentType    String?
+  /// TMDB file name of the stored file. The file is out of date when `posterUrl` has another name.
+  sourceFile     String?
+  /// True when a library entry links the catalog item. Pinned files are never evicted.
+  pinned         Boolean     @default(false)
+  /// CatalogPosterOrigin value.
+  origin         String
+  createdAt      DateTime    @default(now()) @db.Timestamptz(3)
+  lastAccessedAt DateTime    @default(now()) @db.Timestamptz(3)
+
+  @@index([pinned, lastAccessedAt])
+  @@index([state, claimedUntil])
+}
+
+/// Durable catalog import or daily update job. CatalogImportJob_active_provider_key (SQL)
+/// allows one queued or running job for each provider.
+model CatalogImportJob {
+  id          String    @id @db.Uuid
+  /// Catalog provider of the job: tmdb or smotret.
+  provider    String
+  /// CatalogImportJobKind value.
+  kind        String
+  /// CatalogImportJobState value.
+  state       String
+  /// CatalogImportPhase value of the current phase.
+  phase       String?
+  /// Position inside the current phase.
+  cursor      String?
+  /// Other durable positions of the job, for example the largest Smotret series ID of the list
+  /// phase. The job owns the shape.
+  progress    Json      @default("{}")
+  /// Partial record of CatalogImportOutcome counts.
+  counts      Json      @default("{}")
+  /// Library entries that received a new snapshot.
+  entries     Int       @default(0)
+  /// How many times the job waited for a provider limit.
+  pauses      Int       @default(0)
+  /// Safe reason of a failed or stopped job.
+  error       String?
+  runAfter    DateTime  @default(now()) @db.Timestamptz(3)
+  lockedUntil DateTime? @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  finishedAt  DateTime? @db.Timestamptz(3)
+
+  @@index([state, runAfter])
+  @@index([provider, createdAt])
+}
+
+/// Queue of provider titles to import, most popular first.
+model CatalogImportEntry {
+  source     String
+  /// Provider ID. A TMDB ID keeps the kind: movie/603 or tv/1399.
+  externalId String
+  /// Category value of the title.
+  category   String
+  popularity Float     @default(0)
+  year       Int?
+  /// CatalogImportEntryState value.
+  state      String
+  /// Added by the daily new-titles phase. It does not count against the growth number.
+  newRelease Boolean   @default(false)
+  /// Time of the last successful detail read.
+  fetchedAt  DateTime? @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@id([source, externalId])
+  @@index([source, state, category, popularity(sort: Desc)])
+}
+
+/// Durable job that adds English descriptions. CatalogEnrichmentJob_active_provider_key (SQL)
+/// allows one queued or running job for each provider.
+model CatalogEnrichmentJob {
+  id          String    @id @db.Uuid
+  /// Catalog provider of the enriched items, smotret.
+  provider    String
+  /// CatalogEnrichmentJobState value.
+  state       String
+  /// The last processed catalog item ID. Items are processed in ID order.
+  cursor      String?   @db.Uuid
+  /// Partial record of CatalogEnrichmentOutcome counts.
+  counts      Json      @default("{}")
+  entries     Int       @default(0)
+  pauses      Int       @default(0)
+  error       String?
+  runAfter    DateTime  @default(now()) @db.Timestamptz(3)
+  lockedUntil DateTime? @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  finishedAt  DateTime? @db.Timestamptz(3)
+
+  @@index([state, runAfter])
+  @@index([provider, createdAt])
+}
+
+/// One scheduled start of a daily job. The primary key lets only one instance start it.
+model CatalogScheduledRun {
+  job       String
+  /// UTC date of the start, YYYY-MM-DD.
+  date      String
+  startedAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([job, date])
+  @@index([job, startedAt])
+}
+
+/// Position that outlives one job, for example the last TMDB changes run or the discover
+/// position of the import queue.
+model CatalogSyncState {
+  key       String    @id
+  lastRunAt DateTime? @db.Timestamptz(3)
+  data      Json      @default("{}")
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+}
+
+/// Stops the requests to one upstream for all instances, for example TMDB image downloads.
+model ProviderPause {
+  provider    String   @id
+  pausedUntil DateTime @db.Timestamptz(3)
+}
+
+/// Kinopoisk requests of one day, up to the reset time of the provider.
+model KinopoiskDayBudget {
+  resetAt        DateTime  @id @db.Timestamptz(3)
+  requestsLimit  Int
+  requestsUsed   Int       @default(0)
+  /// Requests of the poster worker, a part of requestsUsed.
+  posterRequests Int       @default(0)
+  exhausted      Boolean   @default(false)
+  /// When GET /v1.5/token last gave the limit and the reset time.
+  tokenReadAt    DateTime? @db.Timestamptz(3)
 }

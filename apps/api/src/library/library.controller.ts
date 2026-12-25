@@ -75,7 +75,9 @@ function manualSnapshot(): Snapshot {
   return {
     titles: {},
     descriptions: {},
+    descriptionSources: null,
     posterUrl: null,
+    posterUrlRu: null,
     year: null,
     genres: [],
     format: null,

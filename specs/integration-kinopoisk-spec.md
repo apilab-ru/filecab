@@ -14,9 +14,11 @@ Kinopoisk data, use the [library import from CSV](library-import.md).
 - Provider key `kinopoisk`. References use the sources `kinopoisk`, `imdb` and `tmdb`. A TMDB ID is `movie/{id}` for a film and `tv/{id}` for a series.
 - The default origin is `https://api.poiskkino.dev`. The old origin `https://api.kinopoisk.dev` redirects there with HTTP 301.
 - A replacement origin must keep existing identity mappings. Do not use `kinopoiskapiunofficial.tech`.
-- Follow HTTP redirects within the Fetch redirect limit and the request timeout.
+- Follow at most 5 HTTP redirects within the request timeout. Send the API key only to the configured origin and, with HTTPS, to `api.poiskkino.dev` and `api.kinopoisk.dev`. A redirect to another address is a transport failure.
 - Authenticate with the `X-API-KEY` header. Keep the key on the server.
 - The adapter is opt-in: `KINOPOISK_ENABLED` and `KINOPOISK_API_KEY`.
+- Kinopoisk Dev is an optional provider. It is not the default provider of a category. [TMDB](integration-tmdb-spec.md) is the default for films and TV. See [Routing](catalog-spec.md#routing).
+- Stored Kinopoisk items stay. A TMDB import that matches them keeps their Kinopoisk poster and Russian data. See [Match with stored Kinopoisk items](integration-tmdb-spec.md#match-with-stored-kinopoisk-items).
 - Google login needs no Kinopoisk account.
 - The demo plan permits development and home use only: 200 requests a day and pages up to 10. Production use needs a suitable plan.
 
@@ -24,18 +26,20 @@ Kinopoisk data, use the [library import from CSV](library-import.md).
 
 These exceptions override the shared catalog rules for this adapter:
 
-- Each upstream request has a fixed 30-second timeout and a fixed payload limit. Configurable budgets and Retry-After handling are not in scope.
+- Each upstream request has a fixed 30-second timeout and a fixed payload limit. Configurable budgets and Retry-After handling are not in scope. The [day budget](#poster-lookup) is the only exception.
 - Additional TMDB verification, filter-value validation and nested provider DTO validation are not in scope.
 
 ### Operations
 
-| Operation         | Route                                                      | Notes                                                     |
-| ----------------- | ---------------------------------------------------------- | --------------------------------------------------------- |
-| Text search       | `GET /v1.4/movie/search`                                   | `query`, `page`, `limit`. Rejects all filters and orders. |
-| Discovery         | `GET /v1.4/movie`                                          | Page and limit, repeated `type`, `selectFields`, filters  |
-| Ordered discovery | v1.5 cursor endpoint                                       | Opaque `next` cursor and `hasNext`                        |
-| Details           | `GET /v1.4/movie/{id}`                                     | Documents 401, 403 and 404                                |
-| Genre dictionary  | `GET /v1/movie/possible-values-by-field?field=genres.name` | Names only                                                |
+| Operation         | Route                                                      | Notes                                                       |
+| ----------------- | ---------------------------------------------------------- | ----------------------------------------------------------- |
+| Text search       | `GET /v1.4/movie/search`                                   | `query`, `page`, `limit`. Rejects all filters and orders.   |
+| Discovery         | `GET /v1.4/movie`                                          | Page and limit, repeated `type`, `selectFields`, filters    |
+| Ordered discovery | v1.5 cursor endpoint                                       | Opaque `next` cursor and `hasNext`                          |
+| Details           | `GET /v1.4/movie/{id}`                                     | Documents 401, 403 and 404                                  |
+| Genre dictionary  | `GET /v1/movie/possible-values-by-field?field=genres.name` | Names only                                                  |
+| Poster lookup     | `GET /v1.5/movie` with repeated `externalId.tmdb`          | Only the poster worker. See [Poster lookup](#poster-lookup) |
+| Budget status     | `GET /v1.5/token`                                          | Does not use the day limit                                  |
 
 Text search and discovery are separate capabilities. Use only the filters of each
 operation. Enforce the category on every result. Never label mixed results as filtered.
@@ -139,6 +143,40 @@ invent a language parameter or English descriptions. A name without a known lang
 script of its text: Cyrillic is `ru`, Latin is `en`. Keep known titles, references and user
 fields when incoming metadata is missing.
 
+### Poster lookup
+
+The [poster worker](catalog-posters.md#poster-worker) finds Kinopoisk posters for TMDB titles
+in batches. This section defines the request and the day budget.
+
+| Kind  | Request                                                                                                                                                                                                           |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Films | `GET /v1.5/movie?limit=250&type=movie&type=cartoon&type=anime&externalId.tmdb=<id>…&selectFields=id&selectFields=externalId&selectFields=poster&selectFields=type&selectFields=isSeries&notNullFields=poster.url` |
+| TV    | The same request with `type=tv-series&type=animated-series&type=anime`                                                                                                                                            |
+
+- Send at most 250 TMDB IDs in one request. `limit` is 1–250.
+- Send the bare TMDB number in `externalId.tmdb`, without the kind. Films and TV go in separate batches.
+- Use a result only when all these conditions are true:
+  - Its `externalId.tmdb` is in the batch.
+  - Its type matches the category of the batch.
+  - Its poster host is a Kinopoisk image host. See [Poster links](catalog-posters.md#poster-links).
+- A result of type `anime` gives no poster. It marks the TMDB title as anime when these conditions are true. See [Anime rule](integration-tmdb-spec.md#anime-rule).
+  - Its `isSeries` agrees with the category of the batch. A film and a series can have the same TMDB number.
+  - No other result with that TMDB ID has a type of the category. The request returns only records with a poster, so a record without one is not in this check.
+- Validate the query before you send it. A 400 response also uses one request of the day.
+
+Day budget:
+
+| Setting                    | Value                                                                            |
+| -------------------------- | -------------------------------------------------------------------------------- |
+| `KINOPOISK_DAILY_REQUESTS` | Default 200, the demo plan. A paid plan changes only this value.                 |
+| Reset                      | `resetAt` from `GET /v1.5/token`, 21:00 UTC (00:00 Moscow time)                  |
+| Poster share               | `KINOPOISK_POSTER_SHARE`. See [Poster worker](catalog-posters.md#poster-worker). |
+
+- Before the first poster batch of the day, read `GET /v1.5/token`. It returns `requestsLimit`, `requestsRemaining` and `resetAt`. Then count each request.
+- Search and detail requests count against the same day budget.
+- The response 403 with "Превышен дневной лимит!" marks the budget as used up until `resetAt`.
+- Never go around the tariff limits.
+
 ### Failures and quotas
 
 Keep these errors separate: missing or invalid credentials, insufficient access, quota,
@@ -150,7 +188,10 @@ to avoid limits. Keep secrets out of URLs, visible headers, logs and Swagger exa
 Verify the API version before activation. Check text search, discovery, details and the
 genre dictionary separately. Test TV and category enforcement, filter combinations, IMDb
 strings, TMDB scope, incomplete episodes, null posters, genre mapping, filtered
-pagination, authentication failures and locale fallback.
+pagination, authentication failures, a redirect to another host and locale fallback. Test the poster lookup: a result with
+a foreign TMDB ID, a wrong type or a TMDB poster host is not used; an anime result marks only a title
+of its own kind; the budget comes from
+`/v1.5/token`; the 403 day-limit response stops the lookups until `resetAt`.
 
 ## Provider documentation
 

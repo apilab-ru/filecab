@@ -100,7 +100,7 @@ interface ClaimedJob {
 /**
  * Finds catalog data for entries without a catalog item. Each job uses one provider, and jobs
  * take turns by batch, so a paused or failed provider does not stop another provider. Only
- * exact matches link: a resolved reference, or exactly one search result with the same title
+ * exact matches link: a stored or resolved reference, or exactly one search result with the same title
  * (and year, when the entry has one). Linking uses the ordinary catalog association with its
  * version and claim checks. Several instances can run; claims never overlap.
  */
@@ -333,17 +333,30 @@ export class CatalogMatchRunner implements OnApplicationBootstrap, OnModuleDestr
 
     if (entry.deleted || entry.catalogId) return result(CatalogMatchOutcome.Skipped);
 
-    const provider = CATALOG_DEFAULT_PROVIDERS[entry.category];
+    const { providers } = this.catalog.capabilities();
+    const own = providers.find((candidate) => candidate.provider === job.provider);
 
     // The category changed after the entry joined, so another provider job is responsible.
-    if (provider !== job.provider) return result(CatalogMatchOutcome.Skipped);
+    if (own && !own.categories.includes(entry.category)) return result(CatalogMatchOutcome.Skipped);
 
-    const capability = this.catalog
-      .capabilities()
-      .providers.find((candidate) => candidate.provider === provider);
+    const stored = await this.storedRecords(entry);
+
+    if (stored.length > 1) return result(CatalogMatchOutcome.Ambiguous);
+
+    if (stored[0]) return result(await this.link(job.ownerId, entry, stored[0]));
+
+    // The default provider can change while a job waits. The job keeps its enabled provider.
+    const capability =
+      own ??
+      providers.find(
+        (candidate) =>
+          candidate.provider === CATALOG_DEFAULT_PROVIDERS[entry.category] &&
+          candidate.categories.includes(entry.category),
+      );
 
     if (!capability) return result(CatalogMatchOutcome.Failed);
 
+    const { provider } = capability;
     let record: CatalogRecord | null = null;
 
     // A reference identifies the title exactly. Unknown references fall back to the title.
@@ -352,7 +365,12 @@ export class CatalogMatchRunner implements OnApplicationBootstrap, OnModuleDestr
 
       try {
         record = await this.provider(job, provider, () =>
-          this.catalog.resolveReference(reference.source, reference.id, titleLocale(title)),
+          this.catalog.resolveReference(
+            reference.source,
+            reference.id,
+            titleLocale(title),
+            provider,
+          ),
         );
         break;
       } catch (error) {
@@ -401,6 +419,33 @@ export class CatalogMatchRunner implements OnApplicationBootstrap, OnModuleDestr
     }
 
     return result(await this.link(job.ownerId, entry, record));
+  }
+
+  /**
+   * Returns the stored catalog items of the entry category that own a reference of the entry.
+   * This also links references that no enabled provider can resolve.
+   */
+  private async storedRecords(entry: ServerEntry): Promise<CatalogRecord[]> {
+    const { references } = entry.snapshot;
+
+    if (!references.length) return [];
+
+    const rows = await this.database.catalogReference.findMany({
+      where: {
+        OR: references.map(({ source, id }) => ({ source, externalId: id })),
+        catalog: { category: entry.category },
+      },
+      include: { catalog: true },
+    });
+    const items = new Map(rows.map(({ catalog }) => [catalog.id, catalog]));
+
+    return [...items.values()].map((item) => ({
+      schemaVersion: 1,
+      catalogId: item.id,
+      category: item.category as CatalogRecord['category'],
+      granularity: item.granularity as CatalogRecord['granularity'],
+      snapshot: item.snapshot as unknown as CatalogRecord['snapshot'],
+    }));
   }
 
   /** Calls a provider, converts limits to a pause and keeps the pace. */

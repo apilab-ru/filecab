@@ -24,7 +24,7 @@ import { CATALOG_FILTER_FIELDS, useCatalogRoute } from '../../hooks/use-catalog-
 import { usePageSizeOptions } from '../../hooks/use-page-sizes';
 import { useMobileLayout } from '../../hooks/use-mobile-layout';
 import { useOnline } from '../../hooks/use-online';
-import { allowedCatalogOptions } from '../../domain/catalog-order';
+import { allowedCatalogOptions, catalogFilterKeys } from '../../domain/catalog-order';
 import { CATALOG_COLUMNS, FORMATS, type CatalogPageProps } from './model-catalog-page';
 import './catalog-page.scss';
 
@@ -105,24 +105,25 @@ export function CatalogPage({ category }: CatalogPageProps) {
     if (unsupported.length) route.apply(Object.fromEntries(unsupported.map((key) => [key, ''])));
   }, [unsupported.join()]);
 
-  const filters = CATALOG_FILTER_FIELDS.filter((key) =>
-    search.capability?.filters.includes(key),
-  ).map((key): BrowserFilter => {
-    const label = t(`catalogFilter_${key}`, { defaultValue: key });
-    const options = [
-      { value: '', label },
-      ...FORMATS[category].map((value) => ({ value, label: value })),
-    ];
+  const advertised = catalogFilterKeys(search.capability?.filters ?? []);
+  const filters = CATALOG_FILTER_FIELDS.filter((key) => advertised.includes(key)).map(
+    (key): BrowserFilter => {
+      const label = t(`catalogFilter_${key}`, { defaultValue: key });
+      const options = [
+        { value: '', label },
+        ...FORMATS[category].map((value) => ({ value, label: value })),
+      ];
 
-    return {
-      key,
-      label,
-      value: route.value(key),
-      disabled: !allowed.filters.includes(key),
-      onChange: (value) => route.update(key, value ?? ''),
-      options: key === 'year' ? undefined : options,
-    };
-  });
+      return {
+        key,
+        label,
+        value: route.value(key),
+        disabled: !allowed.filters.includes(key),
+        onChange: (value) => route.update(key, value ?? ''),
+        options: key === 'year' ? undefined : options,
+      };
+    },
+  );
   const active = filters.filter((filter) => filter.value);
 
   const columns = CATALOG_COLUMNS.map(({ key, label }): TitleColumn => ({

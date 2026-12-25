@@ -2,6 +2,7 @@ import {
   Category,
   PublicLibrarySort,
   Status,
+  type PosterLinks,
   type PublicLibraryList,
   type PublicLibrarySummary,
 } from '@filecab/contracts';
@@ -40,7 +41,7 @@ interface SummaryRow {
   anime: number;
   films: number;
   tv: number;
-  posters: string[];
+  posters: PosterLinks[];
   watching: PublicLibrarySummary['watching'];
 }
 
@@ -79,15 +80,28 @@ export async function readPublicLibraries(
       l."anime",
       l."films",
       l."tv",
-      ARRAY(
-        SELECT COALESCE(e."document" -> 'snapshot', c."snapshot") ->> 'posterUrl'
-        FROM "LibraryEntry" e
-        LEFT JOIN "CatalogItem" c ON c."id" = e."catalogId"
-        WHERE e."ownerId" = l."id"
-          AND ${SHARED_ENTRY}
-          AND COALESCE(e."document" -> 'snapshot', c."snapshot") ->> 'posterUrl' IS NOT NULL
-        ORDER BY ${LATEST_ENTRY}
-        LIMIT ${POSTER_LIMIT}
+      (
+        SELECT COALESCE(
+          jsonb_agg(
+            jsonb_build_object('posterUrl', p."posterUrl", 'posterUrlRu', p."posterUrlRu")
+            ORDER BY p."position"
+          ),
+          '[]'
+        )
+        FROM (
+          SELECT
+            s."snapshot" ->> 'posterUrl' AS "posterUrl",
+            s."snapshot" ->> 'posterUrlRu' AS "posterUrlRu",
+            row_number() OVER (ORDER BY ${LATEST_ENTRY}) AS "position"
+          FROM "LibraryEntry" e
+          LEFT JOIN "CatalogItem" c ON c."id" = e."catalogId"
+          CROSS JOIN LATERAL (SELECT COALESCE(e."document" -> 'snapshot', c."snapshot")) AS s("snapshot")
+          WHERE e."ownerId" = l."id"
+            AND ${SHARED_ENTRY}
+            AND COALESCE(s."snapshot" ->> 'posterUrl', s."snapshot" ->> 'posterUrlRu') IS NOT NULL
+          ORDER BY "position"
+          LIMIT ${POSTER_LIMIT}
+        ) AS p
       ) AS "posters",
       (
         SELECT jsonb_build_object(

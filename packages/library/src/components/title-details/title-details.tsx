@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { useInterfacePreferences } from '../../hooks/use-interface-preferences';
 import { useGenreLabel } from '../../hooks/use-genre-label';
 import { isViewingUrl } from '../../domain/entry-form';
+import { descriptionSourceFor } from '../../domain/description-source';
+import { DescriptionSource } from '../description-source/description-source';
 import type { TitleDetailsProps } from './model-title-details';
 import './title-details.scss';
 
@@ -22,6 +24,7 @@ export function TitleDetails({
   const { locale } = useInterfacePreferences();
   const labelOf = useGenreLabel();
   const description = descriptionFor(snapshot, locale, comment, t('noDescription'));
+  const descriptionSource = descriptionSourceFor(snapshot, description);
   const link = sources[0]?.originalUrl;
   const metadata = [
     snapshot.year,
@@ -60,6 +63,7 @@ export function TitleDetails({
       <p className={`title-details__text title-details__text--${description.origin}`}>
         {description.text}
       </p>
+      <DescriptionSource source={descriptionSource} />
       {link && (
         <>
           <p className="title-details__label">{t('ViewingLink')}</p>

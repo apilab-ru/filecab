@@ -1,8 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import type { CatalogCacheClearResponse } from '@filecab/contracts';
+import { CatalogProvider, type CatalogCacheClearResponse } from '@filecab/contracts';
 import { IsIn, IsOptional } from 'class-validator';
 
-export const CATALOG_CACHE_PROVIDERS = ['smotret', 'kinopoisk'] as const;
+export const CATALOG_CACHE_PROVIDERS = Object.values(CatalogProvider);
 
 /** Validates the optional provider of a cache clear. Without it, all providers are cleared. */
 export class CatalogCacheClearQueryDto {

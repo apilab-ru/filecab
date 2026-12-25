@@ -6,7 +6,7 @@ const SLOW_REQUEST_MS = 3000;
 
 const HTTP_METHODS = new Set(['GET', 'HEAD', 'OPTIONS', 'POST', 'PUT', 'PATCH', 'DELETE']);
 
-type RequestPart = 'postgres' | 'smotret' | 'kinopoisk' | 'shikimori' | 'google';
+type RequestPart = 'postgres' | 'smotret' | 'tmdb' | 'kinopoisk' | 'shikimori' | 'google';
 
 /** Records only operational fields and, for slow requests, a safe timing breakdown. */
 export interface RequestDiagnostic {
@@ -106,6 +106,7 @@ export function observeRequest(
       const timingMs = {
         postgres: Math.round(timing.parts.get('postgres')?.read(now) ?? 0),
         smotret: Math.round(timing.parts.get('smotret')?.read(now) ?? 0),
+        tmdb: Math.round(timing.parts.get('tmdb')?.read(now) ?? 0),
         kinopoisk: Math.round(timing.parts.get('kinopoisk')?.read(now) ?? 0),
         shikimori: Math.round(timing.parts.get('shikimori')?.read(now) ?? 0),
         google: Math.round(timing.parts.get('google')?.read(now) ?? 0),
