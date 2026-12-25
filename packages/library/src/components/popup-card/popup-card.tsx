@@ -13,6 +13,7 @@ import { useInterfacePreferences } from '../../hooks/use-interface-preferences';
 import { useWorkspace } from '../../hooks/use-workspace';
 import type { PopupCardProps } from './model-popup-card';
 import './popup-card.scss';
+import { usePosterSource } from '../../poster/use-poster-source';
 
 /**
  * Shows one title in the popup. A saved entry changes status, rating and progress directly.
@@ -30,11 +31,11 @@ export function PopupCard({ record, row: givenRow, link }: PopupCardProps) {
   const row = givenRow ?? saved;
   const entry = row?.entry;
   const changes = useEntryUpdate(entry);
-  const [failedPoster, setFailedPoster] = useState<string | null>(null);
   const [details, setDetails] = useState(false);
   const detailsId = useId();
   const detailsToggle = useRef<HTMLButtonElement>(null);
   const snapshot = entry?.snapshot ?? record?.snapshot;
+  const poster = usePosterSource(snapshot);
 
   if (!snapshot) return null;
 
@@ -79,14 +80,15 @@ export function PopupCard({ record, row: givenRow, link }: PopupCardProps) {
           title={pickTitle}
           onClick={pick}
         >
-          {snapshot.posterUrl && failedPoster !== snapshot.posterUrl ? (
+          {poster.src ? (
             <img
+              key={poster.imageKey}
               className="popup-card__poster"
-              src={snapshot.posterUrl}
+              src={poster.src}
               alt=""
               loading="lazy"
               referrerPolicy="no-referrer"
-              onError={() => setFailedPoster(snapshot.posterUrl)}
+              onError={poster.onError}
             />
           ) : (
             <span className="popup-card__poster popup-card__poster--empty">

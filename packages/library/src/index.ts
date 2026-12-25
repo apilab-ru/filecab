@@ -54,6 +54,7 @@ export { PageCaptureView } from './components/page-capture-view/page-capture-vie
 export { PageReadStatus, type PageReadResult } from './models/page-read';
 export { PUBLIC_LIBRARY_SETTINGS_ANCHOR } from './models/settings-anchor';
 export { SettingsPage } from './pages/settings-page/settings-page';
+export { TmdbAttribution } from './components/tmdb-attribution/tmdb-attribution';
 
 export { useTranslation } from 'react-i18next';
 export { WorkspaceProvider } from './providers/workspace-provider/workspace-provider';
@@ -75,3 +76,4 @@ export type { ListSyncRepository, ListSyncSend } from './models/list-sync';
 export { createListSyncRepository } from './domain/create-list-sync-repository';
 export { downloadJsonFile } from './domain/download-json-file';
 export { categoryCounts } from './domain/category-counts';
+export { usePosterSource } from './poster/use-poster-source';

@@ -13,6 +13,8 @@ export const EN = {
   catalogEmpty: 'No catalog titles found.',
   catalogStale: 'Cached results from {{date}}.',
   catalogLimited: 'The provider scan limit was reached. More results may exist.',
+  catalogUpstreamUnavailable:
+    'The catalog provider is not available now. Only local results are shown.',
   catalogSaved: 'Saved',
   catalogIdentityConflict:
     'Saved identities or categories conflict. Review the entries before continuing.',
@@ -376,6 +378,9 @@ export const EN = {
   episodeTotalUnknown: 'Episode total unknown',
   details: 'Details',
   noDescription: 'No description.',
+  descriptionSourceWikipedia: 'Description: Wikipedia, CC BY-SA',
+  descriptionSourceMachineTranslation: 'Machine translation',
+  tmdbNotice: 'This product uses the TMDB API but is not endorsed or certified by TMDB.',
   personalNote: 'Your note',
   filterByGenre: 'Filter by genre: {{genre}}',
   ViewingLink: 'Viewing link',

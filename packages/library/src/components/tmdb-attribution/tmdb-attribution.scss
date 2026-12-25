@@ -1,0 +1,17 @@
+.tmdb-attribution {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  color: var(--fc-muted);
+  font-size: 13px;
+
+  &__logo {
+    height: 12px;
+    width: auto;
+  }
+
+  &__notice {
+    margin: 0;
+  }
+}

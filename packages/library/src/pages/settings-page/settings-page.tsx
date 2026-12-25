@@ -9,6 +9,7 @@ import { CatalogMatchSettings } from '../../components/catalog-match-settings/ca
 import { PublicLibrarySettings } from '../../components/public-library-settings/public-library-settings';
 import { ListSyncSettings } from '../../components/list-sync-settings/list-sync-settings';
 import { AccountDeletionSettings } from '../../components/account-deletion-settings/account-deletion-settings';
+import { TmdbAttribution } from '../../components/tmdb-attribution/tmdb-attribution';
 import '../../styles/interface-controls.scss';
 import './settings-page.scss';
 
@@ -175,5 +176,10 @@ export function SettingsPage() {
         <Fragment key="theme">{themeCard}</Fragment>,
       ];
 
-  return <div className="settings-content">{groups}</div>;
+  return (
+    <div className="settings-content">
+      {groups}
+      <TmdbAttribution />
+    </div>
+  );
 }

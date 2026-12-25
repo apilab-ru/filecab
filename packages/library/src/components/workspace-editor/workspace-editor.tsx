@@ -24,6 +24,7 @@ import { retainedFields } from '../../domain/catalog-selection';
 import { isViewingUrl, progressChange, statusChange } from '../../domain/entry-form';
 import { MERGE_FIELD_LABELS, type WorkspaceEditorProps } from './model-workspace-editor';
 import './workspace-editor.scss';
+import { usePosterSource } from '../../poster/use-poster-source';
 
 /** Returns the host name of a link without `www.`, or null for an invalid link. */
 function sourceHost(link: string): string | null {
@@ -186,9 +187,7 @@ export function WorkspaceEditor({ draft, fullScreen = false }: WorkspaceEditorPr
 
   const total = snapshot?.episodeCount || null;
   const [commentOpen, setCommentOpen] = useState(Boolean(values.fields.comment));
-  const [failedPoster, setFailedPoster] = useState<string | null>(null);
-  const posterUrl =
-    snapshot?.posterUrl && snapshot.posterUrl !== failedPoster ? snapshot.posterUrl : null;
+  const poster = usePosterSource(snapshot);
   const source = draft.link ?? values.link;
   const host = source && isViewingUrl(source) ? sourceHost(source) : null;
   const year = snapshot?.year ?? null;
@@ -303,13 +302,14 @@ export function WorkspaceEditor({ draft, fullScreen = false }: WorkspaceEditorPr
         <div className="workspace-editor__body">
           <div className="workspace-editor__heading">
             <div className="workspace-editor__poster">
-              {posterUrl ? (
+              {poster.src ? (
                 <img
+                  key={poster.imageKey}
                   className="workspace-editor__poster-image"
-                  src={posterUrl}
+                  src={poster.src}
                   alt=""
                   referrerPolicy="no-referrer"
-                  onError={() => setFailedPoster(posterUrl)}
+                  onError={poster.onError}
                 />
               ) : (
                 <span className="workspace-editor__poster-empty">

@@ -1,7 +1,7 @@
 import './home-footer.scss';
 
 import { Link } from 'react-router-dom';
-import { useInterfacePreferences, useTranslation } from '@filecab/library';
+import { TmdbAttribution, useInterfacePreferences, useTranslation } from '@filecab/library';
 import { FILECAB_ICON_URL, Icon, IconName, Select } from '@filecab/ui';
 import { SETTINGS_PATH, SHARE_ANCHOR, WEB_LIBRARY_PATH } from '../../models/home-links';
 import { LANGUAGE_OPTIONS } from './model-home-footer';
@@ -46,6 +46,7 @@ export function HomeFooter() {
             options={LANGUAGE_OPTIONS}
           />
         </span>
+        <TmdbAttribution />
       </div>
     </footer>
   );

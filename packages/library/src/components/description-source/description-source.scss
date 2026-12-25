@@ -1,0 +1,10 @@
+.description-source {
+  margin: 6px 0 0;
+  color: var(--fc-muted);
+  font-size: 12px;
+
+  &__link {
+    color: inherit;
+    text-decoration: underline;
+  }
+}
