@@ -8,7 +8,11 @@ const QUOTA_WAIT_MS = 6 * 60 * 60 * 1000;
 const PROVIDER_WAIT_MS = 5 * 60 * 1000;
 
 /** Waits after each provider request, so background jobs stay far below provider limits. */
-export const PROVIDER_PACE_MS: Readonly<Record<string, number>> = { kinopoisk: 1200, smotret: 300 };
+export const PROVIDER_PACE_MS: Readonly<Record<string, number>> = {
+  kinopoisk: 1200,
+  smotret: 300,
+  tmdb: 50,
+};
 
 /** After this many waits for a provider, a background catalog job fails. */
 export const MAX_PROVIDER_PAUSES = 40;

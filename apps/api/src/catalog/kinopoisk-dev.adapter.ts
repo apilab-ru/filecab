@@ -6,6 +6,9 @@ import {
   Granularity,
   Locale,
   descriptionsFrom,
+  isTmdbImageUrl,
+  referenceKey,
+  russianPosterUrl,
   titlesFrom,
   type CatalogRecord,
   type CatalogSearchRequest,
@@ -14,21 +17,33 @@ import {
   type ProviderReference,
   type Snapshot,
 } from '@filecab/contracts';
+import * as Sentry from '@sentry/nestjs';
 import { plainToInstance } from 'class-transformer';
-import { validateSync, type ValidationError } from 'class-validator';
+import { validateSync } from 'class-validator';
 import { ApiException } from '../http/api-error';
+import { readLimitedBody } from '../http/read-limited-body';
 import { alternativeTitlesFrom } from './alternative-titles';
+import { fetchKinopoisk } from './kinopoisk-fetch';
 import { CatalogIdentityService } from './catalog-identity.service';
+import { isDayLimitBody, type KinopoiskDayBudget } from './kinopoisk-day-budget';
+import { isIdentityConflict, reportRecordFailure } from './catalog-record-report';
 import type { CatalogSearchAdapter } from './catalog-search.service';
 import {
   KinopoiskMovieDto,
   KinopoiskMoviesResponseDto,
   KinopoiskCursorResponseDto,
 } from './kinopoisk-dev.dto';
+import { normalizeTmdbImageUrl } from './tmdb.normalization';
+import { validationFields } from './validation-fields';
 
 const TYPES: Record<Category.Films | Category.Tv, readonly string[]> = {
   [Category.Films]: ['movie', 'cartoon'],
   [Category.Tv]: ['tv-series', 'animated-series'],
+};
+
+const GRANULARITIES: Record<Category.Films | Category.Tv, Granularity> = {
+  [Category.Films]: Granularity.Film,
+  [Category.Tv]: Granularity.Series,
 };
 
 const FORMATS: Record<string, Format> = {
@@ -58,19 +73,11 @@ const KINOPOISK_UPSTREAM_PAGE_SIZE = 50;
 
 const KINOPOISK_MAX_SCAN_PAGES = 20;
 
-/** Extracts bounded schema field paths without retaining response values or targets. */
-function validationFields(errors: ValidationError[], prefix = ''): string[] {
-  return errors
-    .flatMap((error) => {
-      const path = `${prefix}${error.property ?? 'response'}`;
-
-      return [
-        ...(error.constraints ? [path] : []),
-        ...validationFields(error.children ?? [], `${path}.`),
-      ];
-    })
-    .slice(0, 10);
-}
+/**
+ * A search reads at most this many more upstream pages to replace records with an identity
+ * conflict. The day limit of Kinopoisk is small.
+ */
+const KINOPOISK_MAX_REPLACEMENT_PAGES = 3;
 
 /** The schema diagnostic keeps at most this many characters of the rejected response. */
 const RESPONSE_EXCERPT_LENGTH = 2000;
@@ -144,6 +151,17 @@ function providerRating(value: number | null | undefined, source: string, retrie
   return [{ value, scale: 10, provenance: { source, retrievedAt, verified: true } }];
 }
 
+/**
+ * Returns a safe HTTPS poster link, or null. Kinopoisk also gives TMDB images in other sizes. Such
+ * a link gets the size that the poster service accepts.
+ */
+function posterUrlOf(url: unknown): string | null {
+  if (typeof url !== 'string' || !URL.canParse(url) || new URL(url).protocol !== 'https:')
+    return null;
+
+  return isTmdbImageUrl(url) ? normalizeTmdbImageUrl(url) : url;
+}
+
 /** Normalizes one classified provider movie without guessing title language or season totals. */
 function normalizeMovie(
   movie: KinopoiskMovieDto,
@@ -160,7 +178,7 @@ function normalizeMovie(
     })),
     { text: movie.alternativeName ?? '', language: 'und' },
   ]);
-  const granularity = category === Category.Films ? Granularity.Film : Granularity.Series;
+  const granularity = GRANULARITIES[category];
   const references: ProviderReference[] = [{ source: 'kinopoisk', id: String(movie.id) }];
 
   if (/^tt\d+$/.test(movie.externalId?.imdb ?? ''))
@@ -170,15 +188,13 @@ function normalizeMovie(
   if (Number.isSafeInteger(movie.externalId?.tmdb) && movie.externalId!.tmdb! > 0)
     references.push({ source: 'tmdb', id: `${TMDB_KINDS[category]}/${movie.externalId!.tmdb}` });
 
+  const poster = posterUrlOf(movie.poster?.url);
   const snapshot: Snapshot = {
     titles,
     descriptions: descriptionsFrom([{ text: movie.description ?? '' }]),
-    posterUrl:
-      typeof movie.poster?.url === 'string' &&
-      URL.canParse(movie.poster.url) &&
-      new URL(movie.poster.url).protocol === 'https:'
-        ? movie.poster.url
-        : null,
+    descriptionSources: null,
+    posterUrl: poster,
+    posterUrlRu: russianPosterUrl(poster),
     year:
       typeof movie.year === 'number' && Number.isSafeInteger(movie.year) && movie.year > 0
         ? movie.year
@@ -241,6 +257,7 @@ export class KinopoiskDevAdapter implements CatalogSearchAdapter {
     private readonly apiKey: string,
     private readonly identity: CatalogIdentityService,
     private readonly fetcher: typeof fetch = fetch,
+    private readonly budget?: Pick<KinopoiskDayBudget, 'countRequest' | 'markExhausted'>,
   ) {}
 
   /** Searches text or performs documented structured discovery with category enforcement. */
@@ -307,7 +324,12 @@ export class KinopoiskDevAdapter implements CatalogSearchAdapter {
       }
     }
 
-    const eligible = new Map<number, KinopoiskMovieDto>();
+    const seen = new Set<number>();
+    const records: CatalogRecord[] = [];
+    let pending: KinopoiskMovieDto[] = [];
+    // Only stored records count, so a record with a conflict takes no place on a page.
+    let accepted = 0;
+    let replacementPages = 0;
     const start = (request.page - 1) * request.pageSize;
     const end = start + request.pageSize;
     let exhausted = false;
@@ -368,27 +390,27 @@ export class KinopoiskDevAdapter implements CatalogSearchAdapter {
       }
 
       for (const movie of docs) {
-        if (this.matchesCategory(movie, category) && !eligible.has(movie.id))
-          eligible.set(movie.id, movie);
+        if (!this.matchesCategory(movie, category) || seen.has(movie.id)) continue;
+
+        seen.add(movie.id);
+        pending.push(movie);
       }
 
-      if (eligible.size > end || exhausted) break;
+      // Nothing is stored before the scan has enough candidates.
+      if (seen.size <= end && !exhausted && page < KINOPOISK_MAX_SCAN_PAGES) continue;
+
+      const stored = await this.storeCandidates(pending, category, accepted, start, end);
+      records.push(...stored.records);
+      accepted = stored.accepted;
+      pending = [];
+
+      if (accepted > end || exhausted || replacementPages === KINOPOISK_MAX_REPLACEMENT_PAGES)
+        break;
+
+      replacementPages += 1;
     }
 
-    const hasMore = eligible.size > end;
-    const records: CatalogRecord[] = [];
-
-    for (const movie of [...eligible.values()].slice(start, end)) {
-      const normalized = normalizeMovie(movie, category, new Date().toISOString());
-      records.push(
-        await this.identity.observe(
-          normalized.category,
-          normalized.granularity,
-          normalized.snapshot,
-          normalized.alternativeTitles,
-        ),
-      );
-    }
+    const hasMore = accepted > end;
 
     return {
       schemaVersion: 1,
@@ -398,6 +420,51 @@ export class KinopoiskDevAdapter implements CatalogSearchAdapter {
       hasMore,
       ...(!hasMore && !exhausted ? { limitation: 'lookahead-exhausted' as const } : {}),
     };
+  }
+
+  /**
+   * Stores the candidates in their order until the page and the record after it are accepted.
+   * Returns the records of the display page and the new number of accepted records.
+   */
+  private async storeCandidates(
+    candidates: KinopoiskMovieDto[],
+    category: Category.Films | Category.Tv,
+    acceptedBefore: number,
+    start: number,
+    end: number,
+  ): Promise<{ records: CatalogRecord[]; accepted: number }> {
+    // The Kinopoisk reference selects the item, so a stored record of this kind has no conflict.
+    // Outside the display page, it needs no write.
+    const known = await this.identity.storedIds(
+      'kinopoisk',
+      candidates.map(({ id }) => String(id)),
+      { category, granularity: GRANULARITIES[category] },
+    );
+    const records: CatalogRecord[] = [];
+    let accepted = acceptedBefore;
+
+    for (const movie of candidates) {
+      if (accepted > end) break;
+
+      const inPage = accepted >= start && accepted < end;
+
+      if (!inPage && known.has(String(movie.id))) {
+        accepted += 1;
+        continue;
+      }
+
+      try {
+        const record = await this.store(normalizeMovie(movie, category, new Date().toISOString()));
+        accepted += 1;
+
+        if (inPage) records.push(record);
+      } catch (error) {
+        // `store` reports the conflict. The other results stay usable.
+        if (!isIdentityConflict(error)) throw error;
+      }
+    }
+
+    return { records, accepted };
   }
 
   /** Resolves exact KinoPoisk, IMDb or TMDB references without converting HD IDs. */
@@ -426,12 +493,59 @@ export class KinopoiskDevAdapter implements CatalogSearchAdapter {
 
     const normalized = normalizeMovie(movie, category, new Date().toISOString());
 
-    return this.identity.observe(
-      normalized.category,
-      normalized.granularity,
-      normalized.snapshot,
-      normalized.alternativeTitles,
-    );
+    const record = await this.store(normalized);
+
+    // The Kinopoisk item is refreshed, but the requested ID names another catalog item.
+    if (!record.snapshot.references.some((known) => known.source === source && known.id === id))
+      throw new ApiException(409, ApiErrorCode.Conflict, 'Catalog references conflict');
+
+    return record;
+  }
+
+  /**
+   * Stores a record through the identity service. The Kinopoisk reference selects the item. An
+   * IMDb or TMDB reference that another item owns is left out and reported, as a conflict is.
+   */
+  private async store({
+    category,
+    granularity,
+    snapshot,
+    alternativeTitles,
+  }: ReturnType<typeof normalizeMovie>): Promise<CatalogRecord> {
+    const id = snapshot.references[0]!.id;
+
+    try {
+      const record = await this.identity.observe(
+        category,
+        granularity,
+        snapshot,
+        alternativeTitles,
+        { primarySource: 'kinopoisk', keepNames: true },
+      );
+      const stored = new Set(record.snapshot.references.map(referenceKey));
+      const foreign = snapshot.references.filter(
+        (reference) => !stored.has(referenceKey(reference)),
+      );
+
+      if (foreign.length)
+        reportRecordFailure(
+          'kinopoisk',
+          id,
+          'catalog-reference-conflict',
+          new ApiException(
+            409,
+            ApiErrorCode.Conflict,
+            `Another catalog item has the reference ${foreign.map((item) => `${item.source}:${item.id}`).join(', ')}`,
+          ),
+        );
+
+      return record;
+    } catch (error) {
+      if (isIdentityConflict(error))
+        reportRecordFailure('kinopoisk', id, 'catalog-identity-conflict', error);
+
+      throw error;
+    }
   }
 
   /** Reads one provider detail and persists its stable verified identity. */
@@ -579,6 +693,15 @@ export class KinopoiskDevAdapter implements CatalogSearchAdapter {
     return measureRequestPart('kinopoisk', () => this.fetchJson(path));
   }
 
+  /** Updates the shared day budget. A failure does not stop a search or detail request. */
+  private async account(update: () => Promise<void> | undefined): Promise<void> {
+    try {
+      await update();
+    } catch (error) {
+      Sentry.captureException(error);
+    }
+  }
+
   private async fetchJson(path: string): Promise<unknown> {
     const started = performance.now();
     const url = new URL(path, this.origin);
@@ -615,12 +738,10 @@ export class KinopoiskDevAdapter implements CatalogSearchAdapter {
       );
     let response: Response;
 
+    await this.account(() => this.budget?.countRequest());
+
     try {
-      response = await this.fetcher(url, {
-        headers: { accept: 'application/json', 'X-API-KEY': this.apiKey },
-        redirect: 'follow',
-        signal: AbortSignal.timeout(30_000),
-      });
+      response = await fetchKinopoisk(this.fetcher, url, this.apiKey, AbortSignal.timeout(30_000));
     } catch (error) {
       const cause = error instanceof Error ? error.cause : undefined;
       const code =
@@ -652,7 +773,12 @@ export class KinopoiskDevAdapter implements CatalogSearchAdapter {
     }
 
     if (!response.ok) {
-      await response.body?.cancel();
+      if (response.status === 403) {
+        const reason = await readLimitedBody(response, 10_000).catch(() => null);
+
+        if (reason && isDayLimitBody(reason.toString('utf8')))
+          await this.account(() => this.budget?.markExhausted());
+      } else await response.body?.cancel();
 
       if (response.status === 404)
         throw failure(

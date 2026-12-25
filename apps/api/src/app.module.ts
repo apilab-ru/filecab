@@ -4,27 +4,35 @@ import { PAGE_RULES } from '@filecab/contracts';
 import { ReplicationController } from './library/replication.controller';
 import { LibraryController, LibraryInputGuard } from './library/library.controller';
 import { LibraryMutationService } from './library/mutation.service';
-import { LibraryPreviewSigner } from './library/preview';
 import { Module, type DynamicModule } from '@nestjs/common';
 import type { ApiEnvironment } from './config/environment';
 import { AuthController } from './auth/auth.controller';
 import { AuthService } from './auth/auth.service';
-import { AuthGuard } from './auth/auth.guard';
-import { AUTH_ENVIRONMENT, GOOGLE_IDENTITY } from './auth/credentials';
-import { GoogleOAuthProvider, type GoogleIdentityProvider } from './auth/google';
+import type { GoogleIdentityProvider } from './auth/google';
+import { CoreModule } from './core/core.module';
+import { CatalogEnrichmentModule } from './catalog-enrichment/catalog-enrichment.module';
+import {
+  DEFAULT_CATALOG_ENRICHMENT_OPTIONS,
+  type CatalogEnrichmentOptions,
+} from './catalog-enrichment/catalog-enrichment-options';
+import { CatalogImportModule } from './catalog-import/catalog-import.module';
+import {
+  DEFAULT_CATALOG_IMPORT_OPTIONS,
+  type CatalogImportOptions,
+} from './catalog-import/catalog-import-options';
+import { CatalogPosterModule } from './catalog-poster/catalog-poster.module';
+import {
+  DEFAULT_CATALOG_POSTER_OPTIONS,
+  type CatalogPosterOptions,
+} from './catalog-poster/catalog-poster-options';
+import { CatalogSearchModule } from './catalog-search/catalog-search.module';
 import { HealthController } from './health/health.controller';
 import { DATABASE_READINESS, PostgresReadiness, type DatabaseReadiness } from './health/readiness';
 import { CatalogController } from './catalog/catalog.controller';
-import { CatalogIdentityService } from './catalog/catalog-identity.service';
 import { CATALOG_DEFAULT_PROVIDERS, CatalogSearchService } from './catalog/catalog-search.service';
-import { CatalogCacheService } from './catalog/catalog-cache.service';
 import { CatalogGenreAdminController } from './catalog/catalog-genre-admin.controller';
 import { CatalogGenreService } from './catalog/catalog-genre.service';
-import { SmotretAnimeAdapter } from './catalog/smotret-anime.adapter';
-import { KinopoiskDevAdapter } from './catalog/kinopoisk-dev.adapter';
-import { CatalogGenreResolver } from './catalog/catalog-genre-resolver';
 import { CatalogCacheAdminController } from './catalog/catalog-cache-admin.controller';
-import { CatalogOperatorGuard } from './catalog/catalog-operator';
 import { PageRulesController } from './page-rules/page-rules.controller';
 import { SERVED_PAGE_RULES, servePageRules } from './page-rules/served-page-rules';
 import { ListSyncController } from './list-sync/list-sync.controller';
@@ -63,6 +71,13 @@ export interface CatalogMatchOptions {
 export interface CatalogRefreshOptions {
   pollMs: number | null;
   pace?: (provider: string) => number;
+}
+
+/** Configures the modules of the catalog import features. Absent options keep the defaults. */
+export interface CatalogModuleOptions {
+  import?: CatalogImportOptions;
+  poster?: CatalogPosterOptions;
+  enrichment?: CatalogEnrichmentOptions;
 }
 
 /** Polls for catalog data jobs every 5 seconds by default. */
@@ -122,6 +137,7 @@ export class AppModule {
     listSync: ListSyncOptions = { pollMs: LIST_SYNC_POLL_MS },
     catalogMatch: CatalogMatchOptions = { pollMs: CATALOG_MATCH_POLL_MS },
     catalogRefresh: CatalogRefreshOptions = { pollMs: CATALOG_REFRESH_POLL_MS },
+    modules: CatalogModuleOptions = {},
   ): DynamicModule {
     const cipher = environment.encryptionKey
       ? new CredentialCipher(environment.encryptionKey)
@@ -129,6 +145,13 @@ export class AppModule {
 
     return {
       module: AppModule,
+      imports: [
+        CoreModule.register(environment, google),
+        CatalogSearchModule,
+        CatalogPosterModule.register(modules.poster ?? DEFAULT_CATALOG_POSTER_OPTIONS),
+        CatalogImportModule.register(modules.import ?? DEFAULT_CATALOG_IMPORT_OPTIONS),
+        CatalogEnrichmentModule.register(modules.enrichment ?? DEFAULT_CATALOG_ENRICHMENT_OPTIONS),
+      ],
       controllers: [
         HealthController,
         AuthController,
@@ -145,71 +168,13 @@ export class AppModule {
         CatalogRefreshAdminController,
       ],
       providers: [
-        { provide: AUTH_ENVIRONMENT, useValue: environment },
         { provide: SERVED_PAGE_RULES, useFactory: () => servePageRules(PAGE_RULES) },
-        {
-          provide: GOOGLE_IDENTITY,
-          useFactory: () => google ?? new GoogleOAuthProvider(environment),
-        },
-        AuthService,
-        AuthGuard,
-        CatalogOperatorGuard,
         LibraryInputGuard,
-        {
-          provide: CatalogCacheService,
-          inject: [AuthService],
-          useFactory: (auth: AuthService) =>
-            new CatalogCacheService(auth.database, environment.catalog.searchCacheTtlSeconds),
-        },
-        {
-          provide: CatalogSearchService,
-          inject: [CatalogCacheService, CatalogIdentityService],
-          useFactory: (cache: CatalogCacheService, identity: CatalogIdentityService) => {
-            const adapters = [
-              ...(environment.providers.smotret.enabled
-                ? [
-                    new SmotretAnimeAdapter(
-                      environment.providers.smotret.origin,
-                      environment.catalog,
-                      identity,
-                      'Filecab catalog integration',
-                    ),
-                  ]
-                : []),
-              ...(environment.providers.kinopoisk.enabled && environment.providers.kinopoisk.apiKey
-                ? [
-                    new KinopoiskDevAdapter(
-                      environment.providers.kinopoisk.origin,
-                      environment.providers.kinopoisk.apiKey,
-                      identity,
-                    ),
-                  ]
-                : []),
-            ];
-
-            return new CatalogSearchService(adapters, cache);
-          },
-        },
         {
           provide: CatalogGenreService,
           inject: [AuthService],
           useFactory: (auth: AuthService) =>
             new CatalogGenreService(auth.database, environment.catalog, []),
-        },
-        {
-          provide: CatalogIdentityService,
-          inject: [AuthService],
-          useFactory: (auth: AuthService) =>
-            new CatalogIdentityService(auth.database, new CatalogGenreResolver(auth.database)),
-        },
-        {
-          provide: LibraryMutationService,
-          inject: [AuthService],
-          useFactory: (auth: AuthService) =>
-            new LibraryMutationService(
-              auth.database,
-              new LibraryPreviewSigner(environment.sessionSecret),
-            ),
         },
         {
           provide: LIST_SYNC_ADAPTERS,

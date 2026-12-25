@@ -7,6 +7,7 @@ import {
 } from '@filecab/contracts';
 import { describe, expect, it, vi } from 'vitest';
 import type { CatalogIdentityService } from './catalog-identity.service';
+import { ApiException } from '../http/api-error';
 import { KinopoiskDevAdapter } from './kinopoisk-dev.adapter';
 
 /** Supplies isolated provider responses and captures the metadata submitted for persistence. */
@@ -27,7 +28,7 @@ function fixture(...responses: unknown[]) {
   const adapter = new KinopoiskDevAdapter(
     'https://api.poiskkino.dev',
     'secret',
-    { observe } as unknown as CatalogIdentityService,
+    { observe, storedIds: async () => new Set() } as unknown as CatalogIdentityService,
     fetcher,
   );
 
@@ -157,6 +158,23 @@ describe('Kinopoisk normalization and reference contracts', () => {
     expect((await adapter.details('7')).snapshot.posterUrl).toBeNull();
   });
 
+  it.each([
+    [
+      'https://image.tmdb.org/t/p/original/abcDEF123.jpg',
+      'https://image.tmdb.org/t/p/w342/abcDEF123.jpg',
+    ],
+    [
+      'https://image.tmdb.org/t/p/w1280/abcDEF123.png?x=1',
+      'https://image.tmdb.org/t/p/w342/abcDEF123.png',
+    ],
+    ['https://image.tmdb.org/t/p/original/abc-1.svg', null],
+    ['https://image.tmdb.org/other/abc.jpg', null],
+  ])('gives the TMDB image %s the permitted form and no Russia link', async (url, posterUrl) => {
+    const { adapter } = fixture({ id: 7, type: 'movie', poster: { url } });
+
+    expect((await adapter.details('7')).snapshot).toMatchObject({ posterUrl, posterUrlRu: null });
+  });
+
   it('rejects a detail response with another title ID before persistence', async () => {
     const { adapter, observe } = fixture({ id: 8, type: 'movie' });
 
@@ -197,6 +215,40 @@ describe('Kinopoisk normalization and reference contracts', () => {
       httpStatus: 400,
     });
     expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it('keeps the other search results when one record has an identity conflict', async () => {
+    const { adapter, observe } = fixture({
+      page: 1,
+      limit: 50,
+      total: 2,
+      docs: [
+        { id: 7, type: 'movie' },
+        { id: 8, type: 'movie' },
+      ],
+    });
+    observe.mockRejectedValueOnce(
+      new ApiException(409, ApiErrorCode.Conflict, 'Catalog references conflict'),
+    );
+    const response = await adapter.search(request());
+
+    expect(response.results.map(({ snapshot }) => snapshot.references[0]?.id)).toEqual(['8']);
+  });
+
+  it('rejects an IMDb lookup when another catalog item owns the ID', async () => {
+    const movie = { id: 7, type: 'movie', externalId: { imdb: 'tt00042' } };
+    const { adapter, observe } = fixture({ page: 1, limit: 2, total: 1, docs: [movie] }, movie);
+    observe.mockImplementationOnce(async (category, granularity, snapshot) => ({
+      schemaVersion: 1,
+      catalogId: 'stable-id',
+      category,
+      granularity,
+      snapshot: { ...snapshot, references: snapshot.references.slice(0, 1) },
+    }));
+
+    await expect(adapter.resolveReference('imdb', 'tt00042')).rejects.toMatchObject({
+      code: ApiErrorCode.Conflict,
+    });
   });
 
   it('persists a verified exact IMDb lookup only after matching its detail', async () => {

@@ -1,6 +1,7 @@
 import {
   ApiErrorCode,
   Category,
+  CatalogProvider,
   type CatalogCapabilities,
   type CatalogProviderCapability,
   type CatalogSearchRequest,
@@ -12,9 +13,9 @@ import { ApiException } from '../http/api-error';
 import { CatalogCacheService } from './catalog-cache.service';
 
 export const CATALOG_DEFAULT_PROVIDERS: CatalogCapabilities['defaults'] = {
-  [Category.Anime]: 'smotret',
-  [Category.Films]: 'kinopoisk',
-  [Category.Tv]: 'kinopoisk',
+  [Category.Anime]: CatalogProvider.Smotret,
+  [Category.Films]: CatalogProvider.Tmdb,
+  [Category.Tv]: CatalogProvider.Tmdb,
 };
 
 /** Defines the normalized search boundary that verified provider adapters implement. */
@@ -166,10 +167,20 @@ export class CatalogSearchService {
     return normalizedResponse;
   }
 
-  /** Resolves one provider reference only through the adapter that owns its source. */
-  async resolveReference(source: string, id: string, locale: Locale): Promise<CatalogRecord> {
-    const adapter = this.adapters.find((candidate) =>
-      candidate.capability.referenceSources.includes(source),
+  /**
+   * Resolves one provider reference through an adapter that supports its source: the adapter of
+   * the given provider, else the first one.
+   */
+  async resolveReference(
+    source: string,
+    id: string,
+    locale: Locale,
+    provider?: string,
+  ): Promise<CatalogRecord> {
+    const adapter = this.adapters.find(
+      ({ capability }) =>
+        capability.referenceSources.includes(source) &&
+        (provider === undefined || capability.provider === provider),
     );
 
     if (!adapter?.resolveReference || !adapter.capability.operations.includes('resolve-reference'))

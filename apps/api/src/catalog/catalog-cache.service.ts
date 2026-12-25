@@ -84,14 +84,14 @@ export class CatalogCacheService {
         ) AS items
       FROM "CatalogSearchCache" AS page
       LEFT JOIN LATERAL unnest(page."catalogIds") WITH ORDINALITY AS ids(id, position) ON true
-      LEFT JOIN "CatalogItem" AS item ON item."id" = ids.id
+      LEFT JOIN "CatalogItem" AS item ON item."id" = ids.id AND NOT item."isAnime"
       WHERE page."requestKey" = ${keys.requestKey}
       GROUP BY page."requestKey"
     `;
 
     if (!cached || (allowStale ? cached.staleUntil <= now : cached.expiresAt <= now)) return null;
 
-    // A page whose catalog item no longer exists is a miss.
+    // A page whose catalog item no longer exists or got the anime mark is a miss.
     if (cached.items.length !== cached.expected) return null;
 
     if (now.getTime() - cached.lastAccessedAt.getTime() >= SEARCH_ACCESS_INTERVAL_MS)

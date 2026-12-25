@@ -48,6 +48,15 @@ describe('catalog genre resolver', () => {
     expect(result).toEqual(['martial-arts', 'comedy', 'drama']);
   });
 
+  it('shares one load between parallel calls and loads again after a failure', async () => {
+    const { resolver: genres, findMany } = resolver();
+    findMany.mockRejectedValueOnce(new Error('Database failure'));
+
+    await expect(genres.prepare()).rejects.toThrow('Database failure');
+    await Promise.all(Array.from({ length: 20 }, () => genres.prepare()));
+    expect(findMany).toHaveBeenCalledTimes(2);
+  });
+
   it('removes unmapped provider genres and reports them once for each provider', async () => {
     const { resolver: genres, findMany } = resolver();
     const unknown = [provider('smotret', '998'), provider('smotret', '999')];

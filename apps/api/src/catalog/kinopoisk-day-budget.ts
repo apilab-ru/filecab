@@ -1,0 +1,180 @@
+import { Prisma, type PrismaClient } from '../generated/prisma/client';
+
+/** The length of one budget day. */
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** A later reset time than this is not a reset of the current day. */
+const MAX_RESET_MS = 2 * DAY_MS;
+
+/** The message of the 403 day-limit response, in the documented and the recorded form. */
+const DAY_LIMIT_MESSAGE = /дневной лимит|daily request limit/i;
+
+/**
+ * The time of day of the reset as an interval: from the last token read, else 21:00 UTC. All
+ * values are UTC.
+ */
+export const RESET_TIME_OF_DAY = Prisma.sql`COALESCE(
+  (
+    SELECT ("resetAt" AT TIME ZONE 'UTC')::time FROM "KinopoiskDayBudget"
+    WHERE "tokenReadAt" IS NOT NULL ORDER BY "tokenReadAt" DESC LIMIT 1
+  ),
+  time '21:00'
+)::interval`;
+
+/** The next reset without a token read. */
+const NEXT_RESET = Prisma.sql`(
+  SELECT (date_trunc('day', (now() AT TIME ZONE 'UTC') - "time") + "time" + interval '1 day')
+    AT TIME ZONE 'UTC'
+  FROM (SELECT ${RESET_TIME_OF_DAY} AS "time") AS "reset"
+)`;
+
+/** The row of the current day. A row from a token read wins over a provisional row. */
+const CURRENT_ROW = Prisma.sql`(
+  SELECT "resetAt" FROM "KinopoiskDayBudget" WHERE "resetAt" > now()
+  ORDER BY ("tokenReadAt" IS NULL), "resetAt" LIMIT 1
+)`;
+
+/** The values of `GET /v1.5/token`. */
+export interface KinopoiskTokenStatus {
+  requestsLimit: number;
+  requestsRemaining: number;
+  resetAt: string;
+}
+
+/** Tells whether the body of a 403 response reports a used up day limit. */
+export function isDayLimitBody(body: string): boolean {
+  return DAY_LIMIT_MESSAGE.test(body);
+}
+
+/**
+ * Counts the Kinopoisk requests of one day in `KinopoiskDayBudget`, for all instances. An
+ * advisory lock makes each change atomic. All times are database times.
+ */
+export class KinopoiskDayBudget {
+  constructor(
+    private readonly database: PrismaClient,
+    private readonly dailyRequests: number,
+  ) {}
+
+  /** Counts one search or detail request. Without a row of the day, it makes a provisional row. */
+  async countRequest(): Promise<void> {
+    await this.locked(async (transaction) => {
+      await this.ensureRow(transaction);
+      await transaction.$executeRaw`
+        UPDATE "KinopoiskDayBudget" SET "requestsUsed" = "requestsUsed" + 1
+        WHERE "resetAt" = ${CURRENT_ROW}`;
+    });
+  }
+
+  /** Marks the budget as used up until the reset. */
+  async markExhausted(): Promise<void> {
+    await this.locked(async (transaction) => {
+      await this.ensureRow(transaction);
+      await transaction.$executeRaw`
+        UPDATE "KinopoiskDayBudget" SET "exhausted" = true WHERE "resetAt" = ${CURRENT_ROW}`;
+    });
+  }
+
+  /** Returns the start of the budget day as database text, or null without a token read. */
+  async dayStart(): Promise<string | null> {
+    const rows = await this.database.$queryRaw<Array<{ dayStart: string }>>`
+      SELECT ("resetAt" - interval '24 hours')::text AS "dayStart" FROM "KinopoiskDayBudget"
+      WHERE "resetAt" > now() AND "tokenReadAt" IS NOT NULL
+      ORDER BY "resetAt" LIMIT 1`;
+
+    return rows[0]?.dayStart ?? null;
+  }
+
+  /**
+   * Stores a token read. It takes over the requests of a provisional row. Returns false for a
+   * reset time that is not in the next 2 days.
+   */
+  async saveToken(status: KinopoiskTokenStatus): Promise<boolean> {
+    const { requestsLimit, requestsRemaining, resetAt } = status;
+
+    return this.locked(async (transaction) => {
+      const [check] = await transaction.$queryRaw<[{ valid: boolean }]>`
+        SELECT ${resetAt}::timestamptz > now()
+          AND ${resetAt}::timestamptz <= now() + ${MAX_RESET_MS} * interval '1 millisecond'
+          AS "valid"`;
+
+      if (!check.valid) return false;
+
+      const provisional = await transaction.$queryRaw<Array<{ used: number }>>`
+        DELETE FROM "KinopoiskDayBudget"
+        WHERE "resetAt" > now() AND "tokenReadAt" IS NULL
+        RETURNING "requestsUsed" AS "used"`;
+      const counted = provisional.reduce((sum, row) => sum + row.used, 0);
+      const spent = Math.max(0, requestsLimit - requestsRemaining);
+      await transaction.$executeRaw`
+        INSERT INTO "KinopoiskDayBudget" AS "budget"
+          ("resetAt", "requestsLimit", "requestsUsed", "exhausted", "tokenReadAt")
+        VALUES (
+          ${resetAt}::timestamptz, ${requestsLimit}, GREATEST(${counted}::int, ${spent}::int),
+          ${requestsRemaining <= 0}, now()
+        )
+        ON CONFLICT ("resetAt") DO UPDATE SET
+          "requestsLimit" = EXCLUDED."requestsLimit",
+          "requestsUsed" = GREATEST("budget"."requestsUsed" + ${counted}::int, ${spent}::int),
+          "exhausted" = "budget"."exhausted" OR EXCLUDED."exhausted",
+          "tokenReadAt" = now()`;
+
+      return true;
+    });
+  }
+
+  /** Tells without a change whether a poster request can be counted now. */
+  async hasPosterBudget(sharePercent: number): Promise<boolean> {
+    const rows = await this.database.$queryRaw<unknown[]>`
+      SELECT 1 FROM "KinopoiskDayBudget" WHERE ${this.posterBudget(sharePercent)}`;
+
+    return rows.length > 0;
+  }
+
+  /**
+   * Counts one poster request when the day limit and the poster share permit it. It needs a
+   * token read of the current day.
+   */
+  async reservePosterRequest(sharePercent: number): Promise<boolean> {
+    return this.locked(async (transaction) => {
+      const updated = await transaction.$executeRaw`
+        UPDATE "KinopoiskDayBudget"
+        SET "requestsUsed" = "requestsUsed" + 1, "posterRequests" = "posterRequests" + 1
+        WHERE ${this.posterBudget(sharePercent)}`;
+
+      return updated > 0;
+    });
+  }
+
+  /** The condition of a current row that still has a poster request. */
+  private posterBudget(sharePercent: number): Prisma.Sql {
+    return Prisma.sql`"resetAt" = ${CURRENT_ROW}
+      AND "tokenReadAt" IS NOT NULL
+      AND NOT "exhausted"
+      AND "requestsUsed" < "requestsLimit"
+      AND "posterRequests"
+        < LEAST("requestsLimit", ${this.dailyRequests}::int)::bigint * ${sharePercent}::int / 100`;
+  }
+
+  /** Makes a provisional row when no row of the current day exists. */
+  private async ensureRow(transaction: Prisma.TransactionClient): Promise<void> {
+    await transaction.$executeRaw`
+      INSERT INTO "KinopoiskDayBudget" ("resetAt", "requestsLimit")
+      SELECT ${NEXT_RESET}, ${this.dailyRequests}::int
+      WHERE NOT EXISTS (SELECT 1 FROM "KinopoiskDayBudget" WHERE "resetAt" > now())
+      ON CONFLICT ("resetAt") DO NOTHING`;
+  }
+
+  /** Runs a transaction that holds the budget lock of all instances. */
+  private locked<T>(work: (transaction: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+    return this.database.$transaction(
+      async (transaction) => {
+        await transaction.$queryRaw`
+          SELECT pg_advisory_xact_lock(hashtext('kinopoisk-day-budget'))::text`;
+
+        return work(transaction);
+      },
+      { maxWait: 10_000 },
+    );
+  }
+}

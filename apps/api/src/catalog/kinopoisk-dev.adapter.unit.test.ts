@@ -24,7 +24,7 @@ describe('Kinopoisk provider failure diagnostics', () => {
     const adapter = new KinopoiskDevAdapter(
       'https://api.poiskkino.dev',
       'private-key',
-      { observe } as unknown as CatalogIdentityService,
+      { observe, storedIds: async () => new Set() } as unknown as CatalogIdentityService,
       fetcher,
     );
     const search = await adapter.search({
@@ -56,7 +56,7 @@ describe('Kinopoisk provider failure diagnostics', () => {
     const adapter = new KinopoiskDevAdapter(
       'https://api.poiskkino.dev',
       'private-key',
-      { observe } as unknown as CatalogIdentityService,
+      { observe, storedIds: async () => new Set() } as unknown as CatalogIdentityService,
       fetcher,
     );
 
@@ -149,7 +149,7 @@ describe('Kinopoisk unknown release years', () => {
     const adapter = new KinopoiskDevAdapter(
       'https://api.poiskkino.dev',
       'private-key',
-      { observe } as unknown as CatalogIdentityService,
+      { observe, storedIds: async () => new Set() } as unknown as CatalogIdentityService,
       fetcher,
     );
     const response = await adapter.search({
@@ -192,7 +192,7 @@ describe('Kinopoisk unknown release years', () => {
     const adapter = new KinopoiskDevAdapter(
       'https://api.poiskkino.dev',
       'private-key',
-      { observe } as unknown as CatalogIdentityService,
+      { observe, storedIds: async () => new Set() } as unknown as CatalogIdentityService,
       vi
         .fn<typeof fetch>()
         .mockResolvedValueOnce(
@@ -248,5 +248,33 @@ describe('Kinopoisk unknown release years', () => {
         responseExcerpt: expect.stringContaining('"year":-1'),
       },
     });
+  });
+
+  it('counts each request in the day budget and marks the day limit', async () => {
+    const budget = {
+      countRequest: vi.fn().mockRejectedValueOnce(new Error('no database')).mockResolvedValue(0),
+      markExhausted: vi.fn().mockResolvedValue(undefined),
+    };
+    const adapter = new KinopoiskDevAdapter(
+      'https://api.poiskkino.dev',
+      'private-key',
+      {} as CatalogIdentityService,
+      vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(new Response(null, { status: 403 }))
+        .mockResolvedValue(Response.json({ message: 'Превышен дневной лимит!' }, { status: 403 })),
+      budget,
+    );
+
+    await expect(adapter.details('1')).rejects.toMatchObject({
+      safeMessage: 'Kinopoisk access or quota was denied',
+    });
+    expect(budget.markExhausted).not.toHaveBeenCalled();
+
+    await expect(adapter.details('1')).rejects.toMatchObject({
+      safeMessage: 'Kinopoisk access or quota was denied',
+    });
+    expect(budget.countRequest).toHaveBeenCalledTimes(2);
+    expect(budget.markExhausted).toHaveBeenCalledTimes(1);
   });
 });

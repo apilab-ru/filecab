@@ -9,6 +9,7 @@ import {
 import { Controller, Get, Inject, Param, ParseUUIDPipe, Query } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AuthService } from '../auth/auth.service';
+import { LocalCatalogSearchService } from '../catalog-search/local-catalog-search.service';
 import { ApiException } from '../http/api-error';
 import { ApiErrorDto } from '../http/openapi.dto';
 import { RequestDtoPipe } from '../http/validation';
@@ -35,17 +36,18 @@ export class CatalogController {
     @Inject(AuthService) private readonly auth: AuthService,
     @Inject(CatalogSearchService) private readonly catalog: CatalogSearchService,
     @Inject(CatalogGenreService) private readonly genres: CatalogGenreService,
+    @Inject(LocalCatalogSearchService) private readonly local: LocalCatalogSearchService,
   ) {}
 
   @Get('capabilities')
   @ApiOperation({
-    summary: 'Read catalog provider defaults and active adapter capabilities',
+    summary: 'Read the catalog search defaults, the local search and active adapter capabilities',
     description:
-      'Only verified, wired adapters appear in providers. An empty list means no catalog search operation is currently available.',
+      'The local entry in providers describes the search of the catalog database. It is always available and is the default of each category. The other entries are verified, wired adapters.',
   })
   @ApiResponse({ status: 200, type: CatalogCapabilitiesDto })
   capabilities(): CatalogCapabilities {
-    return this.catalog.capabilities();
+    return this.local.capabilities();
   }
 
   @Get('genres')
@@ -69,9 +71,9 @@ export class CatalogController {
   @ApiQuery({ name: 'filters', type: String, required: false })
   @ApiQuery({ name: 'order', type: String, required: false })
   @ApiOperation({
-    summary: 'Search one selected catalog provider',
+    summary: 'Search the local catalog or one selected catalog provider',
     description:
-      'GET /api/v1/catalog/search. The provider is explicit or the category default. Filters may be supplied as a JSON-encoded query value. Unsupported provider capabilities fail instead of being ignored.',
+      'GET /api/v1/catalog/search. Without a provider, the search reads the catalog database and gives an exact total. When page 1 has no result, it searches the default provider of the category one time. If that provider fails, the empty page has the limitation upstream-unavailable. An explicit provider is searched directly. Filters may be supplied as a JSON-encoded query value. Unsupported capabilities fail instead of being ignored.',
   })
   @ApiResponse({ status: 200, type: CatalogSearchResponseDto })
   @ApiResponse({ status: 502, type: ApiErrorDto, description: 'Provider response was invalid' })
@@ -79,7 +81,7 @@ export class CatalogController {
   async search(
     @Query(new RequestDtoPipe(CatalogSearchRequestDto)) input: CatalogSearchRequestDto,
   ): Promise<CatalogSearchResponse> {
-    const response = await this.catalog.search(input);
+    const response = await this.local.search(input);
 
     return { ...response, results: response.results.map(publicRecord) };
   }

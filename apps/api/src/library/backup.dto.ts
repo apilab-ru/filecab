@@ -24,7 +24,15 @@ import {
   ValidatorConstraint,
   type ValidatorConstraintInterface,
 } from 'class-validator';
-import { Category, Format, Locale, Status, titleLanguage } from '@filecab/contracts';
+import {
+  Category,
+  DescriptionSourceKey,
+  Format,
+  Locale,
+  Status,
+  titleLanguage,
+  type DescriptionSources,
+} from '@filecab/contracts';
 
 /** UTC timestamp with milliseconds, as the shared contract requires. */
 const UTC_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
@@ -87,6 +95,44 @@ class DescriptionsConstraint implements ValidatorConstraintInterface {
   }
 }
 
+/** Tells whether a value is one description source: a key and, when present, an HTTPS URL. */
+function isDescriptionSource(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+
+  const { source, url, ...unknown } = value as Record<string, unknown>;
+
+  if (Object.keys(unknown).length || typeof source !== 'string') return false;
+
+  if (source.length > 200 || !/^[a-z][a-z0-9-]*$/.test(source)) return false;
+
+  if (url === undefined) return source !== DescriptionSourceKey.Wikipedia;
+
+  return (
+    typeof url === 'string' &&
+    url.length <= 8192 &&
+    URL.canParse(url) &&
+    new URL(url).protocol === 'https:'
+  );
+}
+
+/** Accepts null or a map with the keys `ru` and `en` of description sources. */
+@ValidatorConstraint({ name: 'descriptionSources', async: false })
+class DescriptionSourcesConstraint implements ValidatorConstraintInterface {
+  validate(value: unknown): boolean {
+    if (value === null) return true;
+
+    if (typeof value !== 'object' || Array.isArray(value)) return false;
+
+    return Object.entries(value).every(
+      ([key, source]) => (key === Locale.Ru || key === Locale.En) && isDescriptionSource(source),
+    );
+  }
+
+  defaultMessage(): string {
+    return 'descriptionSources must map ru and en to a source';
+  }
+}
+
 /** Validates an attributed provider score. */
 export class BackupProviderRatingDto {
   @ApiProperty({ type: Number })
@@ -134,11 +180,26 @@ export class BackupSnapshotDto {
   })
   @Validate(DescriptionsConstraint)
   descriptions!: Partial<Record<Locale, string>>;
+  @ApiPropertyOptional({
+    type: 'object',
+    nullable: true,
+    additionalProperties: {
+      type: 'object',
+      properties: { source: { type: 'string' }, url: { type: 'string', format: 'uri' } },
+    },
+  })
+  @Validate(DescriptionSourcesConstraint)
+  descriptionSources: DescriptionSources | null = null;
   @ApiProperty({ type: String, nullable: true, maxLength: 8192 })
   @ValidateIf((_, value) => value !== null)
   @IsString()
   @MaxLength(8192)
   posterUrl!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 8192 })
+  @ValidateIf((_, value) => value !== null)
+  @IsString()
+  @MaxLength(8192)
+  posterUrlRu: string | null = null;
   @ApiProperty({ type: 'integer', nullable: true, minimum: 1, maximum: 9999 })
   @ValidateIf((_, value) => value !== null)
   @IsInt()

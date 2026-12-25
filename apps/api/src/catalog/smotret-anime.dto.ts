@@ -148,6 +148,12 @@ export class SmotretSeriesResponseDto {
   data!: SmotretSeriesDto[];
 }
 
+/** Validates only the envelope of a list page. The import job validates each row separately. */
+export class SmotretSeriesPageDto {
+  @IsArray()
+  data!: unknown[];
+}
+
 /** Validates the detail endpoint's single-series data envelope. */
 export class SmotretSeriesDetailResponseDto {
   @ValidateNested()

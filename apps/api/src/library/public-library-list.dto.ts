@@ -43,12 +43,18 @@ class PublicLibraryWatchingDto {
   titles!: Record<string, string>;
 }
 
+/** Documents the two poster links of one title. */
+class PublicPosterLinksDto {
+  @ApiProperty({ type: String, nullable: true }) posterUrl!: string | null;
+  @ApiProperty({ type: String, nullable: true }) posterUrlRu!: string | null;
+}
+
 /** Documents one library of the public libraries list. */
 class PublicLibrarySummaryDto implements PublicLibrarySummary {
   @ApiProperty({ type: String, example: 'anna' }) username!: string;
   @ApiProperty({ type: String, format: 'date-time' }) updatedAt!: string;
   @ApiProperty({ type: () => PublicLibraryCountsDto }) counts!: PublicLibraryCountsDto;
-  @ApiProperty({ type: [String], maxItems: 5 }) posters!: string[];
+  @ApiProperty({ type: [PublicPosterLinksDto], maxItems: 5 }) posters!: PublicPosterLinksDto[];
   @ApiProperty({ type: () => PublicLibraryWatchingDto, nullable: true })
   watching!: PublicLibraryWatchingDto | null;
 }

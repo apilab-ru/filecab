@@ -48,6 +48,7 @@ interface UnmappedGenre {
  */
 export class CatalogGenreResolver {
   private cache: { loadedAt: number; genres: Map<string, string> } | null = null;
+  private loading: Promise<Map<string, string>> | null = null;
   private readonly reported = new Set<string>();
 
   constructor(
@@ -59,7 +60,23 @@ export class CatalogGenreResolver {
   async resolve(genres: string[]): Promise<string[]> {
     if (!genres.some((key) => PROVIDER_KEY.test(key))) return genres;
 
+    return (await this.prepare())(genres);
+  }
+
+  /**
+   * Loads the mappings and returns a resolver that sends no query. Call it before a database
+   * transaction: a query inside one waits for a second connection of the pool.
+   */
+  async prepare(): Promise<(genres: string[]) => string[]> {
     const mapped = await this.mappings();
+
+    return (genres) => this.replace(genres, mapped);
+  }
+
+  /** Replaces the provider keys with internal keys and reports the unmapped genres. */
+  private replace(genres: string[], mapped: ReadonlyMap<string, string>): string[] {
+    if (!genres.some((key) => PROVIDER_KEY.test(key))) return genres;
+
     const resolved = new Set<string>();
     const unmapped = new Map<string, UnmappedGenre[]>();
 
@@ -92,10 +109,19 @@ export class CatalogGenreResolver {
     return [...resolved];
   }
 
-  /** Reads the internal genre key of each provider mapping once per cache period. */
+  /** Returns the internal genre key of each provider mapping. Parallel calls share one load. */
   private async mappings(): Promise<Map<string, string>> {
     if (this.cache && this.now() - this.cache.loadedAt < CACHE_TTL_MS) return this.cache.genres;
 
+    this.loading ??= this.load().finally(() => {
+      this.loading = null;
+    });
+
+    return this.loading;
+  }
+
+  /** Reads all mappings and starts a new cache period. */
+  private async load(): Promise<Map<string, string>> {
     const rows = await this.database.genreMapping.findMany({ include: { genre: true } });
     const genres = new Map(
       rows.map(({ namespace, externalId, genre }) => [

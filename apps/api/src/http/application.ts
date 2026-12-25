@@ -51,7 +51,10 @@ export function configureApiApplication(
   const trusted = (origin: string) => anyOrigin || origins.has(origin);
   app.disable('x-powered-by');
   app.set('trust proxy', environment.mode === 'production' ? 'loopback' : false);
-  app.setGlobalPrefix('api/v1');
+  // Stored posters are outside the API version, so that stored links stay valid.
+  app.setGlobalPrefix('api/v1', {
+    exclude: [{ path: 'posters/:file', method: RequestMethod.GET }],
+  });
   app.useGlobalFilters(new ApiExceptionFilter());
   app.useGlobalPipes(new StrictValidationPipe());
   app.use((request: Request, response: Response, next: NextFunction) => {

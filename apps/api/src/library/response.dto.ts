@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import type { DescriptionSources } from '@filecab/contracts';
 
 /** Documents the origin and verification state of catalog metadata. */
 export class ProvenanceDto {
@@ -51,7 +52,20 @@ export class SnapshotDto {
     example: { ru: 'Описание', en: 'Description' },
   })
   descriptions!: Partial<Record<'ru' | 'en', string>>;
-  @ApiProperty({ type: String, nullable: true, format: 'uri' }) posterUrl!: string | null;
+  @ApiProperty({
+    type: 'object',
+    nullable: true,
+    description: 'Source of each description language',
+    additionalProperties: {
+      type: 'object',
+      properties: { source: { type: 'string' }, url: { type: 'string', format: 'uri' } },
+    },
+  })
+  descriptionSources!: DescriptionSources | null;
+  @ApiProperty({ type: String, nullable: true, description: 'Global poster link or stored path' })
+  posterUrl!: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'Poster link that works in Russia' })
+  posterUrlRu!: string | null;
   @ApiProperty({ type: 'integer', nullable: true }) year!: number | null;
   @ApiProperty({ type: [String], example: ['adventure', 'comedy'] }) genres!: string[];
   @ApiProperty({

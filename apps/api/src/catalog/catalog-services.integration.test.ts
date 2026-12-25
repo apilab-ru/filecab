@@ -319,6 +319,21 @@ describe('catalog search cache', () => {
     expect(cached.results[0]!.alternativeTitles).toEqual(['Other name']);
   });
 
+  test('a cached page with a title that got the anime mark is a miss', async () => {
+    const { provider, search, service } = fixtureProvider();
+    const marked = await observe(identityService(), snapshot(randomUUID()));
+    search.mockImplementation(async (request) => page(request, [marked]));
+
+    await service.search(searchRequest(provider));
+    await database.catalogItem.update({
+      where: { id: marked.catalogId },
+      data: { isAnime: true },
+    });
+    search.mockImplementation(async (request) => page(request, []));
+
+    expect((await service.search(searchRequest(provider))).results).toEqual([]);
+  });
+
   test('a cached page with a removed catalog item is a miss', async () => {
     const { provider, search, service } = fixtureProvider();
     const removed = await observe(identityService(), snapshot(randomUUID()));
