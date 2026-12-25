@@ -5,6 +5,7 @@ import { emptySnapshot, titleFor } from '@filecab/contracts';
 import { useInterfacePreferences, useTranslation } from '@filecab/library';
 import { Icon, IconName } from '@filecab/ui';
 import { relativeDate } from '../../relative-date';
+import { PublicLibraryPoster } from './public-library-poster/public-library-poster';
 import {
   avatarColor,
   COUNT_LABELS,
@@ -48,26 +49,9 @@ export function PublicLibraryCard({ library }: PublicLibraryCardProps) {
         ))}
       </dl>
       <div className="public-library-card__posters" aria-hidden="true">
-        {Array.from({ length: POSTER_PLACES }, (_, index) => {
-          const poster = posters[index];
-
-          return (
-            <span className="public-library-card__poster" key={poster ?? index}>
-              {poster && (
-                <img
-                  className="public-library-card__poster-image"
-                  src={poster}
-                  alt=""
-                  loading="lazy"
-                  referrerPolicy="no-referrer"
-                  onError={(event) => {
-                    event.currentTarget.hidden = true;
-                  }}
-                />
-              )}
-            </span>
-          );
-        })}
+        {Array.from({ length: POSTER_PLACES }, (_, index) => (
+          <PublicLibraryPoster key={index} poster={posters[index]} />
+        ))}
       </div>
       {watching && (
         <p className="public-library-card__watching">

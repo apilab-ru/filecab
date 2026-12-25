@@ -1,0 +1,13 @@
+.public-library-poster {
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--fc-border) 55%, var(--fc-surface));
+
+  &__image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
