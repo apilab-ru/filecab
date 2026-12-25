@@ -1,9 +1,12 @@
+import { DescriptionSourceKey } from '../models/description-source-key';
 import { Locale } from '../models/locale';
+import { mergePosterUrl, mergePosterUrlRu } from './posters';
 import type {
   Entry,
   EntryPatch,
   Genre,
   Descriptions,
+  DescriptionSources,
   GenreLabels,
   ProviderReference,
   ProviderRating,
@@ -33,7 +36,9 @@ export function emptySnapshot(): Snapshot {
   return {
     titles: {},
     descriptions: {},
+    descriptionSources: null,
     posterUrl: null,
+    posterUrlRu: null,
     year: null,
     genres: [],
     format: null,
@@ -42,6 +47,46 @@ export function emptySnapshot(): Snapshot {
     providerRatings: [],
     references: [],
   };
+}
+
+/** Description sources of the enrichment job. A provider text does not replace their `en`. */
+export const ENRICHMENT_DESCRIPTION_SOURCES: readonly string[] =
+  Object.values(DescriptionSourceKey);
+
+/**
+ * Merges the descriptions and their sources. An incoming language replaces the text and the
+ * source of that language only. A provider text does not replace an `en` description of the
+ * enrichment job.
+ */
+function mergeDescriptions(
+  existing: Snapshot,
+  incoming: Snapshot,
+): Pick<Snapshot, 'descriptions' | 'descriptionSources'> {
+  const descriptions: Descriptions = { ...existing.descriptions };
+  const sources: DescriptionSources = { ...existing.descriptionSources };
+
+  for (const locale of Object.values(Locale)) {
+    const text = incoming.descriptions[locale];
+
+    if (!text) continue;
+
+    const source = incoming.descriptionSources?.[locale];
+    const known = sources[locale];
+    const enriched =
+      locale === Locale.En &&
+      descriptions[locale] &&
+      known &&
+      ENRICHMENT_DESCRIPTION_SOURCES.includes(known.source);
+
+    if (enriched && !ENRICHMENT_DESCRIPTION_SOURCES.includes(source?.source ?? '')) continue;
+
+    descriptions[locale] = text;
+
+    if (source) sources[locale] = source;
+    else delete sources[locale];
+  }
+
+  return { descriptions, descriptionSources: Object.keys(sources).length ? sources : null };
 }
 
 /** Safely enriches metadata while retaining fields omitted from a partial refresh. */
@@ -63,8 +108,9 @@ export function mergeCatalogSnapshots(existing: Snapshot, incoming: Snapshot): S
 
   return {
     titles: { ...existing.titles, ...incoming.titles },
-    descriptions: { ...existing.descriptions, ...incoming.descriptions },
-    posterUrl: incoming.posterUrl ?? existing.posterUrl,
+    ...mergeDescriptions(existing, incoming),
+    posterUrl: mergePosterUrl(existing.posterUrl, incoming.posterUrl),
+    posterUrlRu: mergePosterUrlRu(existing.posterUrlRu, incoming.posterUrlRu),
     year: incoming.year ?? existing.year,
     genres: incoming.genres.length
       ? [...new Set([...existing.genres, ...incoming.genres])]
@@ -475,8 +521,9 @@ export function enrichSnapshot(previous: Snapshot, incoming: Snapshot): Snapshot
 
   return {
     titles: { ...previous.titles, ...incoming.titles },
-    descriptions: { ...previous.descriptions, ...incoming.descriptions },
-    posterUrl: incoming.posterUrl ?? previous.posterUrl,
+    ...mergeDescriptions(previous, incoming),
+    posterUrl: mergePosterUrl(previous.posterUrl, incoming.posterUrl),
+    posterUrlRu: mergePosterUrlRu(previous.posterUrlRu, incoming.posterUrlRu),
     year: incoming.year ?? previous.year,
     genres: [...new Set([...previous.genres, ...incoming.genres])],
     format: incoming.format ?? previous.format,

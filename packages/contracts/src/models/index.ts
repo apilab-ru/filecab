@@ -26,6 +26,20 @@ export type Titles = Record<string, string>;
 /** Holds one description for each app locale, for example `{ ru: 'Описание', en: 'Description' }`. */
 export type Descriptions = Partial<Record<Locale, string>>;
 
+/** Where the description of one language came from. See specs/domain-contract.md#description-sources. */
+export interface DescriptionSource {
+  /** A catalog provider key, or a DescriptionSourceKey value. */
+  source: string;
+  /** The absolute HTTPS URL of the source page. Required for `wikipedia`. */
+  url?: string;
+}
+
+/**
+ * Holds the source of each description language. A description without an entry has the source
+ * of the catalog provider.
+ */
+export type DescriptionSources = Partial<Record<Locale, DescriptionSource>>;
+
 /**
  * Identifies a record of a provider, for example `{ source: 'myanimelist', id: '123' }`. The
  * source is a lowercase key. A TMDB ID includes the kind: `movie/603` or `tv/1399`.
@@ -65,7 +79,12 @@ export interface ProviderRating {
 export interface Snapshot {
   titles: Titles;
   descriptions: Descriptions;
+  /** Sources of the descriptions, or null when all come from the catalog provider. */
+  descriptionSources: DescriptionSources | null;
+  /** Global poster link: a TMDB image URL, a Kinopoisk URL or a stored file path. */
   posterUrl: string | null;
+  /** Poster link that works in Russia: a Kinopoisk URL or a stored file path. */
+  posterUrlRu: string | null;
   year: number | null;
   /** Internal genre keys, for example `adventure`. The genre list API supplies their labels. */
   genres: string[];
@@ -336,6 +355,9 @@ export interface PublicLibrary {
   entries: PublicEntry[];
 }
 
+/** The two poster links of a title. */
+export type PosterLinks = Pick<Snapshot, 'posterUrl' | 'posterUrlRu'>;
+
 /** Summarizes one public library for the list of public libraries. */
 export interface PublicLibrarySummary {
   username: string;
@@ -343,8 +365,8 @@ export interface PublicLibrarySummary {
   updatedAt: string;
   /** The number of shared titles for each category. */
   counts: Record<Category, number>;
-  /** Poster URLs of the titles that changed last, the latest first. */
-  posters: string[];
+  /** Poster links of the titles that changed last, the latest first. */
+  posters: PosterLinks[];
   /** The title in progress that changed last, or null when the owner watches nothing. */
   watching: { userTitle: string; titles: Titles } | null;
 }

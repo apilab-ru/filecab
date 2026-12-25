@@ -72,3 +72,19 @@ export {
   normalizeTitleForMatch,
   userTitleRepeatsCatalog,
 } from './domain/catalog-match';
+export * from './models/catalog-provider';
+export * from './models/description-source-key';
+export * from './models/catalog-import';
+export * from './models/catalog-enrichment';
+export type * from './models/catalog-poster';
+export type * from './models/local-catalog-search';
+export {
+  TMDB_IMAGE_HOST,
+  isKinopoiskImageUrl,
+  isStoredPosterPath,
+  isTmdbImageUrl,
+  mergePosterUrl,
+  mergePosterUrlRu,
+  russianPosterUrl,
+  storedPosterPath,
+} from './domain/posters';
