@@ -28,6 +28,9 @@ const BACKUP_BODY_LIMIT = 10 * 1024 * 1024;
 /** A CSV import request carries a file of up to 10 MiB in JSON. */
 const IMPORT_BODY_LIMIT = 11 * 1024 * 1024;
 
+/** The production Swagger page sends its requests from the API origin. */
+const PRODUCTION_SWAGGER_ORIGIN = 'https://filecab-api.apilab.ru';
+
 /** Supplies controlled test dependencies without changing production routing. */
 export interface ApiOptions {
   readiness?: DatabaseReadiness;
@@ -39,6 +42,13 @@ export interface ApiOptions {
   catalogModules?: CatalogModuleOptions;
 }
 
+/** Adds the CSRF header to Swagger requests. Swagger serializes this function into the browser page. */
+function addSwaggerRequestHeader(request: { headers: Record<string, string> }) {
+  request.headers['X-Filecab-Request'] = '1';
+
+  return request;
+}
+
 /** Configures the HTTP boundary shared by production and test applications. */
 export function configureApiApplication(
   app: NestExpressApplication,
@@ -46,6 +56,10 @@ export function configureApiApplication(
   diagnostic: (record: RequestDiagnostic) => void,
 ): void {
   const origins = new Set([...environment.websiteOrigins, ...environment.extensionOrigins]);
+
+  if (environment.mode === 'production' && environment.swaggerEnabled)
+    origins.add(PRODUCTION_SWAGGER_ORIGIN);
+
   // Local development accepts any origin, so that Swagger, local tools and other ports work.
   const anyOrigin = environment.mode === 'development';
   const trusted = (origin: string) => anyOrigin || origins.has(origin);
@@ -190,7 +204,10 @@ export function configureApiApplication(
       jsonDocumentUrl: 'api/docs-json',
       yamlDocumentUrl: 'api/docs-yaml',
       raw: ['json'],
-      swaggerOptions: { persistAuthorization: false },
+      swaggerOptions: {
+        persistAuthorization: false,
+        requestInterceptor: addSwaggerRequestHeader,
+      },
     });
   }
 }

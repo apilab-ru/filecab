@@ -108,6 +108,10 @@ Generate OpenAPI with `@nestjs/swagger`. Serve the UI at `/api/docs` and JSON at
 them only when `SWAGGER_ENABLED=true`. Require HTTPS through the trusted proxy.
 Disable YAML.
 
+Swagger adds `X-Filecab-Request: 1` to each request. When Swagger is enabled in production,
+trust the exact origin `https://filecab-api.apilab.ru` for API requests. Do not add this
+origin to `WEBSITE_ORIGINS`, because that list also controls login destinations and account links.
+
 Document actual parameters, bodies, responses, status codes, bounds and nullable fields.
 Document anonymous and authenticated access, the bearer and cookie security schemes and
 the CSRF header. Use synthetic examples. Add the DTO and its documentation in the same change.
