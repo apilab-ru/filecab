@@ -1,5 +1,8 @@
 # Filecab
 
+[![API deployment](https://github.com/apilab-ru/filecab/actions/workflows/deploy-api.yml/badge.svg?branch=master)](https://github.com/apilab-ru/filecab/actions/workflows/deploy-api.yml)
+[![Web deployment](https://github.com/apilab-ru/filecab/actions/workflows/deploy-web.yml/badge.svg?branch=master)](https://github.com/apilab-ru/filecab/actions/workflows/deploy-web.yml)
+
 **A personal watchlist for anime, films and TV series — as a Chrome extension and a website.**
 
 Save a title from any page in one click, track status, progress and rating, and keep the
