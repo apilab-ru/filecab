@@ -36,8 +36,12 @@ function smotretAdapter(filters: string[], searchFilters?: string[]): CatalogSea
   };
 }
 
-/** Runs a search with filters that finds nothing in the local catalog. */
-function search(adapter: CatalogSearchAdapter, filters: CatalogSearchRequest['filters']) {
+/** Runs a search with filters and an order that finds nothing in the local catalog. */
+function search(
+  adapter: CatalogSearchAdapter,
+  filters: CatalogSearchRequest['filters'],
+  order?: string,
+) {
   return new LocalCatalogSearchService(emptyDatabase, new CatalogSearchService([adapter])).search({
     category: Category.Anime,
     query: 'zumbowing',
@@ -45,6 +49,7 @@ function search(adapter: CatalogSearchAdapter, filters: CatalogSearchRequest['fi
     page: 1,
     pageSize: 20,
     filters,
+    order,
   });
 }
 
@@ -82,4 +87,11 @@ test.each([
 ])('%s keeps the empty local result', async (_case, adapter, filters) => {
   expect(await search(adapter, filters)).toMatchObject({ results: [], total: 0, hasMore: false });
   expect(providerSearch).not.toHaveBeenCalled();
+});
+
+test('the fallback of a sorted search leaves out an order that the provider does not have', async () => {
+  await search(smotretAdapter([]), undefined, 'title-asc');
+
+  expect(providerSearch).toHaveBeenCalledTimes(1);
+  expect(providerSearch.mock.calls[0]![0].order).toBeUndefined();
 });

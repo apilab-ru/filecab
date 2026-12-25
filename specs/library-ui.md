@@ -390,6 +390,7 @@ rating control in list mode. Grid mode does not change.
 Library column headers sort the complete filtered library before pagination.
 
 - A header click selects its field and toggles its direction.
+- The Title, Year, Status and Rating headers sort. The Episodes header has no sort action.
 - Header, Sort by and Order controls use the same order value.
 - An order change resets the page.
 

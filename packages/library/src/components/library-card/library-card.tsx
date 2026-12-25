@@ -1,6 +1,5 @@
 import { useId, useRef } from 'react';
 import { progressChange, statusChange } from '../../domain/entry-form';
-import { providerRating } from '../../domain/provider-rating';
 import { useEntryUpdate } from '../../hooks/use-entry-update';
 import { ProgressControl } from '../progress-control/progress-control';
 import { StatusSelect } from '../status-select/status-select';
@@ -11,7 +10,14 @@ import { usePosterSource } from '../../poster/use-poster-source';
 
 import { useLocalStore } from '../../hooks/use-local-store';
 
-import { Category, Status, descriptionFor, entryTitleFor, titleFor } from '@filecab/contracts';
+import {
+  Category,
+  Status,
+  descriptionFor,
+  entryTitleFor,
+  providerRating,
+  titleFor,
+} from '@filecab/contracts';
 import { Button, Icon, IconName, RatingPicker } from '@filecab/ui';
 import { TitleGenres } from '../title-genres/title-genres';
 import { TitleDetails } from '../title-details/title-details';

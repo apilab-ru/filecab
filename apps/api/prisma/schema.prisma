@@ -93,6 +93,13 @@ model CatalogItem {
   genreKeys         String[]           @default([])
   /// Normalized titles and other names, one on each line. See filecab_search_names (SQL).
   searchText        String             @default("")
+  /// Sort columns: the first 256 characters of the displayed English and Russian titles
+  /// (filecab_catalog_title, SQL) and the
+  /// average provider rating on a 10-point scale, or null. catalogItemData writes them with the
+  /// snapshot. The SQL migration has one index for each sort order.
+  titleEn           String?
+  titleRu           String?
+  providerRating    Float?
   references        CatalogReference[]
   entries           LibraryEntry[]
   poster            CatalogPoster?

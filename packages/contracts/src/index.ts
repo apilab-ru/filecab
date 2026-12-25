@@ -88,3 +88,4 @@ export {
   russianPosterUrl,
   storedPosterPath,
 } from './domain/posters';
+export { providerRating } from './domain/provider-rating';

@@ -224,7 +224,8 @@ test('local search rejects options that it does not advertise', async () => {
     { filters: { constructor: 1 } },
     { filters: { yearFrom: '1999' } },
     { filters: { format: 'vhs' } },
-    { order: 'year-desc' },
+    { order: 'popularity-desc' },
+    { order: 'year' },
   ];
 
   for (const fields of rejected)
@@ -260,6 +261,103 @@ test('the order is match rank, popularity with nulls last and catalog ID', async
   expect(pages.flatMap(resultIds)).toEqual(expected);
   expect(pages.map((page) => page.hasMore)).toEqual([true, true, false, false]);
   expect(pages.map((page) => page.total)).toEqual([7, 7, 7, 7]);
+});
+
+test('a selected order sorts by year, displayed title or provider rating, with gaps last', async () => {
+  const rating = (value: number) => ({
+    value,
+    scale: 10,
+    provenance: { source: 'fixture', retrievedAt: '2026-01-01T00:00:00.000Z', verified: true },
+  });
+  const old = await store(
+    { ru: 'Бета', en: 'Zumbowing beta' },
+    { popularity: 3, fields: { year: 11, providerRatings: [rating(9)] } },
+  );
+  const recent = await store(
+    { ru: 'альфа', en: 'Zumbowing gamma' },
+    { popularity: 2, fields: { year: 12, providerRatings: [rating(4)] } },
+  );
+  const unknown = await store({ ja: 'ズンボウィング', en: 'Zumbowing alpha' }, { popularity: 1 });
+  const search = localSearch();
+  const sorted = async (order: string, fields: Partial<CatalogSearchRequest> = {}) =>
+    resultIds(await search.search(request('zumbowing', { order, ...fields })));
+
+  expect(await sorted('year-asc')).toEqual([old, recent, unknown].map((item) => item.catalogId));
+  expect(await sorted('year-desc')).toEqual([recent, old, unknown].map((item) => item.catalogId));
+  expect(await sorted('rating-desc')).toEqual([old, recent, unknown].map((item) => item.catalogId));
+  expect(await sorted('rating-asc')).toEqual([recent, old, unknown].map((item) => item.catalogId));
+  // The Russian order compares Russian titles without case and puts Cyrillic before Latin. The
+  // title without a Russian name sorts by its English name.
+  expect(await sorted('title-asc')).toEqual([recent, old, unknown].map((item) => item.catalogId));
+  expect(await sorted('title-asc', { locale: Locale.En })).toEqual(
+    [unknown, old, recent].map((item) => item.catalogId),
+  );
+  expect(await sorted('title-desc', { locale: Locale.En })).toEqual(
+    [recent, old, unknown].map((item) => item.catalogId),
+  );
+  // A blank query takes the order too, and the pages continue it.
+  const pages = await Promise.all(
+    [1, 2].map((page) =>
+      search.search(
+        request(' ', {
+          order: 'year-desc',
+          page,
+          pageSize: 1,
+          filters: { yearFrom: 11, yearTo: 12 },
+        }),
+      ),
+    ),
+  );
+  expect(pages.flatMap(resultIds)).toEqual([recent, old].map((item) => item.catalogId));
+});
+
+test('the sort migration fills the sort columns of existing items', async () => {
+  const item = await store(
+    { ja: 'ズンボウィング', 'ja-Latn': 'Zunbouingu', ru: 'Зумбовинг' },
+    {
+      fields: {
+        providerRatings: [
+          {
+            value: 8,
+            scale: 10,
+            provenance: { source: 'a', retrievedAt: '2026-01-01T00:00:00.000Z', verified: true },
+          },
+          {
+            value: 3,
+            scale: 5,
+            provenance: { source: 'b', retrievedAt: '2026-01-01T00:00:00.000Z', verified: true },
+          },
+        ],
+      },
+    },
+  );
+  const where = { id: item.catalogId };
+  const select = { titleEn: true, titleRu: true, providerRating: true };
+  const written = await database.catalogItem.findUniqueOrThrow({ where, select });
+  await database.catalogItem.update({
+    where,
+    data: { titleEn: null, titleRu: null, providerRating: null },
+  });
+
+  const migration = readFileSync(
+    resolve(__dirname, '../../prisma/migrations/20261225000000_catalog_sort_columns/migration.sql'),
+    'utf8',
+  );
+  const backfill = migration.slice(migration.indexOf('UPDATE "CatalogItem"'));
+  await database.$executeRawUnsafe(backfill.slice(0, backfill.indexOf(';') + 1));
+
+  expect(written).toEqual({ titleEn: 'Zunbouingu', titleRu: 'Зумбовинг', providerRating: 7 });
+  expect(await database.catalogItem.findUniqueOrThrow({ where, select })).toEqual(written);
+});
+
+test('a very long title is stored with a shorter sort title', async () => {
+  const title = 'Зумбовинг '.repeat(400);
+  const item = await store({ ru: title, en: title });
+  const { titleEn, titleRu } = await database.catalogItem.findUniqueOrThrow({
+    where: { id: item.catalogId },
+  });
+
+  expect([titleEn, titleRu]).toEqual([title.slice(0, 256), title.slice(0, 256)]);
 });
 
 test('hasMore is false when the last page is full', async () => {
@@ -396,6 +494,7 @@ test('a search finds no title that has the anime mark', async () => {
   const { total, items } = await findLocalCatalogItems(database, {
     category: Category.Films,
     query: 'Vornaklid',
+    locale: Locale.En,
     filters: {},
     offset: 0,
     limit: 20,

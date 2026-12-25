@@ -224,19 +224,19 @@ Use the [shared library rules](domain-contract.md#library-queries). Apply visibi
 rules before search, filters, sorting, counts and pagination. Never use comments,
 hidden entries or deleted entries to select public matches or calculate totals.
 
-| Parameter                 | Rule                                                                             |
-| ------------------------- | -------------------------------------------------------------------------------- |
-| `category`                | Required. Use `anime`, `films` or `tv`.                                          |
-| `q`                       | Optional search text, up to 200 characters.                                      |
-| `status`, `excludeStatus` | Repeat the parameter for each included or excluded status.                       |
-| `genre`, `excludeGenre`   | Repeat the parameter for each included or excluded genre key.                    |
-| `ratingFrom`, `ratingTo`  | Optional integers from 1 to 10.                                                  |
-| `yearFrom`, `yearTo`      | Optional integers from 1 to 9999.                                                |
-| `sort`                    | `added` (default), `updated`, `title`, `year`, `rating`, `status` or `episodes`. |
-| `order`                   | `asc` or `desc`. The default is `desc`.                                          |
-| `page`                    | Start at 1. The default is 1. Return the last page for a larger page number.     |
-| `size`                    | From 1 to 50. The default is 20.                                                 |
-| `locale`                  | Use `en` or `ru` for the displayed title and title order.                        |
+| Parameter                 | Rule                                                                         |
+| ------------------------- | ---------------------------------------------------------------------------- |
+| `category`                | Required. Use `anime`, `films` or `tv`.                                      |
+| `q`                       | Optional search text, up to 200 characters.                                  |
+| `status`, `excludeStatus` | Repeat the parameter for each included or excluded status.                   |
+| `genre`, `excludeGenre`   | Repeat the parameter for each included or excluded genre key.                |
+| `ratingFrom`, `ratingTo`  | Optional integers from 1 to 10.                                              |
+| `yearFrom`, `yearTo`      | Optional integers from 1 to 9999.                                            |
+| `sort`                    | `added` (default), `updated`, `title`, `year`, `rating` or `status`.         |
+| `order`                   | `asc` or `desc`. The default is `desc`.                                      |
+| `page`                    | Start at 1. The default is 1. Return the last page for a larger page number. |
+| `size`                    | From 1 to 50. The default is 20.                                             |
+| `locale`                  | Use `en` or `ru` for the displayed title and title order.                    |
 
 The website reads the [library URL](functionality.md#6-library-browsing) first.
 Use the same keys and repeated values, for example

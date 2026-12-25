@@ -19,6 +19,7 @@ import {
   LOCAL_CATALOG_DEFAULTS,
   LOCAL_CATALOG_PROVIDER,
   LOCAL_FILTER_CHECKS,
+  LOCAL_ORDERS,
 } from './model-local-catalog-search';
 
 /** Rejects a filter or an order that local search does not advertise. */
@@ -28,12 +29,24 @@ function validateOptions({ filters = {}, order }: CatalogSearchRequest): void {
     ([filter, value]) => Object.hasOwn(checks, filter) && checks[filter]!(value),
   );
 
-  if (!valid || order !== undefined)
+  if (!valid || (order !== undefined && !LOCAL_ORDERS.has(order)))
     throw new ApiException(
       400,
       ApiErrorCode.ValidationError,
       'Local catalog search does not support this request',
     );
+}
+
+/** Keeps the order of a fallback request only when the provider supports it. */
+function providerOrder(
+  { order, query }: CatalogSearchRequest,
+  capability: CatalogProviderCapability,
+): string | undefined {
+  const supported = query.trim()
+    ? (capability.searchOrdering ?? capability.ordering)
+    : capability.ordering;
+
+  return order !== undefined && supported.includes(order) ? order : undefined;
 }
 
 /**
@@ -86,7 +99,9 @@ export class LocalCatalogSearchService {
     const { total, items } = await findLocalCatalogItems(this.database, {
       category: request.category,
       query: request.query,
+      locale: request.locale,
       filters: (request.filters ?? {}) as LocalCatalogSearchFilters,
+      order: request.order === undefined ? undefined : LOCAL_ORDERS.get(request.order),
       offset: (request.page - 1) * request.pageSize,
       limit: request.pageSize,
     });
@@ -107,7 +122,7 @@ export class LocalCatalogSearchService {
   /**
    * Searches the default provider one time for a title that is not in the catalog yet. The
    * provider search stores its results. A disabled provider, or one that does not support the
-   * request, keeps the empty result. A provider failure also marks it as limited, because the
+   * request, keeps the empty result. An order that the provider does not have is left out. A provider failure also marks it as limited, because the
    * title can exist. See specs/catalog-spec.md#search-fallback.
    */
   private async searchFallback(
@@ -126,6 +141,7 @@ export class LocalCatalogSearchService {
         ...request,
         provider,
         filters: providerFilters(request, capability),
+        order: providerOrder(request, capability),
       });
 
       if (!found.hasMore) return found;

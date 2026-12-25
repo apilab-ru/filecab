@@ -1,6 +1,13 @@
-import type { CatalogRecord, Category, LocalCatalogSearchFilters } from '@filecab/contracts';
+import {
+  Locale,
+  SortDirection,
+  type CatalogRecord,
+  type Category,
+  type LocalCatalogSearchFilters,
+} from '@filecab/contracts';
 import { normalizeSearchText } from '../catalog/catalog-item-data';
 import { Prisma, type PrismaClient } from '../generated/prisma/client';
+import { LocalCatalogSortField, type LocalCatalogOrder } from './model-local-catalog-search';
 
 /** The lowest similarity of a query word and a title word. It accepts one typo in six letters. */
 const WORD_SIMILARITY = '0.4';
@@ -22,11 +29,35 @@ const WORD_START = '(^|[\\n -/:-@[-`{-~])';
 /** Separates words in normalized text. It has the same characters as `WORD_START`. */
 const SEPARATORS = /[\n -/:-@[-`{-~]+/;
 
+/** The sort column of each field. Each expression matches an index of the sort migration. */
+const SORT_COLUMNS: Record<LocalCatalogSortField, Record<Locale, Prisma.Sql>> = {
+  [LocalCatalogSortField.Year]: {
+    [Locale.En]: Prisma.sql`"year"`,
+    [Locale.Ru]: Prisma.sql`"year"`,
+  },
+  [LocalCatalogSortField.Title]: {
+    [Locale.En]: Prisma.sql`("titleEn" COLLATE "filecab_title_en")`,
+    [Locale.Ru]: Prisma.sql`("titleRu" COLLATE "filecab_title_ru")`,
+  },
+  [LocalCatalogSortField.Rating]: {
+    [Locale.En]: Prisma.sql`"providerRating"`,
+    [Locale.Ru]: Prisma.sql`"providerRating"`,
+  },
+};
+
+const DIRECTIONS: Record<SortDirection, Prisma.Sql> = {
+  [SortDirection.Asc]: Prisma.sql`ASC`,
+  [SortDirection.Desc]: Prisma.sql`DESC`,
+};
+
 /** Selects one page of the local catalog. */
 export interface LocalCatalogQuery {
   category: Category;
   query: string;
+  locale: Locale;
   filters: LocalCatalogSearchFilters;
+  /** The selected order, or none for the match rank order. */
+  order?: LocalCatalogOrder;
   offset: number;
   limit: number;
 }
@@ -77,14 +108,31 @@ function filterConditions({ category, filters }: LocalCatalogQuery): Prisma.Sql[
 }
 
 /**
- * Reads one page of the local catalog. A blank query lists all items. The order is match rank,
- * popularity with nulls last, then the catalog ID. See specs/catalog-spec.md#local-search.
+ * Builds the ORDER BY list of a page, with the columns of one table or CTE. A selected order puts
+ * missing values last in both directions. Ties use the catalog ID in both orders.
+ */
+function orderList(order: LocalCatalogOrder | undefined, table: string): Prisma.Sql {
+  const column = (name: string) => Prisma.raw(`${table}."${name}"`);
+
+  if (!order)
+    return Prisma.sql`${column('rank')} DESC, ${column('popularity')} DESC NULLS LAST, ${column('id')}`;
+
+  return Prisma.sql`${column('sortValue')} ${DIRECTIONS[order.direction]} NULLS LAST, ${column('id')}`;
+}
+
+/**
+ * Reads one page of the local catalog. A blank query lists all items. The default order is match
+ * rank, popularity with nulls last, then the catalog ID. A selected order replaces it. See
+ * specs/catalog-spec.md#local-search.
  */
 export async function findLocalCatalogItems(
   database: PrismaClient,
   input: LocalCatalogQuery,
 ): Promise<LocalCatalogRows> {
   const conditions = filterConditions(input);
+  const sortValue = input.order
+    ? SORT_COLUMNS[input.order.field][input.locale]
+    : Prisma.sql`NULL::int`;
   let rank = Prisma.sql`0::float8`;
   // A list without a match rank reads its page in the order of the index.
   let materialized = Prisma.sql`NOT MATERIALIZED`;
@@ -97,8 +145,10 @@ export async function findLocalCatalogItems(
     if (!words.length) return { total: 0, items: [] };
 
     conditions.push(...wordConditions(words));
-    rank = matchRank(text, words);
     materialized = Prisma.sql`MATERIALIZED`;
+
+    // A selected order does not use the match rank.
+    if (!input.order) rank = matchRank(text, words);
   }
 
   // The threshold of the `<<%` operator is a setting, so the transaction limits its scope.
@@ -107,13 +157,13 @@ export async function findLocalCatalogItems(
       SELECT set_config('pg_trgm.strict_word_similarity_threshold', ${WORD_SIMILARITY}, true)`,
     database.$queryRaw<[LocalCatalogRows]>`
       WITH matched AS ${materialized} (
-        SELECT "id", "popularity", ${rank} AS "rank"
+        SELECT "id", "popularity", ${rank} AS "rank", ${sortValue} AS "sortValue"
         FROM "CatalogItem"
         WHERE ${Prisma.join(conditions, ' AND ')}
       ), page AS (
-        SELECT "id", "popularity", "rank"
+        SELECT "id", "popularity", "rank", "sortValue"
         FROM matched
-        ORDER BY "rank" DESC, "popularity" DESC NULLS LAST, "id"
+        ORDER BY ${orderList(input.order, 'matched')}
         LIMIT ${input.limit + 1}::bigint OFFSET ${input.offset}::bigint
       )
       SELECT
@@ -126,7 +176,7 @@ export async function findLocalCatalogItems(
               'granularity', item."granularity",
               'snapshot', item."snapshot"
             )
-            ORDER BY page."rank" DESC, page."popularity" DESC NULLS LAST, page."id"
+            ORDER BY ${orderList(input.order, 'page')}
           ),
           '[]'::jsonb
         ) AS "items"

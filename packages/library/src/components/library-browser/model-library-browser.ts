@@ -1,6 +1,7 @@
 import { LibrarySort } from '@filecab/contracts';
 import type { Category, Entry } from '@filecab/contracts';
 import type { LibraryNotice } from '../../models/library-notice';
+import type { MessageKey } from '../../models/message-key';
 import type { RemoteLibrarySource } from '../../models/remote-library';
 
 /** Selects the category that the shared library browser shows from the active workspace. */
@@ -45,6 +46,14 @@ export const SORT_ORDER_LABELS = {
   [LibrarySort.Title]: { ascending: 'ascending', descending: 'descending' },
   [LibrarySort.Rating]: { ascending: 'lowestFirst', descending: 'highestFirst' },
   [LibrarySort.Status]: { ascending: 'ascending', descending: 'descending' },
-  [LibrarySort.Episodes]: { ascending: 'lowestFirst', descending: 'highestFirst' },
   [LibrarySort.Year]: { ascending: 'oldestFirst', descending: 'newestFirst' },
 } as const;
+
+/** The list columns of the library. A column without a sort key has no sort control. See LIB-05. */
+export const LIBRARY_COLUMNS = [
+  { key: 'title', label: 'Title', sort: LibrarySort.Title },
+  { key: 'year', label: 'year', sort: LibrarySort.Year },
+  { key: 'status', label: 'Status', sort: LibrarySort.Status },
+  { key: 'episodes', label: 'episodes' },
+  { key: 'rating', label: 'Rating', sort: LibrarySort.Rating },
+] as const satisfies readonly { key: string; label: MessageKey; sort?: LibrarySort }[];

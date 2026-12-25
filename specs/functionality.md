@@ -130,7 +130,7 @@ can have format `movie`, `tv`, `special`, `ova`, `ona` or `music` and stay in th
 
 **LIB-04.** Hide hidden entries and their counts by default. An included status replaces the default hidden exclusion. An excluded status does not. Provide an accessible Hidden filter in the owner library. Public results always exclude hidden entries.
 
-**LIB-05.** Sort by added date, modified date, displayed title, year, rating, status or episode count, in each direction. The default is added date, descending. The page size follows the result region, see [Page size](library-ui.md#page-size). Title order follows the locale. Status order does not depend on the locale. It is the order of the status chips and the status dropdown: Planned, Watching, Watched, Dropped, Hidden. Unknown values, such as no status, sort last in both directions. Ties use the entry ID. Totals count all matches, not only the page.
+**LIB-05.** Sort by added date, modified date, displayed title, year, rating or status, in each direction. There is no sort by episode count. The default is added date, descending. The page size follows the result region, see [Page size](library-ui.md#page-size). Title order follows the locale. Status order does not depend on the locale. It is the order of the status chips and the status dropdown: Planned, Watching, Watched, Dropped, Hidden. Unknown values, such as no status, sort last in both directions. Ties use the entry ID. Totals count all matches, not only the page.
 
 **LIB-06.** Keep the search text, filters, sort, page and page size of the Library and Catalog screens in URL parameters. Omit default values. Ignore a parameter with a value that is not valid. A change of query, filter, sort, category or size resets to page one.
 

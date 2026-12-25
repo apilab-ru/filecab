@@ -2,6 +2,8 @@ import {
   Category,
   Format,
   Locale,
+  SORT_DIRECTIONS,
+  SortDirection,
   type CatalogProviderCapability,
   type LocalCatalogSearchFilters,
 } from '@filecab/contracts';
@@ -37,6 +39,26 @@ export const LOCAL_FILTER_CHECKS: Record<LocalFilter, (value: unknown) => boolea
   format: (value) => Object.values<unknown>(Format).includes(value),
 };
 
+/** Names the sort fields of the local search, in the order that the sort control lists them. */
+export enum LocalCatalogSortField {
+  Year = 'year',
+  Title = 'title',
+  Rating = 'rating',
+}
+
+/** One selected order of the local search. Without it, the search uses the match rank order. */
+export interface LocalCatalogOrder {
+  field: LocalCatalogSortField;
+  direction: SortDirection;
+}
+
+/** The orders of the local search, for example `year-desc`, with their field and direction. */
+export const LOCAL_ORDERS: ReadonlyMap<string, LocalCatalogOrder> = new Map(
+  Object.values(LocalCatalogSortField).flatMap((field) =>
+    SORT_DIRECTIONS.map((direction) => [`${field}-${direction}`, { field, direction }] as const),
+  ),
+);
+
 /** Describes the local search in the form that clients read for providers. */
 export const LOCAL_CATALOG_CAPABILITY: CatalogProviderCapability = {
   provider: LOCAL_CATALOG_PROVIDER,
@@ -44,7 +66,7 @@ export const LOCAL_CATALOG_CAPABILITY: CatalogProviderCapability = {
   operations: ['search'],
   browse: true,
   filters: Object.keys(LOCAL_FILTER_CHECKS),
-  ordering: [],
+  ordering: [...LOCAL_ORDERS.keys()],
   referenceSources: [],
   languages: Object.values(Locale),
 };

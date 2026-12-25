@@ -39,7 +39,6 @@ const SORT_KEYS: Readonly<Record<LibrarySort, SortKey>> = {
   [LibrarySort.Rating]: (entry) => (entry.rating > 0 ? entry.rating : null),
   [LibrarySort.Year]: (entry) => entry.snapshot.year,
   [LibrarySort.Status]: (entry) => (entry.status ? STATUS_ORDER.indexOf(entry.status) : null),
-  [LibrarySort.Episodes]: (entry) => entry.snapshot.episodeCount,
 };
 
 /** Compares two texts in code unit order, the same on every platform. */

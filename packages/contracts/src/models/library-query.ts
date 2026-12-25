@@ -9,7 +9,6 @@ export enum LibrarySort {
   Rating = 'rating',
   Year = 'year',
   Status = 'status',
-  Episodes = 'episodes',
 }
 
 /** Names the direction of a library or catalog ordering. */
