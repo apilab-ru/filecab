@@ -41,9 +41,12 @@ jobs:
         env:
           VITE_API_ORIGIN: https://filecab-api.apilab.ru
           VITE_EXTENSION_ID: poiackckjbminlmppejhfkmjkfpfegkd
+          # Uploads the source maps to Sentry and removes them from the build. Empty: no source maps.
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         run: |
           pnpm --filter @filecab/web build
           test -s apps/web/dist/index.html
+          if find apps/web/dist -name '*.map' | grep -q .; then echo 'Source maps remain in the build' >&2; exit 1; fi
           tar -czf "$RUNNER_TEMP/filecab-web.tar.gz" -C apps/web/dist .
       - uses: actions/upload-artifact@v6
         with:

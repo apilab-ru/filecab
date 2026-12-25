@@ -261,6 +261,8 @@ export function checkBoundaries(root) {
                 'SSR',
                 'VITE_API_ORIGIN',
                 'VITE_EXTENSION_ID',
+                'VITE_SENTRY_DSN',
+                'WXT_PUBLIC_SENTRY_DSN',
                 'WXT_PUBLIC_API_ORIGIN',
                 'WXT_PUBLIC_WEBSITE_ORIGIN',
               ].includes(key)

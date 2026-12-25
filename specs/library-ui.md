@@ -39,7 +39,10 @@ the full page and the website. The popup has no Settings. It shows the account s
 ## Popup routes
 
 - Offer Page and Search only. Show compact branding, header actions and Page and Search tabs.
-- Default, invalid and legacy routes, including Library and Settings, go to Page.
+- Invalid and legacy routes, including Library and Settings, go to Page.
+- When the user opens the popup from the toolbar, read the selected text in the main document of the active tab. Apply the rules in [PAGE-01](functionality.md#4-page-extraction-and-matching).
+- Remove leading and trailing spaces. Replace each sequence of whitespace characters with one space. Use a maximum of 200 characters.
+- If the result contains text, open Search in the Anime category with that text in the title field. Start the usual catalog search. If the read fails, times out after 300 ms or gives an empty result, open Page.
 - The external-link action opens `full-page.html` in a new tab.
 - Do not show library browsing or a Library tab in the popup.
 - Popup navigation does not change full-page category and mode preferences.
@@ -155,7 +158,7 @@ slot. The header shows only the brand. The view has:
 - three features with icons: "Sync between the extension and the website", "Keep a backup in your account" and "Share your library with a link";
 - **Continue with Google**, with the Google icon;
 - the note "Already signed in on <website host>? You only confirm, no second Google sign-in.";
-- a secondary **Use without account**. It closes the view and shows the Page tab.
+- a secondary **Use without account**. It closes the view and shows the Page tab. If the Search tab has a title, keep the Search tab and its title.
 
 Store that the view showed when it shows. Show it only one time.
 

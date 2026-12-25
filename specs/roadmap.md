@@ -4,8 +4,6 @@ The [feature specifications](index.md) define the requirements.
 
 ## Planned architecture
 
-The next implementation steps cover these changes. See the [implementation plan](plans/library-pages-and-local-website.md).
-
 1. **[Legacy public library route](library-api.md#public-library-pages).** The website reads public libraries with the page and count routes. Remove `GET /public/libraries/{username}` after that website release.
 2. **[TMDB](integration-tmdb-spec.md), [catalog posters](catalog-posters.md) and [local search](catalog-spec.md#local-search).** TMDB imports films and TV, the poster worker finds Russia links and search reads the local catalog. See the [catalog import plan](plans/catalog-import.md).
 
@@ -19,7 +17,6 @@ The next implementation steps cover these changes. See the [implementation plan]
 | [Kinopoisk Dev](integration-kinopoisk-spec.md#genres)                          | Genre filtering stays disabled until the internal genre mappings are verified.                                                                                                                                                                                 |
 | [Website sign-out](local-storage.md#website-sign-out)                          | Sign-out and an account switch do not check for pending changes and do not ask for confirmation. An interrupted action does not ask to resume or cancel.                                                                                                       |
 | [Website storage fallback](local-storage.md#website-storage-fallback)          | Without IndexedDB or Web Locks, the website library shows the load failure state. It does not use memory storage.                                                                                                                                              |
-| [Shared sign-in](auth.md#shared-sign-in)                                       | The shared sign-in in both directions, the popup account slot and strip, the first-run view and the connect page are not implemented. See the [implementation plan](plans/extension-link.md).                                                                  |
 | [Rejected intent](local-storage.md#rejected-intent)                            | The website lists rejected edits in Settings with Reapply and Dismiss. It does not have the resolution dialog of the extension.                                                                                                                                |
 | [TMDB storage age](integration-tmdb-spec.md#storage-age)                       | An `upstreamMissing` TMDB record stays in the catalog and cannot get a new read. This does not agree with the 6-month limit of the TMDB terms. The same applies to a stored title that TMDB lists as anime. The owner must decide how to handle these records. |
 | [TMDB commercial use](integration-tmdb-spec.md#attribution)                    | The TMDB terms forbid commercial use without a written agreement, also advertising revenue. Check this before a public release.                                                                                                                                |
@@ -43,10 +40,11 @@ Use the [acceptance scenarios](functionality.md#12-release-acceptance) and the v
 - [ ] Check offline operation, account isolation, recovery and security.
 - [ ] Test database migrations, backup and restore.
 - [ ] Run the [replication test](../tests/replication/extension.test.ts) again. After the server accepts a deletion, verify that Undo restores the entry with the same ID, creation time and comment.
+- [ ] Measure the [public library page and count queries](library-api.md#public-library-pages) with 10,000 entries for one owner. Add an index if the measurement shows a need.
 - [ ] Check [English and Russian metadata](functionality.md#10-english-and-russian). Switch languages online and offline. Check title and description fallback. Verify that a refresh preserves translations in the other language.
 - [ ] Check [accessibility](functionality.md#11-platform-privacy-and-usability) and responsive layouts. Complete an edit with the keyboard at 200% zoom. Check focus after each dialog closes.
 - [ ] Verify provider integrations with live checks. Confirm production access for [Kinopoisk Dev](integration-kinopoisk-spec.md). Confirm the [TMDB](integration-tmdb-spec.md) token, the free disk space for the [poster store](catalog-posters.md#poster-store) and `CREATE EXTENSION` permission on the server database.
-- [ ] Check the [shared sign-in](auth.md#shared-sign-in) manually: live Google consent with the `email` scope, an install from the Chrome Web Store build and the production extension ID.
+- [ ] Install the Chrome Web Store build. Check [shared sign-in](auth.md#shared-sign-in) with live Google consent. Verify the `email` scope and the production extension ID in `EXTENSION_ORIGINS` and `VITE_EXTENSION_ID`.
 - [ ] Add automated checks for pull requests. The existing GitHub workflows deploy the API and website.
 
 ## Optional ideas

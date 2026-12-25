@@ -38,7 +38,7 @@ Optional ideas are in the [Roadmap](roadmap.md#optional-ideas). They are not in 
 
 [Library UI](library-ui.md) defines the full-page layout, Settings and the popup routes.
 
-**NAV-01.** The popup has Page and Search, and an external link that opens the full page in a new tab. The popup has no Settings. The popup starts on Page. Search must work when page parsing fails. The popup header always shows the [account state](library-ui.md#popup-account).
+**NAV-01.** The popup has Page and Search, and an external link that opens the full page in a new tab. The popup has no Settings. The popup starts on Page. If the user selects text on a readable page before the user opens the popup, the popup starts on Search with that text. Search must work when page parsing fails. The popup header always shows the [account state](library-ui.md#popup-account).
 
 **NAV-02.** The full page and the website have Library and Catalog routes for anime, films and TV. The extension full page starts on Library. Unknown and legacy paths go to the Anime Library. Popup routes follow [Popup routes](library-ui.md#popup-routes).
 

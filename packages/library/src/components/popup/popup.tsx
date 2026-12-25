@@ -42,7 +42,9 @@ export function Popup({ fullPageUrl, iconUrl, websiteHost, page, children }: Pop
           onContinue={() => void signIn()}
           onSkip={() => {
             welcome.close();
-            navigate(`/page/${category}`);
+
+            if (mode !== LibraryMode.Search || !new URLSearchParams(location.search).get('q'))
+              navigate(`/page/${category}`);
           }}
         />
       ) : (
