@@ -84,10 +84,12 @@ The adapter resolves an `imdb` reference in these steps:
   - It has genre 16 (Animation) and `original_language` is `ja`.
   - It has the keyword 210024 (`anime`).
 - A Kinopoisk [poster lookup](integration-kinopoisk-spec.md#poster-lookup) result of type `anime` marks the stored title as anime (`CatalogItem.isAnime`).
-  - Local search, the TMDB search and cached search pages leave out a marked title.
-  - The catalog item stays. Library entries that link it keep working, and its TMDB refresh continues.
+- An import or an update can find that a stored title is anime. It counts `skipped-anime` and also sets the mark.
+- For a title with the mark:
+  - Local search, the TMDB search and cached search pages leave it out.
+  - The catalog item stays. Library entries that link it keep working, and its TMDB refresh continues. When TMDB itself lists the title as anime, a refresh does not change the snapshot. See [Roadmap](roadmap.md#known-gaps).
   - The poster worker does not look it up again.
-- The adapter rejects an anime record with the reason `skipped-anime`. The import counts it and does not store it.
+- The adapter rejects an anime record with the reason `skipped-anime`. The import counts it and does not store a new item.
 - Discover requests send `without_keywords=210024`. The detail check is still necessary, because the genre rule is not a discover filter.
 - The search fallback removes anime records from its results.
 
@@ -212,7 +214,7 @@ The [job schedule](catalog-spec.md#job-schedule) starts it.
 
 - The TMDB terms forbid a cache of TMDB content for more than 6 months (section 1.C).
 - Each TMDB record keeps `fetchedAt`, the time of its last successful detail read.
-- The age rule reads each record again before it is 150 days old.
+- The age rule reads each record again before it is 150 days old. A batch contains all TMDB references of its items.
 - An `upstreamMissing` record cannot get a new read. The operator status reports the number of these records and the age of the oldest one.
 - Open decision: the owner keeps these records and does not delete them. This does not agree with the 6-month limit. See [Roadmap](roadmap.md#known-gaps).
 
@@ -220,7 +222,7 @@ The [job schedule](catalog-spec.md#job-schedule) starts it.
 
 - Send at most `TMDB_REQUESTS_PER_SECOND` requests each second for all API instances, through `ProviderRequestSlot`.
 - Obey HTTP 429 and `Retry-After`. A 429 pauses the job. It also stops the TMDB requests of all API instances for the time in `Retry-After`, at most 1 hour. Without `Retry-After`, stop for 10 seconds.
-- A text search counts only accepted records for the page and for `hasMore`. One search reads at most 10 TMDB result pages, and the page size plus 40 details. At this limit, return the limitation `lookahead-exhausted`.
+- A text search counts only accepted records for the page and for `hasMore`. It counts two TMDB records of one catalog item as one result. One search reads at most 10 TMDB result pages, and the page size plus 40 details. At this limit, return the limitation `lookahead-exhausted`.
 - A failure of one record fails only that record. Report it to Sentry as a warning, as the [Smotret detail refresh job](integration-smotret-anime-spec.md#detail-refresh-job) does.
 - Keep these errors separate: missing or invalid token, throttling, missing record, malformed response and transport failure.
 
