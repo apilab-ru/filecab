@@ -131,14 +131,15 @@ Use expected revisions for settings writes.
 | Collection             | First public version | Current version |
 | ---------------------- | -------------------- | --------------- |
 | Entries                | 3                    | 5               |
-| Synchronization issues | 4                    | 5               |
-| Merge journals         | 5                    | 6               |
+| Synchronization issues | 4                    | 6               |
+| Merge journals         | 5                    | 7               |
 | Binding                | 1                    | 2               |
 | Settings               | 0                    | 0               |
 
 - The migration from a first public version to the current version replaces each provider reference `{ namespace, entity, id, granularity, provenance }` with `{ source, id }`. It removes AniDB references. A TMDB ID keeps its kind, for example `tv/42`. It keeps all other data unchanged.
 - The entry migration from version 4 to version 5 adds the snapshot field `posterUrlRu`. When `posterUrl` is not on the TMDB image origin, copy it into `posterUrlRu`. Otherwise set `posterUrlRu` to null. The next pull brings the server value. See [Posters](domain-contract.md#posters).
-- The same migration adds `descriptionSources` with the value null. Assumption: the design plan does not name this field in the migration.
+- Sync issues and merge journals contain the same snapshot. Apply the same rule in the sync issue migration from version 5 to version 6 and in the merge journal migration from version 6 to version 7.
+- These migrations also add `descriptionSources` with the value null. Assumption: the design plan does not name this field in the migrations.
 - The binding migration from version 1 to version 2 adds `email` with the value null.
 - The migration deletes a document of a development version. RxDB needs a strategy for each version, so each development version has a strategy that deletes the document. Do not validate these documents.
 - Validate storage writes with build-time AJV standalone validators that work under the extension CSP. Bundle a validator for the current version and for each supported old version, because migration validates old documents.

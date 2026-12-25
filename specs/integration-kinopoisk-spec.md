@@ -14,7 +14,7 @@ Kinopoisk data, use the [library import from CSV](library-import.md).
 - Provider key `kinopoisk`. References use the sources `kinopoisk`, `imdb` and `tmdb`. A TMDB ID is `movie/{id}` for a film and `tv/{id}` for a series.
 - The default origin is `https://api.poiskkino.dev`. The old origin `https://api.kinopoisk.dev` redirects there with HTTP 301.
 - A replacement origin must keep existing identity mappings. Do not use `kinopoiskapiunofficial.tech`.
-- Follow HTTP redirects within the Fetch redirect limit and the request timeout.
+- Follow at most 5 HTTP redirects within the request timeout. Send the API key only to the configured origin and, with HTTPS, to `api.poiskkino.dev` and `api.kinopoisk.dev`. A redirect to another address is a transport failure.
 - Authenticate with the `X-API-KEY` header. Keep the key on the server.
 - The adapter is opt-in: `KINOPOISK_ENABLED` and `KINOPOISK_API_KEY`.
 - Kinopoisk Dev is an optional provider. It is not the default provider of a category. [TMDB](integration-tmdb-spec.md) is the default for films and TV. See [Routing](catalog-spec.md#routing).
@@ -148,10 +148,10 @@ fields when incoming metadata is missing.
 The [poster worker](catalog-posters.md#poster-worker) finds Kinopoisk posters for TMDB titles
 in batches. This section defines the request and the day budget.
 
-| Kind  | Request                                                                                                                                                                          |
-| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Films | `GET /v1.5/movie?limit=250&type=movie&type=cartoon&externalId.tmdb=<id>…&selectFields=id&selectFields=externalId&selectFields=poster&selectFields=type&notNullFields=poster.url` |
-| TV    | The same request with `type=tv-series&type=animated-series`                                                                                                                      |
+| Kind  | Request                                                                                                                                                                                                           |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Films | `GET /v1.5/movie?limit=250&type=movie&type=cartoon&type=anime&externalId.tmdb=<id>…&selectFields=id&selectFields=externalId&selectFields=poster&selectFields=type&selectFields=isSeries&notNullFields=poster.url` |
+| TV    | The same request with `type=tv-series&type=animated-series&type=anime`                                                                                                                                            |
 
 - Send at most 250 TMDB IDs in one request. `limit` is 1–250.
 - Send the bare TMDB number in `externalId.tmdb`, without the kind. Films and TV go in separate batches.
@@ -159,7 +159,9 @@ in batches. This section defines the request and the day budget.
   - Its `externalId.tmdb` is in the batch.
   - Its type matches the category of the batch.
   - Its poster host is a Kinopoisk image host. See [Poster links](catalog-posters.md#poster-links).
-- A result of type `anime` marks the TMDB title as anime. See [Anime rule](integration-tmdb-spec.md#anime-rule).
+- A result of type `anime` gives no poster. It marks the TMDB title as anime when these conditions are true. See [Anime rule](integration-tmdb-spec.md#anime-rule).
+  - Its `isSeries` agrees with the category of the batch. A film and a series can have the same TMDB number.
+  - No other result with that TMDB ID has a type of the category. The request returns only records with a poster, so a record without one is not in this check.
 - Validate the query before you send it. A 400 response also uses one request of the day.
 
 Day budget:
@@ -186,8 +188,9 @@ to avoid limits. Keep secrets out of URLs, visible headers, logs and Swagger exa
 Verify the API version before activation. Check text search, discovery, details and the
 genre dictionary separately. Test TV and category enforcement, filter combinations, IMDb
 strings, TMDB scope, incomplete episodes, null posters, genre mapping, filtered
-pagination, authentication failures and locale fallback. Test the poster lookup: a result with
-a foreign TMDB ID, a wrong type or a TMDB poster host is not used; the budget comes from
+pagination, authentication failures, a redirect to another host and locale fallback. Test the poster lookup: a result with
+a foreign TMDB ID, a wrong type or a TMDB poster host is not used; an anime result marks only a title
+of its own kind; the budget comes from
 `/v1.5/token`; the 403 day-limit response stops the lookups until `resetAt`.
 
 ## Provider documentation

@@ -31,15 +31,16 @@ Anime is not in scope. Anime comes only from [Smotret Anime](integration-smotret
 
 ### Operations
 
-| Operation        | Route                                                                                                      |
-| ---------------- | ---------------------------------------------------------------------------------------------------------- |
-| Film discovery   | `GET /3/discover/movie`                                                                                    |
-| TV discovery     | `GET /3/discover/tv`                                                                                       |
-| Film details     | `GET /3/movie/{id}?language=en-US&append_to_response=translations,external_ids,keywords`                   |
-| TV details       | `GET /3/tv/{id}?language=en-US&append_to_response=translations,external_ids,keywords`                      |
-| Text search      | `GET /3/search/movie` and `GET /3/search/tv`. Only the [search fallback](catalog-spec.md#search-fallback). |
-| Changes          | `GET /3/movie/changes` and `GET /3/tv/changes`                                                             |
-| Genre dictionary | `GET /3/genre/movie/list` and `GET /3/genre/tv/list`                                                       |
+| Operation        | Route                                                                                                       |
+| ---------------- | ----------------------------------------------------------------------------------------------------------- |
+| Film discovery   | `GET /3/discover/movie`                                                                                     |
+| TV discovery     | `GET /3/discover/tv`                                                                                        |
+| Film details     | `GET /3/movie/{id}?language=en-US&append_to_response=translations,external_ids,keywords,alternative_titles` |
+| TV details       | `GET /3/tv/{id}?language=en-US&append_to_response=translations,external_ids,keywords,alternative_titles`    |
+| Text search      | `GET /3/search/movie` and `GET /3/search/tv`. Only the [search fallback](catalog-spec.md#search-fallback).  |
+| IMDb lookup      | `GET /3/find/{imdb_id}?external_source=imdb_id`. See [IMDb lookup](#imdb-lookup).                           |
+| Changes          | `GET /3/movie/changes` and `GET /3/tv/changes`                                                              |
+| Genre dictionary | `GET /3/genre/movie/list` and `GET /3/genre/tv/list`                                                        |
 
 - One detail request gives all the data of one record.
 - The detail response is the record. A discover or search row only selects IDs and gives the popularity.
@@ -57,6 +58,16 @@ Anime is not in scope. Anime comes only from [Smotret Anime](integration-smotret
 - Check the returned ID on every detail response. Reject a mismatch before persistence.
 - Catalog URLs are `https://www.themoviedb.org/movie/{id}` and `https://www.themoviedb.org/tv/{id}`.
 
+### IMDb lookup
+
+The adapter resolves an `imdb` reference in these steps:
+
+1. Check that the ID matches `^tt\d{7,10}$`. Reject another ID before the request.
+2. Send the IMDb lookup request. Count the film and TV records in the response.
+3. Continue only with exactly one record. No record gives a missing record error. More than one record gives a conflict.
+4. Read the detail of the record. Reject the detail when its `external_ids.imdb_id` is not the requested ID.
+5. Store the record through the identity service.
+
 ### Category and format
 
 | TMDB kind | Category | Format                                                        |
@@ -72,7 +83,10 @@ Anime is not in scope. Anime comes only from [Smotret Anime](integration-smotret
 - A record is anime when one of these conditions is true:
   - It has genre 16 (Animation) and `original_language` is `ja`.
   - It has the keyword 210024 (`anime`).
-- A Kinopoisk match of type `anime` also marks the record as anime.
+- A Kinopoisk [poster lookup](integration-kinopoisk-spec.md#poster-lookup) result of type `anime` marks the stored title as anime (`CatalogItem.isAnime`).
+  - Local search, the TMDB search and cached search pages leave out a marked title.
+  - The catalog item stays. Library entries that link it keep working, and its TMDB refresh continues.
+  - The poster worker does not look it up again.
 - The adapter rejects an anime record with the reason `skipped-anime`. The import counts it and does not store it.
 - Discover requests send `without_keywords=210024`. The detail check is still necessary, because the genre rule is not a discover filter.
 - The search fallback removes anime records from its results.
@@ -97,10 +111,18 @@ A translation value is absent when one of these conditions is true:
 | `descriptions.ru` | The `ru` entry                                               | No Russian description                               |
 
 - TMDB leaves the `en` title empty when it equals the original title. The fallback gives that title.
+- When the `ru` title is empty and `original_language` is `ru`, use `original_title` (film) or `original_name` (TV) as the `ru` title.
 - When the `en-US` value is also absent, the snapshot has no English value.
 - Never put an English value into the `ru` key. The display fallback of [LANG-03](functionality.md#10-english-and-russian) shows another title.
 - Assumption: keep `original_title` (film) or `original_name` (TV) under the `original_language` key when that key is not `en` or `ru`. The design plan does not give this rule.
 - Values are trimmed. See [Titles and descriptions](domain-contract.md#titles-and-descriptions).
+
+The `alternative_titles` part gives the [other names](catalog-spec.md#other-names) of the record:
+`titles` for a film and `results` for a series.
+
+- The part is optional. A record without it keeps the stored names.
+- Ignore a name with more than 200 characters.
+- Put the names of the regions `RU` and `US` first. Then apply the limit of 50 names.
 
 ### Media metadata
 
@@ -138,6 +160,7 @@ The import selects titles through discover. It does not read the TMDB ID export.
 - The first scan reads only the discover pages that it needs to fill the import limits.
 - The first scan stops at `TMDB_IMPORT_MAX_MOVIES` films and `TMDB_IMPORT_MAX_TV` series.
 - After the first scan, the daily growth adds the next `TMDB_IMPORT_DAILY_TITLES` titles of the queue, most popular first. It takes three films for each series.
+- When one kind has no more titles, the other kind does not take its part.
 - The growth reads the next discover pages when the queue has titles for fewer than 7 days.
 - The growth stops when the queue has no more titles from 1980 or later.
 - Adult records are not in scope. Reject a detail with `adult: true`.
@@ -161,24 +184,27 @@ Before the import writes a record, the identity service finds the stored item:
 | `popularity`                  | Add                                                 | TMDB                 |
 
 - A match with another category or granularity is an identity conflict. Do not merge. Count it and report it to Sentry.
+- The `tmdb` and `imdb` references of a record can belong to two catalog items. Then refresh the item with the `tmdb` reference. Leave the `imdb` reference with its owner and report it to Sentry.
+- A record can match an item only by the `imdb` reference while that item has a different TMDB ID. This is an identity conflict. Do not import the record. Count it and report it to Sentry.
 
 ### Partial updates
 
 The server does no full update. One TMDB daily update job runs these phases in this order.
 The [job schedule](catalog-spec.md#job-schedule) starts it.
 
-| Phase      | What it reads                                                                                               |
-| ---------- | ----------------------------------------------------------------------------------------------------------- |
-| Changes    | The changes routes since the last run, at most 14 days. Refresh only IDs that are in the catalog.           |
-| New titles | Discover for the current year and the previous year. Add new IDs to the queue. They do not count as growth. |
-| Age rule   | TMDB records whose `fetchedAt` is older than 150 days. See [Storage age](#storage-age).                     |
-| Growth     | The next titles of the queue. See [Partial import](#partial-import).                                        |
+| Phase      | What it reads                                                                                                                                                                 |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Changes    | The changes routes since the last run, at most 14 days. Refresh only IDs that are in the catalog.                                                                             |
+| New titles | Discover for the current year and the previous year. Add new IDs to the queue. A known ID that still waits in the queue becomes a new title too. They do not count as growth. |
+| Age rule   | TMDB records whose `fetchedAt` is older than 150 days. See [Storage age](#storage-age).                                                                                       |
+| Growth     | The next titles of the queue. See [Partial import](#partial-import).                                                                                                          |
 
 - The age rule runs before the growth, so the 6-month limit has priority over new titles.
+- For new titles, read 25 discover pages of the current year and 10 pages of the previous year for each kind. Read the details of these titles at the start of the growth phase.
 
 - Each queue puts the TMDB titles that library entries link first.
 - When the last changes run is more than 14 days ago, the age rule covers the missing period.
-- A detail response with HTTP 404 keeps the catalog item and its snapshot. Mark the item `upstreamMissing` and stop its refresh. See [Never delete catalog items](catalog-spec.md#details-and-safe-enrichment).
+- A detail response with HTTP 404 keeps the catalog item and its snapshot. Mark the item `upstreamMissing` and stop its refresh. When the item has another TMDB reference that TMDB still returns, mark only the missing reference and continue with the other one. See [Never delete catalog items](catalog-spec.md#details-and-safe-enrichment).
 - Each detail read and each discover row updates `popularity`.
 - After each refreshed record, update the linked library entries. See [Details and safe enrichment](catalog-spec.md#details-and-safe-enrichment).
 
@@ -193,7 +219,8 @@ The [job schedule](catalog-spec.md#job-schedule) starts it.
 ### Rate limit and failures
 
 - Send at most `TMDB_REQUESTS_PER_SECOND` requests each second for all API instances, through `ProviderRequestSlot`.
-- Obey HTTP 429 and `Retry-After`. A 429 pauses the job.
+- Obey HTTP 429 and `Retry-After`. A 429 pauses the job. It also stops the TMDB requests of all API instances for the time in `Retry-After`, at most 1 hour. Without `Retry-After`, stop for 10 seconds.
+- A text search counts only accepted records for the page and for `hasMore`. One search reads at most 10 TMDB result pages, and the page size plus 40 details. At this limit, return the limitation `lookahead-exhausted`.
 - A failure of one record fails only that record. Report it to Sentry as a warning, as the [Smotret detail refresh job](integration-smotret-anime-spec.md#detail-refresh-job) does.
 - Keep these errors separate: missing or invalid token, throttling, missing record, malformed response and transport failure.
 
@@ -212,8 +239,11 @@ Use deterministic fixtures. Fixtures do not prove live provider availability.
   - An `en` entry without `title`, `name` or `overview`: use the `en-US` detail values. Example: a series whose `en-US` entry has `name: ""` and no `overview`.
   - An `en` entry with an empty or blank value: use the `en-US` detail value. Example: a film whose `en-US` entry has `title: ""`.
 - The `ru` values: no `ru` entry, a missing field and a blank value give no Russian value. They never give the English value.
+- The other names of a film and of a series, the length limit and a record without them.
 - A missing poster and a `poster_path` with an invalid file name give no TMDB poster.
 - An IMDb reference, and an empty `imdb_id` without a reference.
+- The IMDb lookup: one record, no record, two records, an invalid ID and a detail with another IMDb ID.
+- The `tmdb` and `imdb` references on two items, and an IMDb match with an item that has a different TMDB ID.
 - An anime record by genre and language, and by keyword: the adapter rejects it with `skipped-anime`.
 - An adult record is rejected.
 - The merge with a stored Kinopoisk item that has a poster.

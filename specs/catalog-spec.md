@@ -64,25 +64,30 @@ the input and the output of the [search contract](#search-contract).
 | `searchText` | The normalized Russian, English, original and romaji titles and the [other names](#other-names) |
 
 - The function that writes the snapshot also writes these columns, in the same statement. No other code writes them.
-- Normalize the search text and the query in the same way: lowercase, `unaccent`, and `ё` to `е`. The API computes `searchText`. It is not a generated column.
+- Normalize the search text and the query in the same way: lowercase, `unaccent`, and `ё` to `е`. Replace each run of white space, non-ASCII punctuation and symbols with one space. The API computes `searchText`. It is not a generated column.
 - A match is a trigram similarity or a word prefix. Use a `pg_trgm` GIN index on `searchText`.
-- Use a B-tree index on `category`, `popularity` (highest first) and `id` for the filter and the order.
+- Use a B-tree index on `category`, `popularity` (highest first) and `id` for the filter and the order. It leaves out titles with the anime mark.
 - Order: match rank, then `popularity` (highest first, null last), then `catalogId`. The order is deterministic.
 - Filters: category, year range, format and genre keys. The genre filter stays unavailable until the [genre mappings](#genres) are verified.
 - Pagination: offset and limit. `total` is exact. `hasMore` comes from one lookahead row.
 - The results contain internal catalog IDs and snapshots, as a provider search does.
+- Titles with the [anime mark](integration-tmdb-spec.md#anime-rule) are not in the results.
 - A local search uses no search cache.
+- `GET /api/v1/catalog/capabilities` lists the provider `local` and names it as the default of each category. The local search is always available, also when no provider is enabled. Assumption: the design plan does not give this rule. The [Routing](#routing) table still selects the provider of the search fallback and of the jobs.
+- The year filter uses `yearFrom` and `yearTo`. The local search has no sort orders to select.
 - Open decision: the design plan does not say how a request that names a provider works. Assumption: such a request searches that provider directly, with the [search cache](#search-cache).
 
 ### Search fallback
 
-Assumption: the owner did not decide this rule. It keeps titles outside the import reachable.
+This rule keeps titles outside the import reachable.
 
 - When a local search finds no result on page 1, the API searches the default provider of the category one time.
+- Decision: when the local search finds only a similar title, there is no fallback for now.
 - The fallback stores each accepted result through the identity service and returns the results.
 - The fallback uses the [search cache](#search-cache).
 - A disabled default provider gives the empty local result, not an error. This is an exception to [Routing](#routing). Assumption: the design plan does not give this rule.
-- The TMDB fallback removes anime records.
+- The TMDB fallback removes anime records and titles with the [anime mark](integration-tmdb-spec.md#anime-rule).
+- When `yearFrom` and `yearTo` are equal and the provider has only the `year` filter, send that year as `year`. Another filter that the provider does not support gives the empty local result.
 
 ### Pagination integrity
 
@@ -130,8 +135,10 @@ synonyms, abbreviations and other spellings. The names are not in the snapshot, 
 entries and devices do not copy them.
 
 - Smotret Anime gives the other names in `allTitles`. Kinopoisk gives them in `name`, `names` and `alternativeName`.
-- A name that is a value of the title map is not an other name. Keep each name once, trimmed and not empty, at most 50 names.
-- A provider record with other names replaces the stored names. A record without other names keeps the stored names.
+- TMDB gives them in `alternative_titles`: at most 50 names of at most 200 characters, with the regions `RU` and `US` first. See [TMDB titles](integration-tmdb-spec.md#titles-and-descriptions).
+- A name that is a value of the title map is not an other name. Keep each name once, trimmed and not empty: at most 50 names of one record and at most 100 names of one item.
+- A matched item keeps the names of all its providers. The import, TMDB and Kinopoisk add the new names after the stored names. A name that a provider removes stays. A title that the merge drops, for example a second Russian title, becomes an other name.
+- A Smotret Anime search or detail read with other names replaces the stored names. A record without other names keeps the stored names.
 - Only the server uses the names: the catalog match job compares them. Catalog API responses do not include them.
 
 ### Normalized media metadata

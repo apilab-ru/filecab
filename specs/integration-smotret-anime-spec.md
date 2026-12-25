@@ -81,7 +81,7 @@ descriptions and changed episode counts.
 | Batch       | 25 series in each claim                                                                 |
 
 - The job selects a stored series when one of these conditions is true:
-  - The snapshot has no description.
+  - The snapshot has no description from Smotret. A snapshot with only an `en` description from Wikipedia is such a snapshot.
   - The declared episode total is unknown.
   - The available episode count is unknown.
   - The available episode count is less than the declared total.
@@ -150,6 +150,7 @@ Wikipedia lookup:
 - A changed text keeps the same license.
 - A machine translation is Smotret content. Mark its source as a machine translation.
 - An enrichment refresh replaces only `en`. A Smotret refresh replaces only `ru`.
+- An operator starts the job with `POST /api/v1/catalog/admin/enrichment`. The response is `202` with the job. When a job is active, the route returns that job. `GET /api/v1/catalog/admin/enrichment` returns the state and the counts of the last job. Only `CATALOG_OPERATOR_ACCOUNT_IDS` can use these routes. The job has no schedule. Assumption: the design plan does not name a start route.
 - Optional: the same Wikidata lookup can fill a missing Russian description from `ru.wikipedia.org`.
 - Pace: 1 Wikidata SPARQL query each 2 seconds. At most 5 Wikipedia requests each second. Send a descriptive `User-Agent`.
 - Do not use AniList. Its API terms forbid list and tracker services, mass collection and data storage.

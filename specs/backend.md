@@ -45,7 +45,7 @@ catalog services.
 
 ### CORS and CSRF
 
-- CORS allows only the exact configured website and extension origins, with credentials. It exposes the correlation header.
+- CORS allows only the exact configured website and extension origins, with credentials. It exposes the correlation header and `Retry-After`.
 - A disallowed origin gets a structured 403.
 - An unsafe request with cookies requires an allowlisted `Origin` and `X-Filecab-Request: 1`. This applies also when the request has an `Authorization` header.
 - Requests without cookies also reject untrusted origins.

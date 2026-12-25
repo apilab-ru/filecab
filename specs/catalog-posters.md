@@ -74,17 +74,17 @@ is an API operation and uses the API version. Snapshots never keep the route pat
 
 ### Server limits
 
-| Limit                      | Rule                                                                                                           |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Deduplication in a process | One download promise for each catalog item. Concurrent requests for the item wait for the same download.       |
-| Deduplication in instances | The download claims the `CatalogPoster` row of the item first, with the state `downloading` and a claim time.  |
-| Expired claim              | A claim older than 30 s is expired. Another instance can take it.                                              |
-| Download limiter           | `CATALOG_POSTER_DOWNLOADS_PER_SECOND`, default 4, and at most 4 downloads at the same time, for all instances. |
-| Limiter users              | The resolve route and the poster worker share the limiter. The route has priority.                             |
-| Wait                       | A request waits at most 10 s for a download slot. Then it gets `202` with `Retry-After: 5`.                    |
-| Waiting requests           | At most 200 requests wait at the same time. More requests get `202` at once.                                   |
-| Client limit               | At most 120 resolve requests each minute for each IP address and each account. More requests get `429`.        |
-| TMDB errors                | On HTTP 429 or 403 from the TMDB image origin, stop all downloads for 1 hour. Return `202`. Report to Sentry.  |
+| Limit                      | Rule                                                                                                                                                      |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Deduplication in a process | One download promise for each catalog item. Concurrent requests for the item wait for the same download.                                                  |
+| Deduplication in instances | The download claims the `CatalogPoster` row of the item first, with the state `downloading` and a claim time.                                             |
+| Expired claim              | A claim older than 30 s is expired. Another instance can take it.                                                                                         |
+| Download limiter           | `CATALOG_POSTER_DOWNLOADS_PER_SECOND`, default 4, and at most 4 downloads at the same time, for all instances.                                            |
+| Limiter users              | The resolve route and the poster worker share the limiter. The route has priority.                                                                        |
+| Wait                       | A request waits at most 10 s for a download slot. Then it gets `202` with `Retry-After: 5`.                                                               |
+| Waiting requests           | At most 200 requests wait at the same time in each API instance. A request counts also when it joins a running download. More requests get `202` at once. |
+| Client limit               | At most 120 resolve requests each minute for each IP address and each account. More requests get `429`.                                                   |
+| TMDB errors                | On HTTP 429 or 403 from the TMDB image origin, stop all downloads for 1 hour. Return `202`. Report to Sentry.                                             |
 
 - An instance that finds a fresh claim waits for it and reads the result.
 - The limiter uses `ProviderRequestSlot`.
@@ -95,11 +95,11 @@ A background worker finds Russia links in advance, most popular titles first. Th
 [job schedule](catalog-spec.md#job-schedule) starts it each day at the Kinopoisk budget reset,
 `resetAt` from `GET /v1.5/token`. Before the first token read, use 21:00 UTC.
 
-1. Select the titles whose `posterUrlRu` is a stored file path and that have no stored file. Library titles come first, then the order of `popularity`, highest first.
+1. Select the titles whose `posterUrlRu` is a stored file path and that have no stored file or a [stale file](#stale-files). Library titles come first, then the order of `popularity`, highest first.
 2. While the Kinopoisk poster budget permits, look up Kinopoisk posters in batches of 250 TMDB IDs. See [Poster lookup](integration-kinopoisk-spec.md#poster-lookup).
 3. A found Kinopoisk URL becomes `posterUrlRu`. When the title also has a stored file, delete the file.
 4. When the budget is used up, download the TMDB poster and store it, at the pace of the download limiter.
-5. The next day, titles with stored files get another Kinopoisk lookup.
+5. The next day, titles with stored files get another Kinopoisk lookup. The lookup order is: library titles, then other titles without a lookup, then other titles with an earlier lookup. In each group, use the order of `popularity`.
 
 - The Kinopoisk poster budget is `KINOPOISK_POSTER_SHARE` of `KINOPOISK_DAILY_REQUESTS`. The default share is 50 %. The rest stays for Kinopoisk search and details.
 - The worker can fill at most 80 % of `CATALOG_POSTER_MAX_BYTES`. The other 20 % stays for resolve requests.
@@ -126,6 +126,7 @@ A background worker finds Russia links in advance, most popular titles first. Th
 | `origin`         | `worker` or `resolve`                            |
 | `createdAt`      | The time of the download                         |
 | `lastAccessedAt` | The last read. Update it at most once an hour.   |
+| `sourceFile`     | The TMDB file name of the download               |
 
 - The sum of `byteSize` is the store size.
 - Accept only `image/jpeg`, `image/png` and `image/webp`, at most 1 MB.
@@ -133,6 +134,15 @@ A background worker finds Russia links in advance, most popular titles first. Th
 - Serve a file with `Cache-Control: public, max-age=2592000`.
 - The route `GET /posters/{catalogId}.jpg` serves the files without sign-in.
 - A request for a file that is not in the store returns `404` with `Cache-Control: no-store`. The client then sends a [resolve request](#resolve-route).
+
+### Stale files
+
+A stored file is stale when `sourceFile` is not the file name in the TMDB `posterUrl` of the title.
+
+- The worker and the resolve route download a stale file again, also when the file is pinned.
+- Serve the old file until the new file is stored. When the download fails, keep the old file.
+- A replacement can go above the 80 % share of the worker, up to the full cap.
+- The path does not change. A browser that has the old image can show it until its cache copy expires, at most 30 days.
 
 ### Cap and eviction
 
