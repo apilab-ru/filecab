@@ -45,6 +45,14 @@ interface ProviderFailure {
   retryAfterSeconds?: number;
 }
 
+/** Stored provenance of a mapping. `review` marks a verification without the live check. */
+interface MappingProvenance extends Provenance {
+  review?: 'operator';
+}
+
+/** Provider namespaces without a genre dictionary route. Their `verify` has no live check. */
+const NAMESPACES_WITHOUT_DICTIONARY: ReadonlySet<string> = new Set(['smotret']);
+
 /** Converts domain values to JSON accepted by Prisma without retaining prototypes. */
 function json(value: unknown): Prisma.InputJsonValue {
   return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
@@ -272,7 +280,10 @@ export class CatalogGenreService {
     });
   }
 
-  /** Verifies one mapping against the live provider dictionary, or maps it to another genre. */
+  /**
+   * Verifies one mapping, or maps it to another genre. Verification checks the live provider
+   * dictionary, unless the provider has none.
+   */
   async reviewMapping(
     namespace: string,
     externalId: string,
@@ -283,7 +294,9 @@ export class CatalogGenreService {
 
     if (!(await this.database.genreMapping.findUnique({ where }))) throw notFound;
 
-    if (request.action === GenreMappingAction.Verify)
+    const operatorOnly = NAMESPACES_WITHOUT_DICTIONARY.has(namespace);
+
+    if (request.action === GenreMappingAction.Verify && !operatorOnly)
       await this.requireListed(namespace, externalId);
 
     return this.serializable(async (transaction) => {
@@ -299,14 +312,13 @@ export class CatalogGenreService {
       if (request.action === GenreMappingAction.Map) {
         data = { genreId: (await genreByKey(transaction, request.genreKey!)).id };
       } else {
-        const provenance = current.provenance as unknown as Provenance;
-        data = {
-          provenance: json({
-            ...provenance,
-            retrievedAt: new Date().toISOString(),
-            verified: true,
-          }),
+        const provenance: MappingProvenance = {
+          ...(current.provenance as unknown as Provenance),
+          retrievedAt: new Date().toISOString(),
+          verified: true,
+          ...(operatorOnly ? { review: 'operator' } : {}),
         };
+        data = { provenance: json(provenance) };
       }
 
       const mapping = await transaction.genreMapping.update({

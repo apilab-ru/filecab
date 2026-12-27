@@ -310,8 +310,10 @@ The Genres section shows the genre review: unverified mappings and open conflict
 
 - `verify` is the meaning review of the [verification rule](catalog-spec.md#genres). It needs the
   first check too: the external ID is in the live provider dictionary.
-- A genre refresh keeps no list of the returned IDs. So `verify` reads the live dictionary of the
-  provider. It uses the adapter, the budgets and the errors `429`, `502`, `503` and `504` of
+- A provider without a genre dictionary (`smotret`) has no first check. `verify` sends no provider
+  request. The provenance records `review: "operator"`.
+- A genre refresh keeps no list of the returned IDs. So, for other providers, `verify` reads the live
+  dictionary of the provider. It uses the adapter, the budgets and the errors `429`, `502`, `503` and `504` of
   `POST catalog/admin/genres/refresh`.
 - When the ID is not in the dictionary, the route returns `409`. The mapping stays unverified.
 - `map` keeps `verified` as it is.

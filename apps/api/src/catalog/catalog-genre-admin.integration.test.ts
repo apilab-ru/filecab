@@ -236,9 +236,37 @@ test('verify accepts only an ID of the live provider dictionary', async () => {
     mapping: { genreId: current.id, verified: true },
     entriesStale: false,
   });
-  expect((await service.review(namespace)).mappings.map((item) => item.externalId)).toContain(
-    absent,
+  const pending = await service.review(namespace);
+  expect(pending.mappings.map((item) => item.externalId)).toContain(absent);
+  expect(pending.mappings.map((item) => item.externalId)).not.toContain(listed);
+  const all = await service.review(namespace, true);
+  expect(all.mappings).toContainEqual(
+    expect.objectContaining({ externalId: listed, verified: true }),
   );
+});
+
+test('verify of a provider without a genre dictionary needs no live check', async () => {
+  const current = await genre();
+  const externalId = randomUUID();
+  const other = await mapping(current.id);
+  const provenance = { source: namespace, retrievedAt: new Date().toISOString(), verified: false };
+  const withoutAdapters = new CatalogGenreService(auth.database, environment.catalog);
+  const request = { action: GenreMappingAction.Verify };
+  await auth.database.genreMapping.create({
+    data: { namespace: 'smotret', externalId, genreId: current.id, provenance },
+  });
+
+  try {
+    expect(await withoutAdapters.reviewMapping('smotret', externalId, request)).toMatchObject({
+      mapping: { verified: true, provenance: { source: namespace, review: 'operator' } },
+      entriesStale: false,
+    });
+    await expect(withoutAdapters.reviewMapping(namespace, other, request)).rejects.toMatchObject({
+      httpStatus: 503,
+    });
+  } finally {
+    await auth.database.genreMapping.deleteMany({ where: { namespace: 'smotret', externalId } });
+  }
 });
 
 test('map changes the genre without verification, and rejects an unknown genre key', async () => {
