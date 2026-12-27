@@ -1,0 +1,13 @@
+.genre-refresh {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+
+  &__result {
+    font-size: 14px;
+  }
+
+  &__line {
+    margin: 0;
+  }
+}

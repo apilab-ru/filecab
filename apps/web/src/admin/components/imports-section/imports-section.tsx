@@ -3,8 +3,8 @@ import './imports-section.scss';
 import { AdminJobTarget } from '../../models/admin-job';
 import { isJobActive } from '../../models/job-state';
 import { useJobStatus } from '../../use-admin';
-import { ImportQueue } from '../import-queue/import-queue';
 import { JobPanel } from '../job-panel/job-panel';
+import { QueueChart } from '../queue-chart/queue-chart';
 import { UpstreamMissing } from '../upstream-missing/upstream-missing';
 
 const TARGETS = [AdminJobTarget.TmdbImport, AdminJobTarget.SmotretImport];
@@ -23,7 +23,7 @@ export function ImportsSection() {
           </div>
         ))}
       </div>
-      <ImportQueue active={isJobActive(tmdb.data?.job)} />
+      <QueueChart active={isJobActive(tmdb.data?.job)} />
     </div>
   );
 }

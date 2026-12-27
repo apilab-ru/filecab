@@ -15,10 +15,11 @@ import {
   type GenreMappingChangeResponse,
   type GenreMappingReviewRequest,
   type GenreRefreshResponse,
+  type GenreResponse,
   type GenreReviewResponse,
   type Locale,
 } from '@filecab/contracts';
-import { fetchOwnerRequest, queryClient } from '../auth/session';
+import { API_ORIGIN, fetchOwnerRequest, queryClient } from '../auth/session';
 import type { AdminJobDefinition, AdminJobStatus } from './models/admin-job';
 import { OperatorApiError } from './models/operator-api-error';
 
@@ -89,6 +90,15 @@ async function send<T>(ownerId: string, path: string, method = 'GET', body?: unk
   return (await response.json()) as T;
 }
 
+/** Reads the public genre list. It needs no session. */
+async function readGenres(): Promise<GenreResponse> {
+  const response = await fetch(`${API_ORIGIN}/api/v1/catalog/genres`, { credentials: 'include' });
+
+  if (!response.ok) throw await readError(response);
+
+  return (await response.json()) as GenreResponse;
+}
+
 /** Creates the client of the operator routes for one signed-in account. */
 export function createOperatorApi(ownerId: string) {
   const jobPath = ({ type }: AdminJobDefinition) => JOB_PATHS[type];
@@ -111,6 +121,7 @@ export function createOperatorApi(ownerId: string) {
       send<CatalogJobHistory>(ownerId, `jobs${search(query)}`),
     jobDaily: (query: JobHistoryQuery) =>
       send<CatalogJobDaily>(ownerId, `jobs/daily${search(query)}`),
+    genres: readGenres,
     posters: () => send<CatalogPosterAdminStatus>(ownerId, 'posters'),
     refreshGenres: (provider: string, locale: Locale) =>
       send<GenreRefreshResponse>(ownerId, 'genres/refresh', 'POST', { provider, locale }),

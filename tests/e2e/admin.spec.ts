@@ -1,5 +1,6 @@
 import { expect, test, type BrowserContext } from '@playwright/test';
 import { API_HEADERS, emptyPull, preflight } from './fixtures/api';
+import { choose } from './fixtures/select';
 import {
   CatalogImportJobKind,
   CatalogImportJobState,
@@ -32,6 +33,18 @@ async function mockApi(context: BrowserContext, operator: boolean) {
     tmdbState: CatalogImportJobState.Running,
     startStatus: 202,
     requests: [] as string[],
+    conflicts: [
+      {
+        conflictId: 'conflict-1',
+        provider: 'tmdb',
+        externalId: '18',
+        currentGenreId: null,
+        proposedKey: 'drama',
+        labels: { en: 'Drama', ru: 'Драма' },
+        reason: 'target-missing',
+        createdAt: '2026-12-01T10:00:00.000Z',
+      },
+    ],
   };
   await context.route('http://127.0.0.1:3001/api/v1/**', async (route) => {
     if (await preflight(route)) return;
@@ -49,14 +62,56 @@ async function mockApi(context: BrowserContext, operator: boolean) {
 
     if (path === 'list-sync') return reply({ schemaVersion: 1, providers: [] });
 
+    if (path === 'catalog/genres') return reply({ schemaVersion: 1, genres: [] });
+
     if (!path.startsWith('catalog/admin/')) return reply({ code: 'NOT_FOUND' }, 404);
 
     api.requests.push(`${method} ${path}${url.search}`);
 
-    if (path === 'catalog/admin/posters') return reply({ schemaVersion: 1, pauses: [] });
+    if (path === 'catalog/admin/posters')
+      return reply({
+        schemaVersion: 1,
+        store: { usedBytes: 1024, maxBytes: 4096, workerMaxBytes: 2048 },
+        files: { states: { downloading: 0, stored: 1 }, origins: { worker: 1, resolve: 0 } },
+        lastRunAt: null,
+        nextRunAt: null,
+        kinopoiskToday: null,
+        kinopoiskDays: [],
+        pauses: [],
+      });
 
     if (path === 'catalog/admin/import/queue')
-      return reply({ schemaVersion: 1, provider: 'tmdb', categories: [] });
+      return reply({
+        schemaVersion: 1,
+        provider: 'tmdb',
+        categories: [
+          {
+            category: 'films',
+            pending: 41,
+            imported: 12,
+            skipped: 0,
+            missing: 0,
+            newReleasePending: 5,
+          },
+        ],
+      });
+
+    if (path === 'catalog/admin/jobs/daily') return reply({ schemaVersion: 1, days: [] });
+
+    if (path === 'catalog/admin/jobs')
+      return reply({ schemaVersion: 1, items: [], nextCursor: null });
+
+    if (path === 'catalog/admin/cache')
+      return reply({ schemaVersion: 1, provider: null, searchPages: 9 });
+
+    if (path === 'catalog/admin/genres/review')
+      return reply({ schemaVersion: 1, mappings: [], conflicts: api.conflicts });
+
+    if (path === 'catalog/admin/genres/conflicts/conflict-1/resolve') {
+      api.conflicts = [];
+
+      return reply({ schemaVersion: 1, entriesStale: true });
+    }
 
     if (method === 'POST' && path === 'catalog/admin/import' && api.startStatus !== 202)
       return reply({ message: 'Disabled', correlationId: 'request-42' }, api.startStatus);
@@ -181,4 +236,49 @@ test('the status reads stop when the job finishes', async ({ page, context }) =>
   const finished = reads();
   await page.clock.runFor(20000);
   expect(reads()).toBe(finished);
+});
+
+test('clearing the search cache asks for confirmation first', async ({ page, context }) => {
+  const api = await mockApi(context, true);
+  await page.goto('/admin/cache');
+  await page.getByRole('button', { name: 'Clear', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Clear the search cache?' });
+  await expect(dialog).toContainText('all providers');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  expect(api.requests).not.toContain('DELETE catalog/admin/cache');
+
+  await choose(page, 'Provider', 'tmdb');
+  await page.getByRole('button', { name: 'Clear', exact: true }).click();
+  await expect(dialog).toContainText('tmdb');
+  await dialog.getByRole('button', { name: 'Clear' }).click();
+  await expect(page.getByRole('status')).toHaveText('Removed search pages: 9');
+  expect(api.requests).toContain('DELETE catalog/admin/cache?provider=tmdb');
+});
+
+test('a resolved genre with stale entries offers to publish them', async ({ page, context }) => {
+  await mockApi(context, true);
+  await page.goto('/admin/genres');
+  const publish = page.getByRole('button', { name: 'Publish catalog data to library entries' });
+  await expect(page.getByRole('button', { name: 'Keep current' })).toBeDisabled();
+  await expect(publish).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Accept proposed' }).click();
+  await expect(page.getByText('Nothing to review')).toBeVisible();
+  await expect(publish).toBeVisible();
+});
+
+test('a chart without data says so, and the table view lists the values', async ({
+  page,
+  context,
+}) => {
+  await mockApi(context, true);
+  await page.goto('/admin/history');
+  await expect(page.getByRole('region', { name: 'Runs by day' })).toContainText(
+    'No jobs in this period',
+  );
+
+  await page.getByRole('link', { name: 'Imports' }).click();
+  const queue = page.getByRole('region', { name: 'TMDB import queue' });
+  await queue.getByRole('button', { name: 'Table view' }).click();
+  await expect(queue.getByRole('row', { name: 'Films 41 12 0 0 5' })).toBeVisible();
 });

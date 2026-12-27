@@ -1,0 +1,14 @@
+.genre-summary {
+  display: grid;
+  gap: 4px;
+
+  &__title {
+    margin: 0;
+    font-weight: 600;
+  }
+
+  &__line {
+    margin: 0;
+    font-size: 14px;
+  }
+}

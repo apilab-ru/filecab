@@ -1,20 +1,10 @@
-.import-queue {
-  overflow-x: auto;
-
-  &__message {
-    margin: 0;
-  }
+.chart-table {
+  max-height: 320px;
+  overflow: auto;
 
   &__table {
     border-collapse: collapse;
     font-size: 14px;
-  }
-
-  &__caption {
-    margin-bottom: 8px;
-    font-size: 18px;
-    font-weight: 700;
-    text-align: left;
   }
 
   &__cell {

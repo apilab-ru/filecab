@@ -1,0 +1,25 @@
+.chart-frame {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--fc-border);
+  border-radius: 12px;
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &__title {
+    margin: 0 auto 0 0;
+    font-size: 18px;
+  }
+
+  &__message {
+    margin: 0;
+    color: var(--fc-muted);
+  }
+}

@@ -3,6 +3,7 @@ import './overview-section.scss';
 import { AdminJobTarget } from '../../models/admin-job';
 import { JobPanel } from '../job-panel/job-panel';
 import { OverviewWarnings } from '../overview-warnings/overview-warnings';
+import { PosterStoreChart } from '../poster-store-chart/poster-store-chart';
 
 const TARGETS = Object.values(AdminJobTarget);
 
@@ -16,6 +17,7 @@ export function OverviewSection() {
           <JobPanel key={target} target={target} />
         ))}
       </div>
+      <PosterStoreChart />
     </div>
   );
 }

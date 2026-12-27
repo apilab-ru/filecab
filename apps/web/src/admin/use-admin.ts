@@ -1,9 +1,12 @@
 import { useContext, useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AdminContext } from './models/admin-context';
+import { AdminContext, type AdminContextValue } from './models/admin-context';
 import { ADMIN_JOBS, type AdminJobStatus, type AdminJobTarget } from './models/admin-job';
 import { isJobActive } from './models/job-state';
 import { OperatorApiError } from './models/operator-api-error';
+import { periodStart } from './period';
+import { readRuns } from './read-runs';
+import type { HistoryFilter } from './models/history-filter';
 
 /** The time between two status reads of an active job. */
 const POLL_INTERVAL = 5000;
@@ -43,29 +46,77 @@ export function useJobStatus(target: AdminJobTarget) {
   return query;
 }
 
-/** Reads the TMDB queue counts, and reads them again while the TMDB import is active. */
-export function useImportQueue(active: boolean) {
+/** Runs one operator read and reports a refusal to the panel. */
+function useAdminQuery<T>(
+  key: unknown[],
+  queryFn: (api: AdminContextValue['api']) => Promise<T>,
+  refetchInterval: number | false = false,
+) {
   const { ownerId, api } = useAdmin();
   const query = useQuery({
-    queryKey: ['admin', ownerId, 'queue'],
-    queryFn: () => api.importQueue('tmdb'),
-    refetchInterval: active ? POLL_INTERVAL : false,
+    queryKey: ['admin', ownerId, ...key],
+    queryFn: () => queryFn(api),
+    refetchInterval,
   });
   useDenial(query.error);
 
   return query;
 }
 
+/** Reads the TMDB queue counts, and reads them again while the TMDB import is active. */
+export function useImportQueue(active: boolean) {
+  return useAdminQuery(['queue'], (api) => api.importQueue('tmdb'), active ? POLL_INTERVAL : false);
+}
+
 /** Reads the poster state. It also lists the active provider pauses. */
 export function usePosterStatus() {
-  const { ownerId, api } = useAdmin();
-  const query = useQuery({
-    queryKey: ['admin', ownerId, 'posters'],
-    queryFn: () => api.posters(),
-  });
-  useDenial(query.error);
+  return useAdminQuery(['posters'], (api) => api.posters());
+}
 
-  return query;
+/** Reads the daily job statistics of a period. */
+export function useJobDaily(filter: HistoryFilter, days: number) {
+  return useAdminQuery(['daily', filter, days], (api) => api.jobDaily({ ...filter, days }));
+}
+
+/** Reads the runs of a period, the newest first. */
+export function useJobRuns(filter: HistoryFilter, days: number) {
+  return useAdminQuery(['runs', filter, days], (api) => readRuns(api, filter, periodStart(days)));
+}
+
+/** Reads the genre review of one provider, or of all providers. */
+export function useGenreReview(provider?: string) {
+  return useAdminQuery(['genre-review', provider], (api) => api.genreReview(provider));
+}
+
+/** Reads the public genre list of the genre picker. */
+export function useGenres() {
+  return useAdminQuery(['genres'], (api) => api.genres());
+}
+
+/** Runs one operator action and reports a refusal to the panel. */
+export function useAdminMutation<T, V = void>(
+  mutationFn: (api: AdminContextValue['api'], variables: V) => Promise<T>,
+  onSuccess?: (result: T) => void,
+) {
+  const { api } = useAdmin();
+  const mutation = useMutation({
+    mutationFn: (variables: V) => mutationFn(api, variables),
+    onSuccess,
+  });
+  useDenial(mutation.error);
+
+  return mutation;
+}
+
+/** Marks operator reads as outdated after an action. */
+export function useAdminRefresh() {
+  const { ownerId } = useAdmin();
+  const queryClient = useQueryClient();
+
+  return (...keys: string[]) => {
+    for (const key of keys)
+      void queryClient.invalidateQueries({ queryKey: ['admin', ownerId, key] });
+  };
 }
 
 /** Starts or stops one job and stores the returned status. */

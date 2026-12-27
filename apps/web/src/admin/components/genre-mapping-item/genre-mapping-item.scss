@@ -1,0 +1,13 @@
+.genre-mapping-item {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--fc-border);
+  border-radius: 12px;
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}

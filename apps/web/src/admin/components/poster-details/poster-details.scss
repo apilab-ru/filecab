@@ -1,0 +1,31 @@
+.poster-details {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+
+  &__list {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+  }
+
+  &__row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  &__label {
+    color: var(--fc-muted);
+  }
+
+  &__value {
+    margin: 0;
+    text-align: right;
+  }
+
+  &__pause {
+    margin: 0;
+    color: var(--fc-danger);
+  }
+}

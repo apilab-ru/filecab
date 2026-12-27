@@ -1,0 +1,9 @@
+.cache-section {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+
+  &__result {
+    margin: 0;
+  }
+}

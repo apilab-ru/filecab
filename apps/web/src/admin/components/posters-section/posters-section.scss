@@ -1,0 +1,9 @@
+.posters-section {
+  display: grid;
+  gap: 16px;
+  max-width: 760px;
+
+  &__message {
+    margin: 0;
+  }
+}
