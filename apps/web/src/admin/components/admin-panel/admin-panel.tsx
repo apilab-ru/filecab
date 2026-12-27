@@ -20,7 +20,6 @@ export function AdminPanel({ ownerId }: AdminPanelProps) {
 
   return (
     <div className="admin-panel">
-      <h1 className="admin-panel__title">{t('navAdmin')}</h1>
       {denied ? (
         <p className="admin-panel__denied" role="alert">
           {t('adminAccessRequired')}
