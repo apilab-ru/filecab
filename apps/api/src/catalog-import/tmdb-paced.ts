@@ -5,6 +5,8 @@ export interface PacedOptions {
   /** The number of starts each second, and of parallel requests. */
   perSecond: number;
   signal: AbortSignal;
+  /** Checked before each start, when the items are records of a job. False stops new starts. */
+  isActive?: () => Promise<boolean>;
 }
 
 /**
@@ -14,7 +16,7 @@ export interface PacedOptions {
  */
 export async function runPaced<Item>(
   items: Item[],
-  { perSecond, signal }: PacedOptions,
+  { perSecond, signal, isActive }: PacedOptions,
   work: (item: Item) => Promise<void>,
 ): Promise<{ error: unknown } | null> {
   const active = new Set<Promise<void>>();
@@ -30,6 +32,8 @@ export async function runPaced<Item>(
     if (active.size >= perSecond) await Promise.race(active);
 
     if (failures.length || signal.aborted) break;
+
+    if (isActive && !(await isActive())) break;
 
     // A short delay of the process does not slow the pace, and a long one gives no burst.
     next = Math.max(next, Date.now() - interval) + interval;

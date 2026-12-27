@@ -57,6 +57,25 @@ export class JobLease<Progress> {
     return this.write(Prisma.sql`"lockedUntil" = ${NEW_LOCK}`);
   }
 
+  /**
+   * Tells whether this claim still runs the job, for example before a new record. One read by the
+   * primary key, after the earlier writes. Returns false after a stop or when another process has
+   * the job.
+   */
+  stillActive(): Promise<boolean> {
+    const result = this.last.then(async () => {
+      const rows = await this.database.$queryRaw<unknown[]>`
+        SELECT 1 FROM ${this.table.name}
+        WHERE "id" = ${this.jobId}::uuid AND "state" = 'running'
+          AND ${LOCK_TOKEN} = ${this.lock}::float8`;
+
+      return rows.length > 0;
+    });
+    this.last = result.catch(() => undefined);
+
+    return result;
+  }
+
   /** Saves a change in one statement. Returns false when another process has the job. */
   save({ state, progress, pauses, error, delayMs = 0 }: JobChange<Progress>): Promise<boolean> {
     const columns = [

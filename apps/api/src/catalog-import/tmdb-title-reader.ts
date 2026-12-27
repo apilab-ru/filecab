@@ -9,6 +9,7 @@ import { isWriteConflict } from '../database/write-conflict';
 import type { PrismaClient } from '../generated/prisma/client';
 import { ApiException } from '../http/api-error';
 import { CatalogImportEntryState } from './models/catalog-import-entry-state';
+import type { ImportJobActive } from './model-import-source';
 import type { TmdbImportApi, TmdbReadSummary } from './models/tmdb-import';
 import type { TmdbImportQueue } from './tmdb-import-queue';
 import { runPaced } from './tmdb-paced';
@@ -100,7 +101,12 @@ export class TmdbTitleReader {
    * at the start of an outage. Without such an answer, the reader requests known titles that did
    * not fail.
    */
-  async read(jobId: string, ids: string[], signal: AbortSignal): Promise<TmdbReadSummary> {
+  async read(
+    jobId: string,
+    ids: string[],
+    signal: AbortSignal,
+    active: ImportJobActive,
+  ): Promise<TmdbReadSummary> {
     const summary: TmdbReadSummary = { counts: {}, entries: 0, unfinished: [] };
     const unfinished = new Set(ids);
     const count = (id: string, outcome: CatalogImportOutcome) => {
@@ -114,40 +120,45 @@ export class TmdbTitleReader {
     const conflicts: unknown[] = [];
     let clock = 0;
 
-    const failure = await runPaced(ids, { perSecond: this.perSecond, signal }, async (id) => {
-      clock += 1;
-      const startedAt = clock;
+    const failure = await runPaced(
+      ids,
+      { perSecond: this.perSecond, signal, isActive: active },
+      async (id) => {
+        clock += 1;
+        const startedAt = clock;
 
-      try {
-        const result = await this.api.readTitle(id, this.writeLimit);
-        await this.writeLimit(() => this.save(id, result));
-        count(id, result.outcome);
-        summary.entries += 'entries' in result ? result.entries : 0;
-      } catch (error) {
-        if (isTransactionFailure(error)) {
-          conflicts.push(error);
+        try {
+          const result = await this.api.readTitle(id, this.writeLimit);
+          await this.writeLimit(() => this.save(id, result));
+          count(id, result.outcome);
+          summary.entries += 'entries' in result ? result.entries : 0;
+        } catch (error) {
+          if (isTransactionFailure(error)) {
+            conflicts.push(error);
 
-          return;
+            return;
+          }
+
+          if (!(error instanceof TmdbRejectionError)) {
+            if (!isOutage(error) && (await this.stopsList(error))) throw error;
+
+            clock += 1;
+            suspects.push({ id, error, endedAt: clock });
+
+            if (suspects.filter((item) => isOutage(item.error)).length >= OUTAGE_ERRORS)
+              throw error;
+
+            return;
+          }
+
+          await this.writeLimit(() => this.queue.mark(id, CatalogImportEntryState.Skipped));
+          count(id, CatalogImportOutcome.Failed);
         }
 
-        if (!(error instanceof TmdbRejectionError)) {
-          if (!isOutage(error) && (await this.stopsList(error))) throw error;
-
-          clock += 1;
-          suspects.push({ id, error, endedAt: clock });
-
-          if (suspects.filter((item) => isOutage(item.error)).length >= OUTAGE_ERRORS) throw error;
-
-          return;
-        }
-
-        await this.writeLimit(() => this.queue.mark(id, CatalogImportEntryState.Skipped));
-        count(id, CatalogImportOutcome.Failed);
-      }
-
-      failed.push(...suspects.filter((item) => item.endedAt < startedAt));
-      suspects = suspects.filter((item) => item.endedAt > startedAt);
-    });
+        failed.push(...suspects.filter((item) => item.endedAt < startedAt));
+        suspects = suspects.filter((item) => item.endedAt > startedAt);
+      },
+    );
 
     // After a stop with finished titles, the next call reads the suspects again.
     const stopped = failure !== null && unfinished.size < ids.length;

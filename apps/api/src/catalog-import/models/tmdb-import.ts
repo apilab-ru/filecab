@@ -1,7 +1,12 @@
 import { Category, type CatalogImportOutcome } from '@filecab/contracts';
 import type { TmdbAdapter } from '../../catalog/tmdb.adapter';
 import { TmdbKind } from '../../catalog/tmdb.models';
-import type { ImportJobContext, ImportPosition, ImportStep } from '../model-import-source';
+import type {
+  ImportJobActive,
+  ImportJobContext,
+  ImportPosition,
+  ImportStep,
+} from '../model-import-source';
 
 /** The operations of the TMDB adapter that the import jobs use. */
 export type TmdbImportApi = Pick<TmdbAdapter, 'discoverPage' | 'changesPage' | 'readTitle'>;
@@ -17,7 +22,7 @@ export interface TmdbJobPlan {
   /** The position of a new job. */
   start(): Promise<ImportPosition>;
   /** Does one bounded part of the work. See `ImportSource.step`. */
-  step(job: ImportJobContext, signal: AbortSignal): Promise<ImportStep>;
+  step(job: ImportJobContext, signal: AbortSignal, active: ImportJobActive): Promise<ImportStep>;
 }
 
 /** A title of the import queue. */

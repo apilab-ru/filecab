@@ -42,7 +42,7 @@ const PROVIDER = 'smotret';
 
 const MISSING_ID = `import-fixture-${randomUUID()}`;
 
-type StepFunction = (job: ImportJobContext, signal: AbortSignal) => Promise<ImportStep>;
+type StepFunction = ImportSource['step'];
 
 /** Builds a source of one provider whose steps come from a function. */
 function sourceOf(step: StepFunction, changes: Partial<ImportSource> = {}): ImportSource {
@@ -329,6 +329,43 @@ describe('import job runner', () => {
     expect(await latestImportJob(database, PROVIDER)).toMatchObject({
       state: CatalogImportJobState.Cancelled,
       counts: { [CatalogImportOutcome.Created]: 2 },
+    });
+  });
+
+  test('a stop from another instance ends a running step before its next record', async () => {
+    const records: number[] = [];
+    const runner = new CatalogImportRunner(database, [
+      sourceOf(async (_job, _signal, active) => {
+        let done = 0;
+
+        for (const record of [1, 2, 3]) {
+          if (!(await active())) break;
+
+          records.push(record);
+          done += 1;
+
+          // Another instance handles the stop route: only the row changes.
+          if (record === 1)
+            await database.$executeRaw`
+              UPDATE "CatalogImportJob" SET "state" = 'cancelled', "finishedAt" = now()`;
+        }
+
+        return {
+          result: ImportStepResult.Continue,
+          phase: CatalogImportPhase.List,
+          cursor: String(done),
+          progress: {},
+          counts: { [CatalogImportOutcome.Created]: done },
+        };
+      }),
+    ]);
+    await runner.start(PROVIDER);
+    await runner.tick();
+
+    expect(records).toEqual([1]);
+    expect(await latestImportJob(database, PROVIDER)).toMatchObject({
+      state: CatalogImportJobState.Cancelled,
+      counts: { [CatalogImportOutcome.Created]: 1 },
     });
   });
 

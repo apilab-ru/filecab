@@ -127,7 +127,7 @@ export class CatalogImportRunner implements OnApplicationBootstrap, OnModuleDest
 
   /**
    * Cancels the active job of a provider. A step of this process stops after its current record.
-   * A step of another instance stops at its next lock renewal. The counts stay.
+   * A step of another instance sees the stop before its next record. The counts stay.
    */
   async stop(provider: string): Promise<void> {
     if (await cancelImportJob(this.database, provider)) this.steps.get(provider)?.abort();
@@ -210,7 +210,10 @@ export class CatalogImportRunner implements OnApplicationBootstrap, OnModuleDest
     }
   }
 
-  /** Runs one step and renews the lock. A shutdown, a stop or a lost lock aborts the step. */
+  /**
+   * Runs one step and renews the lock. A shutdown, a stop or a lost lock aborts the step. The step
+   * checks the job before each record, so a stop by another instance ends it at once.
+   */
   private async runStep(
     source: ImportSource,
     { id: jobId, kind, phase, cursor, progress }: ClaimedImportJob,
@@ -227,12 +230,20 @@ export class CatalogImportRunner implements OnApplicationBootstrap, OnModuleDest
         () => undefined,
       );
     }, RENEW_MS);
+    const signal = AbortSignal.any([this.shutdown.signal, lost.signal]);
+    const active = async (): Promise<boolean> => {
+      if (signal.aborted) return false;
+
+      // A short database outage. The next record meets it, or the renewal stops the step.
+      const held = await lease.stillActive().catch(() => true);
+
+      if (!held) lost.abort();
+
+      return held;
+    };
 
     try {
-      return await source.step(
-        { jobId, kind, phase, cursor, progress },
-        AbortSignal.any([this.shutdown.signal, lost.signal]),
-      );
+      return await source.step({ jobId, kind, phase, cursor, progress }, signal, active);
     } finally {
       clearInterval(renewal);
       this.steps.delete(source.provider);

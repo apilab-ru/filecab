@@ -3,6 +3,7 @@ import { TmdbKind, type TmdbDiscoverRow } from '../catalog/tmdb.models';
 import type { PrismaClient } from '../generated/prisma/client';
 import {
   ImportStepResult,
+  type ImportJobActive,
   type ImportJobContext,
   type ImportPosition,
   type ImportStep,
@@ -84,10 +85,14 @@ export class TmdbDailyUpdate implements TmdbJobPlan {
     return { phase: CatalogImportPhase.Changes, cursor: null, progress: {} };
   }
 
-  async step(job: ImportJobContext, signal: AbortSignal): Promise<ImportStep> {
+  async step(
+    job: ImportJobContext,
+    signal: AbortSignal,
+    active: ImportJobActive,
+  ): Promise<ImportStep> {
     const progress = job.progress as TmdbDailyProgress;
 
-    if (progress.batch?.length) return this.readStep(job, progress, signal);
+    if (progress.batch?.length) return this.readStep(job, progress, signal, active);
 
     if (job.phase === CatalogImportPhase.NewTitles) return this.newTitlesStep(progress, signal);
 
@@ -103,9 +108,10 @@ export class TmdbDailyUpdate implements TmdbJobPlan {
     { jobId, phase }: ImportJobContext,
     progress: TmdbDailyProgress,
     signal: AbortSignal,
+    active: ImportJobActive,
   ): Promise<ImportStep> {
     const ids = progress.batch ?? [];
-    const { counts, entries, unfinished } = await this.reader.read(jobId, ids, signal);
+    const { counts, entries, unfinished } = await this.reader.read(jobId, ids, signal, active);
     const next: TmdbDailyProgress = { ...progress, batch: unfinished };
 
     if (phase === CatalogImportPhase.Growth && !progress.releases) {
