@@ -607,6 +607,7 @@ export const RU = {
   listSyncFieldRating: 'Оценка',
   listSyncFieldProgress: 'Прогресс',
   listSyncNoValue: 'нет',
+  listSyncUnknownValue: 'Неизвестно',
   listSyncChangeValue: '{{field}}: {{current}} → {{incoming}}',
   homeMenu: 'Меню',
   homeFeaturesLink: 'Возможности',

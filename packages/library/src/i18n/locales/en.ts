@@ -600,6 +600,7 @@ export const EN = {
   listSyncFieldRating: 'Rating',
   listSyncFieldProgress: 'Progress',
   listSyncNoValue: 'none',
+  listSyncUnknownValue: 'Unknown',
   listSyncChangeValue: '{{field}}: {{current}} → {{incoming}}',
   homeMenu: 'Menu',
   homeFeaturesLink: 'Features',

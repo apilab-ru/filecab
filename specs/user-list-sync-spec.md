@@ -114,6 +114,7 @@ If a Filecab entry changes after the preview, skip that change and report it.
 
 - Use provider idempotency, or read the remote record again before you retry an uncertain write.
 - Write absolute progress. Never write increments.
+- Proposal for owner review: an export of an entry with [unknown progress](domain-contract.md#episode-progress) omits the episode count, so the remote value stays. An import keeps the current integer behavior.
 - Record the acknowledged remote value after each verified write.
 - Repeated exports without changes write nothing.
 

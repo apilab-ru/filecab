@@ -44,6 +44,18 @@ describe('device backup validation', () => {
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
   });
 
+  it('keeps unknown progress, null, and still requires the field', () => {
+    const backup = { schemaVersion: 1, entries: [{ ...entry(first), progress: null }] };
+    const { progress, ...withoutProgress } = entry(first);
+
+    expect(parseBackup(JSON.stringify(backup)).entries[0]!.progress).toBeNull();
+    expect(
+      parseBackup(JSON.stringify({ schemaVersion: 1, entries: [entry(first)] })).entries[0]!
+        .progress,
+    ).toBe(0);
+    expect(issuePaths({ schemaVersion: 1, entries: [withoutProgress] })).not.toEqual([]);
+  });
+
   it('reads a backup without the newer snapshot fields', () => {
     const { posterUrlRu, descriptionSources, ...snapshot } = emptySnapshot();
     const backup = { schemaVersion: 1, entries: [{ ...entry(first), snapshot }] };

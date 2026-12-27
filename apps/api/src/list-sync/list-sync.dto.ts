@@ -57,7 +57,7 @@ export class ListSyncImportApplyDto {
 export class ListSyncValuesDto {
   @ApiProperty({ enum: Status, nullable: true }) status!: Status | null;
   @ApiProperty({ type: Number, minimum: 0, maximum: 10 }) rating!: number;
-  @ApiProperty({ type: Number, minimum: 0 }) progress!: number;
+  @ApiProperty({ type: Number, minimum: 0, nullable: true }) progress!: number | null;
 }
 
 /** Documents one skipped or failed item. */

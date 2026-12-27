@@ -100,12 +100,18 @@ export class EntryPatchDto {
   })
   rating?: number;
 
-  @ValidateIf((_, value) => value !== undefined)
+  @ValidateIf((_, value) => value !== undefined && value !== null)
   @IsInt()
   @Min(0)
   @Max(Number.MAX_SAFE_INTEGER)
-  @ApiPropertyOptional({ type: 'integer', minimum: 0, maximum: Number.MAX_SAFE_INTEGER })
-  progress?: number;
+  @ApiPropertyOptional({
+    type: 'integer',
+    minimum: 0,
+    maximum: Number.MAX_SAFE_INTEGER,
+    nullable: true,
+    description: 'Explicit null sets unknown progress.',
+  })
+  progress?: number | null;
 
   @ValidateIf((_, value) => value !== undefined)
   @IsString()

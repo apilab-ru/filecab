@@ -939,6 +939,61 @@ test('backup restore replaces the library atomically, exchanges claims and publi
   expect(replay.status).toBe(409);
 });
 
+test('unknown progress, null, stays null through PATCH, pull, push, backup and restore, and 0 stays 0', async () => {
+  const owner = await login(`null-progress-${randomUUID()}`);
+  const created = await create({ userTitle: 'Unknown progress' }, owner);
+  expect(created.progress).toBe(0);
+
+  const patched = await request(
+    `/entries/${created.entryId}`,
+    'PATCH',
+    { expectedVersion: created.serverVersion, progress: null },
+    owner,
+  );
+  expect(patched.status).toBe(200);
+  const unknown = (await patched.json()) as ServerEntry;
+  expect(unknown.progress).toBeNull();
+
+  const pulled = (await (
+    await replicate('pull', { schemaVersion: 1, checkpoint: null, limit: 10 }, owner)
+  ).json()) as { documents: ServerEntry[] };
+  expect(pulled.documents).toEqual([unknown]);
+
+  const mutations = app.get(LibraryMutationService);
+
+  for (const progress of [0, null]) {
+    const before = await mutations.get(owner.ownerId, created.entryId);
+    const pushed = await replicate(
+      'push',
+      { schemaVersion: 1, rows: [{ assumedMaster: before, proposed: { ...before, progress } }] },
+      owner,
+    );
+    expect(await pushed.json()).toEqual({ schemaVersion: 1, conflicts: [] });
+    expect((await mutations.get(owner.ownerId, created.entryId)).progress).toBe(progress);
+  }
+
+  const exported = (await (await request('/backup', 'GET', undefined, owner)).json()) as Backup;
+  expect(exported.entries.map((entry) => entry.progress)).toEqual([null]);
+
+  const backup: Backup = {
+    schemaVersion: 1,
+    entries: [{ ...exported.entries[0]!, comment: 'Restored' }],
+  };
+  const preview = await previewBackup(backup, owner);
+  expect(preview.status).toBe(200);
+  const restored = await request(
+    '/backup/restore',
+    'POST',
+    { backup, confirmationToken: preview.body.confirmationToken },
+    owner,
+  );
+  expect(restored.status).toBe(200);
+  const snapshot = (await restored.json()) as OwnerSnapshot;
+  expect(snapshot.entries).toEqual([
+    expect.objectContaining({ entryId: created.entryId, comment: 'Restored', progress: null }),
+  ]);
+});
+
 test('backup validation reports entry indexes and rejects old formats and unavailable identities', async () => {
   const owner = await login(`backup-${randomUUID()}`);
   const foreign = await create({ userTitle: 'Foreign' }, other);

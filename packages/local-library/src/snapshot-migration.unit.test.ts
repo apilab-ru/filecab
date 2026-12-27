@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { Category, emptySnapshot, type Snapshot } from '@filecab/contracts';
 import { createLocalDatabase, readCollection, type LocalEntry } from './database';
 import oldEntrySchema from './entry-v4.schema.json';
+import entrySchemaV5 from './entry-v5.schema.json';
 
 const now = '2026-12-01T00:00:00.000Z';
 
@@ -71,6 +72,43 @@ describe('entry schema 4 to 5', () => {
           snapshot: { ...before.entry.snapshot, posterUrlRu, descriptionSources: null },
         },
       });
+
+    await database.close();
+  });
+});
+
+describe('entry schema 5 to 6', () => {
+  it('keeps each stored progress, and then stores unknown progress, null, as null', async () => {
+    const earlier = entryOfSchema4('8b3d9e4a-5c6f-4a7b-8c1d-2e3f4a5b6c7d', 'https://x/p.jpg');
+    const stored: LocalEntry = {
+      ...earlier,
+      entry: {
+        ...earlier.entry,
+        snapshot: { ...earlier.entry.snapshot, posterUrlRu: null, descriptionSources: null },
+      },
+    };
+    const old = await createRxDatabase<{ entries: RxCollection<LocalEntry> }>({
+      name: 'progress-migration',
+      storage: getRxStorageMemory(),
+    });
+    const { entries } = await old.addCollections({
+      entries: { schema: entrySchemaV5 as RxJsonSchema<LocalEntry> },
+    });
+    await entries.insert(stored);
+    await old.close();
+
+    const database = await createLocalDatabase('progress-migration', getRxStorageMemory());
+    const unknownId = '9c4e0f5b-6d7a-4b8c-9d2e-3f4a5b6c7d8e';
+    const unknown: LocalEntry = {
+      ...stored,
+      entryId: unknownId,
+      entry: { ...stored.entry, entryId: unknownId, progress: null },
+    };
+    await database.entries.insert(unknown);
+
+    expect(await readCollection(database.entries)).toEqual(
+      expect.arrayContaining([stored, unknown]),
+    );
 
     await database.close();
   });

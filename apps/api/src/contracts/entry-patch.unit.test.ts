@@ -16,6 +16,7 @@ test('server DTO preserves exact text and supports omitted fields and explicit c
   expect(validateEntryPatchDto({ progress: Number.MAX_SAFE_INTEGER }).progress).toBe(
     Number.MAX_SAFE_INTEGER,
   );
+  expect(validateEntryPatchDto({ progress: null }).progress).toBeNull();
 });
 
 test('server DTO rejects primitive coercion, invalid values, forbidden nulls and server-owned fields', () => {

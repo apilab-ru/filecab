@@ -204,6 +204,14 @@ describe('user edit semantics', () => {
     expect(normalizeEpisodeTotal(2)).toBe(2);
   });
 
+  test('unknown progress, null, stays null and differs from 0', () => {
+    const unknown = previewEntryPatch(entry({ progress: 4 }), { progress: null });
+    expect(unknown.progress).toBeNull();
+    expect(previewEntryPatch(unknown, { rating: 5 }).progress).toBeNull();
+    expect(previewEntryPatch(unknown, { progress: 0 }).progress).toBe(0);
+    expect(hasSemanticChange(unknown, { ...unknown, progress: 0 })).toBe(true);
+  });
+
   test('semantic comparison ignores metadata and key order, but retains original link text changes', () => {
     const before = previewEntryPatch(entry(), { sourceUrls: ['https://EXAMPLE.com/one'] });
     const reorderedKeys = {

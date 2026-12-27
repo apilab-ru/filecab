@@ -65,7 +65,7 @@ export interface WorkspaceDraftFailure {
     userTitle: string;
     status: Status | null;
     rating: number;
-    progress: number;
+    progress: number | null;
     comment: string;
   };
   category: Category;

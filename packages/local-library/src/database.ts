@@ -113,6 +113,14 @@ function addBindingEmail(binding: Omit<SyncBinding, 'email'>): SyncBinding {
   return { ...binding, email: null };
 }
 
+/**
+ * Keeps a stored document without change. The new schema version only permits null `progress`,
+ * so each stored value stays valid. The migration never writes null.
+ */
+function keepStoredProgress<T>(document: T): T {
+  return document;
+}
+
 /** Validates user collections without compiling code under the extension CSP. */
 function validatedStorage<Internals, Options>(base: RxStorage<Internals, Options>) {
   const wrapped = wrappedValidateStorageFactory(
@@ -151,6 +159,7 @@ export async function createLocalDatabase<Internals, Options>(
           ...dropDevelopmentVersions(mergeSchema),
           6: migrateSourceReferences,
           7: migratePosterLinks,
+          8: keepStoredProgress,
         },
       },
       entries: {
@@ -159,6 +168,7 @@ export async function createLocalDatabase<Internals, Options>(
           ...dropDevelopmentVersions(entrySchema),
           4: migrateSourceReferences,
           5: migratePosterLinks,
+          6: keepStoredProgress,
         },
         conflictHandler: libraryConflictHandler(() => database),
       },
@@ -175,6 +185,7 @@ export async function createLocalDatabase<Internals, Options>(
           ...dropDevelopmentVersions(issueSchema),
           5: migrateSourceReferences,
           6: migratePosterLinks,
+          7: keepStoredProgress,
         },
       },
       settings: { schema: settingsSchema as RxJsonSchema<LocalSettings>, migrationStrategies: {} },

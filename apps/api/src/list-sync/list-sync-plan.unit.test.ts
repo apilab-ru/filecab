@@ -49,6 +49,20 @@ describe('planExport', () => {
     ).toEqual({ kind: 'unchanged' });
   });
 
+  test('omits unknown progress, so the remote episode count stays, and writes 0', () => {
+    expect(planExport(values({ progress: null }), null, FIELDS, STATUSES)).toEqual({
+      kind: 'create',
+      values: { status: Status.Process, rating: 0 },
+    });
+    expect(
+      planExport(values({ progress: null }), values({ progress: 7 }), FIELDS, STATUSES),
+    ).toEqual({ kind: 'unchanged' });
+    expect(planExport(values({ progress: 0 }), values({ progress: 7 }), FIELDS, STATUSES)).toEqual({
+      kind: 'update',
+      values: { progress: 0 },
+    });
+  });
+
   test('does not write disabled fields', () => {
     expect(planExport(values({ rating: 9 }), values(), [ListSyncField.Status], STATUSES)).toEqual({
       kind: 'unchanged',

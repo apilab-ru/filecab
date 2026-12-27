@@ -205,6 +205,8 @@ website origin for the public address.
 | Catalog descriptions and their sources, episode totals, ratings, references | Entry UUIDs, catalog IDs and server versions           |
 | Status, rating, progress, creation and modification times                   | Account and email data, sessions, replication metadata |
 
+Shared progress can be null. Null means [unknown progress](domain-contract.md#episode-progress).
+
 Catalog IDs are not secret. A stored file path in a poster link contains the catalog ID.
 Shared data has no separate catalog ID field.
 

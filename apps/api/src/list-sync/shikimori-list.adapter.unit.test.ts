@@ -259,6 +259,12 @@ describe('Shikimori list writes', () => {
     expect(record.values).toEqual({ status: Status.Process, rating: 0, progress: 0 });
   });
 
+  test('update omits episodes for unknown progress', async () => {
+    const { adapter, requests } = adapterWith([json(userRate())]);
+    await adapter.updateRecord(CREDENTIALS, ACCOUNT, RECORD, { rating: 5, progress: null });
+    expect(JSON.parse(requests[0]!.body!)).toEqual({ user_rate: { score: 5 } });
+  });
+
   test('create posts an anime rate for the verified account', async () => {
     const { adapter, requests } = adapterWith([json(userRate({ status: 'planned' }), 201)]);
     await adapter.createRecord(

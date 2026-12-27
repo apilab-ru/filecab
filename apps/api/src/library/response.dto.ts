@@ -114,7 +114,14 @@ export class EntryDto {
   })
   status!: string | null;
   @ApiProperty({ type: 'integer', minimum: 0, maximum: 10 }) rating!: number;
-  @ApiProperty({ type: 'integer', minimum: 0, maximum: Number.MAX_SAFE_INTEGER }) progress!: number;
+  @ApiProperty({
+    type: 'integer',
+    minimum: 0,
+    maximum: Number.MAX_SAFE_INTEGER,
+    nullable: true,
+    description: 'Null means unknown progress.',
+  })
+  progress!: number | null;
   @ApiProperty({ type: String, maxLength: 100000 }) comment!: string;
   @ApiProperty({ type: [SourceDto] }) sources!: SourceDto[];
   @ApiProperty({ type: () => SnapshotDto }) snapshot!: SnapshotDto;

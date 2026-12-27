@@ -74,6 +74,7 @@ anime and Filecab IDs separate. A scan succeeds only when all pages are read and
 - Keep provider-only metadata without new domain statuses.
 - Hiding does not export a status. An imported status update changes shadow state and does not unhide the entry.
 - Omit unrelated remote text, rewatches, chapters and volumes from writes.
+- Proposal for owner review: an export of an entry with null progress omits `episodes`, so the remote value stays. An import writes the integer `episodes` value as before. See [Field policy](user-list-sync-spec.md#field-policy-and-privacy).
 - Never trust provider `text_html` as safe HTML.
 
 ### Remote mutations
