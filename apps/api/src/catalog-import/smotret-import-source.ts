@@ -21,6 +21,7 @@ import { MutationError } from '../library/proposals';
 import { ProviderRateLimiter } from '../list-sync/provider-rate-limiter';
 import {
   ImportStepResult,
+  type ImportJobActive,
   type ImportJobContext,
   type ImportPosition,
   type ImportSource,
@@ -214,6 +215,7 @@ export class SmotretImportSource implements ImportSource {
   async scheduledKind(): Promise<CatalogImportJobKind | null> {
     if (!this.available()) return null;
 
+    // A cancelled job did not end the import, so it does not change the schedule.
     const [last] = await this.options.database.$queryRaw<Array<{ state: string }>>`
       SELECT "state" FROM "CatalogImportJob"
       WHERE "provider" = ${PROVIDER}
@@ -234,12 +236,16 @@ export class SmotretImportSource implements ImportSource {
     };
   }
 
-  async step(job: ImportJobContext, signal: AbortSignal): Promise<ImportStep> {
+  async step(
+    job: ImportJobContext,
+    signal: AbortSignal,
+    active: ImportJobActive,
+  ): Promise<ImportStep> {
     if (signal.aborted) return keep(job);
 
     if (job.phase === CatalogImportPhase.Detail) return this.detailStep(job, signal);
 
-    return this.listStep(job, signal);
+    return this.listStep(job, signal, active);
   }
 
   /** Returns the largest series ID of the last complete import, or 0. */
@@ -254,7 +260,11 @@ export class SmotretImportSource implements ImportSource {
   }
 
   /** Stores one list page. An empty page starts the detail phase. */
-  private async listStep(job: ImportJobContext, signal: AbortSignal): Promise<ImportStep> {
+  private async listStep(
+    job: ImportJobContext,
+    signal: AbortSignal,
+    active: ImportJobActive,
+  ): Promise<ImportStep> {
     const progress = job.progress as unknown as SmotretProgress;
     const after = Number(job.cursor ?? 0);
     let rows: unknown[];
@@ -300,7 +310,7 @@ export class SmotretImportSource implements ImportSource {
 
     for (const row of rows) {
       // The next step continues after the last stored series.
-      if (signal.aborted) break;
+      if (signal.aborted || !(await active())) break;
 
       const id = rowId(row);
       let outcome: CatalogImportOutcome;

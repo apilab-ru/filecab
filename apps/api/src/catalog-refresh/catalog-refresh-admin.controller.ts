@@ -18,7 +18,7 @@ import {
 } from './catalog-refresh.dto';
 import { CATALOG_REFRESH_TARGETS, CatalogRefreshRunner } from './catalog-refresh-runner';
 
-/** Lets catalog operators start and read the detail refresh job of a provider. */
+/** Lets catalog operators start, stop and read the detail refresh job of a provider. */
 @ApiTags('Catalog administration')
 @ApiBearerAuth()
 @UseGuards(CatalogOperatorGuard)
@@ -54,6 +54,21 @@ export class CatalogRefreshAdminController {
     @Body(new RequestDtoPipe(CatalogRefreshProviderDto)) body: CatalogRefreshProviderDto,
   ): Promise<CatalogRefreshStatus> {
     return this.runner.start(body.provider);
+  }
+
+  @Post('stop')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Stop the active detail refresh job (operator only; no sign-in in development)',
+    description:
+      'Sets the queued or running job of the provider to cancelled and keeps its counts. A running job stops after its current item. Without an active job, the route changes nothing and returns the latest job. The interval start continues.',
+  })
+  @ApiBody({ type: CatalogRefreshProviderDto })
+  @ApiResponse({ status: 200, type: CatalogRefreshStatusDto })
+  stop(
+    @Body(new RequestDtoPipe(CatalogRefreshProviderDto)) body: CatalogRefreshProviderDto,
+  ): Promise<CatalogRefreshStatus> {
+    return this.runner.stop(body.provider);
   }
 
   @Post('entries')

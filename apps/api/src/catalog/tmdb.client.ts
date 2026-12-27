@@ -9,7 +9,13 @@ import { measureRequestPart } from '../instrumentation/request-timing';
 import { ListSyncProviderError } from '../list-sync/list-sync-adapter';
 import type { ProviderDiagnostic } from '../models/provider-diagnostic';
 import { sleep } from './provider-pause';
-import { TmdbChangesPageDto, TmdbDetailDto, TmdbFindDto, TmdbRowsPageDto } from './tmdb.dto';
+import {
+  TmdbChangesPageDto,
+  TmdbDetailDto,
+  TmdbFindDto,
+  TmdbGenreListDto,
+  TmdbRowsPageDto,
+} from './tmdb.dto';
 import type { TmdbRequestGate } from './tmdb.gate';
 import { TMDB_PROVIDER, type TmdbKind } from './tmdb.models';
 import { validationFields } from './validation-fields';
@@ -35,8 +41,16 @@ export interface TmdbClientOptions {
   retries: number;
 }
 
+/** Limits of one request that the caller sets. */
+export interface TmdbRequestLimits {
+  /** Cancels the request. */
+  signal?: AbortSignal;
+  /** Can only lower the fixed response limit. */
+  maxResponseBytes?: number;
+}
+
 /** Identifies a TMDB request for the failure diagnostics. */
-interface TmdbRequest {
+interface TmdbRequest extends TmdbRequestLimits {
   path: string;
   parameters: Record<string, string>;
   operation: ProviderDiagnostic['operation'];
@@ -89,6 +103,19 @@ export class TmdbClient {
     return this.read(
       { path: `/3/search/${kind}`, parameters, operation: 'search' },
       TmdbRowsPageDto,
+    );
+  }
+
+  /** Reads the genre dictionary of one kind in one language. */
+  genres(kind: TmdbKind, language: string, limits: TmdbRequestLimits): Promise<TmdbGenreListDto> {
+    return this.read(
+      {
+        ...limits,
+        path: `/3/genre/${kind}/list`,
+        parameters: { language },
+        operation: 'discovery',
+      },
+      TmdbGenreListDto,
     );
   }
 
@@ -162,7 +189,9 @@ export class TmdbClient {
 
         return await this.request(request);
       } catch (error) {
-        if (attempt >= this.options.retries || !isTransient(error)) throw error;
+        const final = attempt >= this.options.retries || request.signal?.aborted;
+
+        if (final || !isTransient(error)) throw error;
 
         await sleep(Math.min(MAX_RETRY_WAIT_MS, 100 * 2 ** attempt));
       }
@@ -188,7 +217,13 @@ export class TmdbClient {
   }
 
   /** Sends one request and maps each failure kind to its own error. */
-  private async request({ path, parameters, operation }: TmdbRequest): Promise<unknown> {
+  private async request({
+    path,
+    parameters,
+    operation,
+    signal,
+    maxResponseBytes = MAX_RESPONSE_BYTES,
+  }: TmdbRequest): Promise<unknown> {
     const started = performance.now();
     const url = new URL(path, this.options.origin);
     url.search = new URLSearchParams(parameters).toString();
@@ -219,6 +254,7 @@ export class TmdbClient {
       );
     let response: Response;
     let body: Buffer | null;
+    const timeout = AbortSignal.timeout(this.options.timeoutMs);
 
     try {
       response = await this.fetcher(url, {
@@ -228,7 +264,7 @@ export class TmdbClient {
         },
         // A redirect is a failure: the token goes only to the configured origin.
         redirect: 'manual',
-        signal: AbortSignal.timeout(this.options.timeoutMs),
+        signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       });
     } catch (error) {
       // The original error is dropped: it can describe the request with its headers.
@@ -244,7 +280,7 @@ export class TmdbClient {
     }
 
     try {
-      body = await readLimitedBody(response, MAX_RESPONSE_BYTES);
+      body = await readLimitedBody(response, Math.min(maxResponseBytes, MAX_RESPONSE_BYTES));
     } catch {
       throw failure(
         503,

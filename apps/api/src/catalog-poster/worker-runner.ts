@@ -2,7 +2,10 @@ import { isStoredPosterPath, type Snapshot } from '@filecab/contracts';
 import type { OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 import * as Sentry from '@sentry/nestjs';
 import { catalogItemData } from '../catalog/catalog-item-data';
-import { KinopoiskDayBudget, RESET_TIME_OF_DAY } from '../catalog/kinopoisk-day-budget';
+import {
+  KinopoiskDayBudget,
+  KINOPOISK_BUDGET_RESET_TIME_OF_DAY,
+} from '../catalog/kinopoisk-day-budget';
 import { PROVIDER_PACE_MS, sleep } from '../catalog/provider-pause';
 import type { ApiEnvironment } from '../config/environment';
 import type { PrismaClient } from '../generated/prisma/client';
@@ -70,6 +73,21 @@ export interface PosterWorkerSettings {
   paceMs?: number;
   /** The time after which a loop over titles renews the lease. */
   leaseRenewMs?: number;
+}
+
+/**
+ * Returns the next daily start after the current one as epoch milliseconds. The start of the
+ * day is at the reset time of the last token read, or at 21:00 UTC before the first one.
+ */
+export async function nextPosterRunAt(database: PrismaClient): Promise<number> {
+  const [row] = await database.$queryRaw<[{ next: number }]>`
+    SELECT (EXTRACT(EPOCH FROM (
+      (date_trunc('day', (now() AT TIME ZONE 'UTC') - "time") + "time" + interval '1 day')
+        AT TIME ZONE 'UTC'
+    )) * 1000)::float8 AS "next"
+    FROM (SELECT ${KINOPOISK_BUDGET_RESET_TIME_OF_DAY} AS "time") AS "reset"`;
+
+  return row.next;
 }
 
 /** The result of one try to look up a batch. */
@@ -455,7 +473,7 @@ export class CatalogPosterWorker implements OnApplicationBootstrap, OnModuleDest
   private async startDueRun(): Promise<void> {
     await this.database.$executeRaw`
       WITH "reset" AS (
-        SELECT ${RESET_TIME_OF_DAY} AS "time"
+        SELECT ${KINOPOISK_BUDGET_RESET_TIME_OF_DAY} AS "time"
       ), "due" AS (
         SELECT date_trunc('day', (now() AT TIME ZONE 'UTC') - "time") + "time" AS "start"
         FROM "reset"

@@ -279,6 +279,38 @@ test('a rate limit pauses the scan, and another instance reads only the other ti
   });
 });
 
+test('a new import after a stopped scan continues from the queue', async () => {
+  const rows = titles('movie', 0, 2000, [60, 50, 40, 30]);
+  let limited = true;
+  const { api, reads } = tmdb(rows, (id) => {
+    if (limited && [rows[2].id, rows[3].id].includes(id))
+      throw failure(429, ApiErrorCode.RateLimited);
+
+    return null;
+  });
+  const { runner } = instance(environmentWith(4), api);
+  const waiting = await runImport(runner);
+  await runner.stop(TMDB_PROVIDER);
+
+  expect(await latestImportJob(database, TMDB_PROVIDER)).toMatchObject({
+    jobId: waiting.jobId,
+    state: CatalogImportJobState.Cancelled,
+    counts: { [CatalogImportOutcome.Created]: 2 },
+    pauses: 1,
+  });
+
+  limited = false;
+  reads.length = 0;
+  const next = await runImport(runner);
+
+  expect(next.jobId).not.toBe(waiting.jobId);
+  expect(reads).toEqual([rows[2].id, rows[3].id]);
+  expect(next).toMatchObject({
+    state: CatalogImportJobState.Succeeded,
+    counts: { [CatalogImportOutcome.Created]: 2 },
+  });
+});
+
 test('a missing record keeps its catalog item and marks it', async () => {
   const [row] = titles('movie', 0, 2000, [60]);
   const { catalogId, snapshot } = await identity.observe(Category.Films, Granularity.Film, {

@@ -414,7 +414,14 @@ async function login(): Promise<AccountInfo> {
     await storeSession(session);
     await unblockSharing();
 
-    return (await accountState()) ?? { schemaVersion: 1, ownerId: session.ownerId, email: null };
+    return (
+      (await accountState()) ?? {
+        schemaVersion: 1,
+        ownerId: session.ownerId,
+        email: null,
+        operator: false,
+      }
+    );
   } finally {
     await browser.storage.session.remove(LOGIN_KEY);
   }

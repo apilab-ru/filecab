@@ -32,6 +32,8 @@ export function FullPage({
   publicCounts,
   homePath,
   publicLibrariesPath,
+  admin,
+  adminPath,
 }: FullPageProps) {
   const { t } = useTranslation();
   const { state } = useWorkspace();
@@ -42,19 +44,23 @@ export function FullPage({
     username,
     publicLibraries: publicLibrariesOpen,
     publicMode,
+    admin: adminOpen,
     layout,
     setLayout,
     navigate,
     open,
-  } = useFullPageRoute(Boolean(renderPublicLibrary));
+  } = useFullPageRoute(Boolean(renderPublicLibrary), Boolean(admin));
   const settings = mode === LibraryMode.Settings;
   // The tabs of the Library screen and of a public library show the title counts.
-  const showCounts = mode === LibraryMode.Library && (publicMode || Boolean(state.repository));
+  const showCounts =
+    !adminOpen && mode === LibraryMode.Library && (publicMode || Boolean(state.repository));
   let mobileTitle: string | undefined;
 
   if (settings) mobileTitle = t('settings');
 
   if (publicLibrariesOpen) mobileTitle = t('publicLibrariesTitle');
+
+  if (adminOpen) mobileTitle = t('navAdmin');
 
   let counts: Partial<Record<Category, number>> | undefined;
 
@@ -70,6 +76,8 @@ export function FullPage({
       onOpen={open}
       homePath={homePath}
       publicLibrariesPath={publicLibrariesPath}
+      adminMode={adminOpen}
+      adminPath={adminPath}
     />
   );
   const categories = (
@@ -99,7 +107,7 @@ export function FullPage({
         <FullPageSidebar iconUrl={iconUrl} navigation={navigation} />
       )}
       <main className="full-page__main">
-        {!mobile && !settings && !publicLibrariesOpen && (
+        {!mobile && !settings && !publicLibrariesOpen && !adminOpen && (
           <nav className="full-page__categories" aria-label={t('categories')}>
             {publicHeading}
             {categories}
@@ -108,7 +116,7 @@ export function FullPage({
         )}
         {publicLibrariesOpen && publicLibraries}
         {username !== undefined && renderPublicLibrary?.(username, category)}
-        <LibraryPage hidden={mode !== LibraryMode.Library || publicMode}>
+        <LibraryPage hidden={mode !== LibraryMode.Library || publicMode || adminOpen}>
           {renderLibrary?.(category)}
           {children}
         </LibraryPage>
@@ -131,6 +139,7 @@ export function FullPage({
           {renderPublicLibrary && <Route path="/u/:username" element={null} />}
           {renderPublicLibrary && <Route path="/u/:username/:category" element={null} />}
           {publicLibraries && <Route path="/public-libs" element={null} />}
+          {admin && <Route path="/admin/*" element={admin} />}
           <Route path="*" element={<Navigate replace to="/library/anime" />} />
         </Routes>
       </main>

@@ -1,26 +1,31 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import type {
   Genre,
+  GenreConflictResolveRequest,
+  GenreMappingChangeResponse,
   GenreMappingConflict,
   GenreMappingReview,
+  GenreMappingReviewRequest,
   GenreRefreshResponse,
   GenreReviewResponse,
   GenreLabels,
   GenreResponse,
 } from '@filecab/contracts';
-import { Category, Locale } from '@filecab/contracts';
+import { Category, GenreConflictAction, GenreMappingAction, Locale } from '@filecab/contracts';
 import { Type } from 'class-transformer';
 import { GenreLabelsDto } from '../library/response.dto';
 import {
   ArrayMinSize,
   IsArray,
   IsEnum,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
   Max,
   MaxLength,
   Min,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 
@@ -86,6 +91,37 @@ export class CatalogGenreReviewQueryDto {
   @IsString()
   @MaxLength(100)
   provider?: string;
+
+  @ApiPropertyOptional({ enum: ['true', 'false'] })
+  @IsOptional()
+  @IsIn(['true', 'false'])
+  includeVerified?: 'true' | 'false';
+}
+
+/** Validates a conflict resolution. */
+export class CatalogGenreConflictResolveDto implements GenreConflictResolveRequest {
+  @ApiProperty({ enum: GenreConflictAction })
+  @IsEnum(GenreConflictAction)
+  action!: GenreConflictAction;
+
+  @ApiPropertyOptional({ type: String, maxLength: 200, description: 'Required for map' })
+  @ValidateIf((body: CatalogGenreConflictResolveDto) => body.action === GenreConflictAction.Map)
+  @IsString()
+  @MaxLength(200)
+  genreKey?: string;
+}
+
+/** Validates a mapping review. */
+export class CatalogGenreMappingActionDto implements GenreMappingReviewRequest {
+  @ApiProperty({ enum: GenreMappingAction })
+  @IsEnum(GenreMappingAction)
+  action!: GenreMappingAction;
+
+  @ApiPropertyOptional({ type: String, maxLength: 200, description: 'Required for map' })
+  @ValidateIf((body: CatalogGenreMappingActionDto) => body.action === GenreMappingAction.Map)
+  @IsString()
+  @MaxLength(200)
+  genreKey?: string;
 }
 
 /** Documents the stable public genre model. */
@@ -143,4 +179,11 @@ export class CatalogGenreReviewResponseDto implements GenreReviewResponse {
   @ApiProperty({ type: Number, enum: [1] }) schemaVersion!: 1;
   @ApiProperty({ type: [CatalogGenreMappingReviewDto] }) mappings!: GenreMappingReview[];
   @ApiProperty({ type: [CatalogGenreMappingConflictDto] }) conflicts!: GenreMappingConflict[];
+}
+
+/** Documents the mapping after an operator action. */
+export class CatalogGenreMappingChangeResponseDto implements GenreMappingChangeResponse {
+  @ApiProperty({ type: Number, enum: [1] }) schemaVersion!: 1;
+  @ApiProperty({ type: () => CatalogGenreMappingReviewDto }) mapping!: GenreMappingReview;
+  @ApiProperty({ type: Boolean }) entriesStale!: boolean;
 }

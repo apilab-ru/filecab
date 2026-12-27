@@ -22,6 +22,7 @@ const environment = validateEnvironment({
   GOOGLE_CLIENT_ID: 'fixture.apps.googleusercontent.com',
   GOOGLE_CLIENT_SECRET: 'synthetic-client-secret',
   GOOGLE_CALLBACK_URL: 'http://127.0.0.1:3001/api/v1/auth/google/callback',
+  CATALOG_OPERATOR_ACCOUNT_IDS: '',
 });
 const provider: GoogleIdentityProvider = {
   authorizationUrl: (state, nonce) =>
@@ -243,6 +244,7 @@ test('owner identity ignores submitted owners; logout and all-session revocation
     schemaVersion: 1,
     ownerId: first.ownerId,
     email: 'logout-owner@example.test',
+    operator: false,
   });
   const signedOut = await fetch(`${base}/api/v1/auth/logout`, {
     method: 'POST',
@@ -268,6 +270,27 @@ test('owner identity ignores submitted owners; logout and all-session revocation
     'ownerId',
     other.ownerId,
   );
+});
+
+test('auth/me marks only an account of CATALOG_OPERATOR_ACCOUNT_IDS as operator', async () => {
+  const operator = await login('operator-owner');
+  const other = await login('plain-owner');
+  const { operatorAccountIds } = environment.catalog;
+  operatorAccountIds.push(operator.ownerId);
+  const read = async (tokens: SessionTokens) => {
+    const response = await fetch(`${base}/api/v1/auth/me`, {
+      headers: { Authorization: `Bearer ${tokens.accessToken}` },
+    });
+
+    return response.json();
+  };
+
+  try {
+    expect(await read(operator)).toMatchObject({ operator: true });
+    expect(await read(other)).toMatchObject({ operator: false });
+  } finally {
+    operatorAccountIds.pop();
+  }
 });
 
 test('website HTTP flow uses HttpOnly cookies, no token redirect and cookie-only refresh', async () => {
@@ -307,7 +330,12 @@ test('website HTTP flow uses HttpOnly cookies, no token redirect and cookie-only
   expect(refreshed.status).toBe(200);
   const body = await refreshed.json();
   expect(body).toMatchObject({ schemaVersion: 1 });
-  expect(Object.keys(body as object).sort()).toEqual(['email', 'ownerId', 'schemaVersion']);
+  expect(Object.keys(body as object).sort()).toEqual([
+    'email',
+    'operator',
+    'ownerId',
+    'schemaVersion',
+  ]);
   const access = cookies
     .find((item) => item.startsWith('filecab-access='))!
     .split(';')[0]
@@ -649,6 +677,7 @@ test('website link gives the website a cookie session for the extension account'
     schemaVersion: 1,
     ownerId: bearer.ownerId,
     email: 'website-link-owner@example.test',
+    operator: false,
   });
   const cookie = exchanged.headers
     .getSetCookie()

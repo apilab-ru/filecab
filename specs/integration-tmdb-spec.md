@@ -143,7 +143,7 @@ The `alternative_titles` part gives the [other names](catalog-spec.md#other-name
 
 - The adapter sends the key `provider:tmdb:<genre ID>` for each genre. The resolver replaces it with an internal key.
 - Film and TV genre IDs share one namespace. An ID that occurs in both lists has the same meaning.
-- Keep a curated server-side crosswalk from the two genre lists. The lists are complete dictionaries, so you can verify each mapping. See [Genres](catalog-spec.md#genres).
+- Keep a curated server-side crosswalk from the two genre lists. The lists are complete dictionaries, so the crosswalk can cover each ID. See [Genres](catalog-spec.md#genres).
 
 ### Partial import
 

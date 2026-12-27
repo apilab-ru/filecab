@@ -60,6 +60,7 @@ function toJob(row: JobRow, now: Date): CatalogRefreshJob {
     state: row.state as CatalogRefreshJobState,
     counts: row.counts as CatalogRefreshJob['counts'],
     entries: row.entries,
+    pauses: row.pauses,
     resumeAt:
       row.state === CatalogRefreshJobState.Queued && row.runAfter.getTime() > now.getTime()
         ? row.runAfter.toISOString()
@@ -204,6 +205,19 @@ export class CatalogRefreshRunner implements OnApplicationBootstrap, OnModuleDes
     return this.status(provider);
   }
 
+  /**
+   * Cancels the active job of a provider and keeps its counts. A running job stops before its
+   * next item. Without an active job, nothing changes.
+   */
+  async stop(provider: string): Promise<CatalogRefreshStatus> {
+    await this.database.$executeRaw`
+      UPDATE "CatalogRefreshJob"
+      SET "state" = 'cancelled', "finishedAt" = now(), "lockedUntil" = NULL
+      WHERE "provider" = ${provider} AND "state" IN ('queued', 'running')`;
+
+    return this.status(provider);
+  }
+
   /** Starts the jobs that are due, then runs ready jobs. Reports failures; never rejects. */
   async tick(): Promise<void> {
     try {
@@ -323,10 +337,13 @@ export class CatalogRefreshRunner implements OnApplicationBootstrap, OnModuleDes
     const candidates = await this.candidates(cursor, target);
 
     for (const candidate of candidates) {
-      await this.database.$executeRaw`
+      const held = await this.database.$executeRaw`
         UPDATE "CatalogRefreshJob"
         SET "lockedUntil" = now() + ${LOCK_MS} * interval '1 millisecond'
-        WHERE "id" = ${job.id}::uuid`;
+        WHERE "id" = ${job.id}::uuid AND "state" = 'running'`;
+
+      // An operator stopped the job, so it starts no new item.
+      if (!held) return;
 
       let outcome: CatalogRefreshOutcome;
       try {
@@ -354,8 +371,12 @@ export class CatalogRefreshRunner implements OnApplicationBootstrap, OnModuleDes
 
       counts[outcome] = (counts[outcome] ?? 0) + 1;
       cursor = candidate.catalogId;
-      await this.database.catalogRefreshJob.update({
-        where: { id: job.id },
+      // A stopped job also keeps the result of its current item.
+      await this.database.catalogRefreshJob.updateMany({
+        where: {
+          id: job.id,
+          state: { in: [CatalogRefreshJobState.Running, CatalogRefreshJobState.Cancelled] },
+        },
         data: { cursor, counts, entries },
       });
       await sleep(this.pace(job.provider));
@@ -371,7 +392,7 @@ export class CatalogRefreshRunner implements OnApplicationBootstrap, OnModuleDes
     await this.database.$executeRaw`
       UPDATE "CatalogRefreshJob"
       SET "state" = 'queued', "lockedUntil" = NULL, "runAfter" = now()
-      WHERE "id" = ${job.id}::uuid`;
+      WHERE "id" = ${job.id}::uuid AND "state" = 'running'`;
   }
 
   /** Saves the progress and waits for the provider, or fails the job after too many waits. */
@@ -382,32 +403,29 @@ export class CatalogRefreshRunner implements OnApplicationBootstrap, OnModuleDes
   ): Promise<void> {
     const pauses = job.pauses + 1;
 
+    await this.database.catalogRefreshJob.updateMany({
+      where: { id: job.id, state: CatalogRefreshJobState.Running },
+      data: { ...progress, pauses },
+    });
+
     if (pauses > MAX_PROVIDER_PAUSES) {
-      await this.database.catalogRefreshJob.update({
-        where: { id: job.id },
-        data: { ...progress, pauses },
-      });
       await this.finish(job.id, CatalogRefreshJobState.Failed);
 
       return;
     }
 
-    await this.database.catalogRefreshJob.update({
-      where: { id: job.id },
-      data: { ...progress, pauses },
-    });
     // Database time drives claims, so compute the next run in SQL as well.
     await this.database.$executeRaw`
       UPDATE "CatalogRefreshJob"
       SET "state" = 'queued', "lockedUntil" = NULL,
         "runAfter" = now() + ${delayMs} * interval '1 millisecond'
-      WHERE "id" = ${job.id}::uuid`;
+      WHERE "id" = ${job.id}::uuid AND "state" = 'running'`;
   }
 
-  /** Ends a job. */
+  /** Ends a running job. A stopped job keeps its state. */
   private async finish(id: string, state: CatalogRefreshJobState): Promise<void> {
-    await this.database.catalogRefreshJob.update({
-      where: { id },
+    await this.database.catalogRefreshJob.updateMany({
+      where: { id, state: CatalogRefreshJobState.Running },
       data: { state, finishedAt: new Date(), lockedUntil: null },
     });
   }

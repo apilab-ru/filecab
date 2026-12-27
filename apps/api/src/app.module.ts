@@ -15,6 +15,8 @@ import {
   DEFAULT_CATALOG_ENRICHMENT_OPTIONS,
   type CatalogEnrichmentOptions,
 } from './catalog-enrichment/catalog-enrichment-options';
+import { CatalogJobsAdminController } from './catalog-jobs/catalog-jobs-admin.controller';
+import { CatalogJobsService } from './catalog-jobs/catalog-jobs.service';
 import { CatalogImportModule } from './catalog-import/catalog-import.module';
 import {
   DEFAULT_CATALOG_IMPORT_OPTIONS,
@@ -30,6 +32,7 @@ import { ErrorReportAdminController } from './instrumentation/error-report-admin
 import { HealthController } from './health/health.controller';
 import { DATABASE_READINESS, PostgresReadiness, type DatabaseReadiness } from './health/readiness';
 import { CatalogController } from './catalog/catalog.controller';
+import { tmdbGenreAdapters } from './catalog/tmdb.registration';
 import { CATALOG_DEFAULT_PROVIDERS, CatalogSearchService } from './catalog/catalog-search.service';
 import { CatalogGenreAdminController } from './catalog/catalog-genre-admin.controller';
 import { CatalogGenreService } from './catalog/catalog-genre.service';
@@ -168,6 +171,7 @@ export class AppModule {
         ListSyncController,
         CatalogMatchController,
         CatalogRefreshAdminController,
+        CatalogJobsAdminController,
       ],
       providers: [
         { provide: SERVED_PAGE_RULES, useFactory: () => servePageRules(PAGE_RULES) },
@@ -176,7 +180,11 @@ export class AppModule {
           provide: CatalogGenreService,
           inject: [AuthService],
           useFactory: (auth: AuthService) =>
-            new CatalogGenreService(auth.database, environment.catalog, []),
+            new CatalogGenreService(
+              auth.database,
+              environment.catalog,
+              tmdbGenreAdapters(environment, auth.database),
+            ),
         },
         {
           provide: LIST_SYNC_ADAPTERS,
@@ -235,6 +243,11 @@ export class AppModule {
               catalogMatch.pollMs,
               catalogMatch.pace,
             ),
+        },
+        {
+          provide: CatalogJobsService,
+          inject: [AuthService],
+          useFactory: (auth: AuthService) => new CatalogJobsService(auth.database),
         },
         {
           provide: CatalogRefreshRunner,

@@ -4,7 +4,7 @@ import {
   type CatalogImportJobKind,
 } from '@filecab/contracts';
 import { randomUUID } from 'node:crypto';
-import { claimJob, type JobLease, type JobTable } from '../durable-job/job-lease';
+import { cancelJob, claimJob, type JobLease, type JobTable } from '../durable-job/job-lease';
 import { Prisma, type PrismaClient } from '../generated/prisma/client';
 import type { ImportPosition } from './model-import-source';
 
@@ -74,7 +74,7 @@ export async function latestImportJob(
   provider: string,
 ): Promise<CatalogImportJob | null> {
   const [row] = await database.$queryRaw<ImportJobRow[]>`
-    SELECT "id", "provider", "kind", "state", "phase", "counts", "entries", "error",
+    SELECT "id", "provider", "kind", "state", "phase", "counts", "entries", "pauses", "error",
       CASE WHEN "state" = 'queued' AND "runAfter" > now()
         THEN (EXTRACT(EPOCH FROM "runAfter") * 1000)::float8 END AS "resumeAt",
       (EXTRACT(EPOCH FROM "createdAt") * 1000)::float8 AS "createdAt",
@@ -104,4 +104,9 @@ export function claimImportJob(database: PrismaClient, provider: string) {
     IMPORT_JOBS,
     Prisma.sql`"provider" = ${provider}`,
   );
+}
+
+/** Cancels the active job of a provider. Returns false when the provider has no active job. */
+export async function cancelImportJob(database: PrismaClient, provider: string): Promise<boolean> {
+  return (await cancelJob(database, IMPORT_JOBS, Prisma.sql`"provider" = ${provider}`)) > 0;
 }

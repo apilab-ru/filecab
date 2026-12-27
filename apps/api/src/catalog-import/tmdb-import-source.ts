@@ -5,6 +5,7 @@ import { createTmdbAdapter } from '../catalog/tmdb.registration';
 import type { ApiEnvironment } from '../config/environment';
 import type { PrismaClient } from '../generated/prisma/client';
 import type {
+  ImportJobActive,
   ImportJobContext,
   ImportPosition,
   ImportSource,
@@ -97,8 +98,12 @@ export class TmdbImportSource implements ImportSource {
     return this.plan(kind).start();
   }
 
-  async step(job: ImportJobContext, signal: AbortSignal): Promise<ImportStep> {
-    return this.plan(job.kind).step(job, signal);
+  async step(
+    job: ImportJobContext,
+    signal: AbortSignal,
+    active: ImportJobActive,
+  ): Promise<ImportStep> {
+    return this.plan(job.kind).step(job, signal, active);
   }
 
   private plan(kind: CatalogImportJobKind): TmdbJobPlan {

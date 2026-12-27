@@ -17,6 +17,12 @@ export interface ImportJobContext extends ImportPosition {
   kind: CatalogImportJobKind;
 }
 
+/**
+ * Resolves to false when the job stopped or another instance has it. A step calls it before each
+ * new record and then starts no more records. A false answer also aborts the signal of the step.
+ */
+export type ImportJobActive = () => Promise<boolean>;
+
 /** Tells the runner what to do after one step. */
 export enum ImportStepResult {
   /** Save the position and run the next step. */
@@ -63,7 +69,8 @@ export interface ImportSource {
   start(kind: CatalogImportJobKind): Promise<ImportPosition>;
   /**
    * Does one bounded part of the work, for example one list page or one record. When `signal`
-   * aborts, return `Continue` with the finished part soon.
+   * aborts or `active` resolves to false, return `Continue` with the finished part soon. A step
+   * with several records calls `active` before each of them.
    */
-  step(job: ImportJobContext, signal: AbortSignal): Promise<ImportStep>;
+  step(job: ImportJobContext, signal: AbortSignal, active: ImportJobActive): Promise<ImportStep>;
 }

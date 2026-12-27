@@ -1,0 +1,42 @@
+.bar-chart {
+  display: grid;
+  gap: 8px;
+
+  &__graphic {
+    width: 100%;
+    height: auto;
+  }
+
+  &__grid {
+    stroke: var(--fc-border);
+  }
+
+  &__tick {
+    fill: var(--fc-muted);
+    font-size: 11px;
+  }
+
+  &__axis {
+    fill: var(--fc-muted);
+    font-size: 12px;
+  }
+
+  &__limit {
+    stroke: var(--fc-text);
+    stroke-width: 2;
+  }
+
+  &__note {
+    margin: 0;
+    font-size: 13px;
+
+    &::before {
+      display: inline-block;
+      width: 16px;
+      margin-right: 6px;
+      border-top: 2px solid var(--fc-text);
+      vertical-align: middle;
+      content: '';
+    }
+  }
+}

@@ -11,6 +11,7 @@ import {
   emptySnapshot,
   Granularity,
   type CatalogRecord,
+  type CatalogRefreshStatus,
   type ServerEntry,
   type Snapshot,
 } from '@filecab/contracts';
@@ -324,4 +325,71 @@ test('a Wikipedia text does not hide a missing provider description', async () =
 
   expect(calls).toContain(enriched.id);
   expect(calls).not.toContain(latin.id);
+});
+
+test('a stop ends the job after its current item and keeps the counts', async () => {
+  await storedSeries({});
+  await storedSeries({});
+  const { catalog, calls } = stubCatalog(async (id) => {
+    await jobs.stop('smotret');
+
+    return identity.observe(Category.Anime, Granularity.Series, seriesSnapshot(id));
+  });
+  const jobs: CatalogRefreshRunner = runner(catalog);
+
+  await jobs.start('smotret');
+  await jobs.drain();
+  await jobs.drain();
+
+  expect(calls).toHaveLength(1);
+  const { job } = await jobs.status('smotret');
+  expect(job).toMatchObject({
+    state: CatalogRefreshJobState.Cancelled,
+    counts: { [CatalogRefreshOutcome.Refreshed]: 1 },
+    pauses: 0,
+    finishedAt: expect.any(String),
+  });
+});
+
+test('the stop routes need an operator, and a stop without an active job changes nothing', async () => {
+  const member = await login('member');
+
+  for (const [path, body] of [
+    ['/catalog/admin/import/stop', { provider: 'smotret' }],
+    ['/catalog/admin/refresh/stop', { provider: 'smotret' }],
+    ['/catalog/admin/enrichment/stop', undefined],
+  ] as const) {
+    const response = await fetch(`${base}/api/v1${path}`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${member.accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body ?? {}),
+    });
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ code: ApiErrorCode.Forbidden });
+  }
+
+  const { catalog } = stubCatalog(async () => missing());
+  const jobs = runner(catalog);
+  await jobs.start('smotret');
+  const { job } = await jobs.stop('smotret');
+  const { operatorAccountIds } = environment.catalog;
+  operatorAccountIds.push(member.ownerId);
+
+  try {
+    const stopped = await request<CatalogRefreshStatus>(
+      member,
+      '/catalog/admin/refresh/stop',
+      'POST',
+      {
+        provider: 'smotret',
+      },
+    );
+    expect(stopped.job).toEqual(job);
+    expect(job!.state).toBe(CatalogRefreshJobState.Cancelled);
+  } finally {
+    operatorAccountIds.pop();
+  }
 });

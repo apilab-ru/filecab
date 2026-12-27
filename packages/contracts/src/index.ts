@@ -89,3 +89,4 @@ export {
   storedPosterPath,
 } from './domain/posters';
 export { providerRating } from './domain/provider-rating';
+export * from './models/catalog-job-history';

@@ -21,6 +21,7 @@ import { ApiException } from '../http/api-error';
 import type { LibraryMutationService } from '../library/mutation.service';
 import { MutationError } from '../library/proposals';
 import {
+  cancelEnrichmentJob,
   claimEnrichmentJob,
   type EnrichmentJobLease,
   type EnrichmentProgress,
@@ -62,6 +63,7 @@ function toJob(row: JobRow, now: Date): CatalogEnrichmentJob {
     state: row.state as CatalogEnrichmentJobState,
     counts: row.counts as CatalogEnrichmentJob['counts'],
     entries: row.entries,
+    pauses: row.pauses,
     resumeAt:
       row.state === CatalogEnrichmentJobState.Queued && row.runAfter.getTime() > now.getTime()
         ? row.runAfter.toISOString()
@@ -145,6 +147,16 @@ export class CatalogEnrichmentRunner implements OnApplicationBootstrap, OnModule
       WHERE "provider" = ${ENRICHMENT_PROVIDER} AND "state" = 'queued' AND "runAfter" > now()`;
 
     if (this.timer) setImmediate(() => void this.tick());
+
+    return this.status();
+  }
+
+  /**
+   * Cancels the active job and keeps its counts. A running job stops before its next series.
+   * Without an active job, nothing changes.
+   */
+  async stop(): Promise<CatalogEnrichmentStatus> {
+    await cancelEnrichmentJob(this.database, ENRICHMENT_PROVIDER);
 
     return this.status();
   }

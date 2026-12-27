@@ -1,0 +1,44 @@
+.genres-section {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+
+  &__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  &__filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  &__message {
+    margin: 0;
+  }
+
+  &__conflicts {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__table {
+    width: 100%;
+    border-collapse: collapse;
+    border-top: 1px solid var(--fc-border);
+    text-align: start;
+  }
+
+  &__heading {
+    padding: 12px;
+    border-bottom: 1px solid var(--fc-border);
+    text-align: start;
+  }
+}

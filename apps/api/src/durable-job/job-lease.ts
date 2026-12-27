@@ -9,7 +9,7 @@ const LOCK_TOKEN = Prisma.sql`(EXTRACT(EPOCH FROM "lockedUntil") * 1000)::float8
 
 const NEW_LOCK = Prisma.sql`now() + ${JOB_LOCK_MS} * interval '1 millisecond'`;
 
-/** The states of a durable job. Both state enums have the same values. */
+/** The states of a durable job. Both state enums have the same values. Only `cancelJob` cancels. */
 export type JobState = `${CatalogImportJobState | CatalogEnrichmentJobState}`;
 
 /** Describes the table of one job kind. All these tables have the same state columns. */
@@ -57,6 +57,25 @@ export class JobLease<Progress> {
     return this.write(Prisma.sql`"lockedUntil" = ${NEW_LOCK}`);
   }
 
+  /**
+   * Tells whether this claim still runs the job, for example before a new record. One read by the
+   * primary key, after the earlier writes. Returns false after a stop or when another process has
+   * the job.
+   */
+  stillActive(): Promise<boolean> {
+    const result = this.last.then(async () => {
+      const rows = await this.database.$queryRaw<unknown[]>`
+        SELECT 1 FROM ${this.table.name}
+        WHERE "id" = ${this.jobId}::uuid AND "state" = 'running'
+          AND ${LOCK_TOKEN} = ${this.lock}::float8`;
+
+      return rows.length > 0;
+    });
+    this.last = result.catch(() => undefined);
+
+    return result;
+  }
+
   /** Saves a change in one statement. Returns false when another process has the job. */
   save({ state, progress, pauses, error, delayMs = 0 }: JobChange<Progress>): Promise<boolean> {
     const columns = [
@@ -77,11 +96,14 @@ export class JobLease<Progress> {
 
     if (error !== undefined) columns.push(Prisma.sql`"error" = ${error}`);
 
-    return this.write(Prisma.join(columns));
+    return this.write(Prisma.join(columns), progress);
   }
 
-  /** Runs a write after the earlier ones and keeps the new lock. */
-  private write(columns: Prisma.Sql): Promise<boolean> {
+  /**
+   * Runs a write after the earlier ones and keeps the new lock. When an operator stopped the job
+   * during this claim, the write saves only the progress, and the job stays cancelled.
+   */
+  private write(columns: Prisma.Sql, progress?: Progress): Promise<boolean> {
     const result = this.last.then(async () => {
       const [row] = await this.database.$queryRaw<Array<{ lock: number | null }>>`
         UPDATE ${this.table.name}
@@ -92,12 +114,38 @@ export class JobLease<Progress> {
 
       if (row?.lock) this.lock = row.lock;
 
+      if (!row && progress) await this.saveStopped(progress);
+
       return row !== undefined;
     });
     this.last = result.catch(() => undefined);
 
     return result;
   }
+
+  /** Saves the progress of the last step of a job that was stopped during this claim. */
+  private async saveStopped(progress: Progress): Promise<void> {
+    await this.database.$executeRaw`
+      UPDATE ${this.table.name}
+      SET ${Prisma.join([...this.table.progressColumns(progress), Prisma.sql`"lockedUntil" = NULL`])}
+      WHERE "id" = ${this.jobId}::uuid AND "state" = 'cancelled'
+        AND ${LOCK_TOKEN} = ${this.lock}::float8`;
+  }
+}
+
+/**
+ * Cancels the active job that matches the condition. The lock stays, so the process that runs the
+ * job can still save the progress of its current step. Returns the number of cancelled jobs.
+ */
+export function cancelJob(
+  database: PrismaClient,
+  table: Pick<JobTable<unknown>, 'name'>,
+  condition: Prisma.Sql,
+): Promise<number> {
+  return database.$executeRaw`
+    UPDATE ${table.name}
+    SET "state" = 'cancelled', "finishedAt" = now()
+    WHERE ${condition} AND "state" IN ('queued', 'running')`;
 }
 
 /**

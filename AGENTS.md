@@ -22,6 +22,8 @@ Require a blank line before function declarations (before attached JSDoc) and be
 
 Keep large static lookup tables, configuration objects and arrays at module scope, outside functions, when they do not depend on function arguments or local state.
 
+Give each exported module-level constant a name that identifies its domain and what it represents. The name must be clear at the import site. For example, use `KINOPOISK_CURRENT_BUDGET_RESET_AT` instead of `CURRENT_ROW`.
+
 Prefer module-level constant lookup maps over nested ternary operators when selecting values by a fixed key. Use explicit `if` statements for ordered conditions or predicates that do not fit a lookup map. Do not use nested ternary operators; enforce this with ESLint in formatting checks and the staged-file hook.
 
 # Style rules

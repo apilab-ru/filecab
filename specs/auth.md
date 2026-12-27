@@ -292,7 +292,8 @@ independent of account locks.
 `GET /auth/me`, `POST /auth/refresh`, `POST /auth/logout` and `POST /auth/logout-all`
 use the authenticated credential. They never use a submitted owner ID.
 
-- `GET /auth/me` and `POST /auth/website/exchange` return `{ schemaVersion: 1, ownerId, email }`. `email` is the stored email or null.
+- `GET /auth/me`, `POST /auth/website/exchange` and a website `POST /auth/refresh` return `{ schemaVersion: 1, ownerId, email, operator }`. `email` is the stored email or null.
+- `operator` is true for a [catalog operator](admin-panel.md#access). It controls only the display.
 - Bearer access is for the extension only. Access cookies are for the website only.
 - The website replicates its local library with its access cookie and the `X-Filecab-Owner` header.
 - Reject a request that carries both a bearer token and a cookie credential.

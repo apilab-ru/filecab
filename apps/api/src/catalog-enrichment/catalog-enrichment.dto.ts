@@ -20,6 +20,8 @@ export class CatalogEnrichmentJobDto implements CatalogEnrichmentJob {
   counts!: Partial<Record<CatalogEnrichmentOutcome, number>>;
   @ApiProperty({ type: Number, minimum: 0, description: 'Library entries with a new snapshot' })
   entries!: number;
+  @ApiProperty({ type: Number, minimum: 0, description: 'Waits for a provider limit or outage' })
+  pauses!: number;
   @ApiProperty({ type: String, format: 'date-time', nullable: true }) resumeAt!: string | null;
   @ApiProperty({ type: String, nullable: true }) error!: string | null;
   @ApiProperty({ type: String, format: 'date-time' }) createdAt!: string;

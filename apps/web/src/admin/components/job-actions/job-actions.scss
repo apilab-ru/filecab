@@ -1,0 +1,15 @@
+.job-actions {
+  display: grid;
+  gap: 8px;
+
+  &__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  &__result {
+    margin: 0;
+    font-size: 14px;
+  }
+}

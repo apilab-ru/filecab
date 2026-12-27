@@ -2,6 +2,7 @@ import { CatalogImportPhase } from '@filecab/contracts';
 import { TmdbKind } from '../catalog/tmdb.models';
 import {
   ImportStepResult,
+  type ImportJobActive,
   type ImportJobContext,
   type ImportPosition,
   type ImportStep,
@@ -48,8 +49,12 @@ export class TmdbFirstScan implements TmdbJobPlan {
     return position(CatalogImportPhase.Discover);
   }
 
-  async step(job: ImportJobContext, signal: AbortSignal): Promise<ImportStep> {
-    if (job.phase === CatalogImportPhase.Detail) return this.detailStep(job.jobId, signal);
+  async step(
+    job: ImportJobContext,
+    signal: AbortSignal,
+    active: ImportJobActive,
+  ): Promise<ImportStep> {
+    if (job.phase === CatalogImportPhase.Detail) return this.detailStep(job.jobId, signal, active);
 
     return this.discoverStep(signal);
   }
@@ -85,7 +90,11 @@ export class TmdbFirstScan implements TmdbJobPlan {
   }
 
   /** Reads the details of the most popular titles of both kinds. */
-  private async detailStep(jobId: string, signal: AbortSignal): Promise<ImportStep> {
+  private async detailStep(
+    jobId: string,
+    signal: AbortSignal,
+    active: ImportJobActive,
+  ): Promise<ImportStep> {
     const batch = this.limits.perSecond * STEP_SECONDS;
     const titles: TmdbQueuedTitle[] = [];
     let needsPages = false;
@@ -114,7 +123,7 @@ export class TmdbFirstScan implements TmdbJobPlan {
       .slice(0, batch)
       .map((title) => title.externalId);
 
-    const { counts, entries } = await this.reader.read(jobId, ids, signal);
+    const { counts, entries } = await this.reader.read(jobId, ids, signal, active);
 
     return {
       ...position(CatalogImportPhase.Detail),

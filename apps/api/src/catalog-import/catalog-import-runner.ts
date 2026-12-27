@@ -12,6 +12,7 @@ import { nextRetry } from '../durable-job/job-retry';
 import type { PrismaClient } from '../generated/prisma/client';
 import { ApiException } from '../http/api-error';
 import {
+  cancelImportJob,
   claimImportJob,
   insertImportJob,
   type ClaimedImportJob,
@@ -61,6 +62,8 @@ function safeReason(error: unknown): string {
 export class CatalogImportRunner implements OnApplicationBootstrap, OnModuleDestroy {
   private timer: NodeJS.Timeout | null = null;
   private readonly active = new Map<string, Promise<void>>();
+  /** Aborts the running step of each provider in this process. */
+  private readonly steps = new Map<string, AbortController>();
   private readonly shutdown = new AbortController();
 
   constructor(
@@ -120,6 +123,14 @@ export class CatalogImportRunner implements OnApplicationBootstrap, OnModuleDest
       );
 
     if (this.timer) setImmediate(() => void this.tick());
+  }
+
+  /**
+   * Cancels the active job of a provider. A step of this process stops after its current record.
+   * A step of another instance sees the stop before its next record. The counts stay.
+   */
+  async stop(provider: string): Promise<void> {
+    if (await cancelImportJob(this.database, provider)) this.steps.get(provider)?.abort();
   }
 
   /** Runs the ready jobs of all providers. Reports failures; never rejects. */
@@ -199,13 +210,17 @@ export class CatalogImportRunner implements OnApplicationBootstrap, OnModuleDest
     }
   }
 
-  /** Runs one step and renews the lock. A shutdown or a lost lock aborts the step. */
+  /**
+   * Runs one step and renews the lock. A shutdown, a stop or a lost lock aborts the step. The step
+   * checks the job before each record, so a stop by another instance ends it at once.
+   */
   private async runStep(
     source: ImportSource,
     { id: jobId, kind, phase, cursor, progress }: ClaimedImportJob,
     lease: ImportJobLease,
   ): Promise<ImportStep> {
     const lost = new AbortController();
+    this.steps.set(source.provider, lost);
     const renewal = setInterval(() => {
       lease.renew().then(
         (held) => {
@@ -215,14 +230,23 @@ export class CatalogImportRunner implements OnApplicationBootstrap, OnModuleDest
         () => undefined,
       );
     }, RENEW_MS);
+    const signal = AbortSignal.any([this.shutdown.signal, lost.signal]);
+    const active = async (): Promise<boolean> => {
+      if (signal.aborted) return false;
+
+      // A short database outage. The next record meets it, or the renewal stops the step.
+      const held = await lease.stillActive().catch(() => true);
+
+      if (!held) lost.abort();
+
+      return held && !signal.aborted;
+    };
 
     try {
-      return await source.step(
-        { jobId, kind, phase, cursor, progress },
-        AbortSignal.any([this.shutdown.signal, lost.signal]),
-      );
+      return await source.step({ jobId, kind, phase, cursor, progress }, signal, active);
     } finally {
       clearInterval(renewal);
+      this.steps.delete(source.provider);
     }
   }
 

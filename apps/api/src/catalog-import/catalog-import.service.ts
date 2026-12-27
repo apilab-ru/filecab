@@ -19,6 +19,13 @@ export class CatalogImportService {
     return this.status(provider);
   }
 
+  /** Cancels the active import of a provider. Without an active job, nothing changes. */
+  async stop(provider: string): Promise<CatalogImportStatus> {
+    await this.runner.stop(provider);
+
+    return this.status(provider);
+  }
+
   /** Returns the latest job of a provider with its next scheduled start. */
   async status(provider: string): Promise<CatalogImportStatus> {
     const [job, nextRunAt, upstreamMissing] = await Promise.all([

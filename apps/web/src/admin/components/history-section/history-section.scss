@@ -1,0 +1,11 @@
+.history-section {
+  display: grid;
+  gap: 16px;
+  max-width: 760px;
+
+  &__filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}

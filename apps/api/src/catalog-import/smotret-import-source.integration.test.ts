@@ -75,7 +75,7 @@ async function step(
   smotret: SmotretImportSource,
   current: ImportJobContext,
 ): Promise<{ result: ImportStep; next: ImportJobContext }> {
-  const result = await smotret.step(current, new AbortController().signal);
+  const result = await smotret.step(current, new AbortController().signal, async () => true);
   const { phase, cursor, progress } = result;
 
   return { result, next: { ...current, phase, cursor, progress } };

@@ -1,0 +1,16 @@
+.imports-section {
+  display: grid;
+  gap: 16px;
+
+  &__cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+  }
+
+  &__column {
+    display: grid;
+    align-content: start;
+    gap: 8px;
+  }
+}

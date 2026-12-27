@@ -42,7 +42,7 @@ const PROVIDER = 'smotret';
 
 const MISSING_ID = `import-fixture-${randomUUID()}`;
 
-type StepFunction = (job: ImportJobContext, signal: AbortSignal) => Promise<ImportStep>;
+type StepFunction = ImportSource['step'];
 
 /** Builds a source of one provider whose steps come from a function. */
 function sourceOf(step: StepFunction, changes: Partial<ImportSource> = {}): ImportSource {
@@ -68,11 +68,6 @@ async function countToThree(job: ImportJobContext): Promise<ImportStep> {
     counts: { [CatalogImportOutcome.Created]: 1 },
     entries: 2,
   };
-}
-
-/** Ends the wait of a paused job. */
-async function endWait(): Promise<void> {
-  await database.$executeRaw`UPDATE "CatalogImportJob" SET "runAfter" = now()`;
 }
 
 /** Reads the lock of the only job. */
@@ -243,32 +238,121 @@ describe('import job runner', () => {
     });
   });
 
-  test('five unexpected errors in a row fail the job, and progress resets them', async () => {
-    let calls = 0;
+  test('a stop ends the step after its current record and keeps the counts', async () => {
+    const started = deferred();
+    const cursors: Array<string | null> = [];
     const runner = new CatalogImportRunner(database, [
-      sourceOf(async (job) => {
-        calls += 1;
+      sourceOf(async (job, signal) => {
+        cursors.push(job.cursor);
 
-        // The second call makes progress. All others fail.
-        if (calls === 2) return countToThree(job);
+        if (job.cursor === '1') {
+          started.resolve();
+          await new Promise((resolve) => signal.addEventListener('abort', resolve));
+        }
 
-        throw new Error('Broken step');
+        return countToThree(job);
       }),
     ]);
     await runner.start(PROVIDER);
-
-    for (let run = 0; run < 5; run += 1) {
-      await runner.tick();
-      expect((await latestImportJob(database, PROVIDER))!.state).toBe(CatalogImportJobState.Queued);
-      await endWait();
-    }
-
+    const run = runner.tick();
+    await started.promise;
+    await runner.stop(PROVIDER);
+    await run;
     await runner.tick();
+
+    expect(cursors).toEqual(['0', '1']);
     expect(await latestImportJob(database, PROVIDER)).toMatchObject({
-      state: CatalogImportJobState.Failed,
-      error: 'Unexpected error',
+      state: CatalogImportJobState.Cancelled,
+      counts: { [CatalogImportOutcome.Created]: 2 },
+      entries: 4,
+      finishedAt: expect.any(String),
     });
-    expect(calls).toBe(7);
+  });
+
+  test('a stop from another instance keeps the job cancelled after the running step', async () => {
+    const started = deferred();
+    const release = deferred();
+    let steps = 0;
+    const runner = new CatalogImportRunner(database, [
+      sourceOf(async (job) => {
+        steps += 1;
+
+        if (job.cursor === '1') {
+          started.resolve();
+          await release.promise;
+        }
+
+        return countToThree(job);
+      }),
+    ]);
+    await runner.start(PROVIDER);
+    const run = runner.tick();
+    await started.promise;
+    await new CatalogImportRunner(database, [sourceOf(countToThree)]).stop(PROVIDER);
+    release.resolve();
+    await run;
+
+    expect(steps).toBe(2);
+    expect(await latestImportJob(database, PROVIDER)).toMatchObject({
+      state: CatalogImportJobState.Cancelled,
+      counts: { [CatalogImportOutcome.Created]: 2 },
+    });
+  });
+
+  test('a stop from another instance ends a running step before its next record', async () => {
+    const records: number[] = [];
+    const runner = new CatalogImportRunner(database, [
+      sourceOf(async (_job, _signal, active) => {
+        let done = 0;
+
+        for (const record of [1, 2, 3]) {
+          if (!(await active())) break;
+
+          records.push(record);
+          done += 1;
+
+          // Another instance handles the stop route: only the row changes.
+          if (record === 1)
+            await database.$executeRaw`
+              UPDATE "CatalogImportJob" SET "state" = 'cancelled', "finishedAt" = now()`;
+        }
+
+        return {
+          result: ImportStepResult.Continue,
+          phase: CatalogImportPhase.List,
+          cursor: String(done),
+          progress: {},
+          counts: { [CatalogImportOutcome.Created]: done },
+        };
+      }),
+    ]);
+    await runner.start(PROVIDER);
+    await runner.tick();
+
+    expect(records).toEqual([1]);
+    expect(await latestImportJob(database, PROVIDER)).toMatchObject({
+      state: CatalogImportJobState.Cancelled,
+      counts: { [CatalogImportOutcome.Created]: 1 },
+    });
+  });
+
+  test('a shutdown during the job check lets no next record start', async () => {
+    let allowed: boolean | undefined;
+    let stopped: Promise<void> | undefined;
+    const runner: CatalogImportRunner = new CatalogImportRunner(database, [
+      sourceOf(async (job, _signal, active) => {
+        const check = active();
+        stopped = runner.onModuleDestroy();
+        allowed = await check;
+
+        return countToThree(job);
+      }),
+    ]);
+    await runner.start(PROVIDER);
+    await runner.tick();
+    await stopped;
+
+    expect(allowed).toBe(false);
   });
 
   test('two instances start and run one job', async () => {
@@ -428,6 +512,26 @@ describe('import routes', () => {
     const again = (await (await post(url, { provider: PROVIDER })).json()) as CatalogImportStatus;
     expect(again.job!.jobId).toBe(started.job!.jobId);
     expect(Math.abs(Date.parse(started.job!.createdAt) - Date.now())).toBeLessThan(60_000);
+  });
+
+  test('stop the active job, and change nothing without one', async () => {
+    const url = await api('development', sourceOf(countToThree));
+    const started = (await (await post(url, { provider: PROVIDER })).json()) as CatalogImportStatus;
+
+    const response = await post(`${url}/stop`, { provider: PROVIDER });
+    const stopped = (await response.json()) as CatalogImportStatus;
+    expect(response.status).toBe(200);
+    expect(stopped.job).toMatchObject({
+      jobId: started.job!.jobId,
+      state: CatalogImportJobState.Cancelled,
+      pauses: 0,
+      finishedAt: expect.any(String),
+    });
+
+    const again = await post(`${url}/stop`, { provider: PROVIDER });
+    expect(again.status).toBe(200);
+    expect(((await again.json()) as CatalogImportStatus).job).toEqual(stopped.job);
+    expect((await post(`${url}/stop`, { provider: 'kinopoisk' })).status).toBe(400);
   });
 
   test('reject an unknown and a disabled provider', async () => {
