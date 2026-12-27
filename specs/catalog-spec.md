@@ -181,6 +181,7 @@ entries and devices do not copy them.
 - Genre labels have the format `{ "ru": "Приключения", "en": "Adventure" }`. Each language is optional. Labels have no provenance.
 - Each internal genre has a Russian and an English label. If a translation is not available, both labels use the same text.
 - A provider label with the tag `ru` or `en` keeps that language. A label without a tag or with `und` gets its language from the script of the text: Cyrillic is Russian and Latin is English. Do not keep labels in other languages or scripts.
+- A genre refresh does not change the labels of an existing internal genre.
 - A snapshot keeps only the keys of its internal genres, for example `["adventure", "comedy"]`. It keeps no labels, IDs or categories.
 - `GET /api/v1/catalog/genres` returns all public genres with their keys, IDs, labels and categories. It has no locale parameter. Clients map snapshot keys to labels in the interface language. A key that is not in the list shows the key.
 - Clients read the genre list one time in each session and keep the last list in local storage. They show the stored list offline and when the request fails.

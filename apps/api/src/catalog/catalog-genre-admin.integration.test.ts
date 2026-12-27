@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { ApiErrorCode, GenreConflictAction, GenreMappingAction } from '@filecab/contracts';
+import { ApiErrorCode, GenreConflictAction, GenreMappingAction, Locale } from '@filecab/contracts';
 import { validateEnvironment } from '../config/environment';
 import { createApiApplication } from '../http/application';
 import { AuthService, type SessionTokens } from '../auth/auth.service';
@@ -217,6 +217,36 @@ test.each([GenreConflictAction.AcceptProposed, GenreConflictAction.Map])(
     expect(await openConflicts(externalId)).toBe(0);
   },
 );
+
+test('refresh labels a new genre and keeps the labels of an existing one', async () => {
+  const labels = { en: 'Fantasy', ru: 'Фэнтези' };
+  const current = await auth.database.genre.create({
+    data: { id: randomUUID(), key: `${namespace}:${randomUUID()}`, labels },
+  });
+  const mapped = await mapping(current.id);
+  const added = randomUUID();
+  const key = `provider:${namespace}:${added}`;
+  fetchGenres.mockResolvedValue({
+    schemaVersion: 1,
+    genres: [mapped, added].map((externalId) => ({
+      externalId,
+      labels: [{ language: 'en', text: 'Sci-Fi & Fantasy' }],
+    })),
+  });
+
+  try {
+    await service.refresh(namespace, Locale.En);
+
+    expect(await auth.database.genre.findUnique({ where: { id: current.id } })).toMatchObject({
+      labels,
+    });
+    expect(await auth.database.genre.findUnique({ where: { key } })).toMatchObject({
+      labels: { en: 'Sci-Fi & Fantasy', ru: 'Sci-Fi & Fantasy' },
+    });
+  } finally {
+    await auth.database.genre.deleteMany({ where: { key } });
+  }
+});
 
 test('verify accepts only an ID of the live provider dictionary', async () => {
   const current = await genre();

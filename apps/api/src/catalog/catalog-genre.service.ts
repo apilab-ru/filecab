@@ -58,11 +58,6 @@ function json(value: unknown): Prisma.InputJsonValue {
   return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
 }
 
-/** Merges labels by language. An incoming label replaces the label of the same language. */
-function mergeLabels(previous: GenreLabels, incoming: GenreLabels): GenreLabels {
-  return { ...previous, ...incoming };
-}
-
 /** Reads only safe retry metadata from an adapter error. */
 function providerFailure(error: unknown): ProviderFailure {
   if (error instanceof ApiException)
@@ -619,7 +614,6 @@ export class CatalogGenreService {
             retrievedAt: now.toISOString(),
             verified: true,
           };
-          const labelsById = new Map<string, GenreLabels>();
           const conflicts: GenreMappingConflict[] = [];
           let imported = 0;
           let unresolved = 0;
@@ -688,16 +682,11 @@ export class CatalogGenreService {
                 },
                 update: { provenance: json(provenance) },
               });
-              labelsById.set(target.id, mergeLabels(labelsById.get(target.id) ?? {}, labels));
               imported += 1;
               continue;
             }
 
             if (mapping) {
-              labelsById.set(
-                mapping.genreId,
-                mergeLabels(labelsById.get(mapping.genreId) ?? {}, labels),
-              );
               imported += 1;
 
               if (!(mapping.provenance as unknown as Provenance).verified) unresolved += 1;
@@ -710,7 +699,7 @@ export class CatalogGenreService {
 
             if (!candidate)
               candidate = await transaction.genre.create({
-                data: { id: randomUUID(), key, labels: json(labels) },
+                data: { id: randomUUID(), key, labels: json(completeLabels(labels, key)) },
               });
 
             await transaction.genreMapping.create({
@@ -721,19 +710,8 @@ export class CatalogGenreService {
                 provenance: json({ ...provenance, verified: false }),
               },
             });
-            labelsById.set(candidate.id, mergeLabels(labelsById.get(candidate.id) ?? {}, labels));
             imported += 1;
             unresolved += 1;
-          }
-
-          for (const [genreId, labels] of labelsById) {
-            const genre = await transaction.genre.findUniqueOrThrow({ where: { id: genreId } });
-            const current = genre.labels as GenreLabels;
-
-            await transaction.genre.update({
-              where: { id: genreId },
-              data: { labels: json(mergeLabels(current, labels)) },
-            });
           }
 
           return {
