@@ -15,6 +15,7 @@ export function ChartFrame({
   error,
   onRetry,
   empty,
+  notice,
   columns,
   rows,
   children,
@@ -45,6 +46,7 @@ export function ChartFrame({
           {t('adminTableView')}
         </Button>
       </header>
+      {ready && notice && <p className="chart-frame__message">{notice}</p>}
       {pending && <p className="chart-frame__message">{t('adminLoading')}</p>}
       {!!error && <AdminError error={error} onRetry={onRetry} />}
       {ready && empty && <p className="chart-frame__message">{t('adminChartEmpty')}</p>}

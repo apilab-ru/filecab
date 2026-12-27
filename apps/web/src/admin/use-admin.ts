@@ -1,4 +1,4 @@
-import { useContext, useEffect } from 'react';
+import { useContext, useEffect, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AdminContext, type AdminContextValue } from './models/admin-context';
 import { ADMIN_JOBS, type AdminJobStatus, type AdminJobTarget } from './models/admin-job';
@@ -63,9 +63,26 @@ function useAdminQuery<T>(
   return query;
 }
 
-/** Reads the TMDB queue counts, and reads them again while the TMDB import is active. */
+/**
+ * Reads the TMDB queue counts, and reads them again while the TMDB import is active.
+ * It reads them once more when the import finishes.
+ */
 export function useImportQueue(active: boolean) {
-  return useAdminQuery(['queue'], (api) => api.importQueue('tmdb'), active ? POLL_INTERVAL : false);
+  const query = useAdminQuery(
+    ['queue'],
+    (api) => api.importQueue('tmdb'),
+    active ? POLL_INTERVAL : false,
+  );
+  const { refetch } = query;
+  const wasActive = useRef(active);
+
+  useEffect(() => {
+    if (wasActive.current && !active) void refetch();
+
+    wasActive.current = active;
+  }, [active, refetch]);
+
+  return query;
 }
 
 /** Reads the poster state. It also lists the active provider pauses. */

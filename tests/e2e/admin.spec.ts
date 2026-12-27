@@ -115,6 +115,12 @@ async function mockApi(context: BrowserContext, operator: boolean) {
     if (path === 'catalog/admin/genres/review')
       return reply({ schemaVersion: 1, mappings: api.mappings, conflicts: api.conflicts });
 
+    if (path === 'catalog/admin/genres/refresh') {
+      api.reviews.push(route.request().postDataJSON());
+
+      return reply({ schemaVersion: 1, imported: 3, unresolved: 0, conflicts: [] });
+    }
+
     if (path === 'catalog/admin/genres/conflicts/conflict-1/resolve') {
       api.conflicts = [];
 
@@ -243,13 +249,21 @@ test('the status reads stop when the job finishes', async ({ page, context }) =>
   const tmdb = page.getByRole('article', { name: 'TMDB import' });
   await expect(tmdb).toContainText('running');
 
+  const queueReads = () =>
+    api.requests.filter((request) => request.startsWith('GET catalog/admin/import/queue')).length;
+  await expect.poll(queueReads).toBe(1);
+
   api.tmdbState = CatalogImportJobState.Succeeded;
   await page.clock.runFor(5000);
   await expect(tmdb).toContainText('succeeded');
+  // The first read, the interval read and the final read after the job finishes.
+  await expect.poll(queueReads).toBe(3);
+  const queueFinished = queueReads();
 
   const finished = reads();
   await page.clock.runFor(20000);
   expect(reads()).toBe(finished);
+  expect(queueReads()).toBe(queueFinished);
 });
 
 test('clearing the search cache asks for confirmation first', async ({ page, context }) => {
@@ -321,6 +335,43 @@ test('the genre picker starts at the current genre and maps a searched one', asy
   await expect.poll(() => api.reviews).toEqual([{ action: 'map', genreKey: 'horror' }]);
 });
 
+test('genre status and refresh controls act independently', async ({ page, context }) => {
+  const api = await mockApi(context, true);
+  api.mappings = [
+    {
+      provider: 'tmdb',
+      externalId: '35',
+      genreId: 'genre-comedy',
+      labels: { en: 'Comedy', ru: 'Комедия' },
+      verified: true,
+    },
+    {
+      provider: 'tmdb',
+      externalId: '27',
+      genreId: 'genre-horror',
+      labels: { en: 'Horror', ru: 'Ужасы' },
+      verified: false,
+    },
+  ];
+  await page.goto('/admin/genres');
+  const table = page.getByRole('table', { name: 'Genre mappings' });
+  const comedy = table.getByRole('row').filter({ hasText: 'Комедия' });
+  const horror = table.getByRole('row').filter({ hasText: 'Ужасы' });
+  await expect(comedy.getByRole('button', { name: 'Verified' })).toBeDisabled();
+  await expect(horror.getByRole('button', { name: 'Verify' })).toBeEnabled();
+  await page.getByRole('combobox', { name: 'Status', exact: true }).click();
+  await page.getByRole('option', { name: 'Verified', exact: true }).click();
+  await expect(horror).toHaveCount(0);
+  await expect(comedy).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Accept proposed' })).toHaveCount(0);
+
+  await page.getByRole('combobox', { name: 'Language' }).click();
+  await page.getByRole('option', { name: 'RU', exact: true }).click();
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await expect.poll(() => api.reviews).toEqual([{ provider: 'tmdb', locale: 'ru' }]);
+  await expect(comedy).toBeVisible();
+});
+
 test('a chart without data says so, and the table view lists the values', async ({
   page,
   context,
@@ -335,4 +386,24 @@ test('a chart without data says so, and the table view lists the values', async 
   const queue = page.getByRole('region', { name: 'TMDB import queue' });
   await queue.getByRole('button', { name: 'Table view' }).click();
   await expect(queue.getByRole('row', { name: 'Films 41 12 0 0 5' })).toBeVisible();
+});
+
+test('the run duration chart says when older runs are left out', async ({ page, context }) => {
+  await mockApi(context, true);
+  await context.route('http://127.0.0.1:3001/api/v1/catalog/admin/jobs?**', async (route) => {
+    if (await preflight(route)) return;
+
+    await route.fulfill({
+      headers: API_HEADERS,
+      json: {
+        schemaVersion: 1,
+        items: [{ createdAt: new Date().toISOString(), durationSeconds: 60 }],
+        nextCursor: 'older',
+      },
+    });
+  });
+  await page.goto('/admin/history');
+  await expect(page.getByRole('region', { name: 'Run duration' })).toContainText(
+    'Showing the latest 5 runs',
+  );
 });

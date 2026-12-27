@@ -17,6 +17,8 @@ export interface ChartFrameProps {
   error: unknown;
   onRetry: () => void;
   empty: boolean;
+  /** Tells that the data is not complete. */
+  notice?: string;
   /** The headings of the table view. The first one names the row labels. */
   columns: string[];
   rows: ChartRow[];

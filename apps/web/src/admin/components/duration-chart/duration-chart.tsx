@@ -14,7 +14,7 @@ export function DurationChart({ filter }: HistoryChartProps) {
   const { locale } = useInterfacePreferences();
   const [days, setDays] = useState(DEFAULT_PERIOD);
   const runs = useJobRuns(filter, days);
-  const finished = (runs.data ?? [])
+  const finished = (runs.data?.runs ?? [])
     .flatMap(({ createdAt, durationSeconds }) =>
       durationSeconds === null
         ? []
@@ -32,6 +32,11 @@ export function DurationChart({ filter }: HistoryChartProps) {
       error={runs.error}
       onRetry={() => void runs.refetch()}
       empty={!finished.length}
+      notice={
+        runs.data?.truncated
+          ? t('adminChartTruncated', { total: runs.data.runs.length })
+          : undefined
+      }
       columns={[t('adminStarted'), minutes]}
       rows={finished.map((run) => ({
         label: formatDateTime(run.createdAt, locale),
