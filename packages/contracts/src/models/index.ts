@@ -265,6 +265,38 @@ export interface GenreRefreshResponse {
   conflicts: GenreMappingConflict[];
 }
 
+/** Selects how an operator resolves one genre mapping conflict. */
+export enum GenreConflictAction {
+  KeepCurrent = 'keep-current',
+  AcceptProposed = 'accept-proposed',
+  Map = 'map',
+}
+
+/** Selects how an operator reviews one genre mapping. */
+export enum GenreMappingAction {
+  Verify = 'verify',
+  Map = 'map',
+}
+
+/** Requests a conflict resolution. `genreKey` is required for the `map` action. */
+export interface GenreConflictResolveRequest {
+  action: GenreConflictAction;
+  genreKey?: string;
+}
+
+/** Requests a mapping review. `genreKey` is required for the `map` action. */
+export interface GenreMappingReviewRequest {
+  action: GenreMappingAction;
+  genreKey?: string;
+}
+
+/** Returns the mapping after an operator action. Stale entries need a catalog publish. */
+export interface GenreMappingChangeResponse {
+  schemaVersion: 1;
+  mapping: GenreMappingReview;
+  entriesStale: boolean;
+}
+
 /** Lists unknown mappings and conflicts without changing provider or catalog state. */
 export interface GenreReviewResponse {
   schemaVersion: 1;

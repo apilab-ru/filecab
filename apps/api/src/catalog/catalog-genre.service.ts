@@ -1,17 +1,23 @@
 import {
   ApiErrorCode,
   type Category,
+  GenreConflictAction,
+  type GenreConflictResolveRequest,
   type GenreLabels,
+  GenreMappingAction,
+  type GenreMappingChangeResponse,
   type GenreMappingConflict,
+  type GenreMappingReviewRequest,
+  type GenreMappingReview,
   type GenreRefreshResponse,
   type GenreReviewResponse,
   type GenreResponse,
-  type Locale,
+  Locale,
   type Provenance,
   genreLabelsFrom,
 } from '@filecab/contracts';
 import { plainToInstance } from 'class-transformer';
-import { validateSync } from 'class-validator';
+import { isUUID, validateSync } from 'class-validator';
 import { randomUUID } from 'node:crypto';
 import type { Prisma, PrismaClient } from '../generated/prisma/client';
 import type { ApiEnvironment } from '../config/environment';
@@ -97,6 +103,62 @@ function hasUnsafeStructure(value: unknown, depth = 0): boolean {
   );
 }
 
+/** Gives a new genre each interface label. A missing language takes the text of the other one. */
+function completeLabels(labels: GenreLabels, fallback: string): GenreLabels {
+  return {
+    en: labels.en ?? labels.ru ?? fallback,
+    ru: labels.ru ?? labels.en ?? fallback,
+  };
+}
+
+/** Converts a stored mapping and its genre to the operator review model. */
+function mappingModel(mapping: {
+  namespace: string;
+  externalId: string;
+  genreId: string;
+  genre: { labels: Prisma.JsonValue };
+  provenance: Prisma.JsonValue;
+}): GenreMappingReview {
+  const provenance = mapping.provenance as unknown as Provenance;
+
+  return {
+    provider: mapping.namespace,
+    externalId: mapping.externalId,
+    genreId: mapping.genreId,
+    labels: mapping.genre.labels as GenreLabels,
+    provenance,
+    verified: provenance.verified,
+  };
+}
+
+/** Finds the existing genre that an operator selected by its key. */
+async function genreByKey(
+  transaction: Prisma.TransactionClient,
+  key: string,
+): Promise<{ id: string }> {
+  const genre = await transaction.genre.findUnique({ where: { key } });
+
+  if (!genre) throw new ApiException(404, ApiErrorCode.NotFound, 'Genre was not found');
+
+  return genre;
+}
+
+/** Finds the proposed genre of a conflict. A missing target is made from the provider labels. */
+async function proposedGenre(
+  transaction: Prisma.TransactionClient,
+  conflict: { proposedKey: string; reason: string; labels: Prisma.JsonValue },
+): Promise<{ id: string }> {
+  if (conflict.reason !== 'target-missing') return genreByKey(transaction, conflict.proposedKey);
+
+  const labels = completeLabels(conflict.labels as GenreLabels, conflict.proposedKey);
+
+  return transaction.genre.upsert({
+    where: { key: conflict.proposedKey },
+    create: { id: randomUUID(), key: conflict.proposedKey, labels: json(labels) },
+    update: {},
+  });
+}
+
 /** Validates, budgets, and persists provider genre refreshes and operator review data. */
 export class CatalogGenreService {
   private active = 0;
@@ -132,8 +194,158 @@ export class CatalogGenreService {
 
   /** Refreshes one active provider and records unresolved mappings for operator review. */
   async refresh(provider: string, locale: Locale): Promise<GenreRefreshResponse> {
-    const adapter = this.adapters.find((candidate) => candidate.provider === provider);
+    const adapter = this.requireAdapter(
+      this.adapters.find((candidate) => candidate.provider === provider),
+    );
+    const release = await this.acquire();
 
+    try {
+      const genres = await this.dictionary(adapter, locale);
+
+      return await this.persistWithRetry(adapter, locale, genres, 0);
+    } finally {
+      release();
+    }
+  }
+
+  /** Resolves one open conflict and closes the other open conflicts of the provider genre. */
+  async resolveConflict(
+    conflictId: string,
+    request: GenreConflictResolveRequest,
+  ): Promise<GenreMappingChangeResponse> {
+    const notFound = new ApiException(404, ApiErrorCode.NotFound, 'Genre conflict was not found');
+    const reviewed = new ApiException(409, ApiErrorCode.Conflict, 'Genre conflict is reviewed');
+
+    if (!isUUID(conflictId)) throw notFound;
+
+    return this.serializable(async (transaction) => {
+      const conflict = await transaction.genreMappingConflict.findUnique({
+        where: { id: conflictId },
+      });
+
+      if (!conflict) throw notFound;
+
+      const reviewedAt = new Date();
+      const claim = await transaction.genreMappingConflict.updateMany({
+        where: { id: conflictId, reviewedAt: null },
+        data: { reviewedAt },
+      });
+
+      if (!claim.count) throw reviewed;
+
+      const { namespace, externalId } = conflict;
+      const where = { namespace_externalId: { namespace, externalId } };
+      let mapping = await transaction.genreMapping.findUnique({ where, include: { genre: true } });
+      let entriesStale = false;
+
+      if (request.action !== GenreConflictAction.KeepCurrent) {
+        const target =
+          request.action === GenreConflictAction.Map
+            ? await genreByKey(transaction, request.genreKey!)
+            : await proposedGenre(transaction, conflict);
+
+        if (mapping?.genreId !== target.id) {
+          mapping = await transaction.genreMapping.upsert({
+            where,
+            create: {
+              namespace,
+              externalId,
+              genreId: target.id,
+              provenance: conflict.provenance as Prisma.InputJsonValue,
+            },
+            update: { genreId: target.id },
+            include: { genre: true },
+          });
+          entriesStale = true;
+        }
+      }
+
+      if (!mapping)
+        throw new ApiException(409, ApiErrorCode.Conflict, 'Provider genre has no current genre');
+
+      await transaction.genreMappingConflict.updateMany({
+        where: { namespace, externalId, reviewedAt: null },
+        data: { reviewedAt },
+      });
+
+      return { schemaVersion: 1, mapping: mappingModel(mapping), entriesStale };
+    });
+  }
+
+  /** Verifies one mapping against the live provider dictionary, or maps it to another genre. */
+  async reviewMapping(
+    namespace: string,
+    externalId: string,
+    request: GenreMappingReviewRequest,
+  ): Promise<GenreMappingChangeResponse> {
+    const where = { namespace_externalId: { namespace, externalId } };
+    const notFound = new ApiException(404, ApiErrorCode.NotFound, 'Genre mapping was not found');
+
+    if (!(await this.database.genreMapping.findUnique({ where }))) throw notFound;
+
+    if (request.action === GenreMappingAction.Verify)
+      await this.requireListed(namespace, externalId);
+
+    return this.serializable(async (transaction) => {
+      const current = await transaction.genreMapping.findUnique({
+        where,
+        include: { genre: true },
+      });
+
+      if (!current) throw notFound;
+
+      let data: Prisma.GenreMappingUncheckedUpdateInput;
+
+      if (request.action === GenreMappingAction.Map) {
+        data = { genreId: (await genreByKey(transaction, request.genreKey!)).id };
+      } else {
+        const provenance = current.provenance as unknown as Provenance;
+        data = {
+          provenance: json({
+            ...provenance,
+            retrievedAt: new Date().toISOString(),
+            verified: true,
+          }),
+        };
+      }
+
+      const mapping = await transaction.genreMapping.update({
+        where,
+        data,
+        include: { genre: true },
+      });
+
+      return {
+        schemaVersion: 1,
+        mapping: mappingModel(mapping),
+        entriesStale: mapping.genreId !== current.genreId,
+      };
+    });
+  }
+
+  /** Rejects an external ID that the live provider dictionary does not list. */
+  private async requireListed(namespace: string, externalId: string): Promise<void> {
+    const adapter = this.requireAdapter(
+      this.adapters.find((candidate) => candidate.namespace === namespace),
+    );
+    const release = await this.acquire();
+
+    try {
+      const genres = await this.dictionary(adapter, Locale.En);
+
+      if (!genres.some((genre) => genre.externalId === externalId))
+        throw new ApiException(
+          409,
+          ApiErrorCode.Conflict,
+          'Provider genre list does not include this ID',
+        );
+    } finally {
+      release();
+    }
+  }
+
+  /** Fails when no active adapter serves the requested provider. */
+  private requireAdapter(adapter: CatalogGenreAdapter | undefined): CatalogGenreAdapter {
     if (!adapter)
       throw new ApiException(
         503,
@@ -142,15 +354,34 @@ export class CatalogGenreService {
         true,
       );
 
-    const release = await this.acquire();
+    return adapter;
+  }
 
+  /** Reads and validates the live genre list of a provider within the refresh budgets. */
+  private async dictionary(
+    adapter: CatalogGenreAdapter,
+    locale: Locale,
+  ): Promise<NormalizedGenreInput[]> {
+    const raw = await this.fetchWithBudget(adapter, locale);
+
+    return this.validateResponse(raw, adapter);
+  }
+
+  /** Runs an operator write in a serializable transaction and retries a lost race. */
+  private async serializable<T>(
+    write: (transaction: Prisma.TransactionClient) => Promise<T>,
+    attempt = 0,
+  ): Promise<T> {
     try {
-      const raw = await this.fetchWithBudget(adapter, locale);
-      const genres = this.validateResponse(raw, adapter);
+      return await this.database.$transaction(write, {
+        isolationLevel: 'Serializable',
+        maxWait: this.environment.budgets.timeoutMs,
+        timeout: this.environment.budgets.timeoutMs * 4,
+      });
+    } catch (error) {
+      if (!isGenreRace(error) || attempt >= 2) throw error;
 
-      return await this.persistWithRetry(adapter, locale, genres, 0);
-    } finally {
-      release();
+      return this.serializable(write, attempt + 1);
     }
   }
 

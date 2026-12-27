@@ -1,0 +1,254 @@
+import 'reflect-metadata';
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, expect, test, vi } from 'vitest';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { ApiErrorCode, GenreConflictAction, GenreMappingAction } from '@filecab/contracts';
+import { validateEnvironment } from '../config/environment';
+import { createApiApplication } from '../http/application';
+import { AuthService, type SessionTokens } from '../auth/auth.service';
+import {
+  AuthClient,
+  credentialHash,
+  randomCredential,
+  verifierChallenge,
+} from '../auth/credentials';
+import { CatalogGenreService, type CatalogGenreAdapter } from './catalog-genre.service';
+
+const run = randomUUID();
+const namespace = `fixture-${run}`;
+const secret = Buffer.alloc(32, 45).toString('base64');
+const environment = validateEnvironment({
+  ...process.env,
+  NODE_ENV: 'test',
+  WEBSITE_ORIGINS: 'http://127.0.0.1:5173',
+  EXTENSION_ORIGINS: `chrome-extension://${'a'.repeat(32)}`,
+  GOOGLE_ENABLED: 'true',
+  GOOGLE_CLIENT_ID: 'fixture-client',
+  GOOGLE_CLIENT_SECRET: 'fixture-secret',
+  GOOGLE_CALLBACK_URL: 'http://127.0.0.1:3001/api/v1/auth/google/callback',
+  SESSION_SECRET: secret,
+  CATALOG_OPERATOR_ACCOUNT_IDS: '',
+});
+const stateHashes: string[] = [];
+const fetchGenres = vi.fn<CatalogGenreAdapter['fetchGenres']>();
+
+let app: NestExpressApplication;
+let auth: AuthService;
+let service: CatalogGenreService;
+let base: string;
+let plain: SessionTokens;
+
+/** Authenticates a fixture account through the real login and exchange boundary. */
+async function login(subject: string): Promise<SessionTokens> {
+  const verifier = randomCredential();
+  const attempt = randomCredential();
+  const started = await auth.start(
+    AuthClient.Extension,
+    `https://${'a'.repeat(32)}.chromiumapp.org/filecab`,
+    verifierChallenge(verifier),
+    attempt,
+  );
+  const state = new URL(started.url).searchParams.get('state')!;
+  stateHashes.push(credentialHash(state, secret));
+  const returned = await auth.callback(state, started.binding, `${namespace}-${subject}`);
+
+  return auth.exchange(new URL(returned.returnTo).searchParams.get('code')!, attempt, verifier);
+}
+
+/** Creates an internal genre that only this test run uses. */
+function genre(): Promise<{ id: string; key: string }> {
+  return auth.database.genre.create({
+    data: { id: randomUUID(), key: `${namespace}:${randomUUID()}`, labels: {} },
+  });
+}
+
+/** Stores an unverified mapping of a provider genre to a genre. */
+async function mapping(genreId: string, externalId: string = randomUUID()): Promise<string> {
+  const provenance = { source: namespace, retrievedAt: new Date().toISOString(), verified: false };
+  await auth.database.genreMapping.create({
+    data: { namespace, externalId, genreId, provenance },
+  });
+
+  return externalId;
+}
+
+/** Stores an open conflict of one provider genre. */
+async function conflict(
+  externalId: string,
+  proposedKey: string,
+  reason: 'target-missing' | 'mapping-change' = 'mapping-change',
+): Promise<string> {
+  const provenance = { source: namespace, retrievedAt: new Date().toISOString(), verified: true };
+  const { id } = await auth.database.genreMappingConflict.create({
+    data: {
+      id: randomUUID(),
+      namespace,
+      externalId,
+      proposedKey,
+      labels: { ru: 'Драма' },
+      provenance,
+      reason,
+    },
+  });
+
+  return id;
+}
+
+/** Reads the genre key that a provider genre maps to. */
+async function mappedKey(externalId: string): Promise<string | undefined> {
+  const stored = await auth.database.genreMapping.findUnique({
+    where: { namespace_externalId: { namespace, externalId } },
+    include: { genre: true },
+  });
+
+  return stored?.genre.key;
+}
+
+/** Counts the conflicts of a provider genre that still need review. */
+function openConflicts(externalId: string): Promise<number> {
+  return auth.database.genreMappingConflict.count({
+    where: { namespace, externalId, reviewedAt: null },
+  });
+}
+
+beforeAll(async () => {
+  app = await createApiApplication(environment, {
+    diagnostic: () => {},
+    google: {
+      authorizationUrl: (state) => `https://accounts.google.com/?state=${state}`,
+      exchange: async (code) => ({ subject: code, email: null }),
+    },
+    listSync: { adapters: [], pollMs: null },
+    catalogMatch: { pollMs: null },
+    catalogRefresh: { pollMs: null },
+    catalogModules: { import: { pollMs: null }, enrichment: { pollMs: null } },
+  });
+  await app.listen(0, '127.0.0.1');
+  base = await app.getUrl();
+  auth = app.get(AuthService);
+  plain = await login('plain');
+  service = new CatalogGenreService(auth.database, environment.catalog, [
+    { provider: namespace, namespace, canonicalMappings: new Map(), fetchGenres },
+  ]);
+});
+
+afterAll(async () => {
+  if (auth) {
+    await auth.database.genreMappingConflict.deleteMany({ where: { namespace } });
+    await auth.database.genreMapping.deleteMany({ where: { namespace } });
+    await auth.database.genre.deleteMany({ where: { key: { startsWith: namespace } } });
+    await auth.database.user.deleteMany({ where: { googleSubject: { startsWith: namespace } } });
+    await auth.database.loginAttempt.deleteMany({ where: { stateHash: { in: stateHashes } } });
+  }
+
+  await app?.close();
+});
+
+test.each([`conflicts/${run}/resolve`, `mappings/${namespace}/1`])(
+  'POST %s is closed to an account that is not an operator',
+  async (path) => {
+    const response = await fetch(`${base}/api/v1/catalog/admin/genres/${path}`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${plain.accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ action: 'map', genreKey: 'drama' }),
+    });
+
+    expect(response.status).toBe(403);
+  },
+);
+
+test('keep-current keeps the genre and closes each open conflict of the provider genre', async () => {
+  const current = await genre();
+  const externalId = await mapping(current.id);
+  const [first, second] = [
+    await conflict(externalId, `${namespace}:a`),
+    await conflict(externalId, `${namespace}:b`),
+  ];
+  const request = { action: GenreConflictAction.KeepCurrent };
+
+  expect(await service.resolveConflict(first, request)).toMatchObject({
+    mapping: { genreId: current.id },
+    entriesStale: false,
+  });
+  expect(await openConflicts(externalId)).toBe(0);
+  await expect(service.resolveConflict(second, request)).rejects.toMatchObject({
+    httpStatus: 409,
+  });
+});
+
+test('keep-current without a current genre fails and leaves the conflict open', async () => {
+  const externalId = randomUUID();
+  const id = await conflict(externalId, `${namespace}:absent`, 'target-missing');
+
+  await expect(
+    service.resolveConflict(id, { action: GenreConflictAction.KeepCurrent }),
+  ).rejects.toMatchObject({ httpStatus: 409 });
+  expect(await openConflicts(externalId)).toBe(1);
+});
+
+test('accept-proposed makes the missing target genre with both labels', async () => {
+  const externalId = randomUUID();
+  const key = `${namespace}:${randomUUID()}`;
+  const id = await conflict(externalId, key, 'target-missing');
+
+  expect(
+    await service.resolveConflict(id, { action: GenreConflictAction.AcceptProposed }),
+  ).toMatchObject({ mapping: { labels: { ru: 'Драма', en: 'Драма' } }, entriesStale: true });
+  expect(await mappedKey(externalId)).toBe(key);
+  expect(await openConflicts(externalId)).toBe(0);
+});
+
+test.each([GenreConflictAction.AcceptProposed, GenreConflictAction.Map])(
+  '%s moves the provider genre to the selected genre',
+  async (action) => {
+    const [current, target] = [await genre(), await genre()];
+    const externalId = await mapping(current.id);
+    const id = await conflict(externalId, target.key);
+
+    expect(await service.resolveConflict(id, { action, genreKey: target.key })).toMatchObject({
+      mapping: { genreId: target.id, verified: false },
+      entriesStale: true,
+    });
+    expect(await openConflicts(externalId)).toBe(0);
+  },
+);
+
+test('verify accepts only an ID of the live provider dictionary', async () => {
+  const current = await genre();
+  const listed = await mapping(current.id);
+  const absent = await mapping(current.id);
+  fetchGenres.mockResolvedValue({
+    schemaVersion: 1,
+    genres: [{ externalId: listed, labels: [{ language: 'en', text: 'Drama' }] }],
+  });
+  const request = { action: GenreMappingAction.Verify };
+
+  await expect(service.reviewMapping(namespace, absent, request)).rejects.toMatchObject({
+    httpStatus: 409,
+    code: ApiErrorCode.Conflict,
+  });
+  expect(await service.reviewMapping(namespace, listed, request)).toMatchObject({
+    mapping: { genreId: current.id, verified: true },
+    entriesStale: false,
+  });
+  expect((await service.review(namespace)).mappings.map((item) => item.externalId)).toContain(
+    absent,
+  );
+});
+
+test('map changes the genre without verification, and rejects an unknown genre key', async () => {
+  const [current, target] = [await genre(), await genre()];
+  const externalId = await mapping(current.id);
+  const request = { action: GenreMappingAction.Map, genreKey: target.key };
+
+  await expect(
+    service.reviewMapping(namespace, externalId, { ...request, genreKey: `${namespace}:none` }),
+  ).rejects.toMatchObject({ httpStatus: 404 });
+  expect(await service.reviewMapping(namespace, externalId, request)).toMatchObject({
+    mapping: { genreId: target.id, verified: false },
+    entriesStale: true,
+  });
+});
