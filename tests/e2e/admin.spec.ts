@@ -412,6 +412,48 @@ test('genre status and refresh controls act independently', async ({ page, conte
   await expect(comedy).toBeVisible();
 });
 
+test('the genre filters are read from the URL and kept in it', async ({ page, context }) => {
+  const api = await mockApi(context, true);
+  api.conflicts = [];
+  api.mappings = [
+    {
+      provider: 'smotret',
+      externalId: '8',
+      genreId: 'genre-drama',
+      labels: { en: 'Drama', ru: 'Драма' },
+      verified: true,
+    },
+    {
+      provider: 'smotret',
+      externalId: '14',
+      genreId: 'genre-horror',
+      labels: { en: 'Horror', ru: 'Ужасы' },
+      verified: false,
+    },
+  ];
+  await page.goto('/admin/genres?provider=smotret&status=unverified');
+  const provider = page.getByRole('combobox', { name: 'Provider', exact: true });
+  const status = page.getByRole('combobox', { name: 'Status', exact: true });
+  const table = page.getByRole('table', { name: 'Genre mappings' });
+  const drama = table.getByRole('row').filter({ hasText: 'Драма' });
+  await expect(provider).toContainText('Smotret');
+  await expect(status).toContainText('Unverified');
+  await expect(table.getByRole('row').filter({ hasText: 'Ужасы' })).toBeVisible();
+  await expect(drama).toHaveCount(0);
+  expect(api.requests).toContain(
+    'GET catalog/admin/genres/review?provider=smotret&includeVerified=true',
+  );
+
+  await status.click();
+  await page.getByRole('option', { name: 'Verified', exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/genres\?provider=smotret&status=verified$/);
+  await expect(drama).toBeVisible();
+
+  await status.click();
+  await page.getByRole('option', { name: 'All statuses' }).click();
+  await expect(page).toHaveURL(/\/admin\/genres\?provider=smotret$/);
+});
+
 test('a chart without data says so, and the table view lists the values', async ({
   page,
   context,

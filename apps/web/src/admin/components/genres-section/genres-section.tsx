@@ -12,12 +12,12 @@ import { GenreRefresh } from '../genre-refresh/genre-refresh';
 import { ALL_PROVIDERS } from '../history-section/model-history-section';
 import { PublishEntries } from '../publish-entries/publish-entries';
 import { GenreReviewStatus } from './model-genres-section';
+import { useGenreFilters } from './use-genre-filters';
 
 /** Shows the genre review with its actions and the provider genre refresh. */
 export function GenresSection() {
   const { t } = useTranslation();
-  const [provider, setProvider] = useState<string>(ALL_PROVIDERS);
-  const [status, setStatus] = useState(GenreReviewStatus.All);
+  const { provider, status, setProvider, setStatus } = useGenreFilters();
   const [stale, setStale] = useState(false);
   const review = useGenreReview(provider === ALL_PROVIDERS ? undefined : provider);
   const genres = useGenres();

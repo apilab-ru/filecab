@@ -276,6 +276,7 @@ The Genres section shows mappings in a table. It shows open conflicts above the 
 
 - Use the provider filter to select a provider or show all providers.
 - Use the status filter to show all statuses, unverified mappings, verified mappings or open conflicts.
+- The URL keeps the filters in the query parameters `provider` and `status`. A default value has no parameter.
 - The table shows the provider, stored English label, stored Russian label, mapped genre and actions.
 - The provider cell gives the external ID in its description.
 - A conflict shows its proposed key and its reason.
