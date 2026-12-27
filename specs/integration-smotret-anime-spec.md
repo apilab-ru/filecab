@@ -202,7 +202,7 @@ Wikipedia lookup:
 - Genre capability and genre filtering stay disabled.
 - Never treat unrelated genres as equal. Document any semantic remapping and keep the original reference.
 - Without a dictionary endpoint, use complete bounded pagination or a managed mapping. Never describe a sample as complete.
-- Smotret Anime has no genre dictionary route. An operator verifies a mapping after the meaning review only. See the [verification rule](catalog-spec.md#genres).
+- Smotret Anime has no genre dictionary route. An operator verifies a mapping after the meaning review. See the [verification rule](catalog-spec.md#genres).
 - Delete the mappings of ignored and converted IDs. The resolver never reads them.
 - IDs 12, 26 and 28 do not occur in public series. Keep their mappings unverified.
 

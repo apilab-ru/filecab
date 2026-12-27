@@ -45,13 +45,10 @@ interface ProviderFailure {
   retryAfterSeconds?: number;
 }
 
-/** Stored provenance of a mapping. `review` marks a verification without the live check. */
+/** Stored provenance of a mapping. `review` marks a verification by an operator. */
 interface MappingProvenance extends Provenance {
   review?: 'operator';
 }
-
-/** Provider namespaces without a genre dictionary route. Their `verify` has no live check. */
-const NAMESPACES_WITHOUT_DICTIONARY: ReadonlySet<string> = new Set(['smotret']);
 
 /** Smotret IDs that no public series has. Their mappings stay unverified. */
 const UNVERIFIABLE_SMOTRET_IDS: ReadonlySet<string> = new Set(['12', '26', '28']);
@@ -279,8 +276,8 @@ export class CatalogGenreService {
   }
 
   /**
-   * Verifies one mapping, or maps it to another genre. Verification checks the live provider
-   * dictionary, unless the provider has none.
+   * Verifies one mapping, or maps it to another genre. Verification records the meaning review of
+   * the operator and sends no provider request.
    */
   async reviewMapping(
     namespace: string,
@@ -292,17 +289,12 @@ export class CatalogGenreService {
 
     if (!(await this.database.genreMapping.findUnique({ where }))) throw notFound;
 
-    const operatorOnly = NAMESPACES_WITHOUT_DICTIONARY.has(namespace);
-
     if (
       request.action === GenreMappingAction.Verify &&
       namespace === 'smotret' &&
       UNVERIFIABLE_SMOTRET_IDS.has(externalId)
     )
       throw new ApiException(409, ApiErrorCode.Conflict, 'Provider genre cannot be verified');
-
-    if (request.action === GenreMappingAction.Verify && !operatorOnly)
-      await this.requireListed(namespace, externalId);
 
     return this.serializable(async (transaction) => {
       const current = await transaction.genreMapping.findUnique({
@@ -321,7 +313,7 @@ export class CatalogGenreService {
           ...(current.provenance as unknown as Provenance),
           retrievedAt: new Date().toISOString(),
           verified: true,
-          ...(operatorOnly ? { review: 'operator' } : {}),
+          review: 'operator',
         };
         data = { provenance: json(provenance) };
       }
@@ -338,27 +330,6 @@ export class CatalogGenreService {
         entriesStale: mapping.genreId !== current.genreId,
       };
     });
-  }
-
-  /** Rejects an external ID that the live provider dictionary does not list. */
-  private async requireListed(namespace: string, externalId: string): Promise<void> {
-    const adapter = this.requireAdapter(
-      this.adapters.find((candidate) => candidate.namespace === namespace),
-    );
-    const release = await this.acquire();
-
-    try {
-      const genres = await this.dictionary(adapter, Locale.En);
-
-      if (!genres.some((genre) => genre.externalId === externalId))
-        throw new ApiException(
-          409,
-          ApiErrorCode.Conflict,
-          'Provider genre list does not include this ID',
-        );
-    } finally {
-      release();
-    }
   }
 
   /** Fails when no active adapter serves the requested provider. */

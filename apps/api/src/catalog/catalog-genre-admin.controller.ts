@@ -111,33 +111,13 @@ export class CatalogGenreAdminController {
   @ApiOperation({
     summary: 'Verify or change one genre mapping (operator only; no sign-in in development)',
     description:
-      'The verify action reads the live provider genre list with the refresh budgets. Publishes no library entries.',
+      'The verify action records the meaning review of the operator. Sends no provider requests and publishes no library entries.',
   })
   @ApiResponse({ status: 200, type: CatalogGenreMappingChangeResponseDto })
   @ApiResponse({ status: 400, type: ApiErrorDto, description: 'Invalid action or genre key' })
   @ApiResponse({ status: 403, type: ApiErrorDto, description: 'Catalog operator access required' })
   @ApiResponse({ status: 404, type: ApiErrorDto, description: 'Unknown mapping or genre' })
-  @ApiResponse({
-    status: 409,
-    type: ApiErrorDto,
-    description: 'Provider genre list does not include the external ID',
-  })
-  @ApiResponse({
-    status: 429,
-    type: ApiErrorDto,
-    description: 'Provider or local refresh budget exceeded',
-  })
-  @ApiResponse({
-    status: 502,
-    type: ApiErrorDto,
-    description: 'Provider genre response was invalid',
-  })
-  @ApiResponse({
-    status: 503,
-    type: ApiErrorDto,
-    description: 'Provider genre operation unavailable',
-  })
-  @ApiResponse({ status: 504, type: ApiErrorDto, description: 'Provider genre request timed out' })
+  @ApiResponse({ status: 409, type: ApiErrorDto, description: 'Provider genre cannot be verified' })
   reviewMapping(
     @Param('provider') provider: string,
     @Param('externalId') externalId: string,

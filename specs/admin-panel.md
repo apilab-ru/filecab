@@ -317,14 +317,9 @@ The Genres section uses this option.
 | `verify` | The mapping becomes verified. The internal genre does not change.   |
 | `map`    | The mapping gets the genre with `genreKey`. `genreKey` is required. |
 
-- `verify` is the meaning review of the [verification rule](catalog-spec.md#genres). It needs the
-  first check too: the external ID is in the live provider dictionary.
-- A provider without a genre dictionary (`smotret`) has no first check. `verify` sends no provider
-  request. The provenance records `review: "operator"`.
-- A genre refresh keeps no list of the returned IDs. So, for other providers, `verify` reads the live
-  dictionary of the provider. It uses the adapter, the budgets and the errors `429`, `502`, `503` and `504` of
-  `POST catalog/admin/genres/refresh`.
-- When the ID is not in the dictionary, the route returns `409`. The mapping stays unverified.
+- `verify` is the meaning review of the [verification rule](catalog-spec.md#genres). It sends no
+  provider request. The provenance records `review: "operator"`.
+- `verify` of the `smotret` IDs 12, 26 and 28 returns `409`. The mapping stays unverified.
 - `map` keeps `verified` as it is.
 - An unknown mapping or `genreKey` returns `404`.
 - The route returns the changed mapping and `entriesStale: true` when the genre changed.
@@ -367,7 +362,7 @@ API tests:
 - Each genre resolve action sets `reviewedAt` and gives the mapping the expected genre.
 - A genre review without `includeVerified` excludes verified mappings.
 - A genre review with `includeVerified=true` includes verified mappings.
-- `verify` returns `409` for an external ID that is not in the provider dictionary.
+- `verify` sends no provider request. It returns `409` for the `smotret` IDs 12, 26 and 28.
 
 Website tests:
 

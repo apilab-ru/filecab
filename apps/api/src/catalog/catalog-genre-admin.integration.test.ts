@@ -14,8 +14,6 @@ import {
   verifierChallenge,
 } from '../auth/credentials';
 import { CatalogGenreService, type CatalogGenreAdapter } from './catalog-genre.service';
-import { TmdbGenreAdapter } from './tmdb-genre.adapter';
-import { TmdbClient } from './tmdb.client';
 
 const run = randomUUID();
 const namespace = `fixture-${run}`;
@@ -249,55 +247,53 @@ test('refresh labels a new genre and keeps the labels of an existing one', async
   }
 });
 
-test('verify accepts only an ID of the live provider dictionary', async () => {
-  const current = await genre();
-  const listed = await mapping(current.id);
-  const absent = await mapping(current.id);
-  fetchGenres.mockResolvedValue({
-    schemaVersion: 1,
-    genres: [{ externalId: listed, labels: [{ language: 'en', text: 'Drama' }] }],
-  });
-  const request = { action: GenreMappingAction.Verify };
+test.each(['tmdb', 'kinopoisk-dev', 'smotret'])(
+  'verify of a %s mapping is the operator review and sends no provider request',
+  async (provider) => {
+    const current = await genre();
+    const externalId = randomUUID();
+    const provenance = {
+      source: namespace,
+      retrievedAt: new Date().toISOString(),
+      verified: false,
+    };
+    const withoutAdapters = new CatalogGenreService(auth.database, environment.catalog);
+    await auth.database.genreMapping.create({
+      data: { namespace: provider, externalId, genreId: current.id, provenance },
+    });
 
-  await expect(service.reviewMapping(namespace, absent, request)).rejects.toMatchObject({
-    httpStatus: 409,
-    code: ApiErrorCode.Conflict,
-  });
-  expect(await service.reviewMapping(namespace, listed, request)).toMatchObject({
-    mapping: { genreId: current.id, verified: true },
-    entriesStale: false,
-  });
-  const pending = await service.review(namespace);
-  expect(pending.mappings.map((item) => item.externalId)).toContain(absent);
-  expect(pending.mappings.map((item) => item.externalId)).not.toContain(listed);
-  const all = await service.review(namespace, true);
-  expect(all.mappings).toContainEqual(
-    expect.objectContaining({ externalId: listed, verified: true }),
+    try {
+      expect(
+        await withoutAdapters.reviewMapping(provider, externalId, {
+          action: GenreMappingAction.Verify,
+        }),
+      ).toMatchObject({
+        mapping: {
+          genreId: current.id,
+          verified: true,
+          provenance: { source: namespace, review: 'operator' },
+        },
+        entriesStale: false,
+      });
+    } finally {
+      await auth.database.genreMapping.deleteMany({ where: { namespace: provider, externalId } });
+    }
+  },
+);
+
+test('a review without includeVerified excludes a verified mapping', async () => {
+  const current = await genre();
+  const [verified, unverified] = [await mapping(current.id), await mapping(current.id)];
+  fetchGenres.mockClear();
+  await service.reviewMapping(namespace, verified, { action: GenreMappingAction.Verify });
+
+  expect(fetchGenres).not.toHaveBeenCalled();
+  const pending = (await service.review(namespace)).mappings.map((item) => item.externalId);
+  expect(pending).toContain(unverified);
+  expect(pending).not.toContain(verified);
+  expect((await service.review(namespace, true)).mappings).toContainEqual(
+    expect.objectContaining({ externalId: verified, verified: true }),
   );
-});
-
-test('verify of a provider without a genre dictionary needs no live check', async () => {
-  const current = await genre();
-  const externalId = randomUUID();
-  const other = await mapping(current.id);
-  const provenance = { source: namespace, retrievedAt: new Date().toISOString(), verified: false };
-  const withoutAdapters = new CatalogGenreService(auth.database, environment.catalog);
-  const request = { action: GenreMappingAction.Verify };
-  await auth.database.genreMapping.create({
-    data: { namespace: 'smotret', externalId, genreId: current.id, provenance },
-  });
-
-  try {
-    expect(await withoutAdapters.reviewMapping('smotret', externalId, request)).toMatchObject({
-      mapping: { verified: true, provenance: { source: namespace, review: 'operator' } },
-      entriesStale: false,
-    });
-    await expect(withoutAdapters.reviewMapping(namespace, other, request)).rejects.toMatchObject({
-      httpStatus: 503,
-    });
-  } finally {
-    await auth.database.genreMapping.deleteMany({ where: { namespace: 'smotret', externalId } });
-  }
 });
 
 test.each(['12', '26', '28'])('verify rejects the Smotret ID %s', async (externalId) => {
@@ -320,17 +316,14 @@ test.each(['12', '26', '28'])('verify rejects the Smotret ID %s', async (externa
   }
 });
 
-test('refresh and verify report an invalid provider response as 502', async () => {
-  const current = await genre();
-  const externalId = await mapping(current.id);
+test('refresh reports an invalid provider response as 502', async () => {
   const invalid = new ApiException(502, ApiErrorCode.InvalidResponse, 'Invalid provider response');
-  const expected = { httpStatus: 502, code: ApiErrorCode.InvalidResponse };
   fetchGenres.mockRejectedValue(invalid);
 
-  await expect(service.refresh(namespace, Locale.En)).rejects.toMatchObject(expected);
-  await expect(
-    service.reviewMapping(namespace, externalId, { action: GenreMappingAction.Verify }),
-  ).rejects.toMatchObject(expected);
+  await expect(service.refresh(namespace, Locale.En)).rejects.toMatchObject({
+    httpStatus: 502,
+    code: ApiErrorCode.InvalidResponse,
+  });
 });
 
 test('map changes the genre without verification, and rejects an unknown genre key', async () => {
@@ -345,47 +338,4 @@ test('map changes the genre without verification, and rejects an unknown genre k
     mapping: { genreId: target.id, verified: false },
     entriesStale: true,
   });
-});
-
-test('verify reads the TMDB film and TV genre lists', async () => {
-  const current = await genre();
-  // Unique IDs, so that the seeded TMDB mappings stay unchanged.
-  const listed = Math.floor(Math.random() * 1e9) + 1e9;
-  const [known, unknown] = [String(listed), String(listed + 1)];
-  const provenance = { source: namespace, retrievedAt: new Date().toISOString(), verified: false };
-  const fetcher = vi.fn<typeof fetch>(async (input) => {
-    const genres = (input as URL).pathname.includes('/tv/') ? [{ id: listed, name: 'Soap' }] : [];
-
-    return new Response(JSON.stringify({ genres }));
-  });
-  const client = new TmdbClient(
-    { origin: 'https://api.themoviedb.org', accessToken: 'fixture', timeoutMs: 1000, retries: 0 },
-    { acquire: async () => undefined, coolDown: async () => undefined },
-    fetcher,
-  );
-  const tmdb = new CatalogGenreService(auth.database, environment.catalog, [
-    new TmdbGenreAdapter(client),
-  ]);
-  const request = { action: GenreMappingAction.Verify };
-  await auth.database.genreMapping.createMany({
-    data: [known, unknown].map((externalId) => ({
-      namespace: 'tmdb',
-      externalId,
-      genreId: current.id,
-      provenance,
-    })),
-  });
-
-  try {
-    expect(await tmdb.reviewMapping('tmdb', known, request)).toMatchObject({
-      mapping: { genreId: current.id, verified: true },
-    });
-    await expect(tmdb.reviewMapping('tmdb', unknown, request)).rejects.toMatchObject({
-      httpStatus: 409,
-    });
-  } finally {
-    await auth.database.genreMapping.deleteMany({
-      where: { namespace: 'tmdb', externalId: { in: [known, unknown] } },
-    });
-  }
 });
