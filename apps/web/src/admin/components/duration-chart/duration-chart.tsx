@@ -33,9 +33,7 @@ export function DurationChart({ filter }: HistoryChartProps) {
       onRetry={() => void runs.refetch()}
       empty={!finished.length}
       notice={
-        runs.data?.truncated
-          ? t('adminChartTruncated', { total: runs.data.runs.length })
-          : undefined
+        runs.data?.truncated ? t('adminChartTruncated', { total: finished.length }) : undefined
       }
       columns={[t('adminStarted'), minutes]}
       rows={finished.map((run) => ({
