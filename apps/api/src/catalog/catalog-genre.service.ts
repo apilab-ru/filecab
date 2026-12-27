@@ -50,9 +50,6 @@ interface MappingProvenance extends Provenance {
   review?: 'operator';
 }
 
-/** Smotret IDs that no public series has. Their mappings stay unverified. */
-const UNVERIFIABLE_SMOTRET_IDS: ReadonlySet<string> = new Set(['12', '26', '28']);
-
 /** Converts domain values to JSON accepted by Prisma without retaining prototypes. */
 function json(value: unknown): Prisma.InputJsonValue {
   return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
@@ -288,13 +285,6 @@ export class CatalogGenreService {
     const notFound = new ApiException(404, ApiErrorCode.NotFound, 'Genre mapping was not found');
 
     if (!(await this.database.genreMapping.findUnique({ where }))) throw notFound;
-
-    if (
-      request.action === GenreMappingAction.Verify &&
-      namespace === 'smotret' &&
-      UNVERIFIABLE_SMOTRET_IDS.has(externalId)
-    )
-      throw new ApiException(409, ApiErrorCode.Conflict, 'Provider genre cannot be verified');
 
     return this.serializable(async (transaction) => {
       const current = await transaction.genreMapping.findUnique({

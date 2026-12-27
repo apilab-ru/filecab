@@ -320,7 +320,6 @@ The Genres section uses this option.
 
 - `verify` is the meaning review of the [verification rule](catalog-spec.md#genres). It sends no
   provider request. The provenance records `review: "operator"`.
-- `verify` of the `smotret` IDs 12, 26 and 28 returns `409`. The mapping stays unverified.
 - `map` keeps `verified` as it is.
 - An unknown mapping or `genreKey` returns `404`.
 - The route returns the changed mapping and `entriesStale: true` when the genre changed.
@@ -363,7 +362,7 @@ API tests:
 - Each genre resolve action sets `reviewedAt` and gives the mapping the expected genre.
 - A genre review without `includeVerified` excludes verified mappings.
 - A genre review with `includeVerified=true` includes verified mappings.
-- `verify` sends no provider request. It returns `409` for the `smotret` IDs 12, 26 and 28.
+- `verify` sends no provider request.
 
 Website tests:
 

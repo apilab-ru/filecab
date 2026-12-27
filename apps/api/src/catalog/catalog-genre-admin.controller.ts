@@ -117,7 +117,6 @@ export class CatalogGenreAdminController {
   @ApiResponse({ status: 400, type: ApiErrorDto, description: 'Invalid action or genre key' })
   @ApiResponse({ status: 403, type: ApiErrorDto, description: 'Catalog operator access required' })
   @ApiResponse({ status: 404, type: ApiErrorDto, description: 'Unknown mapping or genre' })
-  @ApiResponse({ status: 409, type: ApiErrorDto, description: 'Provider genre cannot be verified' })
   reviewMapping(
     @Param('provider') provider: string,
     @Param('externalId') externalId: string,

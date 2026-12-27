@@ -296,26 +296,6 @@ test('a review without includeVerified excludes a verified mapping', async () =>
   );
 });
 
-test.each(['12', '26', '28'])('verify rejects the Smotret ID %s', async (externalId) => {
-  const current = await genre();
-  const key = { namespace_externalId: { namespace: 'smotret', externalId } };
-  const provenance = { source: namespace, retrievedAt: new Date().toISOString(), verified: false };
-  const stored = await auth.database.genreMapping.findUnique({ where: key });
-
-  if (!stored)
-    await auth.database.genreMapping.create({
-      data: { namespace: 'smotret', externalId, genreId: current.id, provenance },
-    });
-
-  try {
-    await expect(
-      service.reviewMapping('smotret', externalId, { action: GenreMappingAction.Verify }),
-    ).rejects.toMatchObject({ httpStatus: 409, code: ApiErrorCode.Conflict });
-  } finally {
-    if (!stored) await auth.database.genreMapping.delete({ where: key });
-  }
-});
-
 test('refresh reports an invalid provider response as 502', async () => {
   const invalid = new ApiException(502, ApiErrorCode.InvalidResponse, 'Invalid provider response');
   fetchGenres.mockRejectedValue(invalid);
