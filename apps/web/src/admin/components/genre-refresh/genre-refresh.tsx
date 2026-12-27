@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { CatalogProvider, Locale } from '@filecab/contracts';
 import { Button, Icon, IconName, Select } from '@filecab/ui';
 import { useTranslation } from '@filecab/library';
-import { GENRE_PROVIDER_OPTIONS } from '../../models/genre-provider-options';
+import { GENRE_REFRESH_PROVIDER_OPTIONS } from '../../models/genre-provider-options';
 import { useAdminMutation, useAdminRefresh } from '../../use-admin';
 import { AdminError } from '../admin-error/admin-error';
 import type { GenreRefreshTarget } from './model-genre-refresh';
@@ -32,7 +32,7 @@ export function GenreRefresh() {
         <Select
           aria-label={t('adminRefreshProvider')}
           value={provider}
-          options={GENRE_PROVIDER_OPTIONS}
+          options={GENRE_REFRESH_PROVIDER_OPTIONS}
           onValueChange={(value) => {
             setProvider(value);
             refresh.reset();

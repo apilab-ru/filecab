@@ -31,7 +31,6 @@ The [feature specifications](index.md) define the requirements.
 | [Catalog import growth](integration-tmdb-spec.md)                              | When the films or the TV series have no more candidates, the other type does not use the remaining share.                                                                                                                                                      |
 | [Poster cache](catalog-posters.md)                                             | The browser keeps a poster file for 30 days, so it can show an old poster after a change.                                                                                                                                                                      |
 | [Database time zone](backend.md)                                               | Some older jobs mix Prisma dates and SQL `now()`. They need a PostgreSQL session in UTC.                                                                                                                                                                       |
-| [Admin genres](admin-panel.md#genres)                                          | TMDB has a genre adapter. Kinopoisk has none, so its genre refresh returns `503`.                                                                                                                                                                              |
 
 ## Release verification
 

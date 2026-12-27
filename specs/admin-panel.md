@@ -284,6 +284,7 @@ The Genres section shows mappings in a table. It shows open conflicts above the 
 - Show Cancel while a new selection is pending. Cancel restores the mapped genre.
 - Show Verify for an unverified mapping. Show Verified after a successful verification.
 - Use separate controls to select the refresh provider and language. Start with TMDB and English.
+- The refresh provider list has only the providers with a genre list reader. Now this is only TMDB.
 - Refresh only the selected provider and language. Show the imported count, the unresolved count and the new conflicts.
 
 `GET catalog/admin/genres/review` accepts an optional provider filter. By default, it returns
