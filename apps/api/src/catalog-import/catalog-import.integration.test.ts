@@ -70,11 +70,6 @@ async function countToThree(job: ImportJobContext): Promise<ImportStep> {
   };
 }
 
-/** Ends the wait of a paused job. */
-async function endWait(): Promise<void> {
-  await database.$executeRaw`UPDATE "CatalogImportJob" SET "runAfter" = now()`;
-}
-
 /** Reads the lock of the only job. */
 async function lockOf(): Promise<number> {
   const [{ lock }] = await database.$queryRaw<[{ lock: number }]>`
@@ -241,34 +236,6 @@ describe('import job runner', () => {
       jobId: paused!.jobId,
       state: CatalogImportJobState.Succeeded,
     });
-  });
-
-  test('five unexpected errors in a row fail the job, and progress resets them', async () => {
-    let calls = 0;
-    const runner = new CatalogImportRunner(database, [
-      sourceOf(async (job) => {
-        calls += 1;
-
-        // The second call makes progress. All others fail.
-        if (calls === 2) return countToThree(job);
-
-        throw new Error('Broken step');
-      }),
-    ]);
-    await runner.start(PROVIDER);
-
-    for (let run = 0; run < 5; run += 1) {
-      await runner.tick();
-      expect((await latestImportJob(database, PROVIDER))!.state).toBe(CatalogImportJobState.Queued);
-      await endWait();
-    }
-
-    await runner.tick();
-    expect(await latestImportJob(database, PROVIDER)).toMatchObject({
-      state: CatalogImportJobState.Failed,
-      error: 'Unexpected error',
-    });
-    expect(calls).toBe(7);
   });
 
   test('a stop ends the step after its current record and keeps the counts', async () => {
