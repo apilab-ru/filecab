@@ -17,9 +17,15 @@ import {
 } from '@filecab/contracts';
 import { randomUUID } from 'node:crypto';
 import * as Sentry from '@sentry/nestjs';
-import type { OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  type OnApplicationBootstrap,
+  type OnModuleDestroy,
+} from '@nestjs/common';
+import { DATABASE_CLIENT } from '../database/database.token';
 import type { PrismaClient } from '../generated/prisma/client';
-import type { LibraryMutationService } from '../library/mutation.service';
+import { LibraryMutationService } from '../library/mutation.service';
 import { MutationError } from '../library/proposals';
 import type { CredentialCipher } from './credential-cipher';
 import {
@@ -33,6 +39,12 @@ import {
   type ListSyncReference,
   type RemoteListRecord,
 } from './list-sync-adapter';
+import {
+  LIST_SYNC_ADAPTERS,
+  LIST_SYNC_CREDENTIAL_CIPHER,
+  LIST_SYNC_OPTIONS,
+  type ListSyncOptions,
+} from './list-sync-options';
 import { planExport, planImport, valuesMatch } from './list-sync-plan';
 import {
   activeEntries,
@@ -156,23 +168,24 @@ function patchFor(values: ListSyncValues, fields: ListSyncField[]): EntryPatch {
 }
 
 /** Claims and executes durable list jobs. Several instances can run; claims never overlap. */
+@Injectable()
 export class ListSyncRunner implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly adapters: Map<string, ListSyncAdapter>;
   private timer: NodeJS.Timeout | null = null;
   private running = false;
 
   constructor(
-    private readonly database: PrismaClient,
-    adapters: ListSyncAdapter[],
-    private readonly cipher: CredentialCipher | null,
-    private readonly mutations: LibraryMutationService,
-    private readonly pollMs: number | null = null,
+    @Inject(DATABASE_CLIENT) private readonly database: PrismaClient,
+    @Inject(LIST_SYNC_ADAPTERS) adapters: ListSyncAdapter[],
+    @Inject(LIST_SYNC_CREDENTIAL_CIPHER) private readonly cipher: CredentialCipher | null,
+    @Inject(LibraryMutationService) private readonly mutations: LibraryMutationService,
+    @Inject(LIST_SYNC_OPTIONS) private readonly options: ListSyncOptions,
   ) {
     this.adapters = new Map(adapters.map((adapter) => [adapter.provider, adapter]));
   }
 
   onApplicationBootstrap(): void {
-    if (this.pollMs) this.start(this.pollMs);
+    if (this.options.pollMs) this.start(this.options.pollMs);
   }
 
   async onModuleDestroy(): Promise<void> {

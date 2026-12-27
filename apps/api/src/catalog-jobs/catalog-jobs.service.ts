@@ -9,8 +9,10 @@ import {
   type CatalogJobHistory,
   type CatalogJobHistoryItem,
 } from '@filecab/contracts';
+import { Inject, Injectable } from '@nestjs/common';
 import { TMDB_KIND_CATEGORIES } from '../catalog-import/models/tmdb-import';
 import { CatalogImportEntryState } from '../catalog-import/models/catalog-import-entry-state';
+import { DATABASE_CLIENT } from '../database/database.token';
 import { Prisma, type PrismaClient } from '../generated/prisma/client';
 import { ApiException } from '../http/api-error';
 import type { CatalogJobDailyQueryDto, CatalogJobHistoryQueryDto } from './catalog-jobs.dto';
@@ -96,8 +98,9 @@ function emptyStates(): Record<CatalogImportJobState, number> {
 }
 
 /** Reads the job history and the import queue for catalog operators. It changes nothing. */
+@Injectable()
 export class CatalogJobsService {
-  constructor(private readonly database: PrismaClient) {}
+  constructor(@Inject(DATABASE_CLIENT) private readonly database: PrismaClient) {}
 
   /** Counts the queue titles of a provider by category. */
   async importQueue(provider: string): Promise<CatalogImportQueue> {

@@ -13,11 +13,13 @@ import {
   type ServerEntry,
 } from '@filecab/contracts';
 import * as Sentry from '@sentry/nestjs';
-import type { OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 import {
-  CATALOG_DEFAULT_PROVIDERS,
-  type CatalogSearchService,
-} from '../catalog/catalog-search.service';
+  Inject,
+  Injectable,
+  type OnApplicationBootstrap,
+  type OnModuleDestroy,
+} from '@nestjs/common';
+import { CATALOG_DEFAULT_PROVIDERS, CatalogSearchService } from '../catalog/catalog-search.service';
 import {
   itemFailure,
   MAX_PROVIDER_PAUSES,
@@ -26,10 +28,12 @@ import {
   ProviderPause,
   sleep,
 } from '../catalog/provider-pause';
+import { DATABASE_CLIENT } from '../database/database.token';
 import type { PrismaClient } from '../generated/prisma/client';
 import { ApiException } from '../http/api-error';
-import type { LibraryMutationService } from '../library/mutation.service';
+import { LibraryMutationService } from '../library/mutation.service';
 import { MutationError } from '../library/proposals';
+import { CATALOG_MATCH_OPTIONS, type CatalogMatchOptions } from './catalog-match-options';
 
 /** A job lock lasts 2 minutes. Each entry extends it. */
 const LOCK_MS = 2 * 60 * 1000;
@@ -104,23 +108,25 @@ interface ClaimedJob {
  * (and year, when the entry has one). Linking uses the ordinary catalog association with its
  * version and claim checks. Several instances can run; claims never overlap.
  */
+@Injectable()
 export class CatalogMatchRunner implements OnApplicationBootstrap, OnModuleDestroy {
+  private readonly pace: (provider: string) => number;
   private timer: NodeJS.Timeout | null = null;
   private running = false;
 
   constructor(
-    private readonly database: PrismaClient,
-    private readonly catalog: CatalogSearchService,
-    private readonly mutations: LibraryMutationService,
-    private readonly pollMs: number | null = null,
-    private readonly pace: (provider: string) => number = (provider) =>
-      PROVIDER_PACE_MS[provider] ?? 0,
-  ) {}
+    @Inject(DATABASE_CLIENT) private readonly database: PrismaClient,
+    @Inject(CatalogSearchService) private readonly catalog: CatalogSearchService,
+    @Inject(LibraryMutationService) private readonly mutations: LibraryMutationService,
+    @Inject(CATALOG_MATCH_OPTIONS) private readonly options: CatalogMatchOptions,
+  ) {
+    this.pace = options.pace ?? ((provider) => PROVIDER_PACE_MS[provider] ?? 0);
+  }
 
   onApplicationBootstrap(): void {
-    if (!this.pollMs || this.timer) return;
+    if (!this.options.pollMs || this.timer) return;
 
-    this.timer = setInterval(() => void this.drain(), this.pollMs);
+    this.timer = setInterval(() => void this.drain(), this.options.pollMs);
     this.timer.unref();
   }
 

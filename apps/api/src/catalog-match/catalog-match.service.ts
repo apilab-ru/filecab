@@ -10,7 +10,10 @@ import {
   type Category,
   type ServerEntry,
 } from '@filecab/contracts';
+import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { CATALOG_DEFAULT_PROVIDERS, CatalogSearchService } from '../catalog/catalog-search.service';
+import { DATABASE_CLIENT } from '../database/database.token';
 import type { PrismaClient } from '../generated/prisma/client';
 import { ApiException } from '../http/api-error';
 
@@ -91,12 +94,22 @@ export function publicMatchJob(row: MatchJobRow): CatalogMatchJob {
  * so a provider limit or failure does not stop the entries of another provider. The runner
  * does the work.
  */
+@Injectable()
 export class CatalogMatchService {
   constructor(
-    private readonly database: PrismaClient,
-    /** Returns the enabled default provider of a category, or null. */
-    private readonly providerOf: (category: Category) => string | null,
+    @Inject(DATABASE_CLIENT) private readonly database: PrismaClient,
+    @Inject(CatalogSearchService) private readonly catalog: CatalogSearchService,
   ) {}
+
+  /** Returns the enabled default provider of a category, or null. */
+  private providerOf(category: Category): string | null {
+    const provider = CATALOG_DEFAULT_PROVIDERS[category];
+    const enabled = this.catalog
+      .capabilities()
+      .providers.some((item) => item.provider === provider && item.categories.includes(category));
+
+    return enabled ? provider : null;
+  }
 
   /**
    * Returns the latest job of each provider. The report of a job does not show entries that the

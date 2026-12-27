@@ -8,10 +8,16 @@ import {
   type CatalogEntrySyncResult,
 } from '@filecab/contracts';
 import * as Sentry from '@sentry/nestjs';
-import type { OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  type OnApplicationBootstrap,
+  type OnModuleDestroy,
+} from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { AUTH_ENVIRONMENT } from '../auth/credentials';
 import { WITHOUT_PROVIDER_DESCRIPTION } from '../catalog/provider-description';
-import type { CatalogSearchService } from '../catalog/catalog-search.service';
+import { CatalogSearchService } from '../catalog/catalog-search.service';
 import {
   itemFailure,
   MAX_PROVIDER_PAUSES,
@@ -19,10 +25,13 @@ import {
   providerPause,
   sleep,
 } from '../catalog/provider-pause';
+import type { ApiEnvironment } from '../config/environment';
+import { DATABASE_CLIENT } from '../database/database.token';
 import type { CatalogRefreshJob as JobRow, PrismaClient } from '../generated/prisma/client';
 import { ApiException } from '../http/api-error';
-import type { LibraryMutationService } from '../library/mutation.service';
+import { LibraryMutationService } from '../library/mutation.service';
 import { MutationError } from '../library/proposals';
+import { CATALOG_REFRESH_OPTIONS, type CatalogRefreshOptions } from './catalog-refresh-options';
 
 /** A job lock lasts 2 minutes. Each item extends it. */
 const LOCK_MS = 2 * 60 * 1000;
@@ -123,24 +132,28 @@ function reportItemFailure(
  * counts. A job starts at the configured interval or on an operator request. Several instances
  * can run; claims never overlap.
  */
+@Injectable()
 export class CatalogRefreshRunner implements OnApplicationBootstrap, OnModuleDestroy {
+  private readonly intervalMs: number;
+  private readonly pace: (provider: string) => number;
   private timer: NodeJS.Timeout | null = null;
   private running = false;
 
   constructor(
-    private readonly database: PrismaClient,
-    private readonly catalog: CatalogSearchService,
-    private readonly mutations: LibraryMutationService,
-    private readonly intervalMs: number,
-    private readonly pollMs: number | null = null,
-    private readonly pace: (provider: string) => number = (provider) =>
-      PROVIDER_PACE_MS[provider] ?? 0,
-  ) {}
+    @Inject(DATABASE_CLIENT) private readonly database: PrismaClient,
+    @Inject(CatalogSearchService) private readonly catalog: CatalogSearchService,
+    @Inject(LibraryMutationService) private readonly mutations: LibraryMutationService,
+    @Inject(AUTH_ENVIRONMENT) environment: ApiEnvironment,
+    @Inject(CATALOG_REFRESH_OPTIONS) private readonly options: CatalogRefreshOptions,
+  ) {
+    this.intervalMs = environment.catalog.refreshIntervalSeconds * 1000;
+    this.pace = options.pace ?? ((provider) => PROVIDER_PACE_MS[provider] ?? 0);
+  }
 
   onApplicationBootstrap(): void {
-    if (!this.pollMs || this.timer) return;
+    if (!this.options.pollMs || this.timer) return;
 
-    this.timer = setInterval(() => void this.tick(), this.pollMs);
+    this.timer = setInterval(() => void this.tick(), this.options.pollMs);
     this.timer.unref();
   }
 

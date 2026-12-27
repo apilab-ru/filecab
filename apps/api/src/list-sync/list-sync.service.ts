@@ -11,11 +11,16 @@ import {
   type ListSyncJob,
   type ListSyncOverview,
 } from '@filecab/contracts';
+import { Inject, Injectable } from '@nestjs/common';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { AUTH_ENVIRONMENT } from '../auth/credentials';
+import type { ApiEnvironment } from '../config/environment';
+import { DATABASE_CLIENT } from '../database/database.token';
 import type { PrismaClient } from '../generated/prisma/client';
 import { ApiException } from '../http/api-error';
 import { CredentialCipher } from './credential-cipher';
 import type { ListSyncAdapter } from './list-sync-adapter';
+import { LIST_SYNC_ADAPTERS, LIST_SYNC_CREDENTIAL_CIPHER } from './list-sync-options';
 import { json, publicJob, publicPreview, type StoredPreview } from './list-sync-store';
 
 /** Consent requests expire after 10 minutes. */
@@ -44,16 +49,19 @@ function conflict(message: string): ApiException {
 }
 
 /** Owns list connections, consent and job requests. The runner executes the jobs. */
+@Injectable()
 export class ListSyncService {
   private readonly adapters: Map<string, ListSyncAdapter>;
+  private readonly settingsUrl: string;
 
   constructor(
-    readonly database: PrismaClient,
-    adapters: ListSyncAdapter[],
-    readonly cipher: CredentialCipher | null,
-    private readonly settingsUrl: string,
+    @Inject(DATABASE_CLIENT) readonly database: PrismaClient,
+    @Inject(LIST_SYNC_ADAPTERS) adapters: ListSyncAdapter[],
+    @Inject(LIST_SYNC_CREDENTIAL_CIPHER) readonly cipher: CredentialCipher | null,
+    @Inject(AUTH_ENVIRONMENT) environment: ApiEnvironment,
   ) {
     this.adapters = new Map(adapters.map((adapter) => [adapter.provider, adapter]));
+    this.settingsUrl = `${environment.websiteOrigins[0]}/settings`;
   }
 
   /** Returns the registered adapter or a 404 error. */
