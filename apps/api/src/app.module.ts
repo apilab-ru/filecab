@@ -26,6 +26,7 @@ import {
   type CatalogPosterOptions,
 } from './catalog-poster/catalog-poster-options';
 import { CatalogSearchModule } from './catalog-search/catalog-search.module';
+import { ErrorReportAdminController } from './instrumentation/error-report-admin.controller';
 import { HealthController } from './health/health.controller';
 import { DATABASE_READINESS, PostgresReadiness, type DatabaseReadiness } from './health/readiness';
 import { CatalogController } from './catalog/catalog.controller';
@@ -154,6 +155,7 @@ export class AppModule {
       ],
       controllers: [
         HealthController,
+        ErrorReportAdminController,
         AuthController,
         LibraryController,
         AccountController,

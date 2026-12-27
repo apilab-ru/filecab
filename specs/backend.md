@@ -100,6 +100,14 @@ reporting and does not stop startup.
 - A catalog data job that fails adds the job ID, the job position, the code and safe message of the API error and the provider diagnostic. The event message names the safe message of the API error.
 - Never include URLs with queries, full response bodies, headers, search text, user field values or credentials.
 
+`POST /api/v1/diagnostics/admin/error-report` checks the error reporting of a deployed API:
+
+- Only an account in `CATALOG_OPERATOR_ACCOUNT_IDS` can use this route. See [Genres](catalog-spec.md#genres) for the development exception.
+- The route always fails with HTTP 500 and the message `Error reporting test`. The failure uses the common reporting path.
+- Each call sends its own event, also when the calls are consecutive.
+- The response has a correlation ID. The Sentry event has the same value in the `correlation_id` tag.
+- The response does not show if Sentry received the event. Find the event in Sentry.
+
 Test event creation with an isolated Sentry transport. Tests must not send events to the
 configured project.
 
