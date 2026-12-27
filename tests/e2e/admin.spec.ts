@@ -1,0 +1,184 @@
+import { expect, test, type BrowserContext } from '@playwright/test';
+import { API_HEADERS, emptyPull, preflight } from './fixtures/api';
+import {
+  CatalogImportJobKind,
+  CatalogImportJobState,
+  CatalogImportPhase,
+} from '../../packages/contracts/src/index';
+
+const OWNER_ID = '0f1e2d3c-0000-4000-8000-000000000001';
+
+/** Returns an import job of a provider in the given state. */
+function importJob(state: CatalogImportJobState) {
+  return {
+    jobId: '0f1e2d3c-0000-4000-8000-000000000002',
+    provider: 'tmdb',
+    kind: CatalogImportJobKind.Full,
+    state,
+    phase: CatalogImportPhase.Detail,
+    counts: { created: 7, failed: 0 },
+    entries: 3,
+    pauses: 0,
+    resumeAt: null,
+    error: null,
+    createdAt: '2026-12-01T10:00:00.000Z',
+    finishedAt: null,
+  };
+}
+
+/** Serves a signed-in account and the operator routes. It records the operator requests. */
+async function mockApi(context: BrowserContext, operator: boolean) {
+  const api = {
+    tmdbState: CatalogImportJobState.Running,
+    startStatus: 202,
+    requests: [] as string[],
+  };
+  await context.route('http://127.0.0.1:3001/api/v1/**', async (route) => {
+    if (await preflight(route)) return;
+
+    const url = new URL(route.request().url());
+    const path = url.pathname.replace('/api/v1/', '');
+    const method = route.request().method();
+    const reply = (json: unknown, status = 200) =>
+      route.fulfill({ status, headers: API_HEADERS, json });
+
+    if (path === 'auth/me')
+      return reply({ schemaVersion: 1, ownerId: OWNER_ID, email: null, operator });
+
+    if (path === 'replication/pull') return emptyPull(route);
+
+    if (path === 'list-sync') return reply({ schemaVersion: 1, providers: [] });
+
+    if (!path.startsWith('catalog/admin/')) return reply({ code: 'NOT_FOUND' }, 404);
+
+    api.requests.push(`${method} ${path}${url.search}`);
+
+    if (path === 'catalog/admin/posters') return reply({ schemaVersion: 1, pauses: [] });
+
+    if (path === 'catalog/admin/import/queue')
+      return reply({ schemaVersion: 1, provider: 'tmdb', categories: [] });
+
+    if (method === 'POST' && path === 'catalog/admin/import' && api.startStatus !== 202)
+      return reply({ message: 'Disabled', correlationId: 'request-42' }, api.startStatus);
+
+    if (path === 'catalog/admin/import/stop') api.tmdbState = CatalogImportJobState.Cancelled;
+
+    if (path.startsWith('catalog/admin/import')) {
+      const tmdb =
+        url.searchParams.get('provider') === 'tmdb' ||
+        route.request().postDataJSON()?.provider === 'tmdb';
+
+      return reply({
+        schemaVersion: 1,
+        job: tmdb ? importJob(api.tmdbState) : null,
+        nextRunAt: null,
+        upstreamMissing: { count: 0, oldestFetchedAt: null },
+      });
+    }
+
+    return reply({ schemaVersion: 1, job: null });
+  });
+
+  return api;
+}
+
+test('the sidebar opens the admin panel only for an operator', async ({ page, context }) => {
+  await mockApi(context, true);
+  await page.goto('/library/anime');
+  await page.getByRole('button', { name: 'Admin', exact: true }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page.getByRole('article', { name: 'TMDB import' })).toContainText('running');
+});
+
+test('an account without the operator flag gets no panel and sends no operator request', async ({
+  page,
+  context,
+}) => {
+  const api = await mockApi(context, false);
+  await page.goto('/admin');
+  await expect(page.getByText('Operator access is required')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Admin', exact: true })).toHaveCount(0);
+  expect(api.requests).toEqual([]);
+});
+
+test('a visitor without a session sees the sign-in prompt', async ({ page, context }) => {
+  await context.route('http://127.0.0.1:3001/api/v1/**', async (route) => {
+    if (await preflight(route)) return;
+
+    await route.fulfill({ status: 401, headers: API_HEADERS, json: { code: 'UNAUTHORIZED' } });
+  });
+  await page.goto('/admin');
+  await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
+});
+
+test('a refused operator route shows that operator access is required', async ({
+  page,
+  context,
+}) => {
+  await mockApi(context, true);
+  await context.route('http://127.0.0.1:3001/api/v1/catalog/admin/**', async (route) => {
+    if (await preflight(route)) return;
+
+    await route.fulfill({ status: 403, headers: API_HEADERS, json: { message: 'Forbidden' } });
+  });
+  await page.goto('/admin');
+  await expect(page.getByText('Operator access is required')).toBeVisible();
+  await expect(page.getByRole('article')).toHaveCount(0);
+});
+
+test('an active job can only be stopped, after a confirmation', async ({ page, context }) => {
+  const api = await mockApi(context, true);
+  await page.goto('/admin/imports');
+  const tmdb = page.getByRole('article', { name: 'TMDB import' });
+  const smotret = page.getByRole('article', { name: 'Smotret import' });
+  await expect(tmdb.getByRole('button', { name: 'Start' })).toBeDisabled();
+  await expect(smotret.getByRole('button', { name: 'Start' })).toBeEnabled();
+  await expect(smotret.getByRole('button', { name: 'Stop' })).toHaveCount(0);
+
+  await tmdb.getByRole('button', { name: 'Stop' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Stop the TMDB import?' });
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  expect(api.requests).not.toContain('POST catalog/admin/import/stop');
+
+  await tmdb.getByRole('button', { name: 'Stop' }).click();
+  await dialog.getByRole('button', { name: 'Stop' }).click();
+  await expect(tmdb.getByRole('status')).toHaveText('Done. Job state: cancelled');
+  await expect(tmdb.getByRole('button', { name: 'Stop' })).toHaveCount(0);
+  await expect(tmdb.getByRole('button', { name: 'Start' })).toBeEnabled();
+});
+
+test('a full import asks for confirmation and reports a turned off job', async ({
+  page,
+  context,
+}) => {
+  const api = await mockApi(context, true);
+  api.startStatus = 503;
+  await page.goto('/admin/imports');
+  const smotret = page.getByRole('article', { name: 'Smotret import' });
+  await smotret.getByRole('button', { name: 'Start' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Start the Smotret import?' });
+  await expect(dialog).toContainText('A full import reads all series.');
+  expect(api.requests).not.toContain('POST catalog/admin/import');
+
+  await dialog.getByRole('button', { name: 'Start' }).click();
+  await expect(smotret.getByRole('alert')).toContainText('This job is turned off on the server');
+  await expect(smotret.getByRole('alert')).toContainText('request-42');
+});
+
+test('the status reads stop when the job finishes', async ({ page, context }) => {
+  const api = await mockApi(context, true);
+  const reads = () =>
+    api.requests.filter((request) => request === 'GET catalog/admin/import?provider=tmdb').length;
+  await page.clock.install();
+  await page.goto('/admin/imports');
+  const tmdb = page.getByRole('article', { name: 'TMDB import' });
+  await expect(tmdb).toContainText('running');
+
+  api.tmdbState = CatalogImportJobState.Succeeded;
+  await page.clock.runFor(5000);
+  await expect(tmdb).toContainText('succeeded');
+
+  const finished = reads();
+  await page.clock.runFor(20000);
+  expect(reads()).toBe(finished);
+});

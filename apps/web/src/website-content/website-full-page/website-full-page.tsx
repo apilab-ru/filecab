@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { useMatch } from 'react-router-dom';
-import { FullPage, LibraryBrowser } from '@filecab/library';
+import { FullPage, LibraryBrowser, useAuth } from '@filecab/library';
+import { ADMIN_PATH } from '../../admin/models/admin-path';
 import { PUBLIC_LIBRARIES_PATH } from '../../home/models/home-links';
 import { PublicLibraries } from '../../public-library/components/public-libraries/public-libraries';
 import { PublicLibrary } from '../../public-library/components/public-library/public-library';
@@ -13,11 +14,19 @@ const WebsiteLibrary = lazy(() =>
   })),
 );
 
+// Only operators open the panel, so it loads on demand.
+const AdminPage = lazy(() =>
+  import('../../admin/components/admin-page/admin-page').then((module) => ({
+    default: module.AdminPage,
+  })),
+);
+
 /** Shows the shared full page with the owner library or a public library. */
 export function WebsiteFullPage() {
   const publicRoute = useMatch('/u/:username/*');
   const publicLibrariesRoute = useMatch(PUBLIC_LIBRARIES_PATH);
   const publicCounts = usePublicLibrarySummary(publicRoute?.params.username)?.counts;
+  const { account } = useAuth();
 
   return (
     <FullPage
@@ -25,6 +34,12 @@ export function WebsiteFullPage() {
       publicLibrariesPath={PUBLIC_LIBRARIES_PATH}
       publicLibraries={<PublicLibraries />}
       publicCounts={publicCounts}
+      adminPath={account?.operator ? ADMIN_PATH : undefined}
+      admin={
+        <Suspense fallback={null}>
+          <AdminPage />
+        </Suspense>
+      }
       renderLibrary={(category) =>
         // Public pages do not open the local database.
         publicRoute || publicLibrariesRoute ? null : (

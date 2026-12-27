@@ -1,0 +1,30 @@
+.import-queue {
+  overflow-x: auto;
+
+  &__message {
+    margin: 0;
+  }
+
+  &__table {
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+
+  &__caption {
+    margin-bottom: 8px;
+    font-size: 18px;
+    font-weight: 700;
+    text-align: left;
+  }
+
+  &__cell {
+    padding: 6px 12px;
+    border-bottom: 1px solid var(--fc-border);
+    text-align: right;
+
+    &:first-child {
+      padding-left: 0;
+      text-align: left;
+    }
+  }
+}

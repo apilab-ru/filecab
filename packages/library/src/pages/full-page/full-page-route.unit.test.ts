@@ -12,6 +12,7 @@ function matchesOf(path: string): FullPageMatches {
     publicLibrary: matchPath(FULL_PAGE_PATTERNS.publicLibrary, path),
     publicCategory: matchPath(FULL_PAGE_PATTERNS.publicCategory, path),
     publicLibraries: matchPath(FULL_PAGE_PATTERNS.publicLibraries, path),
+    admin: matchPath(FULL_PAGE_PATTERNS.admin, path),
   };
 }
 
@@ -45,6 +46,11 @@ describe('full-page route', () => {
       username: 'anna',
     });
     expect(readFullPageRoute(matchesOf('/u/anna/films'), false).username).toBeUndefined();
+  });
+
+  it('opens the admin panel only when the page supports it', () => {
+    expect(readFullPageRoute(matchesOf('/admin/imports'), true, true).admin).toBe(true);
+    expect(readFullPageRoute(matchesOf('/admin'), true).admin).toBe(false);
   });
 
   it('opens the public libraries only when the page supports them', () => {

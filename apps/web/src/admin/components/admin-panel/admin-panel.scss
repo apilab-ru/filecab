@@ -1,0 +1,38 @@
+.admin-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  overflow-y: auto;
+  padding-block: 16px;
+
+  &__title {
+    margin: 0;
+    font-size: 24px;
+  }
+
+  &__denied {
+    margin: 0;
+  }
+
+  &__sections {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    border-bottom: 1px solid var(--fc-border);
+  }
+
+  &__section-link {
+    padding: 10px 14px;
+    border-bottom: 3px solid transparent;
+    color: var(--fc-text);
+    font-weight: 600;
+    text-decoration: none;
+
+    &[aria-current='page'] {
+      border-bottom-color: var(--fc-accent);
+      color: var(--fc-accent);
+    }
+  }
+}

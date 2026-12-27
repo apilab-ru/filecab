@@ -16,4 +16,8 @@ export interface FullPageProps {
   homePath?: string;
   /** The public libraries route. With it, the navigation shows Users and public pages show Back. */
   publicLibrariesPath?: string;
+  /** The admin panel of `/admin`. Without it, the route is not available. */
+  admin?: ReactNode;
+  /** The admin panel route. With it, the navigation shows Admin. */
+  adminPath?: string;
 }

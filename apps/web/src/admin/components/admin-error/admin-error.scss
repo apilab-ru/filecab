@@ -1,0 +1,11 @@
+.admin-error {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  color: var(--fc-danger);
+
+  &__correlation {
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+}

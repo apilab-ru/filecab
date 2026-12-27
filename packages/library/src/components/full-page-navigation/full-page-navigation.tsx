@@ -17,6 +17,8 @@ export function FullPageNavigation({
   onOpen,
   homePath,
   publicLibrariesPath,
+  adminMode,
+  adminPath,
 }: FullPageNavigationProps) {
   const { t, i18n } = useTranslation();
   const iconsOnly = mobile && Boolean(homePath) && i18n.language.startsWith('ru');
@@ -36,7 +38,7 @@ export function FullPageNavigation({
       {SCREEN_MODES.map((nextMode) => (
         <Button
           key={nextMode}
-          aria-current={!publicMode && mode === nextMode ? 'page' : undefined}
+          aria-current={!publicMode && !adminMode && mode === nextMode ? 'page' : undefined}
           onClick={() => onNavigate(nextMode)}
         >
           <Icon name={NAV_ICONS[nextMode]} />
@@ -50,6 +52,12 @@ export function FullPageNavigation({
         >
           <Icon name={IconName.Users} />
           <span className="full-page-tabs__label">{t('navUsers')}</span>
+        </Button>
+      )}
+      {adminPath && (
+        <Button aria-current={adminMode ? 'page' : undefined} onClick={() => onOpen(adminPath)}>
+          <Icon name={IconName.Filters} />
+          <span className="full-page-tabs__label">{t('navAdmin')}</span>
         </Button>
       )}
       <span className="full-page-navigation__separator" aria-hidden="true" />

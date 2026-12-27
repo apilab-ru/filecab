@@ -15,4 +15,8 @@ export interface FullPageNavigationProps {
   homePath?: string;
   /** The public libraries route. With it, the navigation shows Users. */
   publicLibrariesPath?: string;
+  /** Marks Admin as the open screen instead of a library screen. */
+  adminMode?: boolean;
+  /** The admin panel route. With it, the navigation shows Admin. */
+  adminPath?: string;
 }

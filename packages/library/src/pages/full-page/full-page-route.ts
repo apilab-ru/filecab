@@ -9,6 +9,7 @@ export const FULL_PAGE_PATTERNS = {
   publicLibrary: '/u/:username',
   publicCategory: '/u/:username/:category',
   publicLibraries: '/public-libs',
+  admin: '/admin/*',
 } as const;
 
 /** The match of each full-page route pattern, or null when the location does not match it. */
@@ -22,15 +23,21 @@ export interface FullPageRoute {
   username?: string;
   /** The list of public libraries is open. */
   publicLibraries: boolean;
+  /** The operator admin panel is open. */
+  admin: boolean;
 }
 
 const CATEGORIES: string[] = Object.values(Category);
 
 /**
- * Reads the full-page route from the pattern matches. Public library routes apply only when the
- * page supports public libraries. An unknown category selects Anime.
+ * Reads the full-page route from the pattern matches. Public library routes and the admin route
+ * apply only when the page supports them. An unknown category selects Anime.
  */
-export function readFullPageRoute(matches: FullPageMatches, publicEnabled: boolean): FullPageRoute {
+export function readFullPageRoute(
+  matches: FullPageMatches,
+  publicEnabled: boolean,
+  adminEnabled = false,
+): FullPageRoute {
   const username = publicEnabled
     ? (matches.publicCategory ?? matches.publicLibrary)?.params.username
     : undefined;
@@ -54,5 +61,6 @@ export function readFullPageRoute(matches: FullPageMatches, publicEnabled: boole
     category,
     username,
     publicLibraries: publicEnabled && matches.publicLibraries !== null,
+    admin: adminEnabled && matches.admin !== null,
   };
 }

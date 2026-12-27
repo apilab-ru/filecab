@@ -1,0 +1,18 @@
+.admin-page {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  max-width: 760px;
+  min-height: 0;
+  overflow-y: auto;
+  padding-top: 16px;
+
+  &__title {
+    margin: 0;
+    font-size: 24px;
+  }
+
+  &__message {
+    margin: 0;
+  }
+}

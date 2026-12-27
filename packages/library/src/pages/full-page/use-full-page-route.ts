@@ -9,18 +9,20 @@ import { FULL_PAGE_PATTERNS, readFullPageRoute } from './full-page-route';
  * Reads the full-page screen, category, public library and layout from the route. Moves between
  * the screens and keeps the parameters that the next screen supports.
  */
-export function useFullPageRoute(publicEnabled: boolean) {
+export function useFullPageRoute(publicEnabled: boolean, adminEnabled: boolean) {
   const [parameters, setParameters] = useSearchParams();
   const routerNavigate = useNavigate();
-  const { mode, category, username, publicLibraries } = readFullPageRoute(
+  const { mode, category, username, publicLibraries, admin } = readFullPageRoute(
     {
       screen: useMatch(FULL_PAGE_PATTERNS.screen),
       settings: useMatch(FULL_PAGE_PATTERNS.settings),
       publicLibrary: useMatch(FULL_PAGE_PATTERNS.publicLibrary),
       publicCategory: useMatch(FULL_PAGE_PATTERNS.publicCategory),
       publicLibraries: useMatch(FULL_PAGE_PATTERNS.publicLibraries),
+      admin: useMatch(FULL_PAGE_PATTERNS.admin),
     },
     publicEnabled,
+    adminEnabled,
   );
   const publicMode = username !== undefined || publicLibraries;
   const layout =
@@ -33,7 +35,8 @@ export function useFullPageRoute(publicEnabled: boolean) {
   };
 
   const navigate = (nextCategory: Category, nextMode: LibraryMode, inPublic = false) => {
-    if (nextCategory === category && nextMode === mode && inPublic === publicMode) return;
+    // The admin panel is no workspace screen, so every screen is a move from it.
+    if (!admin && nextCategory === category && nextMode === mode && inPublic === publicMode) return;
 
     if (nextMode === LibraryMode.Settings) {
       routerNavigate('/settings');
@@ -61,6 +64,7 @@ export function useFullPageRoute(publicEnabled: boolean) {
     username,
     publicLibraries,
     publicMode,
+    admin,
     layout,
     setLayout,
     navigate,
