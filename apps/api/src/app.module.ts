@@ -15,6 +15,8 @@ import {
   DEFAULT_CATALOG_ENRICHMENT_OPTIONS,
   type CatalogEnrichmentOptions,
 } from './catalog-enrichment/catalog-enrichment-options';
+import { CatalogJobsAdminController } from './catalog-jobs/catalog-jobs-admin.controller';
+import { CatalogJobsService } from './catalog-jobs/catalog-jobs.service';
 import { CatalogImportModule } from './catalog-import/catalog-import.module';
 import {
   DEFAULT_CATALOG_IMPORT_OPTIONS,
@@ -168,6 +170,7 @@ export class AppModule {
         ListSyncController,
         CatalogMatchController,
         CatalogRefreshAdminController,
+        CatalogJobsAdminController,
       ],
       providers: [
         { provide: SERVED_PAGE_RULES, useFactory: () => servePageRules(PAGE_RULES) },
@@ -235,6 +238,11 @@ export class AppModule {
               catalogMatch.pollMs,
               catalogMatch.pace,
             ),
+        },
+        {
+          provide: CatalogJobsService,
+          inject: [AuthService],
+          useFactory: (auth: AuthService) => new CatalogJobsService(auth.database),
         },
         {
           provide: CatalogRefreshRunner,

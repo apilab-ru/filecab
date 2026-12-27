@@ -159,7 +159,7 @@ The queue route returns the counts of `CatalogImportEntry` rows:
   "provider": "tmdb",
   "categories": [
     {
-      "category": "film",
+      "category": "films",
       "pending": 0,
       "imported": 0,
       "skipped": 0,
@@ -202,7 +202,7 @@ the history uses the stored rows. This spec adds no tables and no columns.
   unfinished job.
 - The response has `items` and `nextCursor`. `nextCursor` is null on the last page.
 
-`GET catalog/admin/jobs/daily` returns one row for each UTC day.
+`GET catalog/admin/jobs/daily` returns `days`: one row for each UTC day, oldest first.
 
 | Parameter  | Rule                                          |
 | ---------- | --------------------------------------------- |
