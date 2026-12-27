@@ -241,7 +241,7 @@ The panel shows these charts. Follow the dataviz rules of the website design sys
 | Poster store            | `posters` `store`         | A meter with the worker share and the cap    |
 
 - Each chart has a table view with the same values.
-- Each chart has a period control: 7, 30 or 90 days. The default is 30 days.
+- Each chart by day has a period control: 7, 30 or 90 days. The default is 30 days. The Kinopoisk budget chart has 7 or 30 days, because the posters route keeps 30 days.
 - A chart without data shows "No jobs in this period".
 
 These values are not available. The panel does not show them:
