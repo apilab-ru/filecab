@@ -5,7 +5,7 @@ import type {
   CatalogPosterFileCounts,
   CatalogProviderPause,
 } from '@filecab/contracts';
-import { CURRENT_ROW } from '../catalog/kinopoisk-day-budget';
+import { KINOPOISK_CURRENT_BUDGET_RESET_AT } from '../catalog/kinopoisk-day-budget';
 import { TMDB_PROVIDER } from '../catalog/tmdb.models';
 import { isoTime } from '../catalog-import/import-job-store';
 import type { ApiEnvironment } from '../config/environment';
@@ -115,7 +115,7 @@ export class CatalogPosterAdminService {
   /** Reads the budget of the current day. */
   private async kinopoiskToday(): Promise<CatalogKinopoiskBudget | null> {
     const [row] = await this.database.$queryRaw<BudgetRow[]>`
-      SELECT ${BUDGET_COLUMNS} FROM "KinopoiskDayBudget" WHERE "resetAt" = ${CURRENT_ROW}`;
+      SELECT ${BUDGET_COLUMNS} FROM "KinopoiskDayBudget" WHERE "resetAt" = ${KINOPOISK_CURRENT_BUDGET_RESET_AT}`;
 
     return row ? budget(row) : null;
   }

@@ -13,7 +13,7 @@ const DAY_LIMIT_MESSAGE = /дневной лимит|daily request limit/i;
  * The time of day of the reset as an interval: from the last token read, else 21:00 UTC. All
  * values are UTC.
  */
-export const RESET_TIME_OF_DAY = Prisma.sql`COALESCE(
+export const KINOPOISK_BUDGET_RESET_TIME_OF_DAY = Prisma.sql`COALESCE(
   (
     SELECT ("resetAt" AT TIME ZONE 'UTC')::time FROM "KinopoiskDayBudget"
     WHERE "tokenReadAt" IS NOT NULL ORDER BY "tokenReadAt" DESC LIMIT 1
@@ -25,11 +25,11 @@ export const RESET_TIME_OF_DAY = Prisma.sql`COALESCE(
 const NEXT_RESET = Prisma.sql`(
   SELECT (date_trunc('day', (now() AT TIME ZONE 'UTC') - "time") + "time" + interval '1 day')
     AT TIME ZONE 'UTC'
-  FROM (SELECT ${RESET_TIME_OF_DAY} AS "time") AS "reset"
+  FROM (SELECT ${KINOPOISK_BUDGET_RESET_TIME_OF_DAY} AS "time") AS "reset"
 )`;
 
-/** The row of the current day. A row from a token read wins over a provisional row. */
-export const CURRENT_ROW = Prisma.sql`(
+/** Selects the current budget reset timestamp. A token read has priority over a provisional row. */
+export const KINOPOISK_CURRENT_BUDGET_RESET_AT = Prisma.sql`(
   SELECT "resetAt" FROM "KinopoiskDayBudget" WHERE "resetAt" > now()
   ORDER BY ("tokenReadAt" IS NULL), "resetAt" LIMIT 1
 )`;
@@ -62,7 +62,7 @@ export class KinopoiskDayBudget {
       await this.ensureRow(transaction);
       await transaction.$executeRaw`
         UPDATE "KinopoiskDayBudget" SET "requestsUsed" = "requestsUsed" + 1
-        WHERE "resetAt" = ${CURRENT_ROW}`;
+        WHERE "resetAt" = ${KINOPOISK_CURRENT_BUDGET_RESET_AT}`;
     });
   }
 
@@ -71,7 +71,7 @@ export class KinopoiskDayBudget {
     await this.locked(async (transaction) => {
       await this.ensureRow(transaction);
       await transaction.$executeRaw`
-        UPDATE "KinopoiskDayBudget" SET "exhausted" = true WHERE "resetAt" = ${CURRENT_ROW}`;
+        UPDATE "KinopoiskDayBudget" SET "exhausted" = true WHERE "resetAt" = ${KINOPOISK_CURRENT_BUDGET_RESET_AT}`;
     });
   }
 
@@ -148,7 +148,7 @@ export class KinopoiskDayBudget {
 
   /** The condition of a current row that still has a poster request. */
   private posterBudget(sharePercent: number): Prisma.Sql {
-    return Prisma.sql`"resetAt" = ${CURRENT_ROW}
+    return Prisma.sql`"resetAt" = ${KINOPOISK_CURRENT_BUDGET_RESET_AT}
       AND "tokenReadAt" IS NOT NULL
       AND NOT "exhausted"
       AND "requestsUsed" < "requestsLimit"
