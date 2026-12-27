@@ -1,0 +1,430 @@
+# Quick marking
+
+## Purpose
+
+Quick marking lets a person add everything that they already watched to the library, fast.
+It shows well-known titles as posters. One tap marks a standalone film in Grid. A score is optional.
+The description of each title is one tap away.
+
+This document owns the screens, the states, the texts and the behavior of quick marking.
+It also owns the data that quick marking needs. It is the input for the mockups and the implementation.
+[Library UI](library-ui.md) owns the shared layout and controls.
+
+Swipe thresholds, ranking weights and API names are proposals for validation.
+
+## Requirements
+
+### Scope and terms
+
+Website only, mobile first. Only signed-in users can mark films, TV series and anime. A guest sees the navigation item and the shared sign-in state. Group anime franchises only. No onboarding questions, AI features, new import formats or themed collections. Keep the existing extension unchanged.
+
+| Term       | Meaning                                                                    |
+| ---------- | -------------------------------------------------------------------------- |
+| Queue      | Ranked eligible items for one category and filter combination              |
+| Item       | One standalone title or one anime franchise                                |
+| Session    | Up to 40 items in a fixed order, shared by Grid and Cards                  |
+| Batch      | The items on one Grid page, four on mobile                                 |
+| Decision   | A library action, Not seen, Don't remember or a resolved franchise         |
+| Unanswered | No decision yet. Scrolling past an item leaves it unanswered.              |
+| On air     | At least one episode released and the series still in production or airing |
+
+### Entry points
+
+Quick marking is an item of the main navigation on the website.
+
+| Place           | Control                                                                                                         |
+| --------------- | --------------------------------------------------------------------------------------------------------------- |
+| Desktop sidebar | Mark watched, after Catalog, with an icon                                                                       |
+| Mobile tab bar  | Mark, after Catalog, with the same icon. The tabs are Library, Catalog, Mark and Settings.                      |
+| Empty library   | Primary button "Mark what you watched", with one sentence of explanation. It opens the category of the library. |
+
+- The route is `/mark/{category}`. The URL keeps the period and the view.
+- The item is current on the grid, Cards, the summary and both private lists.
+- The library with entries has no other button for quick marking.
+- In the empty library, a second line links to the catalog: "Or find a title in the catalog". The library search cannot find new titles.
+- The extension does not show the item.
+
+### Screen structure and filters
+
+- Keep the library header, category control and navigation. Mobile uses the bottom tabs and segmented category control at widths up to 600 CSS px. Desktop uses the sidebar and category tabs.
+- Mobile offers Grid (default) and Cards. Desktop uses Grid. Opening a Cards link on desktop or widening the window preserves the session.
+- More opens Skipped, Don't remember and Rate watched. Keep Undo and progress visible in both marking views. Reserve space for fixed controls.
+- Keep category, period, genre, country of production and view in the URL. A change of filters pauses the current session. Returning to the same filters resumes it. A view change never creates a session.
+- Genre and production country are optional. Use the catalog values. Apply both filters together when both are selected. A franchise matches if a single released member matches both. Use the franchise year for the period.
+- The server keeps the queue position of each owner for each filter combination. A fresh session starts at the next eligible item and wraps before declaring the queue exhausted.
+
+### Period
+
+- Chips: All years, 2020s, 2010s, 2000s, 1990s, 1980s, 1970s and Earlier. All years is the default.
+- A tap on a decade selects it and shows a second row with its years. The first chip of this row is the complete decade, for example "All 1990s". It is the default.
+- A period change resumes that period or starts a new session.
+- An anime franchise belongs to the year of its first released series.
+
+### Eligibility and session lifecycle
+
+- Retain the [ranking rules](#order-of-titles). Cap the base queues at 10,000 films, 3,000 TV series and 1,500 anime items. Other titles remain searchable in Catalog.
+- Exclude unreleased, adult, music and promo items and titles without viewers. Exclude every existing library status, including Planned, plus both private lists. Apply eligibility to groups as specified under [Anime franchises](#anime-franchises).
+- Take up to 40 unique eligible items after filtering and ranking. Continue through cursor pages to fill the session. Use the actual total for a short final session. Freeze item keys, member IDs and order. Keep resolved items in place until the session ends.
+- Progress counts resolved items once each, including Don't remember. A franchise counts once even when it creates several entries. Show library additions separately from progress. Never count an unanswered or failed operation as resolved.
+- Store processed keys. When switching views or resuming, target the first unanswered item in frozen order. Grid opens its containing batch. Cards anchors to that row. If all are answered, offer the summary without replacing the current row or panel. Explicit review can scroll back without changing decisions.
+- An external change that resolves a frozen item updates its label in place and excludes it from bulk actions. Recheck eligibility before writes. Never overwrite a synced decision silently.
+- Leaving, reloading, changing filters, scrolling and switching views never skip or finish. Resume the unfinished session locally. The summary remains reversible until the user selects another session, Rate added, Open library or the final Done button on the summary. Before finishing, resolve any pending failures or explicitly leave those items unanswered for a future session.
+- At the summary show totals for Seen (including Watching), Planned, other library statuses, Not seen and Don't remember. Offer Rate added for eligible additions, Next session, Open library and Done. Use Next period or Next category when exhausted. Pass the added IDs directly to rating on request, without archiving the session.
+
+### Grid
+
+- At 390 × 844 show four large posters in two columns and two rows. Fit both rows above the action bar and navigation. Use compact filters and scale the 2:3 artwork to fit. Preserve readable names and year. At larger text sizes or shorter heights allow scrolling. Never clip controls or cover the last row.
+- Desktop uses as many complete rows and columns as fit. Keep page boundaries stable during interaction. A partial final page has no filler titles.
+- Use a title fallback when artwork is absent. Tap a standalone poster to mark it immediately. Show a check, border, subtle dimming and status without reflow. Tap again to restore the prior state for a mark made here. A previously synced entry opens details.
+- Details or long press opens the title panel. The overflow menu includes Want to watch, Not seen and Don't remember. Franchise taps open the group panel. Keep all decided items editable in place. No automatic rating prompt.
+- Show the answered count for this batch and overall progress. Next shows how many unanswered items will be skipped. If rows require scrolling, take the user to the unseen rows before enabling bulk skip. Skip only eligible unanswered items on the current page. Exclude failed saves, pending edits, resolved groups and Don't remember.
+- Next with no unanswered items just advances. At the end, check the entire session for earlier unanswered items and use the same review step as Cards. Show the actual skip count with Undo. A reversal of a batch skip returns to that page and preserves earlier marks.
+
+### Cards
+
+Reuse the library's horizontal card at full content width in a vertically scrolling mobile feed. Keep the poster on the left, title, alternate original title, year and a short description on the right. Remove empty status, progress and Unrated placeholders. A decision adds a badge without removing, reordering or collapsing the card. Tap for full details. Keep an always-visible overflow button for every action.
+
+| Gesture  | Short swipe reveals     | Full swipe commits |
+| -------- | ----------------------- | ------------------ |
+| Right    | Seen, Rate              | Seen               |
+| Left     | Not seen, Want to watch | Not seen           |
+| Vertical | Scroll only             | No decision        |
+
+- Lock to the dominant direction after initial movement. A short horizontal swipe reveals buttons only. A cancelled swipe or a tap outside closes the actions. Never execute two actions from one gesture.
+- Prototype thresholds are 15% of row width to reveal and 50% to commit on release. Beyond the commit threshold, expand the primary action, show its icon and label, and hide the secondary action. Moving back below the threshold cancels the commit. Optional haptic feedback once per crossing. Test thresholds on real devices.
+- On first use, briefly reveal the actions on one card with a dismissible inline hint. Respect reduced motion with a static hint. No blocking tutorial. Don't remember is in the menu.
+- For a franchise, replace Seen and Rate with Choose titles. Full right opens the panel. Full left skips the group. A resolved card allows deliberate changes through its menu, with no automatic repeat swipe.
+- Load rows progressively within the frozen session. At the end, show the number left unanswered. Offer Review unanswered or Skip remaining N. Review jumps to the first unanswered row. Bulk skip requires an explicit tap and never includes Don't remember. Offer Finish to open the summary once resolved.
+
+### Undo and retention
+
+- Undo reverses the latest action and can be repeated without a count limit or timer during an unfinished session, including across batches, view switches and reloads. Keep the control available after any temporary notification disappears.
+- Treat a bulk skip, a group selection command and a Rate action with its score as one operation each. Restore only the affected values, including prior status, progress, score and private decision. Undoing a later action leaves earlier ones intact. Revisit the affected item when necessary.
+- Keep the ordered IDs and reversible changes locally only while the session is active or paused. On finalization discard the order, undo records and navigation state for that session. Retain current per-title and group outcomes and the queue position. No batch archive, session log, replay screen or synced action history.
+- If a title has since been changed elsewhere, preserve the newer edit, explain the conflict and allow further Undo. Undo a queued offline write locally or send a compensating write if already replicated.
+
+### Marking and episode progress
+
+| Action                                                      | Library result                                              |
+| ----------------------------------------------------------- | ----------------------------------------------------------- |
+| Seen on a film or finished series                           | Watched (complete), full known episode count for a series   |
+| Seen on an airing series or series of unknown release state | Watching (process), unknown watched episode count           |
+| Want to watch                                               | Planned                                                     |
+| Not seen                                                    | Private skipped decision                                    |
+| Don't remember                                              | Separate private decision, excluded until restored or added |
+
+Use a single watched episode count across the title. Preserve unknown as null, distinct from zero. Use null, not a missing field: the entry schema requires `progress`. The progress control shows an empty field and no progress bar for null. The + button sets 1. Never infer watched episodes from the release schedule. No progress prompt. The library filter Progress not specified finds Watching series with unknown progress. A later change to finished does not automatically complete an entry.
+
+### Rating
+
+- Offer Rate watched from the library menu for all unrated Watched entries across the library, including older imports. Offer Rate added after marking for the subset just added as Watched. Hide the latter if empty. Individual anime entries qualify independently.
+- Show one poster, title, year, description and accessible 1–10 buttons. One choice saves and advances. Back revisits the previous title. Skip leaves the score empty for this run. Exit keeps saved scores. A failed write stays on the same item with Retry. Offer Open library at the end.
+- Cards also offers Rate for an individual title. Apply Seen immediately, then open the shared [rating picker](library-ui.md#personal-rating-picker) for that same title. Closing without a number preserves the mark. An airing title stays Watching even when scored. Never erase an existing score on marking.
+- A franchise has no score. The group panel, the group card and the group row have no rating control. No persistent score strip, group score or automatic score propagation. Rating an existing entry never changes its status or episode count.
+
+### Title panel
+
+The title panel helps a person remember a title. It is a sheet at the bottom on mobile and a dialog on desktop.
+
+| Part        | Content                                                                                           |
+| ----------- | ------------------------------------------------------------------------------------------------- |
+| Header      | The poster, the title, the original title, the year, the format and Close                         |
+| Facts       | The genres, the episode count of a series and the approximate provider rating                     |
+| Description | The full description. A long text scrolls inside the panel.                                       |
+| Actions     | Seen as the main button, the [status control](library-ui.md#status-control) and the decision menu |
+
+- The description follows the fallback order of [LANG-03](functionality.md#10-english-and-russian). Without a description, show the localized empty text.
+- Show the source line of the description. See [Attribution](library-ui.md#attribution).
+- The panel uses the loaded title data. It opens at once and also works offline.
+
+- Seen saves immediately and leaves the panel open. Choosing a status updates the same item. Closing without a change leaves it unanswered. Close, Escape, outside tap and swipe down return to the originating row at its prior scroll position and focus.
+
+### Anime franchises
+
+- Group related anime into one item using a stable franchise key. Display the most popular series artwork and name, with the year of the first released series for both display and filtering. If there is no series, use the earliest released member's year and offer individual selection only.
+- A group with any existing library member is already handled. Exclude it from fresh sessions even when incomplete. Selecting one member resolves the group immediately. Keep the panel open to select more. Never infer that the other members were watched or skipped. Removing the last membership reopens eligibility unless an explicit private group decision remains.
+- Show a partial checkbox and a count with an explicit denominator, e.g. 2 of 4 series. Provide the library filter Incomplete franchises for groups with at least one library entry and at least one released member missing. New releases in a handled group are discoverable there.
+- Use a bottom sheet on mobile and a dialog on desktop. Show the main description with More, then Series, Films, OVAs and specials in chronological order within each group. Collapse films and specials initially. Hide empty groups.
+- Rows show poster, title, format, year, status, On air when relevant and a checkbox. Tap a title for nested details with Back. Checking saves immediately. Unchecking a new selection restores its prior state. Protect pre-existing entries. Done closes the panel. Closing with no selections and no other decision leaves the group unanswered.
+- Seen all series is explicit and applies only to eligible released series. Never include announced works, films, OVAs or specials. Apply episode rules per series. Want to watch targets the first released series or opens selection if none exists. No rating controls anywhere inside the group flow.
+- Not seen and Don't remember on the group store a group decision only. A decision on one member never hides the entire group by itself. Exclude individually skipped or deferred members from automatic selection and allow explicit restoration.
+
+### Private lists
+
+Skipped and Don't remember are separate category grids, newest decision first. Each shows Back, category, total, privacy text, Details and Restore. Restore clears the matching decision and returns an eligible item to the queue without forcing it ahead of the cursor. It does not change siblings. Neither list contributes to public library counts. Adding a member clears any conflicting private decision for that member and group.
+
+### States
+
+| State               | Grid and Cards                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------------- |
+| Loading             | Skeleton tiles or a skeleton card with the same size. The controls stay.                    |
+| End of the period   | "No more titles for this period", the number of marked titles, Next period and Open library |
+| End of the category | "You went through all titles", Next category and Open library                               |
+| Load failure        | The shared [load failure](library-ui.md#load-failure-and-sign-in-states) with Refresh       |
+| Offline             | Loaded titles still accept marks. The next batch shows an offline message and Retry.        |
+| Session expired     | The shared "Sign in again" state                                                            |
+| Empty private list  | A short empty text for the selected list                                                    |
+| Guest               | The shared sign-in state. No marks, no queue request and no local decisions.                |
+
+### Texts
+
+| Use                   | English                                                                        | Russian                                                                                                  |
+| --------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| Screen title, sidebar | Mark watched                                                                   | Отметить просмотренное                                                                                   |
+| Mobile tab            | Mark                                                                           | Отметить                                                                                                 |
+| Empty library, text   | Tap the posters of titles you’ve watched.                                      | Нажимайте на постеры того, что уже смотрели.                                                             |
+| Empty library, button | Mark what you watched                                                          | Отметить просмотренное                                                                                   |
+| Empty library, link   | Or find a title in the catalog                                                 | Или найдите тайтл в каталоге                                                                             |
+| Complete decade       | All 1990s                                                                      | Все 1990-е                                                                                               |
+| View switch           | Grid, Cards                                                                    | Сетка, Карточки                                                                                          |
+| Categories            | Anime, Films, TV series                                                        | Аниме, Фильмы, Сериалы                                                                                   |
+| Periods               | All years, 2010s, Earlier                                                      | Все годы, 2010-е, Раньше                                                                                 |
+| Grid buttons          | Next · Finish                                                                  | Дальше · Завершить                                                                                       |
+| Progress              | 12 of 40 answered · 2 will be skipped                                          | Ответов 12 из 40 · Пропустим ещё 2                                                                       |
+| Decisions             | Seen · Not seen · Want to watch · Don't remember                               | Смотрел · Не смотрел · Хочу посмотреть · Не помню                                                        |
+| Actions               | Rate · Undo · Restore · Review unanswered                                      | Оценить · Отменить · Вернуть · Вернуться к оставшимся                                                    |
+| Swipe hint            | Swipe to see actions. Swipe all the way for Seen or Not seen.                  | Сдвиньте карточку, чтобы увидеть действия. Смахните до конца вправо, если смотрели, или влево, если нет. |
+| Review                | Skip remaining 12 · 12 skipped                                                 | Пропустить оставшиеся 12 · Пропущено 12                                                                  |
+| Lists                 | Skipped · Don't remember · Only you see this list                              | Пропущенные · Не помню · Только вы видите этот список                                                    |
+| Summary               | Rate added · Next 40 · Open library                                            | Оценить добавленные · Ещё 40 · Открыть библиотеку                                                        |
+| Rating                | Rate watched · Skip · Back · No unrated titles left                            | Оценить просмотренное · Пропустить · Назад · Всё оценено                                                 |
+| Filters               | Genre · Country of production · Progress not specified · Incomplete franchises | Жанр · Страна производства · Прогресс не указан · Неполные франшизы                                      |
+| Group                 | Choose titles · Seen all series · 2 of 4 series                                | Выбрать тайтлы · Смотрел все сериалы · 2 из 4 сериалов                                                   |
+| Series                | On air · Watching · Watched                                                    | Выходит · Смотрю · Просмотрено                                                                           |
+
+Use localized plural forms and actual counts throughout.
+
+### Accessibility
+
+- Use a non-interactive container with sibling buttons for the main action, Details and menu. Use pressed state for a toggle only. A group opener is a button. Expose partial checkbox state in the panel.
+- Include title and year in accessible names. Provide keyboard and tap equivalents for swipes. Use targets at least 44 × 44 CSS px. Keep focus visible at 200% zoom.
+- Announce decisions, skips, undo, progress and failures. Move focus to the next batch's first item after Next. Keep focus on a changed row in Cards. Respect reduced motion and never rely on color alone.
+
+### Order of titles
+
+The base order uses the number of viewers, highest first. Equal values use the catalog ID.
+
+| Category         | Number of viewers                                                                                      |
+| ---------------- | ------------------------------------------------------------------------------------------------------ |
+| Films, TV series | The Kinopoisk vote count. Without it, the TMDB vote count multiplied by the category factor.           |
+| Anime            | The Shikimori list counts without the planned count. A franchise uses the highest value of its titles. |
+
+- The category factor is the median of the Kinopoisk vote count divided by the TMDB vote count. Use the titles with both counts and at least 100 TMDB votes. Calculate it at each queue build.
+- Do not use the provider popularity or the score for this order.
+- Do not show the number of viewers to the user.
+
+### Adaptive ordering in the first release
+
+The server computes the order from the owner's outcomes at session creation only. Use known sequel relationships from the catalog and the share marked Seen by release decade. Keep all filters and exclusions ahead of ranking. A missing relationship or sparse history falls back to base popularity. Never infer sequels from similar names. Do not group films or TV sequels into a single tile.
+
+Proposed starting parameters for testing:
+
+1. Reserve every other position for the highest remaining base-ranked item.
+2. In the other positions prefer direct sequels of watched titles, then decades with a high Seen share. Use base rank and catalog ID to break ties. Remove duplicates across all positions.
+3. Compute decade share from current Seen and Not seen outcomes only. Ignore unknown, deferred and Planned items. Smooth small samples with five observations at the overall share. With no evidence keep base order. No impression history is required.
+
+## Data
+
+### Catalog fields
+
+`CatalogItem` gets these fields. They are not in the snapshot, so library entries and devices do not copy them.
+
+| Field              | Value                                                             | Source                                                           |
+| ------------------ | ----------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `tmdbVotes`        | The TMDB `vote_count`, or null                                    | Each TMDB detail read and each discover row                      |
+| `kinopoiskVotes`   | The Kinopoisk `votes.kp`, or null                                 | The [poster lookup](integration-kinopoisk-spec.md#poster-lookup) |
+| `shikimoriViewers` | The sum of completed, watching, dropped and on hold, or null      | The [Shikimori job](#shikimori-job)                              |
+| `franchise`        | The Shikimori franchise key, or null                              | The Shikimori job                                                |
+| `releaseState`     | `announced`, `airing`, `complete` or null                         | TMDB for TV series, Shikimori for anime                          |
+| `isAdult`          | Shikimori marks the title as censored or gives it the rating `rx` | The Shikimori job                                                |
+
+| Provider state                                                                                    | `releaseState` |
+| ------------------------------------------------------------------------------------------------- | -------------- |
+| TMDB `Ended`, `Canceled`; Shikimori `released`                                                    | `complete`     |
+| TMDB `Returning Series`, `In Production`, `Pilot` with a past first air date; Shikimori `ongoing` | `airing`       |
+| TMDB `Planned`, or no past first air date; Shikimori `anons`                                      | `announced`    |
+
+- A refresh with a missing value keeps the stored value.
+- A franchise groups the display of quick marking only. It never merges catalog items or library entries.
+
+### Vote counts
+
+- Store the TMDB vote count and the TV state from each detail read. For the stored titles, read the vote counts one time through discover. Then read the details of the TV series that are in the queue.
+- Add `votes` to the fields of the Kinopoisk poster lookup. This needs no more requests for the titles that the poster worker reads.
+- For titles that already have a Kinopoisk poster, do one vote pass in the order of the TMDB vote count. It uses the poster share of the day budget and at most 250 titles in one request.
+- The first 25,000 titles need 100 requests, one day of the default poster share. Build the first production queue after them.
+- Read the Kinopoisk votes of a queue title again after 90 days.
+
+### Shikimori job
+
+- Shikimori becomes a source of viewer counts, franchise keys and release states. It does not become a search, genre or metadata provider.
+- Read `POST /api/graphql` with `animes(ids, limit: 50)` for the catalog items with a `shikimori` reference. Never match by title.
+- A full read is about 600 requests. Use the shared Shikimori limiter. List synchronization has priority.
+- Run the job each week. It is a durable job with a cursor, pauses and a lock.
+- Send the registered application name as `User-Agent`. Read the API only. Never read the pages of the site.
+- Stop on HTTP 403. Obey HTTP 429.
+- The Shikimori API pages and terms have no rule against storage of these values.
+
+### Titles before 1980
+
+The TMDB import starts at 1980. Add the well-known older titles one time. These titles do not count for the import limits.
+
+| Kind      | Condition                                                       | Expected number |
+| --------- | --------------------------------------------------------------- | --------------- |
+| Films     | At least 100 TMDB votes, or original language `ru` and 20 votes | About 3,400     |
+| TV series | At least 50 TMDB votes, or original language `ru` and 5 votes   | About 270       |
+
+- The [anime rule](integration-tmdb-spec.md#anime-rule) and the non-adult rule stay.
+- After the import, the usual updates and the age rule apply.
+
+### Queue build and routes
+
+- A daily job builds the base queue of each category and stores the rank of each tile. A failed build keeps the last queue. The base queue has no private data.
+- The backend prepares the items of each session. The device does not rank, filter or exclude items.
+- `POST /api/v1/library/mark-sessions` needs a signed-in session. It takes the category, the period, the genre and the country of production. It returns up to 40 items in the final order: the item keys, the catalog IDs, the eligible member IDs of each franchise, the release states and the release years.
+- To prepare the items, the server applies the filters and the eligibility rules, removes the owner's library entries, private decisions and handled franchises, applies the [adaptive ordering](#adaptive-ordering-in-the-first-release) and starts at the owner's queue position. It wraps once before it reports the queue exhausted.
+- `POST /api/v1/catalog/items/batch` returns the snapshots of at most 50 catalog IDs. Use additional requests for large groups.
+- `GET /api/v1/library/incomplete-franchises` needs a signed-in session. It returns the owner's handled franchises that have at least one released member missing: the franchise key, the member IDs and the entry IDs. The library filter Incomplete franchises uses it. The device keeps the last result for offline use.
+- Keep private data out of public catalog responses.
+- Use ordinary library writes and [local replication](local-storage.md) for library results. Preserve the real added date and existing library ordering.
+
+### Private outcomes and local state
+
+| Concern        | Rule                                                                                                                                                                                                                                          |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Durable result | One current decision per owner, subject kind (title or franchise) and stable subject ID. Store skipped or unsure and modification time. Library statuses, scores and progress stay in library entries. Derive handled groups from membership. |
+| Proposed API   | GET /api/v1/library/mark-decisions lists current private decisions. POST to the same route upserts or clears up to 500 keys idempotently. Use a separate RxDB collection.                                                                     |
+| Scope          | Keep group and member keys independent. Enforce disjoint library and conflicting private outcomes in one transaction. Reject stale offline skips for existing entries.                                                                        |
+| Sync           | Sync on open, changes and reconnect. Last accepted private update wins. Deduplicate retries. Refresh stale local results before destructive changes.                                                                                          |
+| Undo           | Keep previous values and expected revisions only in local unfinished session state. Write inverse operations through normal replication. Clear temporary state on completion. Keep unsent writes until acknowledged.                          |
+| Deletion       | Removing an entry restores eligibility in queue order. Sign-out clears local account data. Account deletion erases private outcomes.                                                                                                          |
+| Limits         | Retain the proposed 20,000 private decisions per owner. Never silently discard decisions at the limit. Private lists remain outside backups by assumption.                                                                                    |
+| Privacy        | No public API, public counts, extension reads or writes, archived batches or completed-session event logs.                                                                                                                                    |
+
+### Release order
+
+1. Support null progress everywhere: the shared contract, the server, replication, local storage and its migration, backup, CSV import and export, the public library and the shared progress control. Nothing writes null in this step. The owner then releases the extension with this support.
+2. Update the linked specifications and catalog data jobs.
+3. Build the base queues, genre and country filtering, sequel metadata, and the server session preparation with adaptive ordering. Review the first 100 results per category and decade.
+4. Implement private decisions, group handling, library filters, frozen sessions and reversible operations.
+5. Validate mockups, then build Grid, panels, Cards, the summary and standalone rating.
+6. Populate production data and run the checks below before showing navigation. Existing provider licensing gaps remain tracked in [Roadmap](roadmap.md#known-gaps).
+
+## Mockups
+
+### Visual base
+
+- Use the current look: [mobile library](screens/mobile-library-cards.png), [mobile filters](screens/mobile-filters.png), [desktop library](screens/library-cards.png) and [dark layout](screens/dark.png).
+- Use the colors in [styles.scss](../packages/ui/src/styles.scss) and the status colors in [status-colors.scss](../packages/library/src/styles/status-colors.scss).
+- Use the supplied [icons](../apps/extension/public/icons). Use plain color blocks for posters, as the current mockups do.
+- Mobile frame: 390 × 844 CSS px. Desktop frame: 1440 × 900 CSS px.
+- Use the light theme and English texts, unless the table gives other values.
+
+### Frames
+
+| ID     | Screen and state                                                                   | Layout |
+| ------ | ---------------------------------------------------------------------------------- | ------ |
+| M01–02 | Empty and populated library with navigation and rating entry                       | Both   |
+| M03    | Default four-poster Grid with full lower row visible                               | Mobile |
+| M04–05 | Two selected, one unsure, one unanswered. Show skip count and dark Russian variant | Both   |
+| M06    | Next batch after skip, persistent Undo                                             | Both   |
+| M07    | Long title, missing artwork, Watching, retry, compact filters                      | Mobile |
+| M08    | Title panel with decision menu and no forced progress input                        | Both   |
+| M09–10 | Anime group before selection and Naruto panel after two selections                 | Both   |
+| M11    | Full-width Cards feed with description, hint and decided row                       | Mobile |
+| M12    | Both directions below and above threshold, including reversal                      | Mobile |
+| M13    | Group row and Choose titles                                                        | Mobile |
+| M14    | Both private lists, restore and empty state                                        | Both   |
+| M15–16 | Loading, offline, failure and exhausted queue                                      | Both   |
+| M17    | End of feed with unresolved items and bulk skip                                    | Mobile |
+| M18    | Summary with Rate added and short final session                                    | Both   |
+| M19    | Inline Rate picker and dismissal after mark                                        | Mobile |
+| M20    | Library rating run, Back, Skip and completion                                      | Both   |
+| M21    | Incomplete franchises and unknown progress filters                                 | Both   |
+| M22    | Genre, production country, decade and year at 200% zoom                            | Both   |
+
+### Final mockups
+
+The final mockups are in [screens/quick-marking](screens/quick-marking/). The file name starts with the frame ID. The repository keeps one mockup for each layout. Desktop mockups exist only where the desktop layout differs from the mobile layout. M05 is the dark Russian variant of M04: use the theme tokens. The loading, load failure, empty list, rating completion and closed picker states use shared patterns and have no file.
+
+| ID  | Mobile                                                                                                           | Desktop                                                                                             |
+| --- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| M01 | [Empty library, Mark tab](screens/quick-marking/m01-empty-library-mark-tab-mobile.png)                           | —                                                                                                   |
+| M02 | [Rate watched in the menu](screens/quick-marking/m02-library-with-rate-watched-in-the-menu-mobile.png)           | —                                                                                                   |
+| M03 | [Four-poster Grid](screens/quick-marking/m03-default-four-poster-grid-mobile.png)                                | —                                                                                                   |
+| M04 | [Decisions and skip count](screens/quick-marking/m04-two-seen-one-unsure-one-unanswered-mobile.png)              | [Grid with complete rows](screens/quick-marking/m04-grid-with-decisions-and-skip-count-desktop.png) |
+| M06 | [Next batch, Undo](screens/quick-marking/m06-next-batch-after-skip-persistent-undo-mobile.png)                   | —                                                                                                   |
+| M07 | [Long title, Watching, retry](screens/quick-marking/m07-long-title-no-artwork-watching-retry-mobile.png)         | —                                                                                                   |
+| M08 | [Title panel](screens/quick-marking/m08-title-panel-with-decision-menu-mobile.png)                               | [Title panel dialog](screens/quick-marking/m08-title-panel-dialog-desktop.png)                      |
+| M09 | [Anime group](screens/quick-marking/m09-anime-group-before-selection-mobile.png)                                 | —                                                                                                   |
+| M10 | [Naruto panel](screens/quick-marking/m10-naruto-panel-after-two-selections-mobile.png)                           | [Naruto dialog](screens/quick-marking/m10-naruto-dialog-after-two-selections-desktop.png)           |
+| M11 | [Cards feed](screens/quick-marking/m11-cards-feed-with-description-hint-and-decided-row-mobile.png)              | —                                                                                                   |
+| M12 | [Swipe states](screens/quick-marking/m12-swipe-states-both-directions-and-reversal-mobile.png)                   | —                                                                                                   |
+| M13 | [Group row](screens/quick-marking/m13-group-row-and-choose-titles-mobile.png)                                    | —                                                                                                   |
+| M14 | [Skipped, Restore](screens/quick-marking/m14a-skipped-list-with-restore-mobile.png)                              | —                                                                                                   |
+| M15 | [Offline next page](screens/quick-marking/m15b-offline-next-page-mobile.png)                                     | —                                                                                                   |
+| M16 | [End of the period](screens/quick-marking/m16b-exhausted-queue-end-of-the-period-mobile.png)                     | —                                                                                                   |
+| M17 | [End of feed, bulk skip](screens/quick-marking/m17-end-of-feed-with-unanswered-items-and-bulk-skip-mobile.png)   | —                                                                                                   |
+| M18 | [Summary](screens/quick-marking/m18-summary-short-final-session-mobile.png)                                      | —                                                                                                   |
+| M19 | [Rate picker after Seen](screens/quick-marking/m19a-rate-after-seen-picker-open-mobile.png)                      | —                                                                                                   |
+| M20 | [Rating run](screens/quick-marking/m20a-library-rating-run-mobile.png)                                           | —                                                                                                   |
+| M21 | [Library filters](screens/quick-marking/m21-library-filters-incomplete-franchises-unknown-progress-mobile.png)   | —                                                                                                   |
+| M22 | [Filters at 200% zoom](screens/quick-marking/m22-quick-marking-filters-at-200-zoom-top-of-the-scroll-mobile.png) | —                                                                                                   |
+
+The spec text wins when a mockup differs from it.
+
+Prioritize M03, M04, M10–12 and M17–20. Validate poster recognition with real artwork in usability tests. Test release thresholds, accidental skips and whether users discover secondary actions without guidance.
+
+### Sample data
+
+| Category  | Titles                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Films     | The Matrix · Матрица (1999), Fight Club · Бойцовский клуб (1999), The Green Mile · Зелёная миля (1999), The Sixth Sense · Шестое чувство (1999), The Mummy · Мумия (1999), American Beauty · Красота по-американски (1999), Notting Hill · Ноттинг Хилл (1999), Toy Story 2 · История игрушек 2 (1999), Sleepy Hollow · Сонная Лощина (1999), American Pie · Американский пирог (1999), Home Alone · Один дома (1990), Brother · Брат (1997) |
+| TV series | House · Доктор Хаус (2004), Lost · Остаться в живых (2004), Prison Break · Побег (2005), Supernatural · Сверхъестественное (2005), Scrubs · Клиника (2001), Interns · Интерны (2010)                                                                                                                                                                                                                                                         |
+| Anime     | Attack on Titan · Атака титанов (2013), Death Note · Тетрадь смерти (2006), Fullmetal Alchemist: Brotherhood · Стальной алхимик: Братство (2009), Your Name · Твоё имя (2016), Steins;Gate · Врата Штейна (2011)                                                                                                                                                                                                                             |
+
+Description of The Matrix for the title panel:
+
+- English: "A programmer learns that his world is a computer simulation. He joins the people who fight against the machines that control it."
+- Russian: «Программист узнаёт, что его мир — компьютерная симуляция. Он присоединяется к людям, которые борются с управляющими ею машинами».
+
+The Naruto panel has 27 titles: 4 series, 13 films and 10 OVAs and specials. Use these rows:
+
+| Group             | Rows                                                                                                                         |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Series            | Naruto (2002), Naruto: Shippuden (2007), Rock Lee's Springtime of Youth (2012), Boruto: Naruto Next Generations (2017)       |
+| Films             | Naruto the Movie: Ninja Clash in the Land of Snow (2004), The Last: Naruto the Movie (2014), Boruto: Naruto the Movie (2015) |
+| OVAs and specials | Naruto: The Cross Roads (2009), Naruto x UT (2011)                                                                           |
+
+## Changes to other specs
+
+Make these changes in the first step of the implementation.
+
+| Spec                                                                                                                                                                                          | Change                                                                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| [NAV-02 and NAV-07](functionality.md#2-surfaces-and-navigation)                                                                                                                               | Add the `/mark/{category}` routes and the website item Mark watched                                                        |
+| [Mobile layout](library-ui.md#mobile-layout)                                                                                                                                                  | Add the Mark tab to the tab bar of the website, not of the extension                                                       |
+| [Catalog](catalog-spec.md#provider-adapters-and-capabilities)                                                                                                                                 | Permit Shikimori as a source of viewer counts, franchise keys and release states. Add the jobs, the fields and the routes. |
+| [Installment boundaries](catalog-spec.md#installment-boundaries)                                                                                                                              | Permit franchise groups for display only                                                                                   |
+| [Shikimori](integration-shikimori-spec.md)                                                                                                                                                    | Add the Shikimori job and its share of the limiter                                                                         |
+| [Kinopoisk Dev](integration-kinopoisk-spec.md#poster-lookup)                                                                                                                                  | Add `votes` to the lookup and the vote pass to the day budget                                                              |
+| [TMDB](integration-tmdb-spec.md#partial-import)                                                                                                                                               | Add the vote count, the TV state and the titles before 1980                                                                |
+| [Domain contract](domain-contract.md), [Replication](replication.md), [Local storage](local-storage.md), [Library UI](library-ui.md#progress-control) and [Library import](library-import.md) | Permit null progress. Do this before all other changes                                                                     |
+| [Library API](library-api.md), [Local storage](local-storage.md) and [Accounts](auth.md#account-deletion)                                                                                     | Add private outcomes, offline reconciliation and cleanup                                                                   |
+| [Specifications](index.md) and [Roadmap](roadmap.md)                                                                                                                                          | Add this document                                                                                                          |
+| [Library UI](library-ui.md)                                                                                                                                                                   | Add rating mode, incomplete franchise and unknown progress filters, and reusable Cards layout                              |
+
+## Verification
+
+- Start with 40 films. At standard mobile size see ten pages of four, with all four visible at once. Repeat with 7 titles and verify 4 + 3. At 200% zoom reach every control.
+- Exclude Planned and every other library status from both fresh views. Exclude skipped and unsure titles. Restore an unsure item and check eligibility. A deleted entry may appear after queue wrap.
+- Mark two of four and defer one. Next skips exactly one. Mark another, then undo twice after more than ten seconds. The previous page returns with two marks and one deferred item intact.
+- Scroll through Cards, change filters and reload. No implicit skip. Switch views after nonconsecutive answers. Verify first unanswered ID, fixed order across daily rebuild and no duplicates.
+- Test short, full, reversed, diagonal and cancelled swipes. Verify menu equivalence, reduced motion and stable row placement. Close Rate without a score and check Seen. Undo a scored mark in one step.
+- With 18 Seen, 5 Planned, 12 Not seen and 3 unsure out of 40, offer to skip exactly 2. Review both. Undo from summary. Select Done and verify no stored batch IDs, session order or undo log remains. Current outcomes survive.
+- Rate added includes only eligible new entries. Rate watched includes older unrated Watched entries. Back changes a score. Skip leaves an item unrated. A failed save offers Retry.
+- Open Naruto and close unchanged. Select only Naruto and Shippuden. Verify two entries, no scores, one handled group and an incomplete franchise in the library. No group in the next session. Check group skip and member restore independently.
+- Seen all series excludes announced works, films and specials. Verify first series year even when another poster is used. Test a group without series.
+- Mark an ongoing series, a series of unknown state and a finished one. Verify null, null and full progress respectively, no prompt and filter behavior distinct from zero.
+- Check filter intersections, default popularity for cold starts, sequel priority, decade adaptation and retained popular results. Rebuild failure keeps the previous queue. Exclude adult, promo, music and unreleased titles.
+- Open an offline cached description. Mark and undo offline, reconnect and compare devices. Verify newer external edits survive Undo. Test failed writes, sign-out, account deletion and public privacy. As a guest, open the route and see the sign-in state with no queue request.
