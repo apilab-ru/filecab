@@ -818,6 +818,7 @@ export const EN = {
   adminCurrentGenre: 'Current genre: {{genre}}',
   adminNone: 'none',
   adminGenre: 'Genre',
+  adminNoGenresFound: 'No genres found',
   adminMap: 'Map',
   adminVerify: 'Verify',
   adminKeepCurrent: 'Keep current',

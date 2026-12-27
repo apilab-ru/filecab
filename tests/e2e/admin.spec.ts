@@ -9,6 +9,12 @@ import {
 
 const OWNER_ID = '0f1e2d3c-0000-4000-8000-000000000001';
 
+const GENRES = [
+  { genreId: 'genre-comedy', key: 'comedy', labels: { en: 'Comedy', ru: 'Комедия' } },
+  { genreId: 'genre-drama', key: 'drama', labels: { en: 'Drama', ru: 'Драма' } },
+  { genreId: 'genre-horror', key: 'horror', labels: { en: 'Horror', ru: 'Ужасы' } },
+];
+
 /** Returns an import job of a provider in the given state. */
 function importJob(state: CatalogImportJobState) {
   return {
@@ -33,6 +39,8 @@ async function mockApi(context: BrowserContext, operator: boolean) {
     tmdbState: CatalogImportJobState.Running,
     startStatus: 202,
     requests: [] as string[],
+    mappings: [] as unknown[],
+    reviews: [] as unknown[],
     conflicts: [
       {
         conflictId: 'conflict-1',
@@ -62,7 +70,7 @@ async function mockApi(context: BrowserContext, operator: boolean) {
 
     if (path === 'list-sync') return reply({ schemaVersion: 1, providers: [] });
 
-    if (path === 'catalog/genres') return reply({ schemaVersion: 1, genres: [] });
+    if (path === 'catalog/genres') return reply({ schemaVersion: 1, genres: GENRES });
 
     if (!path.startsWith('catalog/admin/')) return reply({ code: 'NOT_FOUND' }, 404);
 
@@ -105,12 +113,18 @@ async function mockApi(context: BrowserContext, operator: boolean) {
       return reply({ schemaVersion: 1, provider: null, searchPages: 9 });
 
     if (path === 'catalog/admin/genres/review')
-      return reply({ schemaVersion: 1, mappings: [], conflicts: api.conflicts });
+      return reply({ schemaVersion: 1, mappings: api.mappings, conflicts: api.conflicts });
 
     if (path === 'catalog/admin/genres/conflicts/conflict-1/resolve') {
       api.conflicts = [];
 
       return reply({ schemaVersion: 1, entriesStale: true });
+    }
+
+    if (path === 'catalog/admin/genres/mappings/tmdb/35') {
+      api.reviews.push(route.request().postDataJSON());
+
+      return reply({ schemaVersion: 1, entriesStale: false });
     }
 
     if (method === 'POST' && path === 'catalog/admin/import' && api.startStatus !== 202)
@@ -265,6 +279,46 @@ test('a resolved genre with stale entries offers to publish them', async ({ page
   await page.getByRole('button', { name: 'Accept proposed' }).click();
   await expect(page.getByText('Nothing to review')).toBeVisible();
   await expect(publish).toBeVisible();
+});
+
+test('the genre picker starts at the current genre and maps a searched one', async ({
+  page,
+  context,
+}) => {
+  const api = await mockApi(context, true);
+  api.conflicts = [];
+  api.mappings = [
+    {
+      provider: 'tmdb',
+      externalId: '35',
+      genreId: 'genre-comedy',
+      labels: { en: 'Comedy' },
+      verified: false,
+    },
+  ];
+  await page.goto('/admin/genres');
+  const picker = page.getByRole('combobox', { name: 'Genre' });
+  const map = page.getByRole('button', { name: 'Map', exact: true });
+  await expect(picker).toHaveValue('Comedy');
+  await expect(map).toBeDisabled();
+
+  await picker.click();
+  await expect(page.getByRole('option')).toHaveCount(3);
+  await expect(page.getByRole('option', { selected: true })).toHaveText('Comedy');
+
+  await picker.fill('zzz');
+  await expect(page.getByText('No genres found')).toBeVisible();
+  await picker.press('Escape');
+  await expect(picker).toHaveAttribute('aria-expanded', 'false');
+  await expect(picker).toHaveValue('Comedy');
+
+  await picker.fill('УЖАС');
+  await expect(page.getByRole('option')).toHaveText(['Horror']);
+  await picker.press('Enter');
+  await expect(picker).toHaveValue('Horror');
+
+  await map.click();
+  await expect.poll(() => api.reviews).toEqual([{ action: 'map', genreKey: 'horror' }]);
 });
 
 test('a chart without data says so, and the table view lists the values', async ({

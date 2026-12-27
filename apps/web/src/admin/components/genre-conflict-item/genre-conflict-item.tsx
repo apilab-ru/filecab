@@ -45,6 +45,8 @@ export function GenreConflictItem({ conflict, genres, onChanged }: GenreConflict
         </Button>
         <GenreMapControl
           genres={genres}
+          currentGenreId={conflict.currentGenreId}
+          suggestedKey={conflict.proposedKey}
           disabled={resolve.isPending}
           onMap={(genreKey) => resolve.mutate({ action: GenreConflictAction.Map, genreKey })}
         />

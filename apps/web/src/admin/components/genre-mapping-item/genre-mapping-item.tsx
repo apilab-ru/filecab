@@ -36,6 +36,7 @@ export function GenreMappingItem({ mapping, genres, onChanged }: GenreMappingIte
         </Button>
         <GenreMapControl
           genres={genres}
+          currentGenreId={mapping.genreId}
           disabled={review.isPending}
           onMap={(genreKey) => review.mutate({ action: GenreMappingAction.Map, genreKey })}
         />

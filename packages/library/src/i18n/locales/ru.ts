@@ -824,6 +824,7 @@ export const RU = {
   adminCurrentGenre: 'Текущий жанр: {{genre}}',
   adminNone: 'нет',
   adminGenre: 'Жанр',
+  adminNoGenresFound: 'Жанры не найдены',
   adminMap: 'Сопоставить',
   adminVerify: 'Подтвердить',
   adminKeepCurrent: 'Оставить текущий',
