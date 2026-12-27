@@ -214,6 +214,7 @@ export class SmotretImportSource implements ImportSource {
   async scheduledKind(): Promise<CatalogImportJobKind | null> {
     if (!this.available()) return null;
 
+    // A cancelled job did not end the import, so it does not change the schedule.
     const [last] = await this.options.database.$queryRaw<Array<{ state: string }>>`
       SELECT "state" FROM "CatalogImportJob"
       WHERE "provider" = ${PROVIDER}

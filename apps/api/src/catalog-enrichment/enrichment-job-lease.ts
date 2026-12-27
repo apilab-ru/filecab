@@ -1,5 +1,5 @@
 import type { CatalogEnrichmentJob } from '@filecab/contracts';
-import { claimJob, type JobLease, type JobTable } from '../durable-job/job-lease';
+import { cancelJob, claimJob, type JobLease, type JobTable } from '../durable-job/job-lease';
 import { Prisma, type PrismaClient } from '../generated/prisma/client';
 
 /** Holds the saved progress of a job. */
@@ -25,4 +25,9 @@ const ENRICHMENT_JOBS: JobTable<EnrichmentProgress> = {
 /** Claims one ready job, or a running job with an expired lock. */
 export function claimEnrichmentJob(database: PrismaClient) {
   return claimJob<{ id: string }, EnrichmentProgress>(database, ENRICHMENT_JOBS);
+}
+
+/** Cancels the active job of a provider. */
+export async function cancelEnrichmentJob(database: PrismaClient, provider: string): Promise<void> {
+  await cancelJob(database, ENRICHMENT_JOBS, Prisma.sql`"provider" = ${provider}`);
 }

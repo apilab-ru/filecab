@@ -18,7 +18,7 @@ import {
 } from './catalog-import.dto';
 import { CatalogImportService } from './catalog-import.service';
 
-/** Lets catalog operators start and read the import job of a provider. */
+/** Lets catalog operators start, stop and read the import job of a provider. */
 @ApiTags('Catalog administration')
 @ApiBearerAuth()
 @UseGuards(CatalogOperatorGuard)
@@ -54,5 +54,20 @@ export class CatalogImportAdminController {
     @Body(new RequestDtoPipe(CatalogImportProviderDto)) body: CatalogImportProviderDto,
   ): Promise<CatalogImportStatus> {
     return this.imports.start(body.provider);
+  }
+
+  @Post('stop')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Stop the active import job (operator only; no sign-in in development)',
+    description:
+      'Sets the queued or running job of the provider to cancelled and keeps its counts. A running job stops after its current record. Without an active job, the route changes nothing and returns the latest job. A stopped TMDB scan keeps its queue, and the next start continues from it. The schedule continues.',
+  })
+  @ApiBody({ type: CatalogImportProviderDto })
+  @ApiResponse({ status: 200, type: CatalogImportStatusDto })
+  stop(
+    @Body(new RequestDtoPipe(CatalogImportProviderDto)) body: CatalogImportProviderDto,
+  ): Promise<CatalogImportStatus> {
+    return this.imports.stop(body.provider);
   }
 }

@@ -6,7 +6,7 @@ import { ApiErrorDto } from '../http/openapi.dto';
 import { CatalogEnrichmentRunner } from './catalog-enrichment-runner';
 import { CatalogEnrichmentStatusDto } from './catalog-enrichment.dto';
 
-/** Lets catalog operators start and read the English description job. */
+/** Lets catalog operators start, stop and read the English description job. */
 @ApiTags('Catalog administration')
 @ApiBearerAuth()
 @UseGuards(CatalogOperatorGuard)
@@ -34,5 +34,17 @@ export class CatalogEnrichmentAdminController {
   @ApiResponse({ status: 202, type: CatalogEnrichmentStatusDto })
   start(): Promise<CatalogEnrichmentStatus> {
     return this.runner.start();
+  }
+
+  @Post('stop')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Stop the active English description job (operator only; no sign-in in development)',
+    description:
+      'Sets the queued or running job to cancelled and keeps its counts. A running job stops after its current series. Without an active job, the route changes nothing and returns the latest job.',
+  })
+  @ApiResponse({ status: 200, type: CatalogEnrichmentStatusDto })
+  stop(): Promise<CatalogEnrichmentStatus> {
+    return this.runner.stop();
   }
 }

@@ -344,3 +344,38 @@ test('a second start keeps the active job', async () => {
 
   expect((await jobs.start()).job!.jobId).toBe(started.job!.jobId);
 });
+
+test('a stop ends the job after its current series and keeps the counts', async () => {
+  const series = [await storedSeries(), await storedSeries()];
+  let requests = 0;
+  const jobs: CatalogEnrichmentRunner = new CatalogEnrichmentRunner(
+    auth.database,
+    new WikidataClient(environment.catalog.budgets, async () =>
+      sparql(series.map(({ malId }) => [malId, article.wikibase_item, articleUrl])),
+    ),
+    new WikipediaClient(environment.catalog.budgets, async () => {
+      requests += 1;
+      await jobs.stop();
+
+      return Response.json(article);
+    }),
+    mutations,
+    null,
+    { wikidataMs: 0, wikipediaMs: 0 },
+  );
+  await jobs.start();
+  await jobs.tick();
+  await jobs.tick();
+
+  const { job } = await jobs.status();
+  expect(requests).toBe(1);
+  expect(job).toMatchObject({
+    state: CatalogEnrichmentJobState.Cancelled,
+    counts: { [CatalogEnrichmentOutcome.Enriched]: 1 },
+    pauses: 0,
+    finishedAt: expect.any(String),
+  });
+
+  // Without an active job, a stop changes nothing.
+  expect((await jobs.stop()).job).toEqual(job);
+});

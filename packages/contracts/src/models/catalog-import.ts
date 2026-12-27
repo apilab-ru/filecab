@@ -14,6 +14,8 @@ export enum CatalogImportJobState {
   Running = 'running',
   Succeeded = 'succeeded',
   Failed = 'failed',
+  /** An operator stopped the job. */
+  Cancelled = 'cancelled',
 }
 
 /** Names the phases of catalog import jobs. */
@@ -62,6 +64,8 @@ export interface CatalogImportJob {
   counts: Partial<Record<CatalogImportOutcome, number>>;
   /** Library entries that received a new snapshot. */
   entries: number;
+  /** Waits for a provider limit or outage. */
+  pauses: number;
   /** When a waiting job continues. */
   resumeAt: string | null;
   /** Safe reason of a failed job, or null. */

@@ -4,6 +4,8 @@ export enum CatalogRefreshJobState {
   Running = 'running',
   Succeeded = 'succeeded',
   Failed = 'failed',
+  /** An operator stopped the job. */
+  Cancelled = 'cancelled',
 }
 
 /** Tells what a catalog detail refresh job did with one stored catalog item. */
@@ -23,6 +25,8 @@ export interface CatalogRefreshJob {
   counts: Partial<Record<CatalogRefreshOutcome, number>>;
   /** Library entries that received a new snapshot. */
   entries: number;
+  /** Waits for a provider limit or outage. */
+  pauses: number;
   /** When a waiting job continues. */
   resumeAt: string | null;
   createdAt: string;

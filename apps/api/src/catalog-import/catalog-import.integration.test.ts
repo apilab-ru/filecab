@@ -271,6 +271,67 @@ describe('import job runner', () => {
     expect(calls).toBe(7);
   });
 
+  test('a stop ends the step after its current record and keeps the counts', async () => {
+    const started = deferred();
+    const cursors: Array<string | null> = [];
+    const runner = new CatalogImportRunner(database, [
+      sourceOf(async (job, signal) => {
+        cursors.push(job.cursor);
+
+        if (job.cursor === '1') {
+          started.resolve();
+          await new Promise((resolve) => signal.addEventListener('abort', resolve));
+        }
+
+        return countToThree(job);
+      }),
+    ]);
+    await runner.start(PROVIDER);
+    const run = runner.tick();
+    await started.promise;
+    await runner.stop(PROVIDER);
+    await run;
+    await runner.tick();
+
+    expect(cursors).toEqual(['0', '1']);
+    expect(await latestImportJob(database, PROVIDER)).toMatchObject({
+      state: CatalogImportJobState.Cancelled,
+      counts: { [CatalogImportOutcome.Created]: 2 },
+      entries: 4,
+      finishedAt: expect.any(String),
+    });
+  });
+
+  test('a stop from another instance keeps the job cancelled after the running step', async () => {
+    const started = deferred();
+    const release = deferred();
+    let steps = 0;
+    const runner = new CatalogImportRunner(database, [
+      sourceOf(async (job) => {
+        steps += 1;
+
+        if (job.cursor === '1') {
+          started.resolve();
+          await release.promise;
+        }
+
+        return countToThree(job);
+      }),
+    ]);
+    await runner.start(PROVIDER);
+    const run = runner.tick();
+    await started.promise;
+    await new CatalogImportRunner(database, [sourceOf(countToThree)]).stop(PROVIDER);
+    release.resolve();
+    await run;
+
+    expect(steps).toBe(2);
+    expect(await latestImportJob(database, PROVIDER)).toMatchObject({
+      state: CatalogImportJobState.Cancelled,
+      counts: { [CatalogImportOutcome.Created]: 2 },
+    });
+  });
+
   test('two instances start and run one job', async () => {
     let parallel = 0;
     let most = 0;
@@ -428,6 +489,26 @@ describe('import routes', () => {
     const again = (await (await post(url, { provider: PROVIDER })).json()) as CatalogImportStatus;
     expect(again.job!.jobId).toBe(started.job!.jobId);
     expect(Math.abs(Date.parse(started.job!.createdAt) - Date.now())).toBeLessThan(60_000);
+  });
+
+  test('stop the active job, and change nothing without one', async () => {
+    const url = await api('development', sourceOf(countToThree));
+    const started = (await (await post(url, { provider: PROVIDER })).json()) as CatalogImportStatus;
+
+    const response = await post(`${url}/stop`, { provider: PROVIDER });
+    const stopped = (await response.json()) as CatalogImportStatus;
+    expect(response.status).toBe(200);
+    expect(stopped.job).toMatchObject({
+      jobId: started.job!.jobId,
+      state: CatalogImportJobState.Cancelled,
+      pauses: 0,
+      finishedAt: expect.any(String),
+    });
+
+    const again = await post(`${url}/stop`, { provider: PROVIDER });
+    expect(again.status).toBe(200);
+    expect(((await again.json()) as CatalogImportStatus).job).toEqual(stopped.job);
+    expect((await post(`${url}/stop`, { provider: 'kinopoisk' })).status).toBe(400);
   });
 
   test('reject an unknown and a disabled provider', async () => {

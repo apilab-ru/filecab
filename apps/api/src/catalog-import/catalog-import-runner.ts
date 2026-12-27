@@ -12,6 +12,7 @@ import { nextRetry } from '../durable-job/job-retry';
 import type { PrismaClient } from '../generated/prisma/client';
 import { ApiException } from '../http/api-error';
 import {
+  cancelImportJob,
   claimImportJob,
   insertImportJob,
   type ClaimedImportJob,
@@ -61,6 +62,8 @@ function safeReason(error: unknown): string {
 export class CatalogImportRunner implements OnApplicationBootstrap, OnModuleDestroy {
   private timer: NodeJS.Timeout | null = null;
   private readonly active = new Map<string, Promise<void>>();
+  /** Aborts the running step of each provider in this process. */
+  private readonly steps = new Map<string, AbortController>();
   private readonly shutdown = new AbortController();
 
   constructor(
@@ -120,6 +123,14 @@ export class CatalogImportRunner implements OnApplicationBootstrap, OnModuleDest
       );
 
     if (this.timer) setImmediate(() => void this.tick());
+  }
+
+  /**
+   * Cancels the active job of a provider. A step of this process stops after its current record.
+   * A step of another instance stops at its next lock renewal. The counts stay.
+   */
+  async stop(provider: string): Promise<void> {
+    if (await cancelImportJob(this.database, provider)) this.steps.get(provider)?.abort();
   }
 
   /** Runs the ready jobs of all providers. Reports failures; never rejects. */
@@ -199,13 +210,14 @@ export class CatalogImportRunner implements OnApplicationBootstrap, OnModuleDest
     }
   }
 
-  /** Runs one step and renews the lock. A shutdown or a lost lock aborts the step. */
+  /** Runs one step and renews the lock. A shutdown, a stop or a lost lock aborts the step. */
   private async runStep(
     source: ImportSource,
     { id: jobId, kind, phase, cursor, progress }: ClaimedImportJob,
     lease: ImportJobLease,
   ): Promise<ImportStep> {
     const lost = new AbortController();
+    this.steps.set(source.provider, lost);
     const renewal = setInterval(() => {
       lease.renew().then(
         (held) => {
@@ -223,6 +235,7 @@ export class CatalogImportRunner implements OnApplicationBootstrap, OnModuleDest
       );
     } finally {
       clearInterval(renewal);
+      this.steps.delete(source.provider);
     }
   }
 
