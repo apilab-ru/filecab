@@ -1,7 +1,8 @@
-import type { ErrorEvent } from '@sentry/nestjs';
+import type { ErrorEvent, EventHint } from '@sentry/nestjs';
+import { databaseErrorCodes } from './database-error-codes';
 
 /** Removes private request and exception content before a Sentry event leaves the API. */
-export function sanitizeSentryEvent(event: ErrorEvent): ErrorEvent {
+export function sanitizeSentryEvent(event: ErrorEvent, hint: EventHint): ErrorEvent {
   let safeMessage =
     typeof event.contexts?.api_error?.message === 'string'
       ? event.contexts.api_error.message
@@ -9,7 +10,14 @@ export function sanitizeSentryEvent(event: ErrorEvent): ErrorEvent {
   const apiRequest = event.contexts?.api_request;
   const apiTiming = event.contexts?.api_timing;
 
+  const databaseError = databaseErrorCodes(hint.originalException);
+
   if (apiTiming) safeMessage = 'Slow API request';
+
+  if (databaseError) {
+    const codes = [databaseError.prismaCode, databaseError.driverCode ?? databaseError.kind];
+    safeMessage = `${safeMessage}: ${codes.filter(Boolean).join(' ')}`;
+  }
 
   event.request =
     typeof apiRequest?.method === 'string' && typeof apiRequest?.route === 'string'
@@ -25,6 +33,7 @@ export function sanitizeSentryEvent(event: ErrorEvent): ErrorEvent {
     api_request: apiRequest,
     api_timing: apiTiming,
     provider_failure: event.contexts?.provider_failure,
+    database_error: databaseError && { ...databaseError },
   };
   event.message = safeMessage;
   event.logentry = undefined;

@@ -84,6 +84,60 @@ test('handled provider schema failures produce a sanitized event through the rea
   expect(JSON.stringify(events)).not.toContain('private-');
 });
 
+test('a failed raw query reports its database codes without the database message', async () => {
+  const events = collectEvents();
+  const error = Object.assign(new Error('Raw query failed: private-message'), {
+    name: 'PrismaClientKnownRequestError',
+    code: 'P2010',
+    meta: {
+      driverAdapterError: Object.assign(new Error('private-driver-message'), {
+        name: 'DriverAdapterError',
+        cause: {
+          kind: 'TableDoesNotExist',
+          table: 'private-table',
+          originalCode: '42P01',
+          originalMessage: 'relation "private-table" does not exist',
+        },
+      }),
+    },
+  });
+  Sentry.captureException(error);
+  await Sentry.flush(1000);
+
+  expect(events).toHaveLength(1);
+  expect(events[0].message).toBe('Unhandled API error: P2010 42P01');
+  expect(events[0].contexts?.database_error).toEqual({
+    prismaCode: 'P2010',
+    driverCode: '42P01',
+    kind: 'TableDoesNotExist',
+  });
+  expect(JSON.stringify(events)).not.toContain('private-');
+});
+
+test('a database connection failure reports its network code or its kind', async () => {
+  const events = collectEvents();
+  const unconverted = Object.assign(new Error('private-host'), {
+    name: 'PrismaClientKnownRequestError',
+    code: 'ECONNREFUSED',
+  });
+  const converted = Object.assign(new Error('private-host'), {
+    name: 'DriverAdapterError',
+    cause: { kind: 'DatabaseNotReachable', host: 'private-host' },
+  });
+  const fileError = Object.assign(new Error('private-path'), { code: 'ENOENT' });
+  Sentry.captureException(unconverted);
+  Sentry.captureException(converted);
+  Sentry.captureException(fileError);
+  await Sentry.flush(1000);
+
+  expect(events.map((event) => event.message)).toEqual([
+    'Unhandled API error: ECONNREFUSED',
+    'Unhandled API error: DatabaseNotReachable',
+    'Unhandled API error',
+  ]);
+  expect(JSON.stringify(events)).not.toContain('private-');
+});
+
 test('slow production requests report safe timing across overlapping work and disconnects', async () => {
   const events = collectEvents();
   const logs: RequestDiagnostic[] = [];

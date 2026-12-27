@@ -61,7 +61,7 @@ Nx also runs individual targets, for example `pnpm exec nx build web`,
 - Existing environment variables have priority over the file.
 - When the configuration is not valid, startup fails and names only the invalid fields.
 - Integrations are disabled by default. A disabled integration needs no credentials.
-- `SENTRY_DSN` is optional. Leave it empty to disable Sentry.
+- `SENTRY_DSN` is optional. The API uses it only when `NODE_ENV` is `production`. Leave it empty to disable Sentry.
 - To keep the file outside the repository, use `~/.config/filecab/api.env` with permissions `600`. Link `apps/api/.env` to it.
 
 ### Catalog configuration

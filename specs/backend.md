@@ -82,7 +82,8 @@ request excludes time with any measured work in progress. Also record slow reque
 end before the API sends the full response. Never log full URLs, query strings, headers,
 bodies, exception objects, credentials, codes, tokens, notes or page content.
 
-The API can report failures to Sentry when `SENTRY_DSN` is set. A missing DSN disables
+The API can report failures to Sentry when `SENTRY_DSN` is set and `NODE_ENV` is `production`.
+In all other modes, the API sends no events. Startup checks the DSN format in every mode. A missing DSN disables
 reporting and does not stop startup.
 
 - Report unexpected errors and 5xx responses. Do not report expected client errors as errors.
@@ -94,6 +95,7 @@ reporting and does not stop startup.
 - Include the HTTP method and the Express route template. Do not include path parameter values or query text.
 - Omit request bodies, headers, parameter values, user identity, extra data and breadcrumbs.
 - Keep controlled error codes and messages with the stack trace. Replace unknown exception messages with a generic description.
+- For a database error, add the available values: the Prisma code, the PostgreSQL or network error code and the driver error kind. Some connection errors have only the kind, for example `DatabaseNotReachable`. Add the codes to the event message. Use the kind when there is no PostgreSQL or network code. Do not include the database message, the query, the table names, the column names or the values.
 - Provider diagnostics keep only the origin, operation, failure stage, elapsed time, upstream status and a bounded network error code. Provider schema failures add the schema stage, bounded field paths and a response excerpt. The excerpt is the JSON of the first invalid item in the response list, or of the response when no item is invalid. It has at most 2,000 characters. It contains only public provider catalog data.
 - A catalog data job that fails adds the job ID, the job position, the code and safe message of the API error and the provider diagnostic. The event message names the safe message of the API error.
 - Never include URLs with queries, full response bodies, headers, search text, user field values or credentials.
