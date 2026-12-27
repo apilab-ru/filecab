@@ -11,7 +11,9 @@ import type { AccountSlotStoryArgs } from './model-account-slot-story';
 function SlotStory({ signedIn, username, issue }: AccountSlotStoryArgs) {
   const repository = useMemo(() => {
     const state: AuthState = {
-      account: signedIn ? { schemaVersion: 1, ownerId: 'story', email: 'vik@gmail.com' } : null,
+      account: signedIn
+        ? { schemaVersion: 1, ownerId: 'story', email: 'vik@gmail.com', operator: false }
+        : null,
       busy: false,
       error: null,
     };

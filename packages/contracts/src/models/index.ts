@@ -475,6 +475,8 @@ export interface AccountInfo {
   ownerId: string;
   /** Verified Google email for display to its owner only; null when unknown. */
   email: string | null;
+  /** True for a catalog operator. It controls only the display, not the access. */
+  operator: boolean;
 }
 
 /** Carries Filecab credentials only between the backend and privileged extension worker. */

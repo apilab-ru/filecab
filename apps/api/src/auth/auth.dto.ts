@@ -116,6 +116,12 @@ export class AccountDto {
 
   @ApiProperty({ type: String, nullable: true, description: 'Verified email, display data only' })
   email!: string | null;
+
+  @ApiProperty({
+    type: Boolean,
+    description: 'Display flag of the admin panel. Operator routes check access themselves.',
+  })
+  operator!: boolean;
 }
 
 /** Documents credentials returned exclusively to the privileged extension client. */

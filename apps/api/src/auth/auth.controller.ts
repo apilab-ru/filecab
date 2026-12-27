@@ -25,6 +25,7 @@ import { AuthService, type AuthIdentity, type SessionTokens } from './auth.servi
 import { AuthClient } from './credentials';
 import { clearSessionCookies, sessionCookieNames, sessionCookieOptions } from './session-cookies';
 import { AuthGuard, CurrentAccount, readCookie } from './auth.guard';
+import { isCatalogOperator } from '../catalog/catalog-operator';
 import {
   AccountDto,
   ExtensionConfigQueryDto,
@@ -295,11 +296,7 @@ export class AuthController {
     );
     this.writeTokens(response, tokens);
 
-    return {
-      schemaVersion: 1,
-      ownerId: tokens.ownerId,
-      email: await this.auth.email(tokens.ownerId),
-    };
+    return this.account(tokens.ownerId);
   }
 
   @Post('refresh')
@@ -341,11 +338,7 @@ export class AuthController {
 
       this.writeTokens(response, tokens);
 
-      return {
-        schemaVersion: 1,
-        ownerId: tokens.ownerId,
-        email: await this.auth.email(tokens.ownerId),
-      };
+      return this.account(tokens.ownerId);
     } catch (error) {
       if (cookie && error instanceof ApiException && error.httpStatus === 401)
         this.clearCookies(response);
@@ -373,10 +366,15 @@ export class AuthController {
   async me(@CurrentAccount() identity: AuthIdentity, @Req() request: Request): Promise<AccountDto> {
     this.assertNoInput(request);
 
+    return this.account(identity.ownerId);
+  }
+
+  private async account(ownerId: string): Promise<AccountDto> {
     return {
       schemaVersion: 1,
-      ownerId: identity.ownerId,
-      email: await this.auth.email(identity.ownerId),
+      ownerId,
+      email: await this.auth.email(ownerId),
+      operator: isCatalogOperator(this.auth.environment, ownerId),
     };
   }
 
