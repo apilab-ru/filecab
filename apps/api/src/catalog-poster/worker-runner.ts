@@ -72,6 +72,21 @@ export interface PosterWorkerSettings {
   leaseRenewMs?: number;
 }
 
+/**
+ * Returns the next daily start after the current one as epoch milliseconds. The start of the
+ * day is at the reset time of the last token read, or at 21:00 UTC before the first one.
+ */
+export async function nextPosterRunAt(database: PrismaClient): Promise<number> {
+  const [row] = await database.$queryRaw<[{ next: number }]>`
+    SELECT (EXTRACT(EPOCH FROM (
+      (date_trunc('day', (now() AT TIME ZONE 'UTC') - "time") + "time" + interval '1 day')
+        AT TIME ZONE 'UTC'
+    )) * 1000)::float8 AS "next"
+    FROM (SELECT ${RESET_TIME_OF_DAY} AS "time") AS "reset"`;
+
+  return row.next;
+}
+
 /** The result of one try to look up a batch. */
 enum LookupStep {
   Looked = 'looked',

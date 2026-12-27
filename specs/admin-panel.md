@@ -212,15 +212,15 @@ the history uses the stored rows. This spec adds no tables and no columns.
 
 Each row has these values for the jobs that started on that day:
 
-| Value             | Rule                                  |
-| ----------------- | ------------------------------------- |
-| `date`            | `YYYY-MM-DD`, UTC                     |
-| `runs`            | Number of jobs                        |
-| `states`          | Number of jobs for each state         |
-| `counts`          | Sum of each outcome count             |
-| `entries`         | Sum of `entries`                      |
-| `pauses`          | Sum of `pauses`                       |
-| `durationSeconds` | Sum of the durations of finished jobs |
+| Value             | Rule                                                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------------------ |
+| `date`            | `YYYY-MM-DD`, UTC                                                                                            |
+| `runs`            | Number of jobs                                                                                               |
+| `states`          | Number of jobs for each state                                                                                |
+| `counts`          | Sum of each outcome count                                                                                    |
+| `entries`         | Sum of `entries`                                                                                             |
+| `pauses`          | Each upstream provider pause with a `pausedUntil` in the future. Internal rows of the jobs are not included. |
+| `durationSeconds` | Sum of the durations of finished jobs                                                                        |
 
 - A day without jobs has a row with zeros.
 - The server calculates the rows in SQL. It does not send all job rows to the client.
@@ -260,11 +260,11 @@ requests.
 | Field            | Source                                                                                                                    |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `store`          | `usedBytes`, `maxBytes`, `workerMaxBytes` of the [poster store](catalog-posters.md#poster-store)                          |
-| `files`          | Number of `CatalogPoster` rows for each `state` and `origin`, and the number of pinned rows                               |
+| `files`          | `states` (`downloading`, `stored`), `origins` (`worker`, `resolve`) and `pinned`: numbers of `CatalogPoster` rows         |
 | `lastRunAt`      | The last `CatalogScheduledRun` start of the poster worker, or null                                                        |
 | `nextRunAt`      | The next scheduled start, or null                                                                                         |
 | `kinopoiskToday` | `requestsLimit`, `requestsUsed`, `posterRequests`, `exhausted` and `resetAt` of the current `KinopoiskDayBudget`, or null |
-| `kinopoiskDays`  | The same values for each budget of the last 30 days                                                                       |
+| `kinopoiskDays`  | The same values for each budget of the last 30 days, and `date`: the UTC date of `resetAt`                                |
 | `pauses`         | Each `ProviderPause` row with a `pausedUntil` in the future                                                               |
 
 - The Posters section shows these values. It has no actions.

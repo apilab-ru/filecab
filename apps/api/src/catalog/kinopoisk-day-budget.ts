@@ -29,7 +29,7 @@ const NEXT_RESET = Prisma.sql`(
 )`;
 
 /** The row of the current day. A row from a token read wins over a provisional row. */
-const CURRENT_ROW = Prisma.sql`(
+export const CURRENT_ROW = Prisma.sql`(
   SELECT "resetAt" FROM "KinopoiskDayBudget" WHERE "resetAt" > now()
   ORDER BY ("tokenReadAt" IS NULL), "resetAt" LIMIT 1
 )`;
