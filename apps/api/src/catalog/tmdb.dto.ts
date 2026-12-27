@@ -19,6 +19,20 @@ export class TmdbIdDto {
   id!: number;
 }
 
+/** Validates one entry of a genre dictionary. */
+export class TmdbGenreDto extends TmdbIdDto {
+  @IsString()
+  name!: string;
+}
+
+/** Validates the genre dictionary of one kind. */
+export class TmdbGenreListDto {
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => TmdbGenreDto)
+  genres!: TmdbGenreDto[];
+}
+
 /** Validates the texts of one translation. TMDB omits a text or leaves it empty. */
 export class TmdbTranslationDataDto {
   @IsOptional()

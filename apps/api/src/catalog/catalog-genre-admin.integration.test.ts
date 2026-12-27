@@ -13,6 +13,8 @@ import {
   verifierChallenge,
 } from '../auth/credentials';
 import { CatalogGenreService, type CatalogGenreAdapter } from './catalog-genre.service';
+import { TmdbGenreAdapter } from './tmdb-genre.adapter';
+import { TmdbClient } from './tmdb.client';
 
 const run = randomUUID();
 const namespace = `fixture-${run}`;
@@ -251,4 +253,47 @@ test('map changes the genre without verification, and rejects an unknown genre k
     mapping: { genreId: target.id, verified: false },
     entriesStale: true,
   });
+});
+
+test('verify reads the TMDB film and TV genre lists', async () => {
+  const current = await genre();
+  // Unique IDs, so that the seeded TMDB mappings stay unchanged.
+  const listed = Math.floor(Math.random() * 1e9) + 1e9;
+  const [known, unknown] = [String(listed), String(listed + 1)];
+  const provenance = { source: namespace, retrievedAt: new Date().toISOString(), verified: false };
+  const fetcher = vi.fn<typeof fetch>(async (input) => {
+    const genres = (input as URL).pathname.includes('/tv/') ? [{ id: listed, name: 'Soap' }] : [];
+
+    return new Response(JSON.stringify({ genres }));
+  });
+  const client = new TmdbClient(
+    { origin: 'https://api.themoviedb.org', accessToken: 'fixture', timeoutMs: 1000, retries: 0 },
+    { acquire: async () => undefined, coolDown: async () => undefined },
+    fetcher,
+  );
+  const tmdb = new CatalogGenreService(auth.database, environment.catalog, [
+    new TmdbGenreAdapter(client),
+  ]);
+  const request = { action: GenreMappingAction.Verify };
+  await auth.database.genreMapping.createMany({
+    data: [known, unknown].map((externalId) => ({
+      namespace: 'tmdb',
+      externalId,
+      genreId: current.id,
+      provenance,
+    })),
+  });
+
+  try {
+    expect(await tmdb.reviewMapping('tmdb', known, request)).toMatchObject({
+      mapping: { genreId: current.id, verified: true },
+    });
+    await expect(tmdb.reviewMapping('tmdb', unknown, request)).rejects.toMatchObject({
+      httpStatus: 409,
+    });
+  } finally {
+    await auth.database.genreMapping.deleteMany({
+      where: { namespace: 'tmdb', externalId: { in: [known, unknown] } },
+    });
+  }
 });

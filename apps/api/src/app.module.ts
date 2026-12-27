@@ -32,6 +32,7 @@ import { ErrorReportAdminController } from './instrumentation/error-report-admin
 import { HealthController } from './health/health.controller';
 import { DATABASE_READINESS, PostgresReadiness, type DatabaseReadiness } from './health/readiness';
 import { CatalogController } from './catalog/catalog.controller';
+import { tmdbGenreAdapters } from './catalog/tmdb.registration';
 import { CATALOG_DEFAULT_PROVIDERS, CatalogSearchService } from './catalog/catalog-search.service';
 import { CatalogGenreAdminController } from './catalog/catalog-genre-admin.controller';
 import { CatalogGenreService } from './catalog/catalog-genre.service';
@@ -179,7 +180,11 @@ export class AppModule {
           provide: CatalogGenreService,
           inject: [AuthService],
           useFactory: (auth: AuthService) =>
-            new CatalogGenreService(auth.database, environment.catalog, []),
+            new CatalogGenreService(
+              auth.database,
+              environment.catalog,
+              tmdbGenreAdapters(environment, auth.database),
+            ),
         },
         {
           provide: LIST_SYNC_ADAPTERS,
