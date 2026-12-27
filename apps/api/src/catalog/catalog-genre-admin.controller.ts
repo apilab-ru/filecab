@@ -70,16 +70,17 @@ export class CatalogGenreAdminController {
   @Get('review')
   @ApiOperation({
     summary:
-      'Read unknown genre mappings and unresolved conflicts (operator only; no sign-in in development)',
+      'Read genre mappings and unresolved conflicts (operator only; no sign-in in development)',
     description: 'This route is read-only and does not refresh or resolve provider mappings.',
   })
   @ApiQuery({ name: 'provider', type: String, required: false })
+  @ApiQuery({ name: 'includeVerified', enum: ['true', 'false'], required: false })
   @ApiResponse({ status: 200, type: CatalogGenreReviewResponseDto })
   @ApiResponse({ status: 403, type: ApiErrorDto, description: 'Catalog operator access required' })
   async review(
     @Query(new RequestDtoPipe(CatalogGenreReviewQueryDto)) query: CatalogGenreReviewQueryDto,
   ): Promise<GenreReviewResponse> {
-    return this.genres.review(query.provider);
+    return this.genres.review(query.provider, query.includeVerified === 'true');
   }
 
   @Post('conflicts/:conflictId/resolve')

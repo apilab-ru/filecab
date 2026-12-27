@@ -1,26 +1,63 @@
 import './genre-refresh.scss';
 
-import { Button } from '@filecab/ui';
+import { useState } from 'react';
+import { CatalogProvider, Locale } from '@filecab/contracts';
+import { Button, Icon, IconName, Select } from '@filecab/ui';
 import { useTranslation } from '@filecab/library';
+import { GENRE_PROVIDER_OPTIONS } from '../../models/genre-provider-options';
 import { useAdminMutation, useAdminRefresh } from '../../use-admin';
 import { AdminError } from '../admin-error/admin-error';
-import type { GenreRefreshProps } from './model-genre-refresh';
+import type { GenreRefreshTarget } from './model-genre-refresh';
 
-/** Refreshes the genre list of one provider and locale, and shows the result. */
-export function GenreRefresh({ provider, locale }: GenreRefreshProps) {
+const LOCALE_OPTIONS = [
+  { value: Locale.En, label: 'EN' },
+  { value: Locale.Ru, label: 'RU' },
+];
+
+/** Refreshes the selected provider and locale, and shows the result. */
+export function GenreRefresh() {
   const { t } = useTranslation();
+  const [provider, setProvider] = useState(CatalogProvider.Tmdb);
+  const [locale, setLocale] = useState(Locale.En);
   const invalidate = useAdminRefresh();
   const refresh = useAdminMutation(
-    (api) => api.refreshGenres(provider, locale),
+    (api, target: GenreRefreshTarget) => api.refreshGenres(target.provider, target.locale),
     () => invalidate('genre-review', 'genres'),
   );
   const result = refresh.data;
 
   return (
     <div className="genre-refresh">
-      <Button disabled={refresh.isPending} onClick={() => refresh.mutate()}>
-        {t('adminRefreshGenres', { provider, locale })}
-      </Button>
+      <div className="genre-refresh__controls">
+        <Select
+          aria-label={t('adminRefreshProvider')}
+          value={provider}
+          options={GENRE_PROVIDER_OPTIONS}
+          onValueChange={(value) => {
+            setProvider(value);
+            refresh.reset();
+          }}
+          disabled={refresh.isPending}
+        />
+        <Select
+          aria-label={t('adminRefreshLanguage')}
+          value={locale}
+          options={LOCALE_OPTIONS}
+          onValueChange={(value) => {
+            setLocale(value);
+            refresh.reset();
+          }}
+          disabled={refresh.isPending}
+        />
+        <Button
+          className="fc-button--primary"
+          disabled={refresh.isPending}
+          onClick={() => refresh.mutate({ provider, locale })}
+        >
+          <Icon name={IconName.Refresh} />
+          {t('refresh')}
+        </Button>
+      </div>
       {result && (
         <div className="genre-refresh__result" role="status">
           <p className="genre-refresh__line">
@@ -32,7 +69,8 @@ export function GenreRefresh({ provider, locale }: GenreRefreshProps) {
           </p>
           {result.conflicts.map((conflict) => (
             <p className="genre-refresh__line" key={conflict.conflictId}>
-              {conflict.externalId} · {conflict.labels[locale]} · {conflict.proposedKey}
+              {conflict.externalId} · {conflict.labels[refresh.variables.locale]} ·{' '}
+              {conflict.proposedKey}
             </p>
           ))}
         </div>

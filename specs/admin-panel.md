@@ -57,7 +57,7 @@ this spec.
 | `GET catalog/admin/jobs/daily`                               | New      | [Job history](#job-history)         |
 | `GET catalog/admin/posters`                                  | New      | [Posters](#posters)                 |
 | `POST catalog/admin/genres/refresh`                          | Existing | [Genres](#genres)                   |
-| `GET catalog/admin/genres/review?provider=`                  | Existing | [Genres](#genres)                   |
+| `GET catalog/admin/genres/review?provider=&includeVerified=` | Existing | [Genres](#genres)                   |
 | `POST catalog/admin/genres/conflicts/{conflictId}/resolve`   | New      | [Genres](#genres)                   |
 | `POST catalog/admin/genres/mappings/{provider}/{externalId}` | New      | [Genres](#genres)                   |
 | `DELETE catalog/admin/cache?provider=`                       | Existing | [Search cache](#search-cache)       |
@@ -272,14 +272,23 @@ requests.
 
 ### Genres
 
-The Genres section shows the genre review: unverified mappings and open conflicts. It reads
-`GET catalog/admin/genres/review`. A provider filter is optional.
+The Genres section shows mappings in a table. It shows open conflicts above the table.
 
-- Each row shows the provider, the external ID, the provider labels and the current internal genre.
-- A conflict row also shows the proposed key and the reason: `target-missing` or `mapping-change`.
-- The genre picker uses `GET /api/v1/catalog/genres`.
-- The section has a Refresh button for each provider and locale. It shows the result: `imported`,
-  `unresolved` and the new conflicts.
+- Use the provider filter to select a provider or show all providers.
+- Use the status filter to show all statuses, unverified mappings, verified mappings or open conflicts.
+- The table shows the provider, stored English label, stored Russian label, mapped genre and actions.
+- The provider cell gives the external ID in its description.
+- A conflict shows its proposed key and its reason.
+- The genre picker uses `GET /api/v1/catalog/genres`. It starts at the mapped genre.
+- Enable Map when the selected genre differs from the mapped genre.
+- Show Cancel while a new selection is pending. Cancel restores the mapped genre.
+- Show Verify for an unverified mapping. Show Verified after a successful verification.
+- Use separate controls to select the refresh provider and language. Start with TMDB and English.
+- Refresh only the selected provider and language. Show the imported count, the unresolved count and the new conflicts.
+
+`GET catalog/admin/genres/review` accepts an optional provider filter. By default, it returns
+unverified mappings and open conflicts. Set `includeVerified=true` to also return verified mappings.
+The Genres section uses this option.
 
 #### Resolve a conflict
 
@@ -356,6 +365,8 @@ API tests:
 - `jobs` pages with `cursor` return each job one time, newest first.
 - `jobs/daily` returns one row for each day of the period, with zeros for days without jobs.
 - Each genre resolve action sets `reviewedAt` and gives the mapping the expected genre.
+- A genre review without `includeVerified` excludes verified mappings.
+- A genre review with `includeVerified=true` includes verified mappings.
 - `verify` returns `409` for an external ID that is not in the provider dictionary.
 
 Website tests:
@@ -364,5 +375,7 @@ Website tests:
 - A non-operator account on `/admin` sees "Operator access is required".
 - A Start button is disabled while the job is active. A Stop button shows only for an active job.
 - Clear the search cache, Stop and a full import ask for confirmation first.
+- The genre status filter shows only the selected status.
+- Refresh sends the selected provider and language.
 - A genre resolve with `entriesStale: true` shows the publish action.
 - The panel stops the status reads when the job finishes.

@@ -53,4 +53,25 @@ describe('TMDB genre dictionary', () => {
 
     expect(fetcher.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
   });
+
+  test('cancels the other list request when one request fails', async () => {
+    const { adapter, fetcher } = setup();
+    let pending: AbortSignal | undefined;
+    fetcher.mockImplementation((input, init) => {
+      if ((input as URL).pathname === '/3/genre/tv/list') {
+        pending = init!.signal!;
+
+        return new Promise((_resolve, reject) =>
+          pending!.addEventListener('abort', () => reject(pending!.reason)),
+        );
+      }
+
+      return Promise.resolve(new Response('not JSON'));
+    });
+
+    await expect(
+      adapter.fetchGenres(Locale.En, new AbortController().signal, 100_000),
+    ).rejects.toMatchObject({ code: ApiErrorCode.InvalidResponse });
+    expect(pending?.aborted).toBe(true);
+  });
 });

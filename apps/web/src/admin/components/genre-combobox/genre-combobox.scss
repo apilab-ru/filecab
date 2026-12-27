@@ -2,8 +2,10 @@
   position: relative;
 
   &__input {
-    min-height: 42px;
-    padding: 7px 10px;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 36px;
+    padding: 6px 30px 6px 10px;
     border: 1px solid var(--fc-border);
     border-radius: var(--fc-radius);
     background: var(--fc-input);
@@ -14,6 +16,15 @@
       outline: 3px solid var(--fc-accent);
       outline-offset: 2px;
     }
+  }
+
+  &__icon {
+    position: absolute;
+    top: 50%;
+    inset-inline-end: 10px;
+    display: flex;
+    transform: translateY(-50%);
+    pointer-events: none;
   }
 
   &__popup {

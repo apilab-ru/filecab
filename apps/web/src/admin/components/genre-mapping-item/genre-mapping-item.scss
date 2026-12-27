@@ -1,9 +1,14 @@
 .genre-mapping-item {
-  display: grid;
-  gap: 8px;
-  padding: 16px;
-  border: 1px solid var(--fc-border);
-  border-radius: 12px;
+  &__cell {
+    padding: 6px 12px;
+    border-bottom: 1px solid var(--fc-border);
+    overflow-wrap: anywhere;
+  }
+
+  &__picker {
+    width: 25%;
+    min-width: 160px;
+  }
 
   &__actions {
     display: flex;

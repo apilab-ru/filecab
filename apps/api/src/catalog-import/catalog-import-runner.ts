@@ -239,7 +239,7 @@ export class CatalogImportRunner implements OnApplicationBootstrap, OnModuleDest
 
       if (!held) lost.abort();
 
-      return held;
+      return held && !signal.aborted;
     };
 
     try {

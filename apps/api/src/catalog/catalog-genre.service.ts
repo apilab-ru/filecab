@@ -53,6 +53,9 @@ interface MappingProvenance extends Provenance {
 /** Provider namespaces without a genre dictionary route. Their `verify` has no live check. */
 const NAMESPACES_WITHOUT_DICTIONARY: ReadonlySet<string> = new Set(['smotret']);
 
+/** Smotret IDs that no public series has. Their mappings stay unverified. */
+const UNVERIFIABLE_SMOTRET_IDS: ReadonlySet<string> = new Set(['12', '26', '28']);
+
 /** Converts domain values to JSON accepted by Prisma without retaining prototypes. */
 function json(value: unknown): Prisma.InputJsonValue {
   return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
@@ -291,6 +294,13 @@ export class CatalogGenreService {
 
     const operatorOnly = NAMESPACES_WITHOUT_DICTIONARY.has(namespace);
 
+    if (
+      request.action === GenreMappingAction.Verify &&
+      namespace === 'smotret' &&
+      UNVERIFIABLE_SMOTRET_IDS.has(externalId)
+    )
+      throw new ApiException(409, ApiErrorCode.Conflict, 'Provider genre cannot be verified');
+
     if (request.action === GenreMappingAction.Verify && !operatorOnly)
       await this.requireListed(namespace, externalId);
 
@@ -392,8 +402,8 @@ export class CatalogGenreService {
     }
   }
 
-  /** Lists unverified mappings and unresolved conflicts without mutating their status. */
-  async review(provider?: string): Promise<GenreReviewResponse> {
+  /** Lists mappings and unresolved conflicts without mutating their status. */
+  async review(provider?: string, includeVerified = false): Promise<GenreReviewResponse> {
     const where = provider ? { namespace: provider } : undefined;
     const mappings = await this.database.genreMapping.findMany({
       where,
@@ -408,15 +418,8 @@ export class CatalogGenreService {
     return {
       schemaVersion: 1,
       mappings: mappings
-        .filter((mapping) => !(mapping.provenance as unknown as Provenance).verified)
-        .map((mapping) => ({
-          provider: mapping.namespace,
-          externalId: mapping.externalId,
-          genreId: mapping.genreId,
-          labels: mapping.genre.labels as GenreLabels,
-          provenance: mapping.provenance as unknown as Provenance,
-          verified: false,
-        })),
+        .map(mappingModel)
+        .filter((mapping) => includeVerified || !mapping.verified),
       conflicts: conflicts.map((conflict) => this.conflictModel(conflict)),
     };
   }
@@ -507,6 +510,10 @@ export class CatalogGenreService {
         if (timeout) clearTimeout(timeout);
       }
     }
+
+    // An invalid response keeps its own error: the provider was reached.
+    if (lastError instanceof ApiException && lastError.code === ApiErrorCode.InvalidResponse)
+      throw lastError;
 
     const failure = providerFailure(lastError);
 

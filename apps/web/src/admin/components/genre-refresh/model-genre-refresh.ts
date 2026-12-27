@@ -1,7 +1,7 @@
-import type { Locale } from '@filecab/contracts';
+import type { CatalogProvider, Locale } from '@filecab/contracts';
 
-/** Selects the genre list to refresh. */
-export interface GenreRefreshProps {
-  provider: string;
+/** Identifies the provider genre list to refresh. */
+export interface GenreRefreshTarget {
+  provider: CatalogProvider;
   locale: Locale;
 }

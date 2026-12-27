@@ -18,6 +18,7 @@ import {
   ArrayMinSize,
   IsArray,
   IsEnum,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -90,6 +91,11 @@ export class CatalogGenreReviewQueryDto {
   @IsString()
   @MaxLength(100)
   provider?: string;
+
+  @ApiPropertyOptional({ enum: ['true', 'false'] })
+  @IsOptional()
+  @IsIn(['true', 'false'])
+  includeVerified?: 'true' | 'false';
 }
 
 /** Validates a conflict resolution. */

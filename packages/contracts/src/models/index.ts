@@ -225,7 +225,7 @@ export interface GenreResponse {
   genres: Genre[];
 }
 
-/** Describes a provider mapping that needs operator review. */
+/** Describes a provider mapping and its verification state. */
 export interface GenreMappingReview {
   provider: string;
   externalId: string;

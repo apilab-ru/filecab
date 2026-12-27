@@ -5,5 +5,7 @@ export interface GenreComboboxProps {
   genres: Genre[];
   value: string | null;
   label: string;
+  unlistedLabel?: string;
+  disabled?: boolean;
   onChange: (genreKey: string) => void;
 }

@@ -2,6 +2,7 @@ import './genre-combobox.scss';
 
 import { useEffect, useId, useState, type KeyboardEvent } from 'react';
 import type { Genre, Locale } from '@filecab/contracts';
+import { Icon, IconName } from '@filecab/ui';
 import { useInterfacePreferences, useTranslation } from '@filecab/library';
 import type { GenreComboboxProps } from './model-genre-combobox';
 
@@ -20,7 +21,14 @@ function matches(genre: Genre, query: string) {
 }
 
 /** Picks one genre from a list that the typed text filters. */
-export function GenreCombobox({ genres, value, label, onChange }: GenreComboboxProps) {
+export function GenreCombobox({
+  genres,
+  value,
+  label,
+  unlistedLabel,
+  disabled,
+  onChange,
+}: GenreComboboxProps) {
   const { t } = useTranslation();
   const { locale } = useInterfacePreferences();
   const id = useId();
@@ -94,15 +102,16 @@ export function GenreCombobox({ genres, value, label, onChange }: GenreComboboxP
       <input
         className="genre-combobox__input"
         type="text"
+        disabled={disabled}
         role="combobox"
         aria-label={label}
         aria-autocomplete="list"
         aria-expanded={open}
-        aria-controls={id}
+        aria-controls={open ? id : undefined}
         aria-activedescendant={activeId}
         autoComplete="off"
         placeholder={label}
-        value={query ?? (selected ? genreLabel(selected, locale) : '')}
+        value={query ?? (selected ? genreLabel(selected, locale) : (unlistedLabel ?? ''))}
         onFocus={(event) => event.target.select()}
         onClick={() => !open && show()}
         onBlur={close}
@@ -114,33 +123,37 @@ export function GenreCombobox({ genres, value, label, onChange }: GenreComboboxP
           setActiveKey(genres.find((genre) => matches(genre, text))?.key ?? null);
         }}
       />
-      <div
-        className="genre-combobox__popup"
-        hidden={!open}
-        // A press in the popup must not move the focus out of the input, which closes the list.
-        onMouseDown={(event) => event.preventDefault()}
-      >
-        <ul className="genre-combobox__list" id={id} role="listbox" aria-label={label}>
-          {options.map((genre, index) => (
-            <li
-              key={genre.key}
-              className="genre-combobox__option"
-              id={`${id}-${index}`}
-              role="option"
-              aria-selected={genre.key === value}
-              data-active={index === active || undefined}
-              onClick={() => pick(genre.key)}
-            >
-              {genreLabel(genre, locale)}
-            </li>
-          ))}
-        </ul>
-        {!options.length && (
-          <p className="genre-combobox__empty" role="status">
-            {t('adminNoGenresFound')}
-          </p>
-        )}
-      </div>
+      <span className="genre-combobox__icon">
+        <Icon name={IconName.Down} />
+      </span>
+      {open && (
+        <div
+          className="genre-combobox__popup"
+          // A press in the popup must not move the focus out of the input, which closes the list.
+          onMouseDown={(event) => event.preventDefault()}
+        >
+          <ul className="genre-combobox__list" id={id} role="listbox" aria-label={label}>
+            {options.map((genre, index) => (
+              <li
+                key={genre.key}
+                className="genre-combobox__option"
+                id={`${id}-${index}`}
+                role="option"
+                aria-selected={genre.key === value}
+                data-active={index === active || undefined}
+                onClick={() => pick(genre.key)}
+              >
+                {genreLabel(genre, locale)}
+              </li>
+            ))}
+          </ul>
+          {!options.length && (
+            <p className="genre-combobox__empty" role="status">
+              {t('adminNoGenresFound')}
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 }

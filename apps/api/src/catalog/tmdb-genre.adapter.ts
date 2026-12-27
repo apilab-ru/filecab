@@ -54,9 +54,15 @@ export class TmdbGenreAdapter implements CatalogGenreAdapter {
 
   /** Reads both lists and merges them by ID. An ID of both lists has the same meaning. */
   async fetchGenres(locale: Locale, signal: AbortSignal, maxResponseBytes: number) {
+    // A failure of one list cancels the request of the other one.
+    const failed = new AbortController();
+    const limits = { signal: AbortSignal.any([signal, failed.signal]), maxResponseBytes };
     const lists = await Promise.all(
       Object.values(TmdbKind).map((kind) =>
-        this.client.genres(kind, TMDB_LANGUAGES[locale], { signal, maxResponseBytes }),
+        this.client.genres(kind, TMDB_LANGUAGES[locale], limits).catch((error: unknown) => {
+          failed.abort();
+          throw error;
+        }),
       ),
     );
     const names = new Map(lists.flatMap(({ genres }) => genres.map(({ id, name }) => [id, name])));

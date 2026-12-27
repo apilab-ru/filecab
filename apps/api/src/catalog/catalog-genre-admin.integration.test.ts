@@ -4,6 +4,7 @@ import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ApiErrorCode, GenreConflictAction, GenreMappingAction, Locale } from '@filecab/contracts';
 import { validateEnvironment } from '../config/environment';
+import { ApiException } from '../http/api-error';
 import { createApiApplication } from '../http/application';
 import { AuthService, type SessionTokens } from '../auth/auth.service';
 import {
@@ -297,6 +298,39 @@ test('verify of a provider without a genre dictionary needs no live check', asyn
   } finally {
     await auth.database.genreMapping.deleteMany({ where: { namespace: 'smotret', externalId } });
   }
+});
+
+test.each(['12', '26', '28'])('verify rejects the Smotret ID %s', async (externalId) => {
+  const current = await genre();
+  const key = { namespace_externalId: { namespace: 'smotret', externalId } };
+  const provenance = { source: namespace, retrievedAt: new Date().toISOString(), verified: false };
+  const stored = await auth.database.genreMapping.findUnique({ where: key });
+
+  if (!stored)
+    await auth.database.genreMapping.create({
+      data: { namespace: 'smotret', externalId, genreId: current.id, provenance },
+    });
+
+  try {
+    await expect(
+      service.reviewMapping('smotret', externalId, { action: GenreMappingAction.Verify }),
+    ).rejects.toMatchObject({ httpStatus: 409, code: ApiErrorCode.Conflict });
+  } finally {
+    if (!stored) await auth.database.genreMapping.delete({ where: key });
+  }
+});
+
+test('refresh and verify report an invalid provider response as 502', async () => {
+  const current = await genre();
+  const externalId = await mapping(current.id);
+  const invalid = new ApiException(502, ApiErrorCode.InvalidResponse, 'Invalid provider response');
+  const expected = { httpStatus: 502, code: ApiErrorCode.InvalidResponse };
+  fetchGenres.mockRejectedValue(invalid);
+
+  await expect(service.refresh(namespace, Locale.En)).rejects.toMatchObject(expected);
+  await expect(
+    service.reviewMapping(namespace, externalId, { action: GenreMappingAction.Verify }),
+  ).rejects.toMatchObject(expected);
 });
 
 test('map changes the genre without verification, and rejects an unknown genre key', async () => {

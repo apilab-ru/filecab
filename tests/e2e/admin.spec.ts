@@ -38,9 +38,11 @@ async function mockApi(context: BrowserContext, operator: boolean) {
   const api = {
     tmdbState: CatalogImportJobState.Running,
     startStatus: 202,
+    genreMapStatus: 200,
     requests: [] as string[],
     mappings: [] as unknown[],
     reviews: [] as unknown[],
+    genreRefreshes: [] as unknown[],
     conflicts: [
       {
         conflictId: 'conflict-1',
@@ -116,7 +118,7 @@ async function mockApi(context: BrowserContext, operator: boolean) {
       return reply({ schemaVersion: 1, mappings: api.mappings, conflicts: api.conflicts });
 
     if (path === 'catalog/admin/genres/refresh') {
-      api.reviews.push(route.request().postDataJSON());
+      api.genreRefreshes.push(route.request().postDataJSON());
 
       return reply({ schemaVersion: 1, imported: 3, unresolved: 0, conflicts: [] });
     }
@@ -129,6 +131,9 @@ async function mockApi(context: BrowserContext, operator: boolean) {
 
     if (path === 'catalog/admin/genres/mappings/tmdb/35') {
       api.reviews.push(route.request().postDataJSON());
+
+      if (api.genreMapStatus !== 200)
+        return reply({ message: 'Mapping failed' }, api.genreMapStatus);
 
       return reply({ schemaVersion: 1, entriesStale: false });
     }
@@ -330,9 +335,28 @@ test('the genre picker starts at the current genre and maps a searched one', asy
   await expect(page.getByRole('option')).toHaveText(['Horror']);
   await picker.press('Enter');
   await expect(picker).toHaveValue('Horror');
+  await expect(page.getByRole('listbox', { name: 'Genre', includeHidden: true })).toHaveCount(0);
+
+  await expect(page.getByRole('button', { name: 'Verify', exact: true })).toHaveCount(0);
+  api.genreMapStatus = 409;
+  await map.click();
+  const error = page.getByRole('alert').filter({ hasText: 'Mapping failed' });
+  await expect(error).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(error).toHaveCount(0);
+  api.genreMapStatus = 200;
+  await expect(picker).toHaveValue('Comedy');
+  await expect(map).toBeDisabled();
+  await picker.fill('УЖАС');
+  await picker.press('Enter');
 
   await map.click();
-  await expect.poll(() => api.reviews).toEqual([{ action: 'map', genreKey: 'horror' }]);
+  await expect
+    .poll(() => api.reviews)
+    .toEqual([
+      { action: 'map', genreKey: 'horror' },
+      { action: 'map', genreKey: 'horror' },
+    ]);
 });
 
 test('genre status and refresh controls act independently', async ({ page, context }) => {
@@ -341,7 +365,7 @@ test('genre status and refresh controls act independently', async ({ page, conte
     {
       provider: 'tmdb',
       externalId: '35',
-      genreId: 'genre-comedy',
+      genreId: 'unlisted-genre',
       labels: { en: 'Comedy', ru: 'Комедия' },
       verified: true,
     },
@@ -355,8 +379,19 @@ test('genre status and refresh controls act independently', async ({ page, conte
   ];
   await page.goto('/admin/genres');
   const table = page.getByRole('table', { name: 'Genre mappings' });
+  await expect(table.getByRole('columnheader')).toHaveText([
+    'Provider',
+    'English',
+    'Russian',
+    'Mapped genre',
+    'Actions',
+  ]);
   const comedy = table.getByRole('row').filter({ hasText: 'Комедия' });
   const horror = table.getByRole('row').filter({ hasText: 'Ужасы' });
+  await expect(comedy.getByRole('cell', { name: 'tmdb' })).toHaveAccessibleDescription(
+    'External ID: 35',
+  );
+  await expect(comedy.getByRole('combobox', { name: 'Genre' })).toHaveValue('Comedy');
   await expect(comedy.getByRole('button', { name: 'Verified' })).toBeDisabled();
   await expect(horror.getByRole('button', { name: 'Verify' })).toBeEnabled();
   await page.getByRole('combobox', { name: 'Status', exact: true }).click();
@@ -365,10 +400,15 @@ test('genre status and refresh controls act independently', async ({ page, conte
   await expect(comedy).toBeVisible();
   await expect(page.getByRole('button', { name: 'Accept proposed' })).toHaveCount(0);
 
-  await page.getByRole('combobox', { name: 'Language' }).click();
+  await page.getByRole('combobox', { name: 'Refresh language' }).click();
   await page.getByRole('option', { name: 'RU', exact: true }).click();
   await page.getByRole('button', { name: 'Refresh', exact: true }).click();
-  await expect.poll(() => api.reviews).toEqual([{ provider: 'tmdb', locale: 'ru' }]);
+  await expect.poll(() => api.genreRefreshes).toEqual([{ provider: 'tmdb', locale: 'ru' }]);
+  const result = page.getByText(/Imported: 3/);
+  await expect(result).toBeVisible();
+  await page.getByRole('combobox', { name: 'Refresh language' }).click();
+  await page.getByRole('option', { name: 'EN', exact: true }).click();
+  await expect(result).toHaveCount(0);
   await expect(comedy).toBeVisible();
 });
 

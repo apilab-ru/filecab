@@ -126,7 +126,10 @@ export function createOperatorApi(ownerId: string) {
     refreshGenres: (provider: string, locale: Locale) =>
       send<GenreRefreshResponse>(ownerId, 'genres/refresh', 'POST', { provider, locale }),
     genreReview: (provider?: string) =>
-      send<GenreReviewResponse>(ownerId, `genres/review${search({ provider })}`),
+      send<GenreReviewResponse>(
+        ownerId,
+        `genres/review${search({ provider, includeVerified: true })}`,
+      ),
     resolveGenreConflict: (conflictId: string, body: GenreConflictResolveRequest) =>
       send<GenreMappingChangeResponse>(
         ownerId,

@@ -369,6 +369,25 @@ describe('import job runner', () => {
     });
   });
 
+  test('a shutdown during the job check lets no next record start', async () => {
+    let allowed: boolean | undefined;
+    let stopped: Promise<void> | undefined;
+    const runner: CatalogImportRunner = new CatalogImportRunner(database, [
+      sourceOf(async (job, _signal, active) => {
+        const check = active();
+        stopped = runner.onModuleDestroy();
+        allowed = await check;
+
+        return countToThree(job);
+      }),
+    ]);
+    await runner.start(PROVIDER);
+    await runner.tick();
+    await stopped;
+
+    expect(allowed).toBe(false);
+  });
+
   test('two instances start and run one job', async () => {
     let parallel = 0;
     let most = 0;

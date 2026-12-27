@@ -189,7 +189,9 @@ export class TmdbClient {
 
         return await this.request(request);
       } catch (error) {
-        if (attempt >= this.options.retries || !isTransient(error)) throw error;
+        const final = attempt >= this.options.retries || request.signal?.aborted;
+
+        if (final || !isTransient(error)) throw error;
 
         await sleep(Math.min(MAX_RETRY_WAIT_MS, 100 * 2 ** attempt));
       }

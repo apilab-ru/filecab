@@ -3,6 +3,12 @@
   justify-items: start;
   gap: 4px;
 
+  &__controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
   &__result {
     font-size: 14px;
   }
