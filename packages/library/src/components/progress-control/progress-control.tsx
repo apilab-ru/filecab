@@ -18,7 +18,8 @@ function progressAt(event: PointerEvent<HTMLElement>, total: number): number {
 
 /**
  * Shows episode progress with − and +, a number field, the total and a progress bar. A click on
- * the bar sets the progress to the episode at the click position.
+ * the bar sets the progress to the episode at the click position. Unknown progress shows an empty
+ * field without the bar, and + starts from the first episode.
  */
 export function ProgressControl({
   value,
@@ -33,17 +34,24 @@ export function ProgressControl({
 }: ProgressControlProps) {
   const { t } = useTranslation();
   const { locale } = useInterfacePreferences();
-  const [text, setText] = useState(String(value));
+  // Unknown progress keeps the field empty.
+  const current = value === null ? '' : String(value);
+  const [text, setText] = useState(current);
   // The episode under the pointer while the owner drags the bar. The value is reported on release.
   const [dragged, setDragged] = useState<number | null>(null);
   // The episode of the last drag, until the saved hint ends.
   const [released, setReleased] = useState<number | null>(null);
   const number = new Intl.NumberFormat(locale);
   const known = total !== null && total > 0;
-  const shown = dragged ?? value;
+  const shown = dragged ?? value ?? 0;
   const filled = known ? Math.min(100, (shown / total) * 100) : 0;
 
-  useEffect(() => setText(String(value)), [value]);
+  useEffect(() => setText(current), [current]);
+
+  // Unknown progress removes the bar, so a drag on it gets no release or cancel event.
+  useEffect(() => {
+    if (value === null) setDragged(null);
+  }, [value]);
 
   useEffect(() => {
     if (released === null) return;
@@ -58,7 +66,7 @@ export function ProgressControl({
 
   const report = (next: number) => {
     if (!Number.isSafeInteger(next) || next < 0) {
-      setText(String(value));
+      setText(current);
 
       return;
     }
@@ -74,8 +82,8 @@ export function ProgressControl({
             type="button"
             className="progress-control__step"
             aria-label={t('progressDecrease')}
-            disabled={disabled || value <= 0}
-            onClick={() => report(value - 1)}
+            disabled={disabled || value === null || value <= 0}
+            onClick={() => report((value ?? 0) - 1)}
           >
             <Icon name={IconName.Minus} />
           </Button>
@@ -111,13 +119,13 @@ export function ProgressControl({
             className="progress-control__step progress-control__step--add"
             aria-label={t('progressIncrease')}
             disabled={disabled}
-            onClick={() => report(value + 1)}
+            onClick={() => report((value ?? 0) + 1)}
           >
             <Icon name={IconName.Plus} />
           </Button>
         )}
       </div>
-      {!compact && (
+      {!compact && value !== null && (
         // − and + and the number field give the same control to keyboard and screen reader users.
         <div
           className="progress-control__track"

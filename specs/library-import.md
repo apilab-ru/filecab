@@ -62,6 +62,8 @@ and from [external list sync](user-list-sync-spec.md).
 A row without a status gets `complete` when it has a rating and `planned` when it does not.
 The preview shows that the import set the status.
 
+A row with an empty `progress` value gets progress 0. The import never writes [unknown progress](domain-contract.md#episode-progress), null. This is the current behavior.
+
 ### References
 
 A reference identifies the title in a provider. It is optional. It becomes a reference of the

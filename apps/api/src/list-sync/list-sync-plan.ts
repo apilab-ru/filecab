@@ -24,6 +24,14 @@ function exportableStatus(status: Status | null, statuses: Status[]): status is 
 }
 
 /**
+ * Tells whether an export writes the episode count. Unknown progress, null, writes nothing, so
+ * the remote value stays.
+ */
+function exportsProgress(entry: ListSyncValues, fields: ListSyncField[]): boolean {
+  return fields.includes(ListSyncField.Progress) && entry.progress !== null;
+}
+
+/**
  * Plans the export of one entry. Filecab values replace remote values. Remote values are
  * projections, so an equal projection is unchanged and never starts a write.
  */
@@ -43,7 +51,7 @@ export function planExport(
 
     if (fields.includes(ListSyncField.Rating)) values.rating = entry.rating;
 
-    if (fields.includes(ListSyncField.Progress)) values.progress = entry.progress;
+    if (exportsProgress(entry, fields)) values.progress = entry.progress;
 
     return { kind: 'create', values };
   }
@@ -55,7 +63,7 @@ export function planExport(
   if (fields.includes(ListSyncField.Rating) && entry.rating !== remote.rating)
     values.rating = entry.rating;
 
-  if (fields.includes(ListSyncField.Progress) && entry.progress !== remote.progress)
+  if (exportsProgress(entry, fields) && entry.progress !== remote.progress)
     values.progress = entry.progress;
 
   if (!Object.keys(values).length) return { kind: 'unchanged' };

@@ -26,6 +26,8 @@ export function ListSyncPreview({ preview, busy, onApply, onCancel }: ListSyncPr
     if (field === ListSyncField.Status)
       return current === null ? t('listSyncNoValue') : t(current as Status);
 
+    if (current === null) return t('listSyncUnknownValue');
+
     if (field === ListSyncField.Rating && current === 0) return t('listSyncNoValue');
 
     return String(current);

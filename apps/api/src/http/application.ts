@@ -6,13 +6,10 @@ import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { json, type Request, type Response, type NextFunction } from 'express';
-import {
-  AppModule,
-  type CatalogMatchOptions,
-  type CatalogModuleOptions,
-  type CatalogRefreshOptions,
-  type ListSyncOptions,
-} from '../app.module';
+import { AppModule, type CatalogModuleOptions } from '../app.module';
+import type { CatalogMatchOptions } from '../catalog-match/catalog-match-options';
+import type { CatalogRefreshOptions } from '../catalog-refresh/catalog-refresh-options';
+import type { ListSyncOptions } from '../list-sync/list-sync-options';
 import type { ApiEnvironment } from '../config/environment';
 import { COOKIE_NAMES } from '../auth/credentials';
 import type { GoogleIdentityProvider } from '../auth/google';

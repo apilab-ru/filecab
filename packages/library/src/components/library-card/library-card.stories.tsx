@@ -40,6 +40,10 @@ export const Unrated: Story = {
   },
 };
 
+export const UnknownProgress: Story = {
+  args: { entry: { ...ENTRY, progress: null }, edit: fn(), remove: fn() },
+};
+
 export const CatalogResult: Story = {
   args: {
     snapshot: SNAPSHOT,

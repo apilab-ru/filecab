@@ -16,13 +16,19 @@ import {
   type Provenance,
   genreLabelsFrom,
 } from '@filecab/contracts';
+import { Inject, Injectable } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { isUUID, validateSync } from 'class-validator';
 import { randomUUID } from 'node:crypto';
+import { AUTH_ENVIRONMENT } from '../auth/credentials';
+import { DATABASE_CLIENT } from '../database/database.token';
 import type { Prisma, PrismaClient } from '../generated/prisma/client';
 import type { ApiEnvironment } from '../config/environment';
 import { ApiException } from '../http/api-error';
 import { CatalogGenreProviderResponseDto } from './catalog-genre.dto';
+
+/** Injects the provider genre adapters. */
+export const CATALOG_GENRE_ADAPTERS = Symbol('CATALOG_GENRE_ADAPTERS');
 
 /** Supplies bounded, normalized provider genre data; provider payloads remain untrusted. */
 export interface CatalogGenreAdapter {
@@ -160,14 +166,15 @@ async function proposedGenre(
 }
 
 /** Validates, budgets, and persists provider genre refreshes and operator review data. */
+@Injectable()
 export class CatalogGenreService {
   private active = 0;
   private readonly waiters: Array<() => void> = [];
 
   constructor(
-    private readonly database: PrismaClient,
-    private readonly environment: ApiEnvironment['catalog'],
-    private readonly adapters: readonly CatalogGenreAdapter[] = [],
+    @Inject(DATABASE_CLIENT) private readonly database: PrismaClient,
+    @Inject(AUTH_ENVIRONMENT) private readonly environment: ApiEnvironment,
+    @Inject(CATALOG_GENRE_ADAPTERS) private readonly adapters: readonly CatalogGenreAdapter[],
   ) {}
 
   /** Returns stable internal genres without mutating provider mappings during GET. */
@@ -353,8 +360,8 @@ export class CatalogGenreService {
     try {
       return await this.database.$transaction(write, {
         isolationLevel: 'Serializable',
-        maxWait: this.environment.budgets.timeoutMs,
-        timeout: this.environment.budgets.timeoutMs * 4,
+        maxWait: this.environment.catalog.budgets.timeoutMs,
+        timeout: this.environment.catalog.budgets.timeoutMs * 4,
       });
     } catch (error) {
       if (!isGenreRace(error) || attempt >= 2) throw error;
@@ -387,13 +394,16 @@ export class CatalogGenreService {
 
   /** Enforces a bounded concurrent refresh queue per API instance. */
   private async acquire(): Promise<() => void> {
-    const maxQueued = this.environment.budgets.concurrency * 4;
+    const maxQueued = this.environment.catalog.budgets.concurrency * 4;
     let queued = false;
 
-    if (this.active >= this.environment.budgets.concurrency && this.waiters.length >= maxQueued)
+    if (
+      this.active >= this.environment.catalog.budgets.concurrency &&
+      this.waiters.length >= maxQueued
+    )
       throw new ApiException(429, ApiErrorCode.RateLimited, 'Genre refresh capacity is full', true);
 
-    if (this.active >= this.environment.budgets.concurrency) {
+    if (this.active >= this.environment.catalog.budgets.concurrency) {
       queued = true;
       await new Promise<void>((resolve) => this.waiters.push(resolve));
     }
@@ -417,13 +427,17 @@ export class CatalogGenreService {
   private async fetchWithBudget(adapter: CatalogGenreAdapter, locale: Locale): Promise<unknown> {
     let lastError: unknown;
 
-    for (let attempt = 0; attempt <= this.environment.budgets.retries; attempt += 1) {
+    for (let attempt = 0; attempt <= this.environment.catalog.budgets.retries; attempt += 1) {
       const controller = new AbortController();
       let timeout: ReturnType<typeof setTimeout> | undefined;
 
       try {
         return await Promise.race([
-          adapter.fetchGenres(locale, controller.signal, this.environment.budgets.maxResponseBytes),
+          adapter.fetchGenres(
+            locale,
+            controller.signal,
+            this.environment.catalog.budgets.maxResponseBytes,
+          ),
           new Promise<never>((_resolve, reject) => {
             timeout = setTimeout(() => {
               controller.abort();
@@ -435,7 +449,7 @@ export class CatalogGenreService {
                   true,
                 ),
               );
-            }, this.environment.budgets.timeoutMs);
+            }, this.environment.catalog.budgets.timeoutMs);
           }),
         ]);
       } catch (error) {
@@ -444,7 +458,7 @@ export class CatalogGenreService {
         const transient =
           failure.status === undefined || [429, 502, 503, 504].includes(failure.status);
 
-        if (!transient || attempt >= this.environment.budgets.retries) break;
+        if (!transient || attempt >= this.environment.catalog.budgets.retries) break;
 
         const retryAfter = failure.retryAfterSeconds;
 
@@ -452,7 +466,7 @@ export class CatalogGenreService {
           if (
             !Number.isSafeInteger(retryAfter) ||
             retryAfter < 0 ||
-            retryAfter > this.environment.budgets.maxRetryAfterSeconds
+            retryAfter > this.environment.catalog.budgets.maxRetryAfterSeconds
           )
             throw new ApiException(
               429,
@@ -515,7 +529,7 @@ export class CatalogGenreService {
 
     if (
       serialized === undefined ||
-      Buffer.byteLength(serialized, 'utf8') > this.environment.budgets.maxResponseBytes
+      Buffer.byteLength(serialized, 'utf8') > this.environment.catalog.budgets.maxResponseBytes
     )
       throw new ApiException(
         502,
@@ -533,7 +547,7 @@ export class CatalogGenreService {
     const response = plainToInstance(CatalogGenreProviderResponseDto, raw);
     const errors = validateSync(response, { whitelist: true, forbidNonWhitelisted: true });
 
-    if (errors.length || response.genres.length > this.environment.budgets.maxGenres)
+    if (errors.length || response.genres.length > this.environment.catalog.budgets.maxGenres)
       throw new ApiException(
         502,
         ApiErrorCode.InvalidResponse,
@@ -693,8 +707,8 @@ export class CatalogGenreService {
         },
         {
           isolationLevel: 'Serializable',
-          maxWait: this.environment.budgets.timeoutMs,
-          timeout: this.environment.budgets.timeoutMs * 4,
+          maxWait: this.environment.catalog.budgets.timeoutMs,
+          timeout: this.environment.catalog.budgets.timeoutMs * 4,
         },
       );
     } catch (error) {

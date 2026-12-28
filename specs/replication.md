@@ -51,6 +51,8 @@ compact server document. The client gets the snapshot with the next pull.
 Accepted changes keep the creation time and get a server modification time and version.
 `deleted` is the transport deletion field.
 
+Pull and push keep `progress: null` without change. A push row with null progress is valid. See [Episode progress](domain-contract.md#episode-progress).
+
 ## Change tracking
 
 CRUD, replication, imports, merges, deletes and restores use the same mutation service.
@@ -87,4 +89,4 @@ Never adopt a previously bound website library as guest data.
 ## Verification
 
 Test commit-safe checkpoints, batch retries, rejected-intent recovery, account switching
-and history reset.
+and history reset. Test that an entry with null progress keeps null through push and pull, and that 0 stays 0.

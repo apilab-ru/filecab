@@ -111,7 +111,8 @@ export interface Entry {
   userTitle: string;
   status: Status | null;
   rating: number;
-  progress: number;
+  /** The count of watched episodes. Null means unknown progress and differs from 0. */
+  progress: number | null;
   comment: string;
   sources: Source[];
   snapshot: Snapshot;
@@ -139,7 +140,8 @@ export interface EntryPatch {
   userTitle?: string;
   status?: Status | null;
   rating?: number;
-  progress?: number;
+  /** Null sets unknown progress. */
+  progress?: number | null;
   comment?: string;
   /**
    * The viewing link, at most one. A create can set it. An update can only remove it, with `[]`,

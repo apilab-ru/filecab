@@ -480,7 +480,7 @@ export function previewEntryPatch(entry: Entry, input: EntryPatch): Entry {
     userTitle: patch.userTitle ?? entry.userTitle,
     status: patch.status === undefined ? entry.status : patch.status,
     rating: patch.rating ?? entry.rating,
-    progress: patch.progress ?? entry.progress,
+    progress: patch.progress === undefined ? entry.progress : patch.progress,
     comment: patch.comment ?? entry.comment,
     sources:
       sourceUrls === undefined

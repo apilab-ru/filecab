@@ -46,7 +46,7 @@
   "required": ["entryId", "entry", "localRevision", "localUpdatedAt", "undoBefore", "undoUntil"],
   "additionalProperties": false,
   "title": "Local library entry",
-  "version": 5,
+  "version": 6,
   "primaryKey": "entryId",
   "definitions": {
     "entry": {
@@ -100,9 +100,10 @@
           "maximum": 10
         },
         "progress": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991
+          "anyOf": [
+            { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            { "type": "null" }
+          ]
         },
         "comment": {
           "type": "string",

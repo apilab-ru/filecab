@@ -12,7 +12,8 @@ import type { Status } from './status';
 export interface ListSyncValues {
   status: Status | null;
   rating: number;
-  progress: number;
+  /** Null means unknown Filecab progress. A remote list always has a number. */
+  progress: number | null;
 }
 
 /** Reports the progress of a running list job. */

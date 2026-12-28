@@ -110,8 +110,7 @@ async function run({ jobProvider, enabled, references = [], stored = {} }: Fixtu
     database as unknown as PrismaClient,
     catalog as unknown as CatalogSearchService,
     { associate } as unknown as LibraryMutationService,
-    null,
-    () => 0,
+    { pollMs: null, pace: () => 0 },
   );
   await runner.drain();
 

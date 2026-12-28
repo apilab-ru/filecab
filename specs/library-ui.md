@@ -195,6 +195,8 @@ The popup cards, the library and catalog cards and the editor use one progress c
 - On a card, a drag saves only the released value.
 - During a drag, show "Episode N of M" above the bar at the pointer. On a mobile card, after the save, show "· saved" after it for a short time.
 - The number field accepts digits only. A blank or invalid value returns the current value.
+- For [unknown progress](domain-contract.md#episode-progress), `progress: null`, show an empty number field and the episode total. Do not show the progress bar. + sets the progress to 1. − is disabled. A blank value keeps null. The control never writes null.
+- A read-only card with unknown progress shows no progress text. Assumption: the plan does not define this text.
 - On a card, each change saves at once with the current entry version. In the editor, each change updates the draft, and Save persists it.
 - A list row shows only the number field and the total.
 

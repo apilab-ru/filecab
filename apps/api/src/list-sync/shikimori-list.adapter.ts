@@ -201,7 +201,8 @@ function writeFields(values: Partial<ListSyncValues>): Record<string, string | n
 
   if (values.rating !== undefined) fields.score = remoteScore(values.rating);
 
-  if (values.progress !== undefined) fields.episodes = remoteEpisodes(values.progress);
+  if (values.progress !== undefined && values.progress !== null)
+    fields.episodes = remoteEpisodes(values.progress);
 
   return fields;
 }

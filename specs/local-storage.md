@@ -130,9 +130,9 @@ Use expected revisions for settings writes.
 
 | Collection             | First public version | Current version |
 | ---------------------- | -------------------- | --------------- |
-| Entries                | 3                    | 5               |
-| Synchronization issues | 4                    | 6               |
-| Merge journals         | 5                    | 7               |
+| Entries                | 3                    | 6               |
+| Synchronization issues | 4                    | 7               |
+| Merge journals         | 5                    | 8               |
 | Binding                | 1                    | 2               |
 | Settings               | 0                    | 0               |
 
@@ -140,6 +140,9 @@ Use expected revisions for settings writes.
 - The entry migration from version 4 to version 5 adds the snapshot field `posterUrlRu`. When `posterUrl` is not on the TMDB image origin, copy it into `posterUrlRu`. Otherwise set `posterUrlRu` to null. The next pull brings the server value. See [Posters](domain-contract.md#posters).
 - Sync issues and merge journals contain the same snapshot. Apply the same rule in the sync issue migration from version 5 to version 6 and in the merge journal migration from version 6 to version 7.
 - These migrations also add `descriptionSources` with the value null. Assumption: the design plan does not name this field in the migrations.
+- The entry migration from version 5 to version 6 permits null `progress`. See [Episode progress](domain-contract.md#episode-progress). The field stays required. The migration keeps each stored value without change. It never writes null.
+- Sync issues and merge journals contain entries, so they also permit null `progress`. Apply the same rule in the sync issue migration from version 6 to version 7 and in the merge journal migration from version 7 to version 8. Assumption: the plan names only the entry schema.
+- The backup schema permits null `progress`. The field stays required.
 - The binding migration from version 1 to version 2 adds `email` with the value null.
 - The migration deletes a document of a development version. RxDB needs a strategy for each version, so each development version has a strategy that deletes the document. Do not validate these documents.
 - Validate storage writes with build-time AJV standalone validators that work under the extension CSP. Bundle a validator for the current version and for each supported old version, because migration validates old documents.
@@ -283,3 +286,4 @@ guard. The guard checks only the code. It does not claim that the complete error
 Test popup and full-page concurrency in unpacked Chromium and concurrency of two website tabs. Test canceled and failed sign-out, blocked deletion, restart during deletion and a suspended tab that misses the event.
 Test session expiry, same-owner recovery and a switch with pending edits. Test memory storage without Web Locks and guest login without data loss. Test restart durability, worker
 suspension, account isolation, stale edits, no-ops and clearing, Undo expiry and recovery.
+Test that null progress stays null through the migration, pull, push, backup export and restore, and that 0 stays 0.

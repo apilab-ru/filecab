@@ -59,6 +59,17 @@ describe('backup export and comparison', () => {
     });
   });
 
+  it('keeps unknown progress, null, apart from 0', () => {
+    const unknown = { ...entry('a', 'A'), progress: null };
+    const backup = toBackup([unknown]);
+
+    expect(backup.entries[0]!.progress).toBeNull();
+    expect(compareBackup([entry('a', 'A')], backup)).toEqual(
+      expect.objectContaining({ updated: 1, unchanged: 0 }),
+    );
+    expect(compareBackup([unknown], backup)).toEqual(expect.objectContaining({ unchanged: 1 }));
+  });
+
   it('ignores key order in a parsed file', () => {
     const [exported] = toBackup([entry('a', 'A')]).entries;
     const reordered = Object.fromEntries(Object.entries(exported!).reverse()) as typeof exported;

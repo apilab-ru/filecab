@@ -65,6 +65,12 @@ describe('CSV format', () => {
     ]);
   });
 
+  test('gives progress 0, never unknown progress, to an empty cell', () => {
+    expect(
+      rows('category,title,progress\nanime,A,\nanime,B,0\n').map((row) => row.progress),
+    ).toEqual([0, 0]);
+  });
+
   test('keeps quoted separators, quotes and line breaks, and counts physical lines', () => {
     const parsed = rows(
       'category,title,comment\r\nfilms,"Up, Down","He said ""hi""\nand left"\r\ntv,Next,\r\n',

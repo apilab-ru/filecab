@@ -148,9 +148,8 @@ function runner(catalog: CatalogSearchService): CatalogRefreshRunner {
     auth.database,
     catalog,
     app.get(LibraryMutationService),
-    60 * 60 * 1000,
-    null,
-    () => 0,
+    { ...environment, catalog: { ...environment.catalog, refreshIntervalSeconds: 60 * 60 } },
+    { pollMs: null, pace: () => 0 },
   );
 }
 

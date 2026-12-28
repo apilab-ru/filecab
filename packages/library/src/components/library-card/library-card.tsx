@@ -157,7 +157,7 @@ export function LibraryCard({
           </Button>
         )}
         {metadata.length > 0 && <span className="library-card__year">{metadata.join(' · ')}</span>}
-        {entry && progress && readOnly && (
+        {entry && progress && readOnly && entry.progress !== null && (
           <span className="library-card__progress-text">
             {t('Progress')}: {entry.progress}
             {total ? ` / ${total}` : ''}

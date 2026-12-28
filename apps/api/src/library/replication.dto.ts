@@ -57,11 +57,18 @@ export class ReplicationEntryDto {
   @IsIn([...Object.values(Status), null])
   status!: Status | null;
   @ApiProperty({ type: Number, minimum: 0, maximum: 10 }) @IsInt() @Min(0) @Max(10) rating!: number;
-  @ApiProperty({ type: Number, minimum: 0, maximum: Number.MAX_SAFE_INTEGER })
+  @ApiProperty({
+    type: Number,
+    minimum: 0,
+    maximum: Number.MAX_SAFE_INTEGER,
+    nullable: true,
+    description: 'Null means unknown progress.',
+  })
+  @ValidateIf((_, value) => value !== null)
   @IsInt()
   @Min(0)
   @Max(Number.MAX_SAFE_INTEGER)
-  progress!: number;
+  progress!: number | null;
   @ApiProperty({ type: String, maxLength: 100000 }) @IsString() @MaxLength(100000) comment!: string;
   @ApiProperty({ type: [ReplicationSourceDto], maxItems: 100 })
   @IsArray()

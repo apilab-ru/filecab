@@ -68,8 +68,11 @@ the current link, be empty, or set a new link. Only the popup Page tab sends a n
 | `status: null`   | Clear the status          |
 | `rating: 0`      | Clear the personal rating |
 | `progress: 0`    | Reset progress            |
+| `progress: null` | Set unknown progress      |
 | `comment: ""`    | Empty note                |
 | `sourceUrls: []` | Remove the viewing link   |
+
+The server accepts `progress: null`. No client sends it in this release. See [Episode progress](#episode-progress).
 
 Null never clears a required category, title, identity or version. A PATCH cannot change
 server timestamps, ownership or catalog provenance. Snapshot refresh is a separate
@@ -81,6 +84,22 @@ catalog operation.
 - Setting a catalog association requires resolution and duplicate and category checks.
 - Removing a catalog association keeps the snapshot, UUID and user fields. The entry then needs a valid manual title.
 - A metadata refresh is not a user edit. It keeps user fields, known metadata and other translations.
+
+## Episode progress
+
+`progress` is the count of watched episodes of an entry: `progress: number | null`.
+
+| Value             | Meaning                                  |
+| ----------------- | ---------------------------------------- |
+| Integer 0 or more | The owner watched this count of episodes |
+| `0`               | The owner watched no episodes            |
+| `null`            | The count of watched episodes is unknown |
+
+- Null and 0 are different values. Never change null to 0 or 0 to null.
+- The field is always present. A missing `progress` field is not valid. Do not use `undefined`, because JSON drops an undefined field.
+- The server and every client read, store, replicate, back up, restore and import null without change.
+- In this release, no client action writes null. A later feature writes it. Release the null support first, so that an installed extension does not reject a pulled entry with null progress.
+- A merge and a conflict comparison treat null as a separate value. Null differs from every number.
 
 ## Matching
 
@@ -102,6 +121,7 @@ and different IDs contradict each other.
 A backup is `{ schemaVersion: 1, entries: [...] }`. Each entry keeps its UUID, optional
 catalog ID, category, user fields, ordered sources, metadata with provenance and valid
 creation and modification timestamps. A null `catalogId` identifies a manual entry.
+A backup entry always has `progress`. Its value is an integer 0 or more or null. See [Episode progress](#episode-progress).
 
 Exclude per-entry `schemaVersion`, `serverVersion`, deletion state, account data,
 settings and credentials. Reject missing or invalid timestamps, unknown fields and old

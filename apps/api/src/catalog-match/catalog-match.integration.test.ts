@@ -184,13 +184,10 @@ function stubCatalog(
 
 /** Creates a runner with the stub catalog and no pause between requests. */
 function runner(catalog: CatalogSearchService): CatalogMatchRunner {
-  return new CatalogMatchRunner(
-    auth.database,
-    catalog,
-    app.get(LibraryMutationService),
-    null,
-    () => 0,
-  );
+  return new CatalogMatchRunner(auth.database, catalog, app.get(LibraryMutationService), {
+    pollMs: null,
+    pace: () => 0,
+  });
 }
 
 /** Reads the latest job of each provider of an account. */

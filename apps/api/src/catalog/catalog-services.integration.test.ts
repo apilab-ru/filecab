@@ -461,7 +461,7 @@ function fixtureGenreProvider(): FixtureGenreProvider {
     namespace,
     adapter,
     fetchGenres,
-    service: new CatalogGenreService(database, environment.catalog, [adapter]),
+    service: new CatalogGenreService(database, environment, [adapter]),
   };
 }
 

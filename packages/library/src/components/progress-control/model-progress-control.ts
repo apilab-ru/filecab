@@ -9,7 +9,8 @@ export const SAVED_HINT_MS = 1500;
 
 /** Edits episode progress with steps, a number field and a draggable progress bar. */
 export interface ProgressControlProps {
-  value: number;
+  /** The watched episodes, or null when the count is unknown. The control never reports null. */
+  value: number | null;
   /** The episode total. Without it, the bar is empty and cannot set a value. */
   total: number | null;
   disabled?: boolean;
