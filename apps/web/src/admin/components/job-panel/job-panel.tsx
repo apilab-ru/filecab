@@ -1,5 +1,5 @@
 import { useTranslation } from '@filecab/library';
-import { ADMIN_JOBS } from '../../models/admin-job';
+import { ADMIN_JOBS, type AdminJobDefinition } from '../../models/admin-job';
 import { useJobStatus } from '../../use-admin';
 import { AdminError } from '../admin-error/admin-error';
 import { JobActions } from '../job-actions/job-actions';
@@ -10,9 +10,10 @@ import type { JobPanelProps } from './model-job-panel';
 export function JobPanel({ target, controls = false }: JobPanelProps) {
   const { t } = useTranslation();
   const status = useJobStatus(target);
+  const { title, oneTime }: AdminJobDefinition = ADMIN_JOBS[target];
 
   return (
-    <JobCard title={t(ADMIN_JOBS[target].title)} status={status.data} now={status.dataUpdatedAt}>
+    <JobCard title={t(title)} status={status.data} now={status.dataUpdatedAt} oneTime={oneTime}>
       {status.isPending && <p className="job-card__empty">{t('adminLoading')}</p>}
       {status.isError && <AdminError error={status.error} onRetry={() => void status.refetch()} />}
       {controls && <JobActions target={target} status={status.data} />}

@@ -1,4 +1,4 @@
-import type { ProviderReference, Snapshot } from '@filecab/contracts';
+import type { ProviderReference, ReleaseState, Snapshot } from '@filecab/contracts';
 
 /** Describes the stored item of a merge beyond its snapshot. */
 export interface CatalogMergeContext {
@@ -6,6 +6,18 @@ export interface CatalogMergeContext {
   fetchedAt: Date | null;
   /** References that another item owns. The item does not get them. See `primarySource`. */
   foreignReferences: ProviderReference[];
+}
+
+/**
+ * Quick marking fields of a catalog item. An absent value keeps the stored value.
+ * See specs/quick-marking.md#catalog-fields.
+ */
+export interface CatalogFeatureFields {
+  tmdbVotes?: number;
+  releaseState?: ReleaseState;
+  franchise?: string;
+  productionCountries?: string[];
+  releaseDate?: Date;
 }
 
 /** Adjusts how one provider record joins its catalog item. */
@@ -31,6 +43,8 @@ export interface CatalogObserveOptions {
   keepNames?: boolean;
   /** TMDB popularity. Absent keeps the stored value. */
   popularity?: number | null;
+  /** Feature fields of the record. */
+  features?: CatalogFeatureFields;
   /** Time of a successful TMDB detail read. It also clears `upstreamMissing`. */
   fetchedAt?: Date;
 }

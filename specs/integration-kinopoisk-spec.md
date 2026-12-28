@@ -172,7 +172,7 @@ Day budget:
 | `KINOPOISK_DAILY_REQUESTS` | Default 200, the demo plan. A paid plan changes only this value.                                                  |
 | Reset                      | `resetAt` from `GET /v1.5/token`, 21:00 UTC (00:00 Moscow time)                                                   |
 | Poster share               | `KINOPOISK_POSTER_SHARE`. See [Poster worker](catalog-posters.md#poster-worker). The poster worker uses it first. |
-| Vote pass share            | The rest of the poster share after the poster worker. See [Vote counts](quick-marking.md#vote-counts).            |
+| Vote pass share            | 10% of the poster share. The poster worker uses the other 90%. See [Vote counts](quick-marking.md#vote-counts).   |
 
 - Before the first poster batch of the day, read `GET /v1.5/token`. It returns `requestsLimit`, `requestsRemaining` and `resetAt`. Then count each request.
 - Search and detail requests count against the same day budget.

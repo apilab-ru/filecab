@@ -48,6 +48,22 @@ export interface TmdbDiscoverRow {
   id: string;
   popularity: number;
   year: number;
+  /** The `vote_count`, when the row has one. */
+  tmdbVotes?: number | null;
+  /** The release or first air date, `YYYY-MM-DD`, when the row has a valid one. */
+  releaseDate?: string | null;
+}
+
+/** Selects one discover page of titles with a number of votes, most votes first. */
+export interface TmdbVotesQuery {
+  kind: TmdbKind;
+  /** The first day, `YYYY-MM-DD`. Absent: no lower limit. */
+  from?: string;
+  /** The last day, `YYYY-MM-DD`. */
+  to: string;
+  minVotes: number;
+  originalLanguage?: string;
+  page: number;
 }
 
 /** A discover page, most popular titles first. */

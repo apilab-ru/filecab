@@ -7,6 +7,7 @@ import {
   IsISO8601,
   IsOptional,
   IsString,
+  Max,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -33,18 +34,26 @@ export class KinopoiskPosterImageDto {
   @IsOptional() @IsString() url?: string | null;
 }
 
+/** The vote counts of a lookup result. Only the Kinopoisk count is used. */
+export class KinopoiskPosterVotesDto {
+  @IsInt() @Min(0) @Max(2_147_483_647) kp!: number;
+}
+
 /** One result of a poster lookup. */
 export class KinopoiskPosterDto {
   @IsString() type!: string;
   @IsOptional() @IsBoolean() isSeries?: boolean | null;
+  /** Validated on its own, so that bad counts keep the poster of the result. */
+  @IsOptional() votes?: unknown;
 
   @IsDefined()
   @ValidateNested()
   @Type(() => KinopoiskPosterIdsDto)
   externalId!: KinopoiskPosterIdsDto;
 
-  @IsDefined()
+  /** Optional, so that a result without a poster still gives its vote count. */
+  @IsOptional()
   @ValidateNested()
   @Type(() => KinopoiskPosterImageDto)
-  poster!: KinopoiskPosterImageDto;
+  poster?: KinopoiskPosterImageDto | null;
 }

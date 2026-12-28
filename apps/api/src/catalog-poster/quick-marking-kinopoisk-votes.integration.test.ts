@@ -1,0 +1,274 @@
+import { randomUUID } from 'node:crypto';
+import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from 'vitest';
+import {
+  Category,
+  emptySnapshot,
+  Granularity,
+  QuickMarkingJobKind,
+  QuickMarkingJobState,
+} from '@filecab/contracts';
+import { KinopoiskDayBudget } from '../catalog/kinopoisk-day-budget';
+import { validateEnvironment } from '../config/environment';
+import { createDatabaseClient } from '../database/client';
+import type { PrismaClient } from '../generated/prisma/client';
+import type { QuickMarkingJobDispatcher } from '../mark-queue/quick-marking-job-dispatcher';
+import { QuickMarkingJobStore } from '../mark-queue/quick-marking-job-store';
+import {
+  QuickMarkingSchedulePeriod,
+  QuickMarkingScheduler,
+} from '../mark-queue/quick-marking-scheduler';
+import { startPause } from './poster-pause';
+import { QuickMarkingKinopoiskVoteRunner } from './quick-marking-kinopoisk-runner';
+
+const HOST = 'https://avatars.mds.yandex.net/get-kinopoisk-image';
+
+const JOB = QuickMarkingJobKind.KinopoiskVotes;
+
+let database: PrismaClient;
+let store: QuickMarkingJobStore;
+let catalogIds: string[];
+let buildId: string;
+
+/** The TMDB IDs of each lookup. */
+let lookups: string[][];
+
+/** The token status of the fake provider. */
+let remaining: number;
+
+/** Replaces Kinopoisk. Each requested title except 902 has votes of 10 times its ID. 906 has no result. */
+const fakeFetch: typeof fetch = async (input) => {
+  const url = new URL(String(input));
+
+  if (url.pathname === '/v1.5/token')
+    return Response.json({
+      requestsLimit: 200,
+      requestsRemaining: remaining,
+      resetAt: new Date(Date.now() + 5 * 60 * 60 * 1000).toISOString(),
+    });
+
+  // A vote read also takes records without a poster.
+  if (url.searchParams.has('notNullFields')) return new Response(null, { status: 400 });
+
+  const ids = url.searchParams.getAll('externalId.tmdb');
+  lookups.push(ids);
+
+  return Response.json({
+    docs: ids
+      .map(Number)
+      .filter((tmdb) => tmdb !== 906)
+      .map((tmdb) => ({
+        type: url.searchParams.getAll('type').includes('movie') ? 'movie' : 'tv-series',
+        externalId: { tmdb },
+        poster: { url: `${HOST}/${tmdb}/orig` },
+        votes: tmdb === 902 ? {} : { kp: tmdb * 10 },
+      })),
+  });
+};
+
+/** Stores a film with a Kinopoisk poster. `ageDays` gives an earlier vote read. */
+async function film(
+  tmdb: number,
+  tmdbVotes: number,
+  ageDays?: number,
+  poster = `${HOST}/${tmdb}/orig`,
+): Promise<string> {
+  const id = randomUUID();
+  catalogIds.push(id);
+  await database.catalogItem.create({
+    data: {
+      id,
+      category: Category.Films,
+      granularity: Granularity.Film,
+      tmdbVotes,
+      kinopoiskVotes: 5,
+      kinopoiskVotesAt:
+        ageDays === undefined ? null : new Date(Date.now() - ageDays * 24 * 60 * 60 * 1000),
+      snapshot: { ...emptySnapshot(), posterUrlRu: poster } as object,
+      references: { create: { source: 'tmdb', externalId: `movie/${tmdb}` } },
+    },
+  });
+
+  return id;
+}
+
+/** Puts a title into the current quick marking queue. */
+async function queue(catalogId: string, rank: number): Promise<void> {
+  await database.markQueueItem.create({
+    data: {
+      buildId,
+      category: Category.Films,
+      rank,
+      subjectKind: 'title',
+      subjectId: catalogId,
+      catalogId,
+      viewers: 1,
+    },
+  });
+}
+
+/** Starts a job and runs it one time, as the dispatcher does. */
+async function runPass(): Promise<void> {
+  await store.create(JOB);
+  const claimed = await store.claim(JOB);
+  const environment = validateEnvironment({
+    ...process.env,
+    NODE_ENV: 'test',
+    WEBSITE_ORIGINS: 'http://127.0.0.1:5173',
+    EXTENSION_ORIGINS: `chrome-extension://${'a'.repeat(32)}`,
+    GOOGLE_ENABLED: 'false',
+    SESSION_SECRET: Buffer.alloc(32, 45).toString('base64'),
+    KINOPOISK_ENABLED: 'true',
+    KINOPOISK_API_KEY: 'fixture-key',
+    CATALOG_SCHEDULE_ENABLED: 'false',
+  });
+  const scheduler = new QuickMarkingScheduler(
+    database,
+    store,
+    {} as QuickMarkingJobDispatcher,
+    { job: JOB, period: QuickMarkingSchedulePeriod.Day, hourUtc: 0, minuteUtc: 0, enabled: false },
+    false,
+  );
+  const runner = new QuickMarkingKinopoiskVoteRunner(store, database, environment, scheduler, {
+    fetch: fakeFetch,
+    paceMs: 0,
+  });
+
+  await runner.run(claimed!.job.id, new AbortController().signal);
+}
+
+/** Reads the stored vote counts of the test films. */
+async function votes(ids: string[]): Promise<Array<number | null>> {
+  const items = await database.catalogItem.findMany({ where: { id: { in: ids } } });
+
+  return ids.map((id) => items.find((item) => item.id === id)!.kinopoiskVotes);
+}
+
+beforeAll(() => {
+  database = createDatabaseClient(process.env.DATABASE_URL!);
+  store = new QuickMarkingJobStore(database);
+});
+
+beforeEach(async () => {
+  catalogIds = [];
+  lookups = [];
+  remaining = 200;
+  buildId = randomUUID();
+  await database.quickMarkingJob.deleteMany();
+  await database.kinopoiskDayBudget.deleteMany();
+  await database.providerPause.deleteMany({ where: { provider: 'catalog-poster-lookup' } });
+  await database.quickMarkingJob.create({
+    data: {
+      id: buildId,
+      job: QuickMarkingJobKind.QueueBuild,
+      state: QuickMarkingJobState.Succeeded,
+    },
+  });
+});
+
+afterEach(async () => {
+  await database.markQueueItem.deleteMany({ where: { buildId } });
+  await database.catalogItem.deleteMany({ where: { id: { in: catalogIds } } });
+  await database.quickMarkingJob.deleteMany();
+  await database.kinopoiskDayBudget.deleteMany();
+});
+
+afterAll(async () => {
+  await database.$disconnect();
+});
+
+test('a pass reads new titles by TMDB votes and old reads of queue titles only', async () => {
+  const low = await film(901, 1);
+  const top = await film(902, 100);
+  const oldQueued = await film(903, 50, 91);
+  const freshQueued = await film(904, 40, 89);
+  const oldUnqueued = await film(905, 30, 91);
+  await queue(oldQueued, 1);
+  await queue(freshQueued, 2);
+
+  await runPass();
+
+  const own = lookups.flat().filter((id) => Number(id) > 900 && Number(id) < 906);
+  expect(own).toEqual(['902', '903', '901']);
+  expect(await votes([low, top, oldQueued, freshQueued, oldUnqueued])).toEqual([
+    9010, 5, 9030, 5, 5,
+  ]);
+  const [budget] = await database.kinopoiskDayBudget.findMany();
+  expect(budget).toMatchObject({ voteRequests: 1, posterRequests: 1, requestsUsed: 1 });
+});
+
+test('a title without a result stays unread and is asked for one time a run', async () => {
+  const id = await film(906, 1);
+
+  await runPass();
+
+  expect(lookups.flat().filter((tmdb) => tmdb === '906')).toHaveLength(1);
+  const item = await database.catalogItem.findUniqueOrThrow({ where: { id } });
+  expect(item.kinopoiskVotesAt).toBeNull();
+});
+
+test('a lookup pause of the poster worker is a provider pause of the dispatcher', async () => {
+  await film(901, 1);
+  await startPause(database, 'catalog-poster-lookup', 600_000);
+
+  await expect(runPass()).rejects.toMatchObject({ code: 'RATE_LIMITED' });
+  expect(lookups).toEqual([]);
+});
+
+/** Stores a token read with the used requests of the poster worker and the vote pass. */
+async function usedBudget(workerRequests: number, voteRequests: number) {
+  const budget = new KinopoiskDayBudget(database, 200);
+  await budget.saveToken({
+    requestsLimit: 200,
+    requestsRemaining: 200,
+    resetAt: new Date(Date.now() + 5 * 60 * 60 * 1000).toISOString(),
+  });
+  await database.kinopoiskDayBudget.updateMany({
+    data: { posterRequests: workerRequests + voteRequests, voteRequests },
+  });
+
+  return budget;
+}
+
+// The poster share is 100 of 200 requests: 90 for the poster worker and 10 for the vote pass.
+test('the vote pass keeps its part when the poster worker used its own', async () => {
+  await film(901, 1);
+  const budget = await usedBudget(90, 0);
+
+  expect(await budget.reservePosterRequest(50)).toBe(false);
+
+  await runPass();
+
+  expect(lookups).toHaveLength(1);
+  expect(await budget.voteRequestsToday()).toBe(1);
+});
+
+test('a spent vote part makes the job wait, and the poster worker goes on', async () => {
+  await film(901, 1);
+  const budget = await usedBudget(0, 10);
+
+  await runPass();
+
+  expect(lookups).toEqual([]);
+  expect(await store.latest(JOB)).toMatchObject({ state: 'queued', pauses: 0 });
+  expect(await budget.reservePosterRequest(50)).toBe(true);
+});
+
+test('the reread takes queue titles with any poster, the first read only Kinopoisk ones', async () => {
+  const other = 'https://image.tmdb.org/t/p/w342/a.jpg';
+  const old = await film(907, 2, 91, other);
+  const unread = await film(908, 1, undefined, other);
+  await queue(old, 1);
+  await queue(unread, 2);
+
+  await runPass();
+
+  expect(await votes([old, unread])).toEqual([9070, 5]);
+});
+
+test('a small poster share still gives the vote pass one request', async () => {
+  const budget = await usedBudget(0, 0);
+
+  expect(budget.hasVotePart(0)).toBe(false);
+  expect(await budget.reserveVoteRequest(1)).toBe(true);
+  expect(await budget.reserveVoteRequest(1)).toBe(false);
+});

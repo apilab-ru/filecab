@@ -7,6 +7,7 @@ import { isDayLimitBody, type KinopoiskTokenStatus } from '../catalog/kinopoisk-
 import {
   KinopoiskPosterDto,
   KinopoiskPosterResponseDto,
+  KinopoiskPosterVotesDto,
   KinopoiskTokenDto,
 } from './worker-kinopoisk.dto';
 
@@ -29,7 +30,7 @@ const TYPES: Readonly<Record<Category.Films | Category.Tv, readonly string[]>> =
 /** The Kinopoisk type of anime films and anime series. */
 const ANIME_TYPE = 'anime';
 
-const SELECT_FIELDS = ['id', 'externalId', 'poster', 'type', 'isSeries'];
+const SELECT_FIELDS = ['id', 'externalId', 'poster', 'type', 'isSeries', 'votes'];
 
 /** The result of one lookup. */
 export interface PosterLookup {
@@ -37,6 +38,10 @@ export interface PosterLookup {
   links: Map<number, string>;
   /** The TMDB IDs that Kinopoisk lists as anime. */
   animeIds: Set<number>;
+  /** The `votes.kp` counts by TMDB ID, only for results with a count. */
+  votes: Map<number, number>;
+  /** The TMDB IDs with a result of the category, so their vote count is read. */
+  matched: Set<number>;
 }
 
 /** A failed Kinopoisk request. `dayLimit` marks the 403 day-limit response. */
@@ -50,8 +55,15 @@ export class KinopoiskLookupError extends Error {
   }
 }
 
-/** Builds the query of a lookup. It throws before a request that Kinopoisk would reject. */
-export function posterQuery(category: Category.Films | Category.Tv, ids: number[]): string {
+/**
+ * Builds the query of a lookup. It throws before a request that Kinopoisk would reject.
+ * `postersOnly` leaves out the records without a poster, so a vote read turns it off.
+ */
+export function posterQuery(
+  category: Category.Films | Category.Tv,
+  ids: number[],
+  postersOnly = true,
+): string {
   const types = TYPES[category];
 
   if (
@@ -70,7 +82,7 @@ export function posterQuery(category: Category.Films | Category.Tv, ids: number[
 
   for (const field of SELECT_FIELDS) parameters.append('selectFields', field);
 
-  parameters.append('notNullFields', 'poster.url');
+  if (postersOnly) parameters.append('notNullFields', 'poster.url');
 
   return `/v1.5/movie?${parameters}`;
 }
@@ -118,17 +130,18 @@ export class KinopoiskPosterClient {
 
   /**
    * Looks up the posters of TMDB IDs of one category. It returns only results whose ID is in
-   * the batch, whose type matches and whose poster is on a Kinopoisk host. An anime result gives
-   * no link. Films and series have separate TMDB numbers, so it counts only for its own kind.
+   * the batch and whose type matches. A link also needs a poster on a Kinopoisk host; a vote count
+   * does not. An anime result gives no link and no vote count. Films and series have separate TMDB numbers, so it counts only for its own kind.
    */
   async posters(
     category: Category.Films | Category.Tv,
     ids: number[],
     signal: AbortSignal,
+    postersOnly = true,
   ): Promise<PosterLookup> {
     const response = validated(
       KinopoiskPosterResponseDto,
-      await this.get(posterQuery(category, ids), signal),
+      await this.get(posterQuery(category, ids, postersOnly), signal),
     );
 
     if (!response) throw new KinopoiskLookupError('Invalid poster response');
@@ -136,7 +149,8 @@ export class KinopoiskPosterClient {
     const wanted = new Set(ids);
     const links = new Map<number, string>();
     const animeIds = new Set<number>();
-    const otherIds = new Set<number>();
+    const matched = new Set<number>();
+    const votes = new Map<number, number>();
 
     for (const value of response.docs) {
       const movie = validated(KinopoiskPosterDto, value);
@@ -144,20 +158,32 @@ export class KinopoiskPosterClient {
       if (!movie || !wanted.has(movie.externalId.tmdb)) continue;
 
       const { tmdb } = movie.externalId;
-      const link = movie.poster.url;
+      const link = movie.poster?.url;
 
-      if (movie.type === ANIME_TYPE && movie.isSeries === (category === Category.Tv))
+      if (
+        movie.poster &&
+        movie.type === ANIME_TYPE &&
+        movie.isSeries === (category === Category.Tv)
+      )
         animeIds.add(tmdb);
 
       if (!TYPES[category].includes(movie.type)) continue;
 
-      otherIds.add(tmdb);
+      matched.add(tmdb);
+      const count = validated(KinopoiskPosterVotesDto, movie.votes);
+
+      if (count && !votes.has(tmdb)) votes.set(tmdb, count.kp);
 
       if (link && isPosterLink(link) && !links.has(tmdb)) links.set(tmdb, link);
     }
 
     // Two results with one TMDB ID disagree, so they do not prove that the title is anime.
-    return { links, animeIds: new Set([...animeIds].filter((id) => !otherIds.has(id))) };
+    return {
+      links,
+      animeIds: new Set([...animeIds].filter((id) => !matched.has(id))),
+      votes,
+      matched,
+    };
   }
 
   /** Sends one authenticated request and reads its JSON body. */

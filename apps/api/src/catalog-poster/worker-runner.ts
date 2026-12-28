@@ -14,6 +14,7 @@ import type { CatalogPosterService } from './catalog-poster.service';
 import { PosterOutcomeStatus } from './models/catalog-poster';
 import { pauseLeftMs, reportPosterWarning, startPause } from './poster-pause';
 import { TMDB_FILE_NAME } from './poster-source';
+import { storeKinopoiskVotes } from './quick-marking-kinopoisk-store';
 import {
   KinopoiskLookupError,
   KinopoiskPosterClient,
@@ -410,7 +411,8 @@ export class CatalogPosterWorker implements OnApplicationBootstrap, OnModuleDest
    * first part is short, so no other instance looks up these titles again. After a lost lease,
    * the unfinished links of a later run publish the rest.
    */
-  private async apply(titles: LookupTitle[], { links, animeIds }: PosterLookup): Promise<void> {
+  private async apply(titles: LookupTitle[], found: PosterLookup): Promise<void> {
+    const { links, animeIds } = found;
     const stored: string[] = [];
     const anime = titles
       .filter(({ tmdbId }) => animeIds.has(tmdbId))
@@ -426,6 +428,8 @@ export class CatalogPosterWorker implements OnApplicationBootstrap, OnModuleDest
       UPDATE "CatalogItem"
       SET "posterCheckedAt" = now(), "isAnime" = "isAnime" OR "id" = ANY(${anime}::uuid[])
       WHERE "id" = ANY(${titles.map((title) => title.catalogId)}::uuid[])`;
+
+    await storeKinopoiskVotes(this.database, titles, found);
 
     for (const catalogId of stored) {
       if (!(await this.keepLease())) return;

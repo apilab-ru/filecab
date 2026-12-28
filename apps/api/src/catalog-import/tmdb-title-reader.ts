@@ -84,7 +84,7 @@ export class TmdbTitleReader {
 
   constructor(
     private readonly database: PrismaClient,
-    private readonly api: TmdbImportApi,
+    private readonly api: Pick<TmdbImportApi, 'readTitle'>,
     private readonly queue: TmdbImportQueue,
     private readonly perSecond: number,
   ) {}

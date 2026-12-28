@@ -17,6 +17,8 @@ export interface JobCardProps {
   status?: AdminJobStatus;
   /** The time of the latest status read. */
   now: number;
+  /** Hides the next start of a job without a schedule. */
+  oneTime?: boolean;
   /** The request failure or the actions. */
   children?: ReactNode;
 }

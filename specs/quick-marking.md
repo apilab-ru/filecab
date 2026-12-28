@@ -296,11 +296,12 @@ Proposed starting parameters for testing:
 - Store the TMDB vote count and the TV state from each detail read. For the stored titles, read the vote counts one time through discover. Then do one detail pass of all queue titles, films and TV series, about 13,000 requests. It fills the collection key, the production countries, the TV state and the vote count before the first queue build.
 - The TMDB vote pass and the detail pass use the TMDB rate limit and the job rules of [Import jobs](catalog-spec.md#import-jobs). A failure of one record fails only that record.
 - The detail pass reads the details of the queue titles that the queue build selects with the vote counts of the vote pass, within the queue caps. After the pass, the TMDB [partial updates](integration-tmdb-spec.md#partial-updates) and the [age rule](integration-tmdb-spec.md#storage-age) keep the fields current.
-- Order: the TMDB vote pass, then the detail pass, then the first queue build.
+- Order: the TMDB vote pass, then the detail pass, then the first queue build. Until the detail pass succeeds, a queue build builds the anime queue only.
 - Add `votes` to the fields of the Kinopoisk poster lookup. This needs no more requests for the titles that the poster worker reads.
-- For titles that already have a Kinopoisk poster, do one vote pass in the order of the TMDB vote count. It uses the same request, with at most 250 TMDB IDs. It uses the [vote pass share](integration-kinopoisk-spec.md#poster-lookup): the rest of the poster share after the poster worker.
+- For titles that already have a Kinopoisk poster, do one vote pass in the order of the TMDB vote count. It uses the same request, with at most 250 TMDB IDs. It has a reserved part of the poster share: 10% of the poster share each day, at least 1 request when the poster share is above 0. A vote read sends no `notNullFields` filter. The poster worker uses the other 90%. The vote pass does not wait for the poster worker.
 - A Kinopoisk vote pass result changes only `kinopoiskVotes`. It does not change the poster or the anime mark.
-- The first 25,000 titles need 100 requests, one day of the default poster share. Build the first production queue after them.
+- Read the vote count of each matching non-anime result, also when the result has no Kinopoisk poster. The poster host rule applies only to poster links. Set the read time only for a title with a matching result.
+- The first 25,000 titles need 100 requests, about 10 days of the reserved part of the default poster share. Until then, the ranking uses the TMDB vote count multiplied by the category factor for titles without a Kinopoisk count.
 - Read the Kinopoisk votes of a queue title again after 90 days.
 
 ### Shikimori job
@@ -390,17 +391,18 @@ Local collections, website only, in the bound library database. They are [featur
 
 The quick marking jobs are [feature jobs](admin-panel.md#feature-jobs) in the Quick marking section of the admin panel. The feature name is `quick-marking`, so the routes are `GET catalog/admin/quick-marking?job=`, `POST catalog/admin/quick-marking` and `POST catalog/admin/quick-marking/stop`.
 
-| `job`              | Job                                                | Start                                                                   |
-| ------------------ | -------------------------------------------------- | ----------------------------------------------------------------------- |
-| `shikimori`        | [Shikimori job](#shikimori-job)                    | Each Monday at 03:00 UTC, when the last run is complete, or operator    |
-| `queue-build`      | [Queue build](#queue-build-and-routes)             | Each day at `CATALOG_SCHEDULE_TIME_UTC`, or operator                    |
-| `tmdb-votes`       | TMDB vote pass of [Vote counts](#vote-counts)      | Operator, one time                                                      |
-| `tmdb-details`     | TMDB detail pass of [Vote counts](#vote-counts)    | Operator, one time, after `tmdb-votes` and before the first queue build |
-| `tmdb-before-1980` | [Titles before 1980](#titles-before-1980)          | Operator, one time                                                      |
-| `kinopoisk-votes`  | Kinopoisk vote pass of [Vote counts](#vote-counts) | Operator                                                                |
+| `job`              | Job                                                | Start                                                                                                                                                      |
+| ------------------ | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shikimori`        | [Shikimori job](#shikimori-job)                    | Each Monday at 03:00 UTC, when the last run is complete, or operator                                                                                       |
+| `queue-build`      | [Queue build](#queue-build-and-routes)             | Each day at `CATALOG_SCHEDULE_TIME_UTC`, or operator                                                                                                       |
+| `tmdb-votes`       | TMDB vote pass of [Vote counts](#vote-counts)      | Operator, one time                                                                                                                                         |
+| `tmdb-details`     | TMDB detail pass of [Vote counts](#vote-counts)    | Operator, one time, after `tmdb-votes` and before the first queue build                                                                                    |
+| `tmdb-before-1980` | [Titles before 1980](#titles-before-1980)          | Operator, one time                                                                                                                                         |
+| `kinopoisk-votes`  | Kinopoisk vote pass of [Vote counts](#vote-counts) | Each day at `CATALOG_SCHEDULE_TIME_UTC`, when the last run is complete, or operator. A run reads titles without votes and queue titles older than 90 days. |
 
 - The `kinopoisk-votes` card counts its requests in the current Kinopoisk day. The [Posters](admin-panel.md#posters) budget values include them.
 - The jobs keep their own job table, as Feature jobs permits.
+- A wait for the Kinopoisk day budget or for the poster worker is not a provider pause. It does not count toward the pause limit.
 
 ### Release order
 
