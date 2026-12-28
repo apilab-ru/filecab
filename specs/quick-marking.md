@@ -300,8 +300,8 @@ Proposed starting parameters for testing:
 - Add `votes` to the fields of the Kinopoisk poster lookup. This needs no more requests for the titles that the poster worker reads.
 - For titles that already have a Kinopoisk poster, do one vote pass in the order of the TMDB vote count. It uses the same request, with at most 250 TMDB IDs. It has a reserved part of the poster share: 10% of the poster share each day, at least 1 request when the poster share is above 0. A vote read sends no `notNullFields` filter. The poster worker uses the other 90%. The vote pass does not wait for the poster worker.
 - A Kinopoisk vote pass result changes only `kinopoiskVotes`. It does not change the poster or the anime mark.
-- Read the vote count of each matching non-anime result, also when the result has no Kinopoisk poster. The poster host rule applies only to poster links. Set the read time only for a title with a matching result.
-- The first 25,000 titles need 100 requests, about 10 days of the reserved part of the default poster share. Until then, the ranking uses the TMDB vote count multiplied by the category factor for titles without a Kinopoisk count.
+- Read the vote count of each matching non-anime result, also when the result has no Kinopoisk poster. The poster host rule applies only to poster links. Set the read time for each title with a matching result, also when the result has no vote count. A title without a read time comes before a title with a read time.
+- The first 25,000 titles need 100 requests, about 10 days of the reserved part of the default poster share. Until then, the ranking uses the TMDB vote count multiplied by the category factor for titles without a Kinopoisk count. A Kinopoisk count of 0 is the same as no count.
 - Read the Kinopoisk votes of a queue title again after 90 days.
 
 ### Shikimori job
@@ -313,6 +313,7 @@ Proposed starting parameters for testing:
 - Use no user token. The job never changes list sync connections, mappings or tokens.
 - On HTTP 403, stop the job and keep the cursor. An operator starts the job again. On HTTP 429, obey `Retry-After` and pause the job.
 - A missing field or a missing record keeps the stored value.
+- When the Shikimori start date has only a year, use the year.
 
 ### Titles before 1980
 

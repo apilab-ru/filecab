@@ -30,8 +30,12 @@ export interface ShikimoriGraphqlAnime {
 
 /** Reads anime records from the public GraphQL API. */
 export interface ShikimoriCatalogClient {
-  /** Returns the found records of the given Shikimori anime IDs, at most 50. */
-  animes(ids: string[]): Promise<ShikimoriGraphqlAnime[]>;
+  /**
+   * Returns the found records of the given Shikimori anime IDs, at most 50. It asks `isRunning`
+   * after the wait for a request slot. When the answer is false, it sends no request and returns
+   * null.
+   */
+  animes(ids: string[], isRunning: () => Promise<boolean>): Promise<ShikimoriGraphqlAnime[] | null>;
 }
 
 /**
@@ -46,5 +50,7 @@ export interface ShikimoriCatalogFields {
   shikimoriKind?: string;
   /** The first release date, `YYYY-MM-DD`. The job writes it only when the item has none. */
   releaseDate?: string;
+  /** The first release year, also without a date. The job writes it only when the item has none. */
+  year?: number;
   prequelShikimoriIds?: string[];
 }

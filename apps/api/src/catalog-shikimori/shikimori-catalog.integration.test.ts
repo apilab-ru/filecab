@@ -7,17 +7,24 @@ import {
   Granularity,
   QuickMarkingJobKind,
   ReleaseState,
+  type ServerEntry,
+  type Snapshot,
 } from '@filecab/contracts';
 import naruto from '../catalog/fixtures/quick-marking-shikimori-graphql-naruto.json';
 import { createDatabaseClient } from '../database/client';
 import { Prisma, type PrismaClient } from '../generated/prisma/client';
 import { ApiException } from '../http/api-error';
+import { LibraryMutationService } from '../library/mutation.service';
 import { ProviderRateLimiter, type RateShare } from '../list-sync/provider-rate-limiter';
 import type { QuickMarkingJobDispatcher } from '../mark-queue/quick-marking-job-dispatcher';
 import { QuickMarkingJobStore } from '../mark-queue/quick-marking-job-store';
 import { scheduledQuickMarkingJob } from '../mark-queue/quick-marking-scheduler';
 import type { ShikimoriCatalogClient, ShikimoriGraphqlAnime } from './models/shikimori-catalog';
-import { graphqlAnimes, ShikimoriCatalogDenied } from './shikimori-catalog.client';
+import {
+  graphqlAnimes,
+  ShikimoriCatalogDenied,
+  ShikimoriGraphqlClient,
+} from './shikimori-catalog.client';
 import { ShikimoriCatalogRunner } from './shikimori-catalog-runner';
 import { ShikimoriCatalogScheduler } from './shikimori-catalog-scheduler';
 import { SHIKIMORI_CATALOG_DENIED_REASON, ShikimoriCatalogStore } from './shikimori-catalog-store';
@@ -28,6 +35,10 @@ const FIXTURE_ANIMES = graphqlAnimes(naruto.body);
 
 let database: PrismaClient;
 let jobs: QuickMarkingJobStore;
+let mutations: LibraryMutationService;
+
+/** The owner of the library entry of this file. */
+const ownerId = randomUUID();
 
 /** Answers the requests of the stubbed client. Other tests can leave other references. */
 let answer: (ids: string[]) => ShikimoriGraphqlAnime[];
@@ -104,6 +115,7 @@ async function clear(): Promise<void> {
 beforeAll(() => {
   database = createDatabaseClient(process.env.DATABASE_URL!);
   jobs = new QuickMarkingJobStore(database);
+  mutations = new LibraryMutationService(database);
 });
 
 beforeEach(async () => {
@@ -113,6 +125,7 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
+  await database.user.deleteMany({ where: { id: ownerId } });
   await clear();
   await database.$disconnect();
 });
@@ -125,7 +138,12 @@ test('a run writes the Shikimori fields by reference and keeps missing values', 
   });
   const missing = await anime('11405', { franchise: 'shikimori:kept', shikimoriViewers: 7 });
   answer = (ids) => FIXTURE_ANIMES.filter((item) => ids.includes(item.id) && item.id !== '11405');
-  const runner = new ShikimoriCatalogRunner(jobs, new ShikimoriCatalogStore(database), client);
+  const runner = new ShikimoriCatalogRunner(
+    jobs,
+    new ShikimoriCatalogStore(database),
+    mutations,
+    client,
+  );
   const jobId = await claimedJob();
 
   await runner.run(jobId, new AbortController().signal);
@@ -146,6 +164,13 @@ test('a run writes the Shikimori fields by reference and keeps missing values', 
     prequelIds: [],
     releaseDate: new Date('2002-10-03T00:00:00Z'),
   });
+  // The year goes to the snapshot and to its search column.
+  expect(
+    await database.catalogItem.findUniqueOrThrow({
+      where: { id: first },
+      select: { year: true, snapshot: true },
+    }),
+  ).toMatchObject({ year: 2002, snapshot: { year: 2002, titles: { en: `${prefix} 20` } } });
   expect(await stored(missing)).toMatchObject({
     franchise: 'shikimori:kept',
     shikimoriViewers: 7,
@@ -153,6 +178,34 @@ test('a run writes the Shikimori fields by reference and keeps missing values', 
   expect(await jobs.latest(QuickMarkingJobKind.Shikimori)).toMatchObject({
     counts: { updated: 2, requests: requests.length },
   });
+});
+
+test('a filled year goes to the library entries of the title', async () => {
+  const catalogId = await anime('20');
+  await database.user.create({ data: { id: ownerId, googleSubject: `shikimori-${ownerId}` } });
+  await database.userLibrary.create({ data: { ownerId } });
+  const item = await database.catalogItem.findUniqueOrThrow({ where: { id: catalogId } });
+  const entry: ServerEntry = await mutations.create(ownerId, {
+    category: Category.Anime,
+    entryId: randomUUID(),
+    catalogId,
+    fields: {},
+    snapshot: item.snapshot as unknown as Snapshot,
+  });
+  answer = (ids) => FIXTURE_ANIMES.filter((record) => ids.includes(record.id));
+  const runner = new ShikimoriCatalogRunner(
+    jobs,
+    new ShikimoriCatalogStore(database),
+    mutations,
+    client,
+  );
+
+  await runner.run(await claimedJob(), new AbortController().signal);
+
+  const published = await mutations.get(ownerId, entry.entryId);
+  expect(published.snapshot.year).toBe(2002);
+  expect(published.serverVersion).not.toBe(entry.serverVersion);
+  expect(await jobs.latest(QuickMarkingJobKind.Shikimori)).toMatchObject({ entries: 1 });
 });
 
 test('a rejected write fails only its record', async () => {
@@ -170,7 +223,7 @@ test('a rejected write fails only its record', async () => {
 
     return write(catalogId, ...rest);
   };
-  const runner = new ShikimoriCatalogRunner(jobs, store, client);
+  const runner = new ShikimoriCatalogRunner(jobs, store, mutations, client);
 
   await runner.run(await claimedJob(), new AbortController().signal);
 
@@ -224,7 +277,12 @@ test('HTTP 403 fails the job, and the next job continues at its cursor', async (
 
     return [];
   };
-  const runner = new ShikimoriCatalogRunner(jobs, new ShikimoriCatalogStore(database), client);
+  const runner = new ShikimoriCatalogRunner(
+    jobs,
+    new ShikimoriCatalogStore(database),
+    mutations,
+    client,
+  );
   const denied = await claimedJob();
   const error = await runner.run(denied, new AbortController().signal).catch((caught) => caught);
 
@@ -245,6 +303,40 @@ test('HTTP 403 fails the job, and the next job continues at its cursor', async (
 
   expect(deniedRequests).toBeGreaterThan(1);
   expect(requests[deniedRequests]).toEqual(deniedBatch);
+});
+
+test('a stop from another instance during the slot wait prevents the next request', async () => {
+  for (let index = 0; index < 51; index += 1) await anime(String(900_000 + index));
+
+  const otherInstance = new QuickMarkingJobStore(database);
+  let slots = 0;
+  let sent = 0;
+  const gate = {
+    acquire: async () => {
+      slots += 1;
+
+      if (slots === 2) await otherInstance.requestStop(QuickMarkingJobKind.Shikimori);
+    },
+  };
+  const fetcher: typeof fetch = async () => {
+    sent += 1;
+
+    return Response.json({ data: { animes: [] } });
+  };
+  const runner = new ShikimoriCatalogRunner(
+    jobs,
+    new ShikimoriCatalogStore(database),
+    mutations,
+    new ShikimoriGraphqlClient('https://shikimori.test', 'filecab-test', gate, fetcher),
+  );
+
+  await runner.run(await claimedJob(), new AbortController().signal);
+
+  expect(slots).toBe(2);
+  expect(sent).toBe(1);
+  expect(await jobs.latest(QuickMarkingJobKind.Shikimori)).toMatchObject({
+    counts: { requests: 1 },
+  });
 });
 
 test('the catalog job share leaves the next free slot to list synchronization', async () => {

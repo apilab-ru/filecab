@@ -38,7 +38,7 @@ export interface PosterLookup {
   links: Map<number, string>;
   /** The TMDB IDs that Kinopoisk lists as anime. */
   animeIds: Set<number>;
-  /** The `votes.kp` counts by TMDB ID, only for results with a count. */
+  /** The `votes.kp` counts by TMDB ID, only for results with a count above 0. */
   votes: Map<number, number>;
   /** The TMDB IDs with a result of the category, so their vote count is read. */
   matched: Set<number>;
@@ -172,7 +172,8 @@ export class KinopoiskPosterClient {
       matched.add(tmdb);
       const count = validated(KinopoiskPosterVotesDto, movie.votes);
 
-      if (count && !votes.has(tmdb)) votes.set(tmdb, count.kp);
+      // A count of 0 is no count. Two results with one TMDB ID give the higher count.
+      if (count && count.kp > (votes.get(tmdb) ?? 0)) votes.set(tmdb, count.kp);
 
       if (link && isPosterLink(link) && !links.has(tmdb)) links.set(tmdb, link);
     }

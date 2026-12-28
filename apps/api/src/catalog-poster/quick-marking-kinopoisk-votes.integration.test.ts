@@ -24,6 +24,9 @@ const HOST = 'https://avatars.mds.yandex.net/get-kinopoisk-image';
 
 const JOB = QuickMarkingJobKind.KinopoiskVotes;
 
+/** The fake `votes` values that are not 10 times the TMDB ID. */
+const VOTES_BY_TMDB: Record<number, object> = { 902: {}, 909: { kp: 0 } };
+
 let database: PrismaClient;
 let store: QuickMarkingJobStore;
 let catalogIds: string[];
@@ -35,22 +38,35 @@ let lookups: string[][];
 /** The token status of the fake provider. */
 let remaining: number;
 
-/** Replaces Kinopoisk. Each requested title except 902 has votes of 10 times its ID. 906 has no result. */
+/** Runs after each lookup of the fake provider. */
+let afterLookup: () => Promise<void>;
+
+/** Runs before the fake provider answers a token read. */
+let beforeToken: () => Promise<void>;
+
+/**
+ * Replaces Kinopoisk. Each requested title has votes of 10 times its ID, except 902 without votes
+ * and 909 with 0 votes. 906 has no result.
+ */
 const fakeFetch: typeof fetch = async (input) => {
   const url = new URL(String(input));
 
-  if (url.pathname === '/v1.5/token')
+  if (url.pathname === '/v1.5/token') {
+    await beforeToken();
+
     return Response.json({
       requestsLimit: 200,
       requestsRemaining: remaining,
       resetAt: new Date(Date.now() + 5 * 60 * 60 * 1000).toISOString(),
     });
+  }
 
   // A vote read also takes records without a poster.
   if (url.searchParams.has('notNullFields')) return new Response(null, { status: 400 });
 
   const ids = url.searchParams.getAll('externalId.tmdb');
   lookups.push(ids);
+  await afterLookup();
 
   return Response.json({
     docs: ids
@@ -60,31 +76,37 @@ const fakeFetch: typeof fetch = async (input) => {
         type: url.searchParams.getAll('type').includes('movie') ? 'movie' : 'tv-series',
         externalId: { tmdb },
         poster: { url: `${HOST}/${tmdb}/orig` },
-        votes: tmdb === 902 ? {} : { kp: tmdb * 10 },
+        votes: VOTES_BY_TMDB[tmdb] ?? { kp: tmdb * 10 },
       })),
   });
 };
 
-/** Stores a film with a Kinopoisk poster. `ageDays` gives an earlier vote read. */
+/** Stores a film, or a TV series, with a Kinopoisk poster. `ageDays` gives an earlier vote read. */
 async function film(
   tmdb: number,
   tmdbVotes: number,
   ageDays?: number,
   poster = `${HOST}/${tmdb}/orig`,
+  category = Category.Films,
 ): Promise<string> {
   const id = randomUUID();
   catalogIds.push(id);
   await database.catalogItem.create({
     data: {
       id,
-      category: Category.Films,
-      granularity: Granularity.Film,
+      category,
+      granularity: category === Category.Films ? Granularity.Film : Granularity.Series,
       tmdbVotes,
       kinopoiskVotes: 5,
       kinopoiskVotesAt:
         ageDays === undefined ? null : new Date(Date.now() - ageDays * 24 * 60 * 60 * 1000),
       snapshot: { ...emptySnapshot(), posterUrlRu: poster } as object,
-      references: { create: { source: 'tmdb', externalId: `movie/${tmdb}` } },
+      references: {
+        create: {
+          source: 'tmdb',
+          externalId: `${category === Category.Films ? 'movie' : 'tv'}/${tmdb}`,
+        },
+      },
     },
   });
 
@@ -152,6 +174,8 @@ beforeEach(async () => {
   catalogIds = [];
   lookups = [];
   remaining = 200;
+  afterLookup = async () => undefined;
+  beforeToken = async () => undefined;
   buildId = randomUUID();
   await database.quickMarkingJob.deleteMany();
   await database.kinopoiskDayBudget.deleteMany();
@@ -176,7 +200,7 @@ afterAll(async () => {
   await database.$disconnect();
 });
 
-test('a pass reads new titles by TMDB votes and old reads of queue titles only', async () => {
+test('a pass reads unread titles by TMDB votes, then old reads of queue titles only', async () => {
   const low = await film(901, 1);
   const top = await film(902, 100);
   const oldQueued = await film(903, 50, 91);
@@ -188,7 +212,8 @@ test('a pass reads new titles by TMDB votes and old reads of queue titles only',
   await runPass();
 
   const own = lookups.flat().filter((id) => Number(id) > 900 && Number(id) < 906);
-  expect(own).toEqual(['902', '903', '901']);
+  // Unread titles come before old reads.
+  expect(own).toEqual(['902', '901', '903']);
   expect(await votes([low, top, oldQueued, freshQueued, oldUnqueued])).toEqual([
     9010, 5, 9030, 5, 5,
   ]);
@@ -196,14 +221,36 @@ test('a pass reads new titles by TMDB votes and old reads of queue titles only',
   expect(budget).toMatchObject({ voteRequests: 1, posterRequests: 1, requestsUsed: 1 });
 });
 
-test('a title without a result stays unread and is asked for one time a run', async () => {
-  const id = await film(906, 1);
+test('a match without a count gets a read and keeps its count, a missing result stays unread', async () => {
+  const ids = [await film(902, 1), await film(909, 1), await film(906, 1)];
+
+  await runPass();
+  await database.quickMarkingJob.updateMany({
+    where: { job: JOB },
+    data: { state: QuickMarkingJobState.Succeeded },
+  });
+  await runPass();
+
+  const own = lookups.flat().filter((tmdb) => ['902', '906', '909'].includes(tmdb));
+  expect(own.sort()).toEqual(['902', '906', '906', '909']);
+  const items = await database.catalogItem.findMany({ where: { id: { in: ids } } });
+  const byId = new Map(items.map((item) => [item.id, item]));
+  expect(ids.map((id) => byId.get(id)!.kinopoiskVotes)).toEqual([5, 5, 5]);
+  expect(ids.map((id) => byId.get(id)!.kinopoiskVotesAt !== null)).toEqual([true, true, false]);
+});
+
+test('a stop from another process prevents the next request', async () => {
+  await film(901, 2);
+  await film(910, 1, undefined, undefined, Category.Tv);
+  const other = new QuickMarkingJobStore(database);
+  afterLookup = async () => {
+    await other.requestStop(JOB);
+  };
 
   await runPass();
 
-  expect(lookups.flat().filter((tmdb) => tmdb === '906')).toHaveLength(1);
-  const item = await database.catalogItem.findUniqueOrThrow({ where: { id } });
-  expect(item.kinopoiskVotesAt).toBeNull();
+  expect(lookups).toHaveLength(1);
+  expect(await store.latest(JOB)).toMatchObject({ state: 'cancelled', counts: { requests: 1 } });
 });
 
 test('a lookup pause of the poster worker is a provider pause of the dispatcher', async () => {
@@ -271,4 +318,17 @@ test('a small poster share still gives the vote pass one request', async () => {
   expect(budget.hasVotePart(0)).toBe(false);
   expect(await budget.reserveVoteRequest(1)).toBe(true);
   expect(await budget.reserveVoteRequest(1)).toBe(false);
+});
+
+test('a stop during the token read reserves no budget and sends no lookup', async () => {
+  await film(901, 1);
+  const other = new QuickMarkingJobStore(database);
+  beforeToken = async () => {
+    await other.requestStop(JOB);
+  };
+
+  await runPass();
+
+  expect(lookups).toEqual([]);
+  expect(await new KinopoiskDayBudget(database, 200).voteRequestsToday()).toBe(0);
 });

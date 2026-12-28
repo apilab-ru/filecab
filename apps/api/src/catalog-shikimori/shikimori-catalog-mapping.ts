@@ -47,6 +47,7 @@ export function shikimoriCatalogFields(anime: ShikimoriGraphqlAnime): ShikimoriC
       ? SHIKIMORI_RELEASE_STATES[anime.status]
       : undefined;
   const releaseDate = calendarDate(anime.airedOn?.date);
+  const year = releaseDate ? Number(releaseDate.slice(0, 4)) : calendarYear(anime.airedOn?.year);
   const adult = adultMark(anime);
 
   if (viewers !== undefined) fields.shikimoriViewers = viewers;
@@ -68,6 +69,8 @@ export function shikimoriCatalogFields(anime: ShikimoriGraphqlAnime): ShikimoriC
     fields.shikimoriKind = anime.kind;
 
   if (releaseDate) fields.releaseDate = releaseDate;
+
+  if (year !== undefined) fields.year = year;
 
   if (Array.isArray(anime.related))
     fields.prequelShikimoriIds = [
@@ -91,6 +94,13 @@ function calendarDate(value: unknown): string | undefined {
   if (Number.isNaN(time)) return undefined;
 
   return new Date(time).toISOString().startsWith(value) ? value : undefined;
+}
+
+/** Returns a whole year of four digits, or undefined. */
+function calendarYear(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1000 && value <= 9999
+    ? value
+    : undefined;
 }
 
 /** Adds the completed, watching, dropped and on hold users. Returns undefined without stats. */

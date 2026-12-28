@@ -18,8 +18,9 @@ const QUEUE_IDS = Prisma.sql`ARRAY(
 
 /**
  * Selects the titles of one vote pass request, of one category: titles with a Kinopoisk poster and
- * no vote read yet, and queue titles with an old read, with any poster. TMDB vote count order,
- * highest first. It leaves out the titles that got no result in this run.
+ * no vote read yet, and queue titles with an old read, with any poster. Unread titles come first,
+ * then TMDB vote count order, highest first. It leaves out the titles that got no result in this
+ * run.
  */
 export async function selectVoteTitles(
   database: PrismaClient,
@@ -35,7 +36,7 @@ export async function selectVoteTitles(
         i."kinopoiskVotesAt" < now() - ${VOTES_MAX_AGE_DAYS}::int * interval '1 day'
         AND i."id" = ANY(${QUEUE_IDS})
       ))
-    ORDER BY i."tmdbVotes" DESC NULLS LAST, i."id"
+    ORDER BY i."kinopoiskVotesAt" IS NOT NULL, i."tmdbVotes" DESC NULLS LAST, i."id"
     LIMIT ${limit}`;
 
   const [first] = await select(Prisma.sql`i."category" IN (${Category.Films}, ${Category.Tv})`, 1);
@@ -46,21 +47,25 @@ export async function selectVoteTitles(
 }
 
 /**
- * Notes a vote read of the titles with a usable result and stores the found counts. A title without
- * a count keeps its stored value. A title without a result stays unread. It changes no other field.
+ * Notes a vote read of each title with a matching result and stores its count above 0. A title
+ * without a count keeps its stored value. A title without a result stays unread. It changes no
+ * other field. Returns the catalog IDs with a read.
  */
 export async function storeKinopoiskVotes(
   database: PrismaClient,
   titles: LookupTitle[],
   { votes, matched }: Pick<PosterLookup, 'votes' | 'matched'>,
-): Promise<void> {
+): Promise<Set<string>> {
   const rows = titles
     .filter(({ tmdbId }) => matched.has(tmdbId))
-    .map(({ catalogId, tmdbId }) => ({ catalogId, votes: votes.get(tmdbId) ?? null }));
+    .map(({ catalogId, tmdbId }) => ({ catalogId, votes: votes.get(tmdbId) || null }));
 
-  await database.$executeRaw`
-    UPDATE "CatalogItem" i
-    SET "kinopoiskVotes" = COALESCE(v."votes", i."kinopoiskVotes"), "kinopoiskVotesAt" = now()
-    FROM jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) AS v("catalogId" uuid, "votes" int)
-    WHERE i."id" = v."catalogId"`;
+  if (rows.length)
+    await database.$executeRaw`
+      UPDATE "CatalogItem" i
+      SET "kinopoiskVotes" = COALESCE(v."votes", i."kinopoiskVotes"), "kinopoiskVotesAt" = now()
+      FROM jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) AS v("catalogId" uuid, "votes" int)
+      WHERE i."id" = v."catalogId"`;
+
+  return new Set(rows.map((row) => row.catalogId));
 }

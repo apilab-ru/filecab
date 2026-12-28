@@ -20,6 +20,7 @@ describe('Shikimori catalog fields', () => {
       isAdult: false,
       shikimoriKind: 'tv',
       releaseDate: '2007-02-15',
+      year: 2007,
       prequelShikimoriIds: ['20'],
     });
   });
@@ -41,6 +42,13 @@ describe('Shikimori catalog fields', () => {
     expect(shikimoriCatalogFields({ ...anime('20'), status: 'anons' }).releaseState).toBe(
       ReleaseState.Announced,
     );
+  });
+
+  test('a start date with only a year gives the year and no date', () => {
+    const fields = shikimoriCatalogFields({ ...anime('20'), airedOn: { year: 1998, date: null } });
+
+    expect(fields.year).toBe(1998);
+    expect(fields).not.toHaveProperty('releaseDate');
   });
 
   test('missing values give no fields, so the stored values stay', () => {

@@ -42,17 +42,23 @@ function compareMissingLast<T extends string | number>(left: T | null, right: T 
   return left < right ? -1 : 1;
 }
 
+/** Returns the year of the release date, else the year of the title. */
+function releaseYear(candidate: QueueCandidate): number | null {
+  return candidate.releaseDate === null
+    ? candidate.year
+    : Number(candidate.releaseDate.slice(0, 4));
+}
+
 /**
- * Orders titles by the first release: by the dates when both titles have one, else by the
- * years. Missing values go last. Equal values use the catalog ID.
+ * Orders titles by the first release: by year, then by date. In one year, titles with only a
+ * year go after dated titles. Missing values go last. Equal values use the catalog ID.
  */
 function chronological(left: QueueCandidate, right: QueueCandidate): number {
-  const byRelease =
-    left.releaseDate !== null && right.releaseDate !== null
-      ? compareMissingLast(left.releaseDate, right.releaseDate)
-      : compareMissingLast(left.year, right.year);
-
-  return byRelease || compareIds(left.id, right.id);
+  return (
+    compareMissingLast(releaseYear(left), releaseYear(right)) ||
+    compareMissingLast(left.releaseDate, right.releaseDate) ||
+    compareIds(left.id, right.id)
+  );
 }
 
 /** Returns the values of the lists without duplicates, in their first order. */

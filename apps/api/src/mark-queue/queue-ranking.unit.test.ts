@@ -151,6 +151,28 @@ describe('anime franchise', () => {
     });
   });
 
+  test('orders members of one year the same for every input order', () => {
+    const [march, yearOnly, october] = [
+      candidate('c', { franchise: key, year: 1998, releaseDate: '1998-03-01' }),
+      candidate('b', { franchise: key, year: 1998 }),
+      candidate('a', { franchise: key, year: 1998, releaseDate: '1998-10-01' }),
+    ].map((item) => ({ ...item, shikimoriViewers: 1 }));
+    const permutations = [
+      [march!, yearOnly!, october!],
+      [march!, october!, yearOnly!],
+      [yearOnly!, march!, october!],
+      [yearOnly!, october!, march!],
+      [october!, march!, yearOnly!],
+      [october!, yearOnly!, march!],
+    ];
+
+    for (const items of permutations) {
+      const [tile] = buildCategoryQueue(Category.Anime, items);
+
+      expect(tile?.memberIds).toEqual(['c', 'a', 'b']);
+    }
+  });
+
   test('without a released member gives no tile', () => {
     const unreleased = members.map((item) => ({ ...item, released: false }));
 

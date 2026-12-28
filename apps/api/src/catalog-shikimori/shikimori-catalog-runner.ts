@@ -3,6 +3,7 @@ import * as Sentry from '@sentry/nestjs';
 import { itemFailure } from '../catalog/provider-pause';
 import { Prisma } from '../generated/prisma/client';
 import { ApiException } from '../http/api-error';
+import type { LibraryMutationService } from '../library/mutation.service';
 import type { QuickMarkingJobRunner } from '../mark-queue/quick-marking-job-runner';
 import type { QuickMarkingJobStore } from '../mark-queue/quick-marking-job-store';
 import type { ShikimoriCatalogClient, ShikimoriGraphqlAnime } from './models/shikimori-catalog';
@@ -39,6 +40,7 @@ export class ShikimoriCatalogRunner implements QuickMarkingJobRunner {
   constructor(
     private readonly jobs: QuickMarkingJobStore,
     private readonly catalog: ShikimoriCatalogStore,
+    private readonly mutations: LibraryMutationService,
     /** Null without `SHIKIMORI_USER_AGENT`. */
     private readonly client: ShikimoriCatalogClient | null,
     private readonly scheduler?: ShikimoriCatalogScheduler,
@@ -63,7 +65,8 @@ export class ShikimoriCatalogRunner implements QuickMarkingJobRunner {
 
       if (!references.length) return;
 
-      await this.readBatch(jobId, this.client, references);
+      if (!(await this.readBatch(jobId, this.client, references))) return;
+
       cursor = references.at(-1)!.shikimoriId;
       await this.jobs.savePosition(jobId, { cursor, progress: { started: true } });
     }
@@ -85,16 +88,23 @@ export class ShikimoriCatalogRunner implements QuickMarkingJobRunner {
     return cursor;
   }
 
-  /** Reads and writes one batch. An invalid response fails only this batch. */
+  /**
+   * Reads and writes one batch. An invalid response fails only this batch. Returns false when the
+   * job no longer runs, without a request.
+   */
   private async readBatch(
     jobId: string,
     client: ShikimoriCatalogClient,
     references: ShikimoriCatalogReference[],
-  ): Promise<void> {
-    let animes: ShikimoriGraphqlAnime[];
+  ): Promise<boolean> {
+    let animes: ShikimoriGraphqlAnime[] | null;
 
     try {
-      animes = await client.animes(references.map((reference) => reference.shikimoriId));
+      // A stop from another process clears the claim only at the next renewal, so check the job row.
+      animes = await client.animes(
+        references.map((reference) => reference.shikimoriId),
+        () => this.jobs.isRunning(jobId),
+      );
     } catch (error) {
       if (error instanceof ShikimoriCatalogDenied)
         throw new ApiException(403, ApiErrorCode.Forbidden, SHIKIMORI_CATALOG_DENIED_REASON);
@@ -115,33 +125,40 @@ export class ShikimoriCatalogRunner implements QuickMarkingJobRunner {
         [QuickMarkingOutcome.Requests]: 1,
       });
 
-      return;
+      return true;
     }
 
-    const { updated, failed } = await this.write(jobId, references, animes);
-    await this.jobs.addCounts(jobId, {
+    if (animes === null) return false;
+
+    const { updated, failed, entries } = await this.write(jobId, references, animes);
+    const counts = {
       [QuickMarkingOutcome.Updated]: updated,
       [QuickMarkingOutcome.Failed]: failed,
       [QuickMarkingOutcome.Missing]: references.length - updated - failed,
       [QuickMarkingOutcome.Requests]: 1,
-    });
+    };
+    await this.jobs.addCounts(jobId, counts, entries);
+
+    return true;
   }
 
   /**
-   * Writes the found records to their catalog items. A rejected write fails only its record.
-   * Returns the numbers of written and failed references.
+   * Writes the found records to their catalog items and publishes changed snapshots. A rejected
+   * write fails only its record. Returns the numbers of written and failed references and of
+   * refreshed library entries.
    */
   private async write(
     jobId: string,
     references: ShikimoriCatalogReference[],
     animes: ShikimoriGraphqlAnime[],
-  ): Promise<{ updated: number; failed: number }> {
+  ): Promise<{ updated: number; failed: number; entries: number }> {
     const records = new Map(animes.map((anime) => [anime.id, shikimoriCatalogFields(anime)]));
     const prequels = await this.catalog.catalogIds([
       ...new Set([...records.values()].flatMap((fields) => fields.prequelShikimoriIds ?? [])),
     ]);
     let updated = 0;
     let failed = 0;
+    let entries = 0;
 
     for (const reference of references) {
       const fields = records.get(reference.shikimoriId);
@@ -154,8 +171,10 @@ export class ShikimoriCatalogRunner implements QuickMarkingJobRunner {
         return catalogId ? [catalogId] : [];
       });
 
+      let changed = false;
+
       try {
-        await this.catalog.write(reference.catalogId, fields, prequelIds);
+        changed = await this.catalog.write(reference.catalogId, fields, prequelIds);
         updated += 1;
       } catch (error) {
         if (!rejectedRecord(error)) throw error;
@@ -172,9 +191,11 @@ export class ShikimoriCatalogRunner implements QuickMarkingJobRunner {
           },
         });
       }
+
+      if (changed) entries += await this.mutations.refreshCatalogEntries(reference.catalogId);
     }
 
-    return { updated, failed };
+    return { updated, failed, entries };
   }
 }
 

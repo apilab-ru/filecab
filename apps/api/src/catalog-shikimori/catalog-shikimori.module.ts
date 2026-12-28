@@ -3,6 +3,7 @@ import { AUTH_ENVIRONMENT } from '../auth/credentials';
 import type { ApiEnvironment } from '../config/environment';
 import { DATABASE_CLIENT } from '../database/database.token';
 import type { PrismaClient } from '../generated/prisma/client';
+import { LibraryMutationService } from '../library/mutation.service';
 import {
   ProviderRateLimiter,
   SHIKIMORI_CATALOG_RATE_SHARE,
@@ -67,6 +68,7 @@ export class CatalogShikimoriModule {
             DATABASE_CLIENT,
             AUTH_ENVIRONMENT,
             ShikimoriCatalogScheduler,
+            LibraryMutationService,
           ],
           useFactory: (
             runners: QuickMarkingJobRunner[],
@@ -74,6 +76,7 @@ export class CatalogShikimoriModule {
             database: PrismaClient,
             environment: ApiEnvironment,
             scheduler: ShikimoriCatalogScheduler,
+            mutations: LibraryMutationService,
           ) => {
             const { origin, userAgent } = environment.providers.shikimori;
             const client = userAgent
@@ -91,6 +94,7 @@ export class CatalogShikimoriModule {
             const runner = new ShikimoriCatalogRunner(
               jobs,
               new ShikimoriCatalogStore(database),
+              mutations,
               client,
               scheduler,
             );

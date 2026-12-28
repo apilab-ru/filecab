@@ -53,3 +53,16 @@ test('a poster that gives no link still gives the count', async () => {
   expect([...votes.keys()].sort()).toEqual([13, 27205]);
   expect([...matched].sort()).toEqual([13, 27205]);
 });
+
+test('a count of 0 is no count, and two results with one TMDB ID give the higher count', async () => {
+  const [first, second] = fixture.body.docs as Array<{ votes: object }>;
+  const { votes, matched } = await lookup([
+    { ...first, votes: { kp: 0 } },
+    { ...first, votes: { kp: 7 } },
+    { ...first, votes: { kp: 3 } },
+    { ...second, votes: { kp: 0 } },
+  ]);
+
+  expect([...votes]).toEqual([[27205, 7]]);
+  expect([...matched].sort()).toEqual([13, 27205]);
+});

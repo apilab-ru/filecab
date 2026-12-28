@@ -36,13 +36,19 @@ export class ShikimoriGraphqlClient implements ShikimoriCatalogClient {
     private readonly fetcher: typeof fetch = fetch,
   ) {}
 
-  async animes(ids: string[]): Promise<ShikimoriGraphqlAnime[]> {
+  async animes(
+    ids: string[],
+    isRunning: () => Promise<boolean>,
+  ): Promise<ShikimoriGraphqlAnime[] | null> {
     // The IDs go into the query text, so only numeric IDs are sent.
     const numeric = ids.filter((id) => SHIKIMORI_ANIME_ID.test(id));
 
     if (!numeric.length) return [];
 
     await this.acquire();
+
+    if (!(await isRunning())) return null;
+
     const query = `{ animes(ids: "${numeric.join(',')}", limit: ${SHIKIMORI_CATALOG_BATCH_SIZE}) { ${SHIKIMORI_CATALOG_FIELDS} } }`;
     let response: Response;
 

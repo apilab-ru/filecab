@@ -140,12 +140,15 @@ export class QuickMarkingKinopoiskVoteRunner
     }
   }
 
-  /** Sends one request. Returns false when the job ends or waits. */
+  /** Sends one request. Returns false when the job ends, stops or waits. */
   private async step(
     jobId: string,
     unmatchedIds: Set<string>,
     signal: AbortSignal,
   ): Promise<boolean> {
+    // A stop from another process clears the claim only at the next renewal, so check the job row.
+    if (!(await this.store.isRunning(jobId))) return false;
+
     const titles = await selectVoteTitles(this.database, unmatchedIds);
 
     if (!titles.length) return false;
@@ -175,6 +178,9 @@ export class QuickMarkingKinopoiskVoteRunner
 
     if (!dayStart || !(await this.budget.hasVoteBudget(share))) return this.pauseUntilReset(jobId);
 
+    // A stop during the token read reserves no budget and sends no lookup.
+    if (!(await this.store.isRunning(jobId))) return false;
+
     if (!(await this.budget.reserveVoteRequest(share))) return this.pauseUntilReset(jobId);
 
     await this.store.addCounts(jobId, { [QuickMarkingOutcome.Requests]: 1 });
@@ -184,10 +190,9 @@ export class QuickMarkingKinopoiskVoteRunner
       signal,
       false,
     );
-    await storeKinopoiskVotes(this.database, titles, found);
+    const read = await storeKinopoiskVotes(this.database, titles, found);
 
-    for (const { catalogId, tmdbId } of titles)
-      if (!found.matched.has(tmdbId)) unmatchedIds.add(catalogId);
+    for (const { catalogId } of titles) if (!read.has(catalogId)) unmatchedIds.add(catalogId);
 
     await this.store.savePosition(jobId, {
       cursor: null,

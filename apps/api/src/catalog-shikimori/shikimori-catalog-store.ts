@@ -1,4 +1,5 @@
-import { QuickMarkingJobKind, QuickMarkingJobState } from '@filecab/contracts';
+import { QuickMarkingJobKind, QuickMarkingJobState, type Snapshot } from '@filecab/contracts';
+import { catalogItemData } from '../catalog/catalog-item-data';
 import type { Prisma, PrismaClient } from '../generated/prisma/client';
 import type { ShikimoriCatalogFields } from './models/shikimori-catalog';
 
@@ -16,7 +17,7 @@ export interface ShikimoriCatalogReference {
 
 /**
  * Reads the `shikimori` references and writes the Shikimori fields of their catalog items. It
- * changes only the quick marking fields and never matches by title.
+ * changes only the quick marking fields and a missing year, and never matches by title.
  */
 export class ShikimoriCatalogStore {
   constructor(private readonly database: PrismaClient) {}
@@ -52,9 +53,14 @@ export class ShikimoriCatalogStore {
 
   /**
    * Writes the fields of one catalog item. An undefined field keeps the stored value. The release
-   * date is written only when the item has none.
+   * date and the year are written only when the item has none. Returns true when the snapshot
+   * changed, so that the caller publishes it to the library entries.
    */
-  async write(catalogId: string, fields: ShikimoriCatalogFields, prequelIds?: string[]) {
+  async write(
+    catalogId: string,
+    fields: ShikimoriCatalogFields,
+    prequelIds?: string[],
+  ): Promise<boolean> {
     const data: Prisma.CatalogItemUpdateManyMutationInput = {};
 
     if (fields.shikimoriViewers !== undefined) data.shikimoriViewers = fields.shikimoriViewers;
@@ -77,6 +83,33 @@ export class ShikimoriCatalogStore {
         where: { id: catalogId, releaseDate: null },
         data: { releaseDate: new Date(`${fields.releaseDate}T00:00:00Z`) },
       });
+
+    return fields.year === undefined ? false : this.fillYear(catalogId, fields.year);
+  }
+
+  /**
+   * Adds the year to the snapshot of an item without one, and to its copy in the search columns,
+   * in one statement. The row lock keeps the fields that a concurrent refresh writes. Returns
+   * false when the item already has a year.
+   */
+  private fillYear(catalogId: string, year: number): Promise<boolean> {
+    return this.database.$transaction(async (transaction) => {
+      const [row] = await transaction.$queryRaw<
+        Array<{ snapshot: Snapshot; alternativeTitles: string[] }>
+      >`
+        SELECT "snapshot", "alternativeTitles" FROM "CatalogItem"
+        WHERE "id" = ${catalogId}::uuid AND "year" IS NULL
+        FOR UPDATE`;
+
+      if (!row) return false;
+
+      await transaction.catalogItem.update({
+        where: { id: catalogId },
+        data: await catalogItemData(transaction, { ...row.snapshot, year }, row.alternativeTitles),
+      });
+
+      return true;
+    });
   }
 
   /**
