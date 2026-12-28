@@ -27,6 +27,7 @@ These capabilities are also required. Other specs define them:
 | Catalog and metadata cache          | [Catalog](catalog-spec.md)                                              |
 | External list synchronization       | [External list sync](user-list-sync-spec.md)                            |
 | Library import from CSV             | [Library import](library-import.md)                                     |
+| Quick marking on the website        | [Quick marking](quick-marking.md)                                       |
 
 A guest can use a local library without an account. Both clients merge an unbound
 guest library into the account at sign-in. The extension offers Switch library or
@@ -40,7 +41,7 @@ Optional ideas are in the [Roadmap](roadmap.md#optional-ideas). They are not in 
 
 **NAV-01.** The popup has Page and Search, and an external link that opens the full page in a new tab. The popup has no Settings. The popup starts on Page. If the user selects text on a readable page before the user opens the popup, the popup starts on Search with that text. Search must work when page parsing fails. The popup header always shows the [account state](library-ui.md#popup-account).
 
-**NAV-02.** The full page and the website have Library and Catalog routes for anime, films and TV. The extension full page starts on Library. Unknown and legacy paths go to the Anime Library. Popup routes follow [Popup routes](library-ui.md#popup-routes).
+**NAV-02.** The full page and the website have Library and Catalog routes for anime, films and TV. The extension full page starts on Library. Unknown and legacy paths go to the Anime Library. Popup routes follow [Popup routes](library-ui.md#popup-routes). The website also has the quick marking routes `/mark/{category}` for anime, films and TV. The extension has no quick marking routes. [Quick marking](quick-marking.md#entry-points) owns the route behavior.
 
 **NAV-03.** The website supports the core library operations without extension APIs. Only the extension reads the active tab. The website adds titles from the catalog and from imports. Only the popup offers manual entry.
 
@@ -50,7 +51,7 @@ Optional ideas are in the [Roadmap](roadmap.md#optional-ideas). They are not in 
 
 **NAV-06.** The website root `/` shows the [home page](library-ui.md#website-home-page) to all visitors, also when they are signed in. The home page links to the Chrome Web Store, the web library and the public libraries page `/public-libs`.
 
-**NAV-07.** The website sidebar has Home, Library, Catalog, Users and Settings. Home opens `/`. Users opens the [public libraries page](library-ui.md#public-libraries-page) `/public-libs`. Users is current on that page and on a public library. The extension full page has Library, Catalog and Settings.
+**NAV-07.** The website sidebar has Home, Library, Catalog, Mark watched, Users and Settings. Home opens `/`. Mark watched opens `/mark/{category}` and is current on all quick marking screens. A guest also sees Mark watched. Users opens the [public libraries page](library-ui.md#public-libraries-page) `/public-libs`. Users is current on that page and on a public library. The extension full page has Library, Catalog and Settings. In the [mobile layout](library-ui.md#mobile-layout), the website tab bar has Library, Catalog, Mark and Settings. Mark uses the icon of Mark watched. The tab bar of the extension full page has Library, Catalog and Settings.
 
 **NAV-08.** The website and the extension [share a sign-in](auth.md#shared-sign-in) automatically, in both directions, without a second Google login. Sharing occurs only when one surface has a session and the other surface has no session. When both surfaces have a session, or when the library of the surface without a session belongs to another account, nothing changes. A manual sign-out on a surface blocks automatic sharing to it until the user signs in there.
 
@@ -126,7 +127,7 @@ can have format `movie`, `tv`, `special`, `ova`, `ona` or `music` and stay in th
 
 **LIB-02.** Library search is case-insensitive. It covers the user title, the original and localized titles and the comment. It does not cover descriptions. The public library search does not cover comments, because the public projection excludes them. Both clients filter the local library offline. The server filters public libraries.
 
-**LIB-03.** Provide text, status, rating, genre and year filters. Use OR inside positive statuses. Rating and year are ranges with inclusive bounds. A bound excludes entries without a rating or a year. Use AND for positive genres, exclusions and different fields. A status or a genre is included, excluded or not used. An empty group has no effect. A click on a genre applies a filter.
+**LIB-03.** Provide text, status, rating, genre and year filters. Use OR inside positive statuses. Rating and year are ranges with inclusive bounds. A bound excludes entries without a rating or a year. Use AND for positive genres, exclusions and different fields. A status or a genre is included, excluded or not used. An empty group has no effect. A click on a genre applies a filter. A feature spec can add a filter. It names the matching rule. See [Feature additions](library-ui.md#feature-additions).
 
 **LIB-04.** Hide hidden entries and their counts by default. An included status replaces the default hidden exclusion. An excluded status does not. Provide an accessible Hidden filter in the owner library. Public results always exclude hidden entries.
 

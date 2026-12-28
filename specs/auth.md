@@ -338,7 +338,7 @@ connection details: extension ID and origin, callback URL and API origin.
 authenticated credential. It never uses a submitted owner ID.
 
 - Lock the account row. Then delete the account in the same transaction.
-- The database cascade removes the sessions, the library, the entries, the change history, the username, the external list connections and the catalog data jobs.
+- The database cascade removes the sessions, the library, the entries, the change history, the username, the external list connections, the catalog data jobs and all other owner data. Each feature spec names its owner data and links it to the account, so the cascade removes it.
 - Return 204. For the website, clear the session cookies.
 - After the deletion, the API rejects every credential of the account with 401.
 - A later Google login with the same Google account creates a new empty account.
@@ -354,7 +354,6 @@ Follow [Website sign-out](local-storage.md#website-sign-out) for manual sign-out
 a confirmed account switch and the sign-out included in Delete all data. Notify
 [other tabs](local-storage.md#website-tabs). On session expiry, lock the bound library
 until the owner signs in again. Keep unbound guest data.
-
 Guest adoption and library replication are separate from login. See [Guest adoption](replication.md#guest-adoption).
 
 ## Verification

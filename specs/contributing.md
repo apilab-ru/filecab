@@ -94,3 +94,13 @@ style and test rules. These rules add to it:
 - `specs/` holds all normative rules, including protocol and design decisions.
 - Do not keep dated investigation logs in specs. Keep only the resulting rule. Put evidence in the pull request.
 - Label assumptions and open decisions. Do not resolve conflicts silently. Fixtures do not prove live provider availability.
+
+### Feature specs and shared specs
+
+- A shared spec states a general rule. It does not list the details of each feature.
+- A feature spec owns all of the feature: routes, data, catalog fields, device collections, jobs and admin controls, provider use and lifecycle (sign-out, account deletion, backup).
+- A feature changes a shared spec only for one of these reasons:
+  - It changes a shared rule.
+  - It adds one row to the navigation (NAV-02 and NAV-07 in [Functionality](functionality.md#2-surfaces-and-navigation)).
+  - It adds one row to the request limit shares of a provider.
+- A feature spec also gets a link row in [Specifications](index.md), in the scope table of [Functionality](functionality.md) and in [Roadmap](roadmap.md). It lists its changes to other specs in a "Changes to other specs" table.

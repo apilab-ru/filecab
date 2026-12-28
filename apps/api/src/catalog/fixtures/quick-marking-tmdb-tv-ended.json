@@ -1,0 +1,25 @@
+{
+  "request": {
+    "path": "/3/tv/1396",
+    "query": {
+      "language": "en-US"
+    }
+  },
+  "status": 200,
+  "body": {
+    "id": 1396,
+    "name": "Breaking Bad",
+    "original_name": "Breaking Bad",
+    "original_language": "en",
+    "status": "Ended",
+    "type": "Scripted",
+    "in_production": false,
+    "first_air_date": "2008-01-20",
+    "last_air_date": "2013-09-29",
+    "number_of_seasons": 5,
+    "number_of_episodes": 62,
+    "popularity": 144.7367,
+    "vote_average": 8.963,
+    "vote_count": 19417
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "request": {
+    "path": "/3/discover/movie",
+    "query": {
+      "primary_release_date.lte": "1979-12-31",
+      "vote_count.gte": 100,
+      "page": 1
+    }
+  },
+  "status": 200,
+  "body": {
+    "page": 1,
+    "total_pages": 153,
+    "total_results": 3055,
+    "results": [
+      {
+        "id": 238,
+        "title": "The Godfather",
+        "original_title": "The Godfather",
+        "original_language": "en",
+        "release_date": "1972-03-14",
+        "popularity": 55.5625,
+        "vote_average": 8.692,
+        "vote_count": 24278,
+        "genre_ids": [18, 80],
+        "adult": false
+      },
+      {
+        "id": 429,
+        "title": "The Good, the Bad and the Ugly",
+        "original_title": "Il buono, il brutto, il cattivo",
+        "original_language": "it",
+        "release_date": "1966-12-23",
+        "popularity": 45.3232,
+        "vote_average": 8.47,
+        "vote_count": 10305,
+        "genre_ids": [37],
+        "adult": false
+      },
+      {
+        "id": 1585,
+        "title": "It's a Wonderful Life",
+        "original_title": "It's a Wonderful Life",
+        "original_language": "en",
+        "release_date": "1946-12-20",
+        "popularity": 44.4379,
+        "vote_average": 8.3,
+        "vote_count": 5287,
+        "genre_ids": [18, 10751, 14],
+        "adult": false
+      },
+      {
+        "id": 11,
+        "title": "Star Wars",
+        "original_title": "Star Wars",
+        "original_language": "en",
+        "release_date": "1977-05-25",
+        "popularity": 35.5791,
+        "vote_average": 8.206,
+        "vote_count": 23425,
+        "genre_ids": [12, 28, 878],
+        "adult": false
+      },
+      {
+        "id": 240,
+        "title": "The Godfather Part II",
+        "original_title": "The Godfather Part II",
+        "original_language": "en",
+        "release_date": "1974-12-20",
+        "popularity": 29.8343,
+        "vote_average": 8.575,
+        "vote_count": 14821,
+        "genre_ids": [18, 80],
+        "adult": false
+      },
+      {
+        "id": 348,
+        "title": "Alien",
+        "original_title": "Alien",
+        "original_language": "en",
+        "release_date": "1979-05-25",
+        "popularity": 28.9168,
+        "vote_average": 8.177,
+        "vote_count": 17384,
+        "genre_ids": [27, 878],
+        "adult": false
+      },
+      {
+        "id": 389,
+        "title": "12 Angry Men",
+        "original_title": "12 Angry Men",
+        "original_language": "en",
+        "release_date": "1957-04-10",
+        "popularity": 27.9508,
+        "vote_average": 8.582,
+        "vote_count": 10798,
+        "genre_ids": [18],
+        "adult": false
+      },
+      {
+        "id": 62,
+        "title": "2001: A Space Odyssey",
+        "original_title": "2001: A Space Odyssey",
+        "original_language": "en",
+        "release_date": "1968-04-02",
+        "popularity": 27.8572,
+        "vote_average": 8.043,
+        "vote_count": 13338,
+        "genre_ids": [878, 9648, 12],
+        "adult": false
+      },
+      {
+        "id": 11881,
+        "title": "Miracle on 34th Street",
+        "original_title": "Miracle on 34th Street",
+        "original_language": "en",
+        "release_date": "1947-06-04",
+        "popularity": 24.7845,
+        "vote_average": 7.367,
+        "vote_count": 908,
+        "genre_ids": [35, 18, 10751],
+        "adult": false
+      },
+      {
+        "id": 1366,
+        "title": "Rocky",
+        "original_title": "Rocky",
+        "original_language": "en",
+        "release_date": "1976-12-03",
+        "popularity": 23.4896,
+        "vote_average": 7.809,
+        "vote_count": 9292,
+        "genre_ids": [18],
+        "adult": false
+      }
+    ]
+  }
+}

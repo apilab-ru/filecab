@@ -16,7 +16,7 @@ Swipe thresholds, ranking weights and API names are proposals for validation.
 
 ### Scope and terms
 
-Website only, mobile first. Only signed-in users can mark films, TV series and anime. A guest sees the navigation item and the shared sign-in state. Group anime franchises only. No onboarding questions, AI features, new import formats or themed collections. Keep the existing extension unchanged.
+Website only, mobile first. Only signed-in users can mark films, TV series and anime. A guest sees the navigation item and, on a `/mark/{category}` page, the [guest state](#states). Group anime franchises only. No onboarding questions, AI features, new import formats or themed collections. Keep the existing extension unchanged.
 
 | Term       | Meaning                                                                    |
 | ---------- | -------------------------------------------------------------------------- |
@@ -50,7 +50,7 @@ Quick marking is an item of the main navigation on the website.
 - Mobile offers Grid (default) and Cards. Desktop uses Grid. Opening a Cards link on desktop or widening the window preserves the session.
 - More opens Skipped, Don't remember and Rate watched. Keep Undo and progress visible in both marking views. Reserve space for fixed controls.
 - Keep category, period, genre, country of production and view in the URL. A change of filters pauses the current session. Returning to the same filters resumes it. A view change never creates a session.
-- Genre and production country are optional. Use the catalog values. Apply both filters together when both are selected. A franchise matches if a single released member matches both. Use the franchise year for the period.
+- Genre and production country are optional. Use the catalog genres and the `productionCountries` of the [catalog fields](#catalog-fields). Anime has no production country, so the Anime category does not show the Country filter. Apply both filters together when both are selected. A franchise matches if a single released member matches both. Use the franchise year for the period.
 - The server keeps the queue position of each owner for each filter combination. A fresh session starts at the next eligible item and wraps before declaring the queue exhausted.
 
 ### Period
@@ -83,6 +83,10 @@ Quick marking is an item of the main navigation on the website.
 ### Cards
 
 Reuse the library's horizontal card at full content width in a vertically scrolling mobile feed. Keep the poster on the left, title, alternate original title, year and a short description on the right. Remove empty status, progress and Unrated placeholders. A decision adds a badge without removing, reordering or collapsing the card. Tap for full details. Keep an always-visible overflow button for every action.
+
+- The card is a [variant of the shared card](library-ui.md#feature-additions). Keep the poster at the full card height, the poster fallback, the title and the year.
+- Show the decision as the status badge on the poster. A decision does not change the card size or position.
+- The overflow button replaces the trash button. A swipe gives the actions below, not Edit and Delete of the [mobile layout](library-ui.md#mobile-layout).
 
 | Gesture  | Short swipe reveals     | Full swipe commits |
 | -------- | ----------------------- | ------------------ |
@@ -117,10 +121,30 @@ Use a single watched episode count across the title. Preserve unknown as null, d
 
 ### Rating
 
-- Offer Rate watched from the library menu for all unrated Watched entries across the library, including older imports. Offer Rate added after marking for the subset just added as Watched. Hide the latter if empty. Individual anime entries qualify independently.
+- Offer Rate watched from the library menu for all unrated Watched entries across the library, in all categories, including older imports. The menu shows this count in each category. The spec wins over M02. Offer Rate added after marking for the subset just added as Watched. Hide the latter if empty. Individual anime entries qualify independently.
 - Show one poster, title, year, description and accessible 1–10 buttons. One choice saves and advances. Back revisits the previous title. Skip leaves the score empty for this run. Exit keeps saved scores. A failed write stays on the same item with Retry. Offer Open library at the end.
 - Cards also offers Rate for an individual title. Apply Seen immediately, then open the shared [rating picker](library-ui.md#personal-rating-picker) for that same title. Closing without a number preserves the mark. An airing title stays Watching even when scored. Never erase an existing score on marking.
 - A franchise has no score. The group panel, the group card and the group row have no rating control. No persistent score strip, group score or automatic score propagation. Rating an existing entry never changes its status or episode count.
+
+### Library menu and rating mode
+
+- The website library has a [library menu](library-ui.md#feature-additions) at the right end of the category row. Use the [M02 mockup](screens/quick-marking/m02-library-with-rate-watched-in-the-menu-mobile.png).
+- The menu has Rate watched with a star icon and the number of unrated Watched entries of all categories, for example "18 unrated".
+- A guest also sees the menu. Rate watched is a filtered view of the local library, so it works on a guest library. Marking stays signed-in only. The extension full page has no menu.
+- Rating mode shows the unrated Watched entries one at a time, on the website only. Rate watched and Rate added open it. Use the [M20 mockup](screens/quick-marking/m20a-library-rating-run-mobile.png).
+- Rating mode uses the main navigation and the category control of the library. The score buttons are 1 to 10, as in the [personal rating picker](library-ui.md#personal-rating-picker). A score saves with the current entry version.
+
+### Library filters
+
+These are [feature filter sections](library-ui.md#feature-additions) of the website library. Use the [M21 mockup](screens/quick-marking/m21-library-filters-incomplete-franchises-unknown-progress-mobile.png).
+
+| Section    | Chip and help text                                                                             | Categories   | Matches                                                         | URL key                |
+| ---------- | ---------------------------------------------------------------------------------------------- | ------------ | --------------------------------------------------------------- | ---------------------- |
+| Progress   | Progress not specified. "Watching series without a known episode count. Not the same as 0."    | Anime, TV    | Watching entries with null progress. Progress 0 does not match. | `progress=unknown`     |
+| Franchises | Incomplete franchises. "At least one title is in the library and a released title is missing." | Anime, Films | The entries of `GET /api/v1/library/incomplete-franchises`      | `franchise=incomplete` |
+
+- The TV series category has no Franchises section, also when the M21 mockup shows it.
+- Offline, the Franchises chip uses the last stored result. A guest does not see the Franchises section.
 
 ### Title panel
 
@@ -144,6 +168,7 @@ The title panel helps a person remember a title. It is a sheet at the bottom on 
 - Group related anime into one item using a stable franchise key. Display the most popular series artwork and name, with the year of the first released series for both display and filtering. If there is no series, use the earliest released member's year and offer individual selection only.
 - A group with any existing library member is already handled. Exclude it from fresh sessions even when incomplete. Selecting one member resolves the group immediately. Keep the panel open to select more. Never infer that the other members were watched or skipped. Removing the last membership reopens eligibility unless an explicit private group decision remains.
 - Show a partial checkbox and a count with an explicit denominator, e.g. 2 of 4 series. Provide the library filter Incomplete franchises for groups with at least one library entry and at least one released member missing. New releases in a handled group are discoverable there.
+- The Incomplete franchises filter is in the Anime and Films categories. A film franchise is a TMDB collection, for example Harry Potter. Films of one collection stay separate tiles in quick marking, and an entry of one film does not exclude the other films. TV series have no franchises.
 - Use a bottom sheet on mobile and a dialog on desktop. Show the main description with More, then Series, Films, OVAs and specials in chronological order within each group. Collapse films and specials initially. Hide empty groups.
 - Rows show poster, title, format, year, status, On air when relevant and a checkbox. Tap a title for nested details with Back. Checking saves immediately. Unchecking a new selection restores its prior state. Protect pre-existing entries. Done closes the panel. Closing with no selections and no other decision leaves the group unanswered.
 - Seen all series is explicit and applies only to eligible released series. Never include announced works, films, OVAs or specials. Apply episode rules per series. Want to watch targets the first released series or opens selection if none exists. No rating controls anywhere inside the group flow.
@@ -155,16 +180,16 @@ Skipped and Don't remember are separate category grids, newest decision first. E
 
 ### States
 
-| State               | Grid and Cards                                                                              |
-| ------------------- | ------------------------------------------------------------------------------------------- |
-| Loading             | Skeleton tiles or a skeleton card with the same size. The controls stay.                    |
-| End of the period   | "No more titles for this period", the number of marked titles, Next period and Open library |
-| End of the category | "You went through all titles", Next category and Open library                               |
-| Load failure        | The shared [load failure](library-ui.md#load-failure-and-sign-in-states) with Refresh       |
-| Offline             | Loaded titles still accept marks. The next batch shows an offline message and Retry.        |
-| Session expired     | The shared "Sign in again" state                                                            |
-| Empty private list  | A short empty text for the selected list                                                    |
-| Guest               | The shared sign-in state. No marks, no queue request and no local decisions.                |
+| State               | Grid and Cards                                                                                                                                                                                       |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Loading             | Skeleton tiles or a skeleton card with the same size. The controls stay.                                                                                                                             |
+| End of the period   | "No more titles for this period", the number of marked titles, Next period and Open library                                                                                                          |
+| End of the category | "You went through all titles", Next category and Open library                                                                                                                                        |
+| Load failure        | The shared [load failure](library-ui.md#load-failure-and-sign-in-states) with Refresh                                                                                                                |
+| Offline             | Loaded titles still accept marks. The next batch shows an offline message and Retry.                                                                                                                 |
+| Session expired     | The shared "Sign in again" state                                                                                                                                                                     |
+| Empty private list  | A short empty text for the selected list                                                                                                                                                             |
+| Guest               | "Sign in to mark what you watched" and Sign in with Google, as the [shared sign-in states](library-ui.md#load-failure-and-sign-in-states) define. No marks, no queue request and no local decisions. |
 
 ### Texts
 
@@ -172,6 +197,7 @@ Skipped and Don't remember are separate category grids, newest decision first. E
 | --------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
 | Screen title, sidebar | Mark watched                                                                   | Отметить просмотренное                                                                                   |
 | Mobile tab            | Mark                                                                           | Отметить                                                                                                 |
+| Guest                 | Sign in to mark what you watched                                               | Войдите, чтобы отметить просмотренное                                                                    |
 | Empty library, text   | Tap the posters of titles you’ve watched.                                      | Нажимайте на постеры того, что уже смотрели.                                                             |
 | Empty library, button | Mark what you watched                                                          | Отметить просмотренное                                                                                   |
 | Empty library, link   | Or find a title in the catalog                                                 | Или найдите тайтл в каталоге                                                                             |
@@ -215,7 +241,7 @@ The base order uses the number of viewers, highest first. Equal values use the c
 
 ### Adaptive ordering in the first release
 
-The server computes the order from the owner's outcomes at session creation only. Use known sequel relationships from the catalog and the share marked Seen by release decade. Keep all filters and exclusions ahead of ranking. A missing relationship or sparse history falls back to base popularity. Never infer sequels from similar names. Do not group films or TV sequels into a single tile.
+The server computes the order from the owner's outcomes at session creation only. Use known sequel relationships from the catalog and the share marked Seen by release decade. A film has as predecessors the earlier films of its TMDB collection, by release date. An anime title has as predecessors its Shikimori prequels (`prequelIds`). TV series have no sequel source and use the base order. Keep all filters and exclusions ahead of ranking. A missing relationship or sparse history falls back to base popularity. Never infer sequels from similar names. Do not group films or TV sequels into a single tile.
 
 Proposed starting parameters for testing:
 
@@ -227,16 +253,18 @@ Proposed starting parameters for testing:
 
 ### Catalog fields
 
-`CatalogItem` gets these fields. They are not in the snapshot, so library entries and devices do not copy them.
+`CatalogItem` gets these [feature fields](catalog-spec.md#feature-fields). They are not in the snapshot, so library entries and devices do not copy them.
 
-| Field              | Value                                                             | Source                                                           |
-| ------------------ | ----------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `tmdbVotes`        | The TMDB `vote_count`, or null                                    | Each TMDB detail read and each discover row                      |
-| `kinopoiskVotes`   | The Kinopoisk `votes.kp`, or null                                 | The [poster lookup](integration-kinopoisk-spec.md#poster-lookup) |
-| `shikimoriViewers` | The sum of completed, watching, dropped and on hold, or null      | The [Shikimori job](#shikimori-job)                              |
-| `franchise`        | The Shikimori franchise key, or null                              | The Shikimori job                                                |
-| `releaseState`     | `announced`, `airing`, `complete` or null                         | TMDB for TV series, Shikimori for anime                          |
-| `isAdult`          | Shikimori marks the title as censored or gives it the rating `rx` | The Shikimori job                                                |
+| Field                 | Value                                                                                        | Source                                                                       |
+| --------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `tmdbVotes`           | The TMDB `vote_count`, or null                                                               | Each TMDB detail read and each discover row                                  |
+| `kinopoiskVotes`      | The Kinopoisk `votes.kp`, or null                                                            | The [poster lookup](integration-kinopoisk-spec.md#poster-lookup)             |
+| `shikimoriViewers`    | The sum of completed, watching, dropped and on hold, or null                                 | The [Shikimori job](#shikimori-job)                                          |
+| `franchise`           | One key with its provider, for example `shikimori:naruto` or `tmdb-collection:1241`, or null | The Shikimori job for anime. The TMDB film `belongs_to_collection` for films |
+| `prequelIds`          | The catalog IDs of the Shikimori `related` prequels, found by the `shikimori` reference      | The Shikimori job                                                            |
+| `productionCountries` | The ISO 3166-1 codes of TMDB `production_countries`, or an empty list                        | Each TMDB detail read of a film or a TV series                               |
+| `releaseState`        | `announced`, `airing`, `complete` or null                                                    | TMDB for TV series, Shikimori for anime                                      |
+| `isAdult`             | Shikimori marks the title as censored or gives it the rating `rx`                            | The Shikimori job                                                            |
 
 | Provider state                                                                                    | `releaseState` |
 | ------------------------------------------------------------------------------------------------- | -------------- |
@@ -245,25 +273,44 @@ Proposed starting parameters for testing:
 | TMDB `Planned`, or no past first air date; Shikimori `anons`                                      | `announced`    |
 
 - A refresh with a missing value keeps the stored value.
-- A franchise groups the display of quick marking only. It never merges catalog items or library entries.
+- A franchise groups the display of quick marking only. It never merges catalog items or library entries. See [Installment boundaries](catalog-spec.md#installment-boundaries).
+- A catalog item has at most one `franchise` key. TV series have no key. Only anime franchises form one tile. A TMDB collection serves the Incomplete franchises filter and the film sequel order.
+- Anime has no `productionCountries`.
+- Catalog API responses do not include the vote counts and the viewer counts. `releaseState` and the franchise member IDs go only to the quick marking routes.
+
+| Provider  | Read                                                                                                          | Field                                           |
+| --------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| TMDB      | `vote_count` of each detail read and each discover row                                                        | `tmdbVotes`                                     |
+| TMDB      | TV `status` and `first_air_date` of each TV detail read                                                       | `releaseState`                                  |
+| TMDB      | Film `belongs_to_collection.id` of each detail read                                                           | `franchise` = `tmdb-collection:<id>`            |
+| TMDB      | `production_countries[].iso_3166_1` of each detail read. An empty list keeps the stored list.                 | `productionCountries`                           |
+| Kinopoisk | `votes.kp`. Add `selectFields=votes` to the [poster lookup](integration-kinopoisk-spec.md#poster-lookup).     | `kinopoiskVotes`                                |
+| Shikimori | `franchise`                                                                                                   | `franchise` = `shikimori:<value>`               |
+| Shikimori | `statusesStats`, `status`, `rating`, `isCensored`                                                             | `shikimoriViewers`, `releaseState`, `isAdult`   |
+| Shikimori | `kind` and `airedOn`                                                                                          | The franchise members and the first series year |
+| Shikimori | The `prequel` links of `related`, found by the `shikimori` reference. A link outside the catalog gives no ID. | `prequelIds`                                    |
 
 ### Vote counts
 
-- Store the TMDB vote count and the TV state from each detail read. For the stored titles, read the vote counts one time through discover. Then read the details of the TV series that are in the queue.
+- Store the TMDB vote count and the TV state from each detail read. For the stored titles, read the vote counts one time through discover. Then do one detail pass of all queue titles, films and TV series, about 13,000 requests. It fills the collection key, the production countries, the TV state and the vote count before the first queue build.
+- The TMDB vote pass and the detail pass use the TMDB rate limit and the job rules of [Import jobs](catalog-spec.md#import-jobs). A failure of one record fails only that record.
+- The detail pass reads the details of the queue titles that the queue build selects with the vote counts of the vote pass, within the queue caps. After the pass, the TMDB [partial updates](integration-tmdb-spec.md#partial-updates) and the [age rule](integration-tmdb-spec.md#storage-age) keep the fields current.
+- Order: the TMDB vote pass, then the detail pass, then the first queue build.
 - Add `votes` to the fields of the Kinopoisk poster lookup. This needs no more requests for the titles that the poster worker reads.
-- For titles that already have a Kinopoisk poster, do one vote pass in the order of the TMDB vote count. It uses the poster share of the day budget and at most 250 titles in one request.
+- For titles that already have a Kinopoisk poster, do one vote pass in the order of the TMDB vote count. It uses the same request, with at most 250 TMDB IDs. It uses the [vote pass share](integration-kinopoisk-spec.md#poster-lookup): the rest of the poster share after the poster worker.
+- A Kinopoisk vote pass result changes only `kinopoiskVotes`. It does not change the poster or the anime mark.
 - The first 25,000 titles need 100 requests, one day of the default poster share. Build the first production queue after them.
 - Read the Kinopoisk votes of a queue title again after 90 days.
 
 ### Shikimori job
 
 - Shikimori becomes a source of viewer counts, franchise keys and release states. It does not become a search, genre or metadata provider.
-- Read `POST /api/graphql` with `animes(ids, limit: 50)` for the catalog items with a `shikimori` reference. Never match by title.
-- A full read is about 600 requests. Use the shared Shikimori limiter. List synchronization has priority.
-- Run the job each week. It is a durable job with a cursor, pauses and a lock.
-- Send the registered application name as `User-Agent`. Read the API only. Never read the pages of the site.
-- Stop on HTTP 403. Obey HTTP 429.
-- The Shikimori API pages and terms have no rule against storage of these values.
+- Read the [public GraphQL API](integration-shikimori-spec.md#public-graphql-api) for the catalog items with a `shikimori` reference. Send the reference IDs. Never match by title.
+- A full read is about 600 requests. Use the [limiter share](integration-shikimori-spec.md#scheduling-limits-and-failures) of the job. List synchronization has priority.
+- Run the job each Monday at 03:00 UTC. It is a durable job with a cursor, pauses and a lock.
+- Use no user token. The job never changes list sync connections, mappings or tokens.
+- On HTTP 403, stop the job and keep the cursor. An operator starts the job again. On HTTP 429, obey `Retry-After` and pause the job.
+- A missing field or a missing record keeps the stored value.
 
 ### Titles before 1980
 
@@ -274,17 +321,22 @@ The TMDB import starts at 1980. Add the well-known older titles one time. These 
 | Films     | At least 100 TMDB votes, or original language `ru` and 20 votes | About 3,400     |
 | TV series | At least 50 TMDB votes, or original language `ru` and 5 votes   | About 270       |
 
-- The [anime rule](integration-tmdb-spec.md#anime-rule) and the non-adult rule stay.
+- Select the titles through TMDB discover with `primary_release_date.lte` (film) or `first_air_date.lte` (TV) set to `1979-12-31`, and `vote_count.gte`. For the `ru` condition, add `with_original_language=ru` and the lower vote count.
+- Keep `include_adult=false` and `without_keywords=210024`. The [anime rule](integration-tmdb-spec.md#anime-rule) and the non-adult rule stay.
+- These titles do not count for `TMDB_IMPORT_MAX_MOVIES`, `TMDB_IMPORT_MAX_TV` or the daily growth. See [Partial import](integration-tmdb-spec.md#partial-import).
 - After the import, the usual updates and the age rule apply.
 
 ### Queue build and routes
 
-- A daily job builds the base queue of each category and stores the rank of each tile. A failed build keeps the last queue. The base queue has no private data.
+- A daily job builds the base queue of each category and stores the rank of each tile. It starts each day at `CATALOG_SCHEDULE_TIME_UTC` when the last build is complete. A failed build keeps the last queue. The base queue has no private data.
+- The [admin controls](#admin) start the one-time passes and show the state of all quick marking jobs.
 - The backend prepares the items of each session. The device does not rank, filter or exclude items.
 - `POST /api/v1/library/mark-sessions` needs a signed-in session. It takes the category, the period, the genre and the country of production. It returns up to 40 items in the final order: the item keys, the catalog IDs, the eligible member IDs of each franchise, the release states and the release years.
 - To prepare the items, the server applies the filters and the eligibility rules, removes the owner's library entries, private decisions and handled franchises, applies the [adaptive ordering](#adaptive-ordering-in-the-first-release) and starts at the owner's queue position. It wraps once before it reports the queue exhausted.
-- `POST /api/v1/catalog/items/batch` returns the snapshots of at most 50 catalog IDs. Use additional requests for large groups.
-- `GET /api/v1/library/incomplete-franchises` needs a signed-in session. It returns the owner's handled franchises that have at least one released member missing: the franchise key, the member IDs and the entry IDs. The library filter Incomplete franchises uses it. The device keeps the last result for offline use.
+- `POST /api/v1/catalog/items/batch` needs a signed-in session. It returns the snapshots of at most 50 catalog IDs, in the request order. An unknown ID gives no result. The response has no private data and no vote or viewer counts. Use additional requests for large groups.
+- The library routes follow the [feature route rules](library-api.md#feature-routes-and-owner-data): the owner from the credential and the `X-Filecab-Owner` precondition. A guest has no access. There is no guest data on the server.
+- The server stores the queue position of the owner for each filter combination. A session request advances it. The server does not store the frozen session, its order or its Undo records.
+- `GET /api/v1/library/incomplete-franchises` needs a signed-in session. It returns the owner's handled anime franchises and film collections that have at least one released member missing: the franchise key, the member IDs and the entry IDs. The library filter Incomplete franchises uses it. The device keeps the last result for offline use.
 - Keep private data out of public catalog responses.
 - Use ordinary library writes and [local replication](local-storage.md) for library results. Preserve the real added date and existing library ordering.
 
@@ -301,9 +353,57 @@ The TMDB import starts at 1980. Add the well-known older titles one time. These 
 | Limits         | Retain the proposed 20,000 private decisions per owner. Never silently discard decisions at the limit. Private lists remain outside backups by assumption.                                                                                    |
 | Privacy        | No public API, public counts, extension reads or writes, archived batches or completed-session event logs.                                                                                                                                    |
 
+Server rules for private decisions:
+
+- A decision is [feature owner data](library-api.md#feature-routes-and-owner-data). It is not in the public library, the replication change feed, the backup or the extension.
+- A write over the 20,000 limit fails with a clear error. It never removes other decisions.
+- Disjoint rule: a library write that creates an active entry clears a conflicting decision of that title and its franchise, in the same owner transaction. This includes a backup restore. A decision write that conflicts with an active entry fails.
+- A retried write with the same key and modification time is a no-op.
+- An entry delete keeps the decisions. The title becomes eligible again in queue order.
+
+Local collections, website only, in the bound library database. They are [feature collections](local-storage.md#feature-collections).
+
+| Collection      | Schema version | Content                                            | Synchronization                                                  |
+| --------------- | -------------- | -------------------------------------------------- | ---------------------------------------------------------------- |
+| `markDecisions` | 0              | The private decisions                              | The decision routes, on open, after each change and on reconnect |
+| `markSessions`  | 0              | One unfinished session for each filter combination | None. Device only.                                               |
+
+- The device keeps the last result of `GET /api/v1/library/incomplete-franchises` for offline use.
+- Library results use the ordinary `entries` collection and its replication.
+- A retry of a decision write sends the same key and modification time, so the server finds the duplicate.
+- Undo of a write that is not sent removes it locally. Undo of a sent write sends a compensating write. A newer edit from another device stays.
+- A finished session discards its order, processed keys and Undo records. The decisions and the library entries stay.
+
+### Lifecycle
+
+| Event                                 | Quick marking data                                                                                                                              |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Guest                                 | No local or server data. [Website first sign-in](local-storage.md#website-first-sign-in) adopts nothing.                                        |
+| Session lock                          | The local collections stay with the locked library.                                                                                             |
+| Website sign-out or an account switch | [Website sign-out](local-storage.md#website-sign-out) deletes the database with both collections.                                               |
+| Delete all data and account deletion  | The [account deletion](auth.md#account-deletion) cascade removes the decisions and the queue positions. The website deletes the local database. |
+| Backup and restore                    | Decisions are not in the backup. A restore runs the disjoint rule.                                                                              |
+| Extension                             | No quick marking data                                                                                                                           |
+
+### Admin
+
+The quick marking jobs are [feature jobs](admin-panel.md#feature-jobs) in the Quick marking section of the admin panel. The feature name is `quick-marking`, so the routes are `GET catalog/admin/quick-marking?job=`, `POST catalog/admin/quick-marking` and `POST catalog/admin/quick-marking/stop`.
+
+| `job`              | Job                                                | Start                                                                   |
+| ------------------ | -------------------------------------------------- | ----------------------------------------------------------------------- |
+| `shikimori`        | [Shikimori job](#shikimori-job)                    | Each Monday at 03:00 UTC, when the last run is complete, or operator    |
+| `queue-build`      | [Queue build](#queue-build-and-routes)             | Each day at `CATALOG_SCHEDULE_TIME_UTC`, or operator                    |
+| `tmdb-votes`       | TMDB vote pass of [Vote counts](#vote-counts)      | Operator, one time                                                      |
+| `tmdb-details`     | TMDB detail pass of [Vote counts](#vote-counts)    | Operator, one time, after `tmdb-votes` and before the first queue build |
+| `tmdb-before-1980` | [Titles before 1980](#titles-before-1980)          | Operator, one time                                                      |
+| `kinopoisk-votes`  | Kinopoisk vote pass of [Vote counts](#vote-counts) | Operator                                                                |
+
+- The `kinopoisk-votes` card counts its requests in the current Kinopoisk day. The [Posters](admin-panel.md#posters) budget values include them.
+- The jobs keep their own job table, as Feature jobs permits.
+
 ### Release order
 
-1. Support null progress everywhere: the shared contract, the server, replication, local storage and its migration, backup, CSV import and export, the public library and the shared progress control. Nothing writes null in this step. The owner then releases the extension with this support.
+1. Null progress support. Done: it is in `master`, and the extension with this support is released.
 2. Update the linked specifications and catalog data jobs.
 3. Build the base queues, genre and country filtering, sequel metadata, and the server session preparation with adaptive ordering. Review the first 100 results per category and decade.
 4. Implement private decisions, group handling, library filters, frozen sessions and reversible operations.
@@ -398,21 +498,14 @@ The Naruto panel has 27 titles: 4 series, 13 films and 10 OVAs and specials. Use
 
 ## Changes to other specs
 
-Make these changes in the first step of the implementation.
+This document owns all other quick marking rules. Shared specs change only for a shared rule or for a row of an allowed shared table. See [Specification format](contributing.md#specification-format).
 
-| Spec                                                                                                                                                                                          | Change                                                                                                                     |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| [NAV-02 and NAV-07](functionality.md#2-surfaces-and-navigation)                                                                                                                               | Add the `/mark/{category}` routes and the website item Mark watched                                                        |
-| [Mobile layout](library-ui.md#mobile-layout)                                                                                                                                                  | Add the Mark tab to the tab bar of the website, not of the extension                                                       |
-| [Catalog](catalog-spec.md#provider-adapters-and-capabilities)                                                                                                                                 | Permit Shikimori as a source of viewer counts, franchise keys and release states. Add the jobs, the fields and the routes. |
-| [Installment boundaries](catalog-spec.md#installment-boundaries)                                                                                                                              | Permit franchise groups for display only                                                                                   |
-| [Shikimori](integration-shikimori-spec.md)                                                                                                                                                    | Add the Shikimori job and its share of the limiter                                                                         |
-| [Kinopoisk Dev](integration-kinopoisk-spec.md#poster-lookup)                                                                                                                                  | Add `votes` to the lookup and the vote pass to the day budget                                                              |
-| [TMDB](integration-tmdb-spec.md#partial-import)                                                                                                                                               | Add the vote count, the TV state and the titles before 1980                                                                |
-| [Domain contract](domain-contract.md), [Replication](replication.md), [Local storage](local-storage.md), [Library UI](library-ui.md#progress-control) and [Library import](library-import.md) | Permit null progress. Do this before all other changes                                                                     |
-| [Library API](library-api.md), [Local storage](local-storage.md) and [Accounts](auth.md#account-deletion)                                                                                     | Add private outcomes, offline reconciliation and cleanup                                                                   |
-| [Specifications](index.md) and [Roadmap](roadmap.md)                                                                                                                                          | Add this document                                                                                                          |
-| [Library UI](library-ui.md)                                                                                                                                                                   | Add rating mode, incomplete franchise and unknown progress filters, and reusable Cards layout                              |
+| Spec                                                                                    | Change                                                                            |
+| --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| [NAV-02 and NAV-07](functionality.md#2-surfaces-and-navigation)                         | Add the `/mark/{category}` routes, the website item Mark watched and the Mark tab |
+| [Shikimori limiter](integration-shikimori-spec.md#scheduling-limits-and-failures)       | Add the share row of the Shikimori job                                            |
+| [Kinopoisk day budget](integration-kinopoisk-spec.md#poster-lookup)                     | Add the vote pass share row                                                       |
+| [Specifications](index.md), [Scope](functionality.md#1-scope) and [Roadmap](roadmap.md) | Add a link to this document                                                       |
 
 ## Verification
 
@@ -428,3 +521,6 @@ Make these changes in the first step of the implementation.
 - Mark an ongoing series, a series of unknown state and a finished one. Verify null, null and full progress respectively, no prompt and filter behavior distinct from zero.
 - Check filter intersections, default popularity for cold starts, sequel priority, decade adaptation and retained popular results. Rebuild failure keeps the previous queue. Exclude adult, promo, music and unreleased titles.
 - Open an offline cached description. Mark and undo offline, reconnect and compare devices. Verify newer external edits survive Undo. Test failed writes, sign-out, account deletion and public privacy. As a guest, open the route and see the sign-in state with no queue request.
+- Server: a guest request, another owner, the 500-key and 20,000-decision limits, an idempotent retry, a stale skip, the disjoint rule in one transaction, the queue position of each filter combination and the wrap. No public route returns a decision. Account deletion removes the decisions and the queue positions.
+- Device: an offline decision and its Undo, a retry after reconnect, two devices, sign-out cleanup and no decisions in a guest library.
+- Providers, with recorded fixtures: the TMDB vote count from a detail and a discover row, the TV states `Returning Series`, `Ended` and `Planned`, a film with and without `belongs_to_collection`, the production countries. The Kinopoisk lookup stores `votes.kp`, and a missing value keeps the stored value. The vote pass stays in its share. The Shikimori field values, a censored title, the stop on 403, the pause on 429, the list sync priority and a restart from the cursor. The titles before 1980 keep the import limits unchanged.

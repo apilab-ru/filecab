@@ -1,0 +1,25 @@
+{
+  "request": {
+    "path": "/3/tv/344572",
+    "query": {
+      "language": "en-US"
+    }
+  },
+  "status": 200,
+  "body": {
+    "id": 344572,
+    "name": "Chan",
+    "original_name": "Chan",
+    "original_language": "en",
+    "status": "In Production",
+    "type": "Miniseries",
+    "in_production": true,
+    "first_air_date": "2028-01-01",
+    "last_air_date": null,
+    "number_of_seasons": 1,
+    "number_of_episodes": 6,
+    "popularity": 2.2899,
+    "vote_average": 0,
+    "vote_count": 0
+  }
+}

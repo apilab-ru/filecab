@@ -6,14 +6,15 @@ The [token rules](catalog-import-implementation.md#token-rules), the [agents](ca
 
 ## Owner decisions
 
-| ID  | Decision                                                                                                                                                                               |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| D1  | Support null `progress` first, in a separate wave. Use null, not undefined. Nothing writes null in that wave. The owner then releases the extension.                                   |
-| D2  | The backend prepares the session items: filters, eligibility, exclusions, adaptive order and the queue position. Only signed-in users can mark. A guest sees the shared sign-in state. |
-| D3  | A franchise has no score.                                                                                                                                                              |
-| D4  | Implement the spec values when a mockup differs. M10 shows "1 of 40 answered" after two selections. In M04 the "Don't remember" badge ends before the menu button.                     |
-| D5  | Two pull requests: null progress first, then quick marking. One commit for each wave. Commit messages have no `Co-Authored-By` line and no other attribution.                          |
-| D6  | Anime entries added from a franchise stay in Rate added and Rate watched. Each entry is rated alone.                                                                                   |
+| ID  | Decision                                                                                                                                                                                                                                                                                                                                                                   |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D1  | Support null `progress` first, in a separate wave. Use null, not undefined. Nothing writes null in that wave. The owner then releases the extension.                                                                                                                                                                                                                       |
+| D2  | The backend prepares the session items: filters, eligibility, exclusions, adaptive order and the queue position. Only signed-in users can mark. A guest sees the shared sign-in state.                                                                                                                                                                                     |
+| D3  | A franchise has no score.                                                                                                                                                                                                                                                                                                                                                  |
+| D4  | Implement the spec values when a mockup differs. M10 shows "1 of 40 answered" after two selections. In M04 the "Don't remember" badge ends before the menu button.                                                                                                                                                                                                         |
+| D5  | Two pull requests: null progress first, then quick marking. One commit for each wave. Commit messages have no `Co-Authored-By` line and no other attribution.                                                                                                                                                                                                              |
+| D6  | Anime entries added from a franchise stay in Rate added and Rate watched. Each entry is rated alone.                                                                                                                                                                                                                                                                       |
+| D7  | Answers of 2026-12-28 on the wave 2 specs: the Incomplete franchises filter covers anime franchises and film collections (TMDB `belongs_to_collection`), not TV. A guest on `/mark/{category}` sees a sign-in message with a button. Country and sequels come from TMDB and Shikimori. The one-time passes, the Shikimori job and the queue build show in the admin panel. |
 
 ## Why null progress goes first
 
@@ -57,31 +58,31 @@ Main session: Sonnet. Start a new session. Wave 0 can run in parallel with wave 
 - Kinopoisk: one poster lookup batch with `votes` in `selectFields`.
 - TMDB: one discover page with `vote_count`. TV details with `Returning Series`, `Ended` and `Planned`. One discover page of films before 1980 with `vote_count.gte=100`.
 
-### Wave 1. Null progress (pull request 1)
+### Wave 1. Null progress (pull request 1, merged)
 
-| Agent                  | Model  | Owns                                                                                                                                                                                                                             |
-| ---------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `spec-writer`          | Opus   | The null progress row of [Changes to other specs](../quick-marking.md#changes-to-other-specs): Domain contract, Replication, Local storage, Library UI and Library import                                                        |
-| `api-implementer-opus` | Opus   | `packages/contracts` (model, merge, backup, CSV import and export), `packages/local-library` (next entry and backup schema, migration, regenerated validators), `apps/api/src/library` DTOs and mutation service, public library |
-| `ui-implementer`       | Sonnet | `progress-control`, `library-card`, `popup-card`, `mobile-entry`, `workspace-editor`: an empty field and no bar for null                                                                                                         |
+| Agent                  | Model  | Owns                                                                                                                                                                                                                  |
+| ---------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `spec-writer`          | Opus   | The null progress rules: [Episode progress](../domain-contract.md#episode-progress), Replication, Local storage, Library UI and Library import. They are in `master`.                                                 |
+| `api-implementer-opus` | Opus   | `packages/contracts` (model, merge, backup, CSV import), `packages/local-library` (next entry and backup schema, migration, regenerated validators), `apps/api/src/library` DTOs and mutation service, public library |
+| `ui-implementer`       | Sonnet | `progress-control`, `library-card`, `popup-card`, `mobile-entry`, `workspace-editor`: an empty field and no bar for null                                                                                              |
 
-The agents run in this order: `spec-writer`, then the two implementers in parallel. Nothing writes null in this wave. Tests: a null entry survives pull, push, backup, restore, CSV round trip and the local migration. Zero stays zero.
+The agents run in this order: `spec-writer`, then the two implementers in parallel. Nothing writes null in this wave. Tests: a null entry survives pull, push, backup, restore, CSV import, list sync export and the local migration. Zero stays zero.
 
 Then: the review gate with `codex review --base master`. Commit. Open pull request 1. After the merge, rebase `quick-marking` on `master` before wave 6, the first wave that writes null.
 
 ### Wave 2. Specs
 
-| Agent         | Model | Owns                                                                                   |
-| ------------- | ----- | -------------------------------------------------------------------------------------- |
-| `spec-writer` | Opus  | All other rows of [Changes to other specs](../quick-marking.md#changes-to-other-specs) |
+| Agent         | Model | Owns                                                                             |
+| ------------- | ----- | -------------------------------------------------------------------------------- |
+| `spec-writer` | Opus  | The rows of [Changes to other specs](../quick-marking.md#changes-to-other-specs) |
 
 The owner reads the spec diff before wave 2.
 
 ### Wave 3. Shared foundation
 
-| Agent                  | Model | Owns                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| ---------------------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `api-implementer-opus` | Opus  | `schema.prisma` and one migration: the `CatalogItem` fields, the base queue table with ranks, the private decision table, the queue position table for each owner and filter combination. `packages/contracts`: release state, subject kind, decision kind, session item and decision models, `packages/local-library`: the decision collection schema. Empty Nest modules for the queue, the sessions, the decisions and the Shikimori catalog job. |
+| Agent                  | Model | Owns                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ---------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api-implementer-opus` | Opus  | `schema.prisma` and one migration: the `CatalogItem` fields, the base queue table with ranks, the private decision table, the queue position table for each owner and filter combination, the durable job table of the six quick marking jobs in [Admin](../quick-marking.md#admin). `packages/contracts`: release state, subject kind, decision kind, session item and decision models, `packages/local-library`: the decision collection schema. Empty Nest modules for the queue, the sessions, the decisions and the Shikimori catalog job. |
 
 After this wave, no later agent changes these shared files. An agent that needs a change reports it. The main session makes it.
 
@@ -89,12 +90,14 @@ Then: the review gate. Commit.
 
 ### Wave 4. Catalog data (4 agents in parallel)
 
-| Agent                  | Model  | Owns                                                                      | Brief                                                                                                                                           |
-| ---------------------- | ------ | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `api-implementer-opus` | Opus   | The Shikimori catalog job directory, `list-sync/provider-rate-limiter.ts` | Weekly durable job, GraphQL by `shikimori` reference, viewers, franchise, release state, adult rule. List sync has priority. Stop on 403.       |
-| `api-implementer`      | Sonnet | `catalog/tmdb.*`, `catalog-import/tmdb-*`                                 | Vote count and TV state from each read, the one-time discover vote pass, the one-time import before 1980 outside the import limits.             |
-| `api-implementer`      | Sonnet | `catalog/kinopoisk-*`, `catalog-poster/worker*`                           | `votes` in the poster lookup, the vote pass in the poster share of the day budget, the 90-day reread.                                           |
-| `api-implementer-opus` | Opus   | The queue module: daily build and `items/batch`                           | Base rank, category factor, caps, exclusions, franchise groups, genre and country of each tile, release year, predecessor IDs, keep last queue. |
+| Agent                  | Model  | Owns                                                                      | Brief                                                                                                                                                                                                                             |
+| ---------------------- | ------ | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api-implementer-opus` | Opus   | The Shikimori catalog job directory, `list-sync/provider-rate-limiter.ts` | Weekly durable job, GraphQL by `shikimori` reference, viewers, franchise, release state, adult rule. List sync has priority. Stop on 403.                                                                                         |
+| `api-implementer`      | Sonnet | `catalog/tmdb.*`, `catalog-import/tmdb-*`                                 | Vote count, TV state, production countries and collection key from each read, the one-time discover vote pass, the one-time detail pass of queue titles, the one-time import before 1980 outside the import limits, admin routes. |
+| `api-implementer`      | Sonnet | `catalog/kinopoisk-*`, `catalog-poster/worker*`                           | `votes` in the poster lookup, the vote pass in the poster share of the day budget, the 90-day reread.                                                                                                                             |
+| `api-implementer-opus` | Opus   | The queue module: daily build and `items/batch`                           | Base rank, category factor, caps, exclusions, franchise groups, genre and country of each tile, release year, predecessor IDs, keep last queue.                                                                                   |
+
+Then `ui-implementer` (Sonnet) adds the admin panel sections in `apps/web/src/admin/` for the routes of this wave: the four one-time passes, the Shikimori catalog job and the queue build. It follows [Admin](../quick-marking.md#admin), [Feature jobs](../admin-panel.md#feature-jobs) and the existing job sections.
 
 Then: the review gate. Commit.
 
@@ -121,13 +124,13 @@ The session engine is the core of the client. Its unit tests cover the [Verifica
 
 The mockup of each frame is in [Final mockups](../quick-marking.md#final-mockups). Each agent reads only the files of its row. Each agent adds its i18n keys to the English file only.
 
-| Agent            | Model  | Owns                                                                                                                     | Frames             |
-| ---------------- | ------ | ------------------------------------------------------------------------------------------------------------------------ | ------------------ |
-| `ui-implementer` | Sonnet | Route `/mark/{category}`, navigation, sign-in state for guests, empty library, library menu, filter bar, library filters | M01, M02, M21, M22 |
-| `ui-implementer` | Sonnet | Grid, poster tile, batch bar, Undo bar, title panel                                                                      | M03, M04, M06–M08  |
-| `ui-implementer` | Sonnet | Franchise group panel and nested details, with no rating control                                                         | M09, M10           |
-| `ui-implementer` | Opus   | Cards feed, swipe thresholds, reversal, hint, reduced motion, end of feed review                                         | M11–M13, M17       |
-| `ui-implementer` | Sonnet | Private lists, states, summary, Rate picker after Seen, rating run                                                       | M14–M16, M18–M20   |
+| Agent            | Model  | Owns                                                                                                                                        | Frames             |
+| ---------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| `ui-implementer` | Sonnet | Route `/mark/{category}`, navigation, guest sign-in message with a sign-in button, empty library, library menu, filter bar, library filters | M01, M02, M21, M22 |
+| `ui-implementer` | Sonnet | Grid, poster tile, batch bar, Undo bar, title panel                                                                                         | M03, M04, M06–M08  |
+| `ui-implementer` | Sonnet | Franchise group panel and nested details, with no rating control                                                                            | M09, M10           |
+| `ui-implementer` | Opus   | Cards feed, swipe thresholds, reversal, hint, reduced motion, end of feed review                                                            | M11–M13, M17       |
+| `ui-implementer` | Sonnet | Private lists, states, summary, Rate picker after Seen, rating run                                                                          | M14–M16, M18–M20   |
 
 Then `ui-implementer` (Haiku) adds the Russian strings with plural forms for all new keys. Then: `simplify`, then the review gate. Commit.
 
@@ -140,7 +143,7 @@ Then `ui-implementer` (Haiku) adds the Russian strings with plural forms for all
 
 ### Wave 9. Production data (owner and main session)
 
-1. Run the TMDB vote pass, the import before 1980, the Kinopoisk vote pass and the Shikimori job. Watch them with `/loop 20m` and the Sentry MCP.
+1. Run the TMDB vote pass, the TMDB detail pass, the import before 1980, the Kinopoisk vote pass and the Shikimori job. Watch them with `/loop 20m` and the Sentry MCP.
 2. Build the first queues. Review the first 100 results for each category and decade with `execute_sql_query`.
 3. Show the navigation item. Update the [roadmap](../roadmap.md#known-gaps) with the open items.
 

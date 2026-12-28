@@ -1,0 +1,286 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "/api/graphql",
+    "headers": {
+      "User-Agent": "Filecab"
+    },
+    "query": "{ animes(ids: \"20,1735,11405,34691\", limit: 50) { id malId name russian kind status rating isCensored airedOn { year date } franchise score statusesStats { status count } related { relationKind relationText anime { id name kind } } } }"
+  },
+  "status": 200,
+  "body": {
+    "data": {
+      "animes": [
+        {
+          "id": "1735",
+          "malId": "1735",
+          "name": "Naruto: Shippuuden",
+          "russian": "Наруто: Ураганные хроники",
+          "kind": "tv",
+          "status": "released",
+          "rating": "pg_13",
+          "isCensored": false,
+          "airedOn": {
+            "year": 2007,
+            "date": "2007-02-15"
+          },
+          "franchise": "naruto",
+          "score": 8.29,
+          "statusesStats": [
+            {
+              "status": "planned",
+              "count": 10801
+            },
+            {
+              "status": "completed",
+              "count": 168039
+            },
+            {
+              "status": "watching",
+              "count": 20033
+            },
+            {
+              "status": "dropped",
+              "count": 8386
+            },
+            {
+              "status": "on_hold",
+              "count": 5014
+            }
+          ],
+          "related": [
+            {
+              "relationKind": "prequel",
+              "relationText": "Предыстория",
+              "anime": {
+                "id": "20",
+                "name": "Naruto",
+                "kind": "tv"
+              }
+            },
+            {
+              "relationKind": "sequel",
+              "relationText": "Продолжение",
+              "anime": {
+                "id": "28755",
+                "name": "Boruto: Naruto the Movie",
+                "kind": "movie"
+              }
+            },
+            {
+              "relationKind": "sequel",
+              "relationText": "Продолжение",
+              "anime": {
+                "id": "34566",
+                "name": "Boruto: Naruto Next Generations",
+                "kind": "tv"
+              }
+            },
+            {
+              "relationKind": "adaptation",
+              "relationText": "Адаптация",
+              "anime": null
+            },
+            {
+              "relationKind": "adaptation",
+              "relationText": "Адаптация",
+              "anime": null
+            },
+            {
+              "relationKind": "adaptation",
+              "relationText": "Адаптация",
+              "anime": null
+            }
+          ]
+        },
+        {
+          "id": "20",
+          "malId": "20",
+          "name": "Naruto",
+          "russian": "Наруто",
+          "kind": "tv",
+          "status": "released",
+          "rating": "pg_13",
+          "isCensored": false,
+          "airedOn": {
+            "year": 2002,
+            "date": "2002-10-03"
+          },
+          "franchise": "naruto",
+          "score": 8.03,
+          "statusesStats": [
+            {
+              "status": "planned",
+              "count": 11915
+            },
+            {
+              "status": "completed",
+              "count": 202122
+            },
+            {
+              "status": "watching",
+              "count": 18722
+            },
+            {
+              "status": "dropped",
+              "count": 9214
+            },
+            {
+              "status": "on_hold",
+              "count": 4457
+            }
+          ],
+          "related": [
+            {
+              "relationKind": "sequel",
+              "relationText": "Продолжение",
+              "anime": {
+                "id": "1735",
+                "name": "Naruto: Shippuuden",
+                "kind": "tv"
+              }
+            },
+            {
+              "relationKind": "adaptation",
+              "relationText": "Адаптация",
+              "anime": null
+            },
+            {
+              "relationKind": "side_story",
+              "relationText": "Другая история",
+              "anime": {
+                "id": "761",
+                "name": "Naruto: Akaki Yotsuba no Clover wo Sagase",
+                "kind": "special"
+              }
+            },
+            {
+              "relationKind": "side_story",
+              "relationText": "Другая история",
+              "anime": {
+                "id": "594",
+                "name": "Naruto: Takigakure no Shitou - Ore ga Eiyuu Dattebayo!",
+                "kind": "special"
+              }
+            },
+            {
+              "relationKind": "side_story",
+              "relationText": "Другая история",
+              "anime": {
+                "id": "442",
+                "name": "Naruto Movie 1: Dai Katsugeki!! Yuki Hime Ninpouchou Dattebayo!",
+                "kind": "movie"
+              }
+            },
+            {
+              "relationKind": "side_story",
+              "relationText": "Другая история",
+              "anime": {
+                "id": "936",
+                "name": "Naruto Movie 2: Dai Gekitotsu! Maboroshi no Chiteiiseki Dattebayo!",
+                "kind": "movie"
+              }
+            }
+          ]
+        },
+        {
+          "id": "11405",
+          "malId": "11405",
+          "name": "Skyers 5",
+          "russian": "Пятёрка Скаеров",
+          "kind": "tv",
+          "status": "released",
+          "rating": "g",
+          "isCensored": false,
+          "airedOn": {
+            "year": 1967,
+            "date": "1967-10-04"
+          },
+          "franchise": "skyers",
+          "score": 5.97,
+          "statusesStats": [
+            {
+              "status": "planned",
+              "count": 41
+            },
+            {
+              "status": "completed",
+              "count": 10
+            },
+            {
+              "status": "watching",
+              "count": 3
+            },
+            {
+              "status": "dropped",
+              "count": 62
+            },
+            {
+              "status": "on_hold",
+              "count": 9
+            }
+          ],
+          "related": [
+            {
+              "relationKind": "sequel",
+              "relationText": "Продолжение",
+              "anime": {
+                "id": "22997",
+                "name": "Shin Skyers 5",
+                "kind": "tv"
+              }
+            },
+            {
+              "relationKind": "side_story",
+              "relationText": "Другая история",
+              "anime": {
+                "id": "39778",
+                "name": "Skyers 5 EX",
+                "kind": "special"
+              }
+            }
+          ]
+        },
+        {
+          "id": "34691",
+          "malId": "34691",
+          "name": "Kyou mo Kyou to te Tape wa Mawaru",
+          "russian": "Всё так же, день за днём, лента крутится",
+          "kind": "special",
+          "status": "released",
+          "rating": "g",
+          "isCensored": false,
+          "airedOn": {
+            "year": 2005,
+            "date": "2005-06-02"
+          },
+          "franchise": null,
+          "score": 5.3,
+          "statusesStats": [
+            {
+              "status": "planned",
+              "count": 19
+            },
+            {
+              "status": "completed",
+              "count": 15
+            },
+            {
+              "status": "watching",
+              "count": 1
+            },
+            {
+              "status": "dropped",
+              "count": 33
+            },
+            {
+              "status": "on_hold",
+              "count": 1
+            }
+          ],
+          "related": []
+        }
+      ]
+    }
+  }
+}

@@ -54,7 +54,7 @@ another device only locks this library.
 1. Serialize sign-out and account switches across tabs. Pause writes and replication for the old owner in all tabs. Check for pending changes, recovery issues and unsaved input. If any exist, warn the user that these changes will be lost. Ask for confirmation before the action. Cancel keeps the data and resumes access for the verified owner.
 2. Record the confirmed action and the old generation before the request. For sign-out, end the server session. If the request fails, cancel the record and keep the database. Notify the other tabs to check the session and release the pause. Check the session again before you resume access. For an account switch, verify the new owner. A failed or canceled login cancels the record and keeps the data. Do not revoke the new session.
 3. Record that the old database must be deleted. Send a sign-out event to the other tabs. Close the old editor and database connections. Clear private queries and mutations. Keep interface settings.
-4. Delete the old database, including replication metadata, recovery issues and journals. If a connection blocks deletion, keep the library locked and retry when the connection closes. After an interruption, complete the recorded deletion before you open another library.
+4. Delete the old database, including replication metadata, recovery issues, journals and [feature collections](#feature-collections). If a connection blocks deletion, keep the library locked and retry when the connection closes. After an interruption, complete the recorded deletion before you open another library.
 5. After sign-out, show an empty guest library in the tab that started the action. After a switch, create an empty database for the new owner and download that account's library. Never copy or upload entries from the previous account.
 
 If the browser closes before the result is known, keep the old library locked.
@@ -135,6 +135,8 @@ Use expected revisions for settings writes.
 | Merge journals         | 5                    | 8               |
 | Binding                | 1                    | 2               |
 | Settings               | 0                    | 0               |
+
+[Feature collections](#feature-collections) declare their versions in their feature spec.
 
 - The migration from a first public version to the current version replaces each provider reference `{ namespace, entity, id, granularity, provenance }` with `{ source, id }`. It removes AniDB references. A TMDB ID keeps its kind, for example `tv/42`. It keeps all other data unchanged.
 - The entry migration from version 4 to version 5 adds the snapshot field `posterUrlRu`. When `posterUrl` is not on the TMDB image origin, copy it into `posterUrlRu`. Otherwise set `posterUrlRu` to null. The next pull brings the server value. See [Posters](domain-contract.md#posters).
@@ -262,6 +264,15 @@ Later starts show the local data at once and pull only the changes.
 3. Replace entries with a fresh, revision-bound server snapshot.
 4. Mark local documents that are absent from the server as local tombstones. Do not push these tombstones.
 5. Start a new metadata generation. Use the snapshot revision as the first pull checkpoint.
+
+## Feature collections
+
+A feature spec can add collections to the local database. The feature spec declares each collection, its platforms, its schema version and its synchronization. These general rules apply:
+
+- A feature collection follows [Schemas and recovery](#schemas-and-recovery): a versioned schema, a migration strategy map and a storage validator.
+- A feature collection is in the library database, so sign-out, an account switch, Delete all data and a session lock treat it as library data.
+- A feature collection that the RxDB replication plugin does not replicate keeps each unsent write until the server acknowledges it.
+- A guest library adopts feature data at sign-in only when the feature spec says so.
 
 ## Diagnostics
 

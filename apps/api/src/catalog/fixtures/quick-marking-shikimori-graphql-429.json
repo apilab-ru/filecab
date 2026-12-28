@@ -1,0 +1,11 @@
+{
+  "_note": "Hand-written from the documented limits (5 requests each second, 90 each minute). Not captured live. The body text is a placeholder for the rate-limit case.",
+  "request": {
+    "method": "POST",
+    "url": "/api/graphql",
+    "headers": { "User-Agent": "Filecab" }
+  },
+  "status": 429,
+  "headers": { "Retry-After": "1" },
+  "body": { "errors": [{ "message": "Rate limit exceeded" }] }
+}

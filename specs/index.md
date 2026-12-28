@@ -27,6 +27,7 @@ describe target behavior, not implementation status.
 | [Catalog](catalog-spec.md)                         | Provider-independent discovery, local search, import jobs, metadata, genres and cache |
 | [Catalog posters](catalog-posters.md)              | Poster links, client selection, resolve route, poster worker and poster store         |
 | [Library import](library-import.md)                | CSV import of entries of any category, format and duplicates                          |
+| [Quick marking](quick-marking.md)                  | Website quick marking: screens, sessions, private decisions, queue and its data       |
 | [External list sync](user-list-sync-spec.md)       | Manual export and import, jobs, privacy and deletion rules                            |
 | [TMDB](integration-tmdb-spec.md)                   | Default film and TV adapter, partial import and updates                               |
 | [Kinopoisk Dev](integration-kinopoisk-spec.md)     | Optional film and TV adapter, poster lookup and day budget                            |
@@ -47,7 +48,8 @@ The [Roadmap](roadmap.md) lists planned architecture changes, known gaps, releas
 [Public libraries](screens/public-libraries.png) ·
 [Popup, signed out](screens/popup-signed-out.png) · [Popup, strip closed](screens/popup-strip-closed.png) · [Popup, first run](screens/popup-first-run.png) ·
 [Popup, sync paused](screens/popup-sync-paused.png) · [Popup, account menu](screens/popup-account-menu.png) ·
-[Website home, signed in](screens/home-signed-in.png)
+[Website home, signed in](screens/home-signed-in.png) ·
+[Quick marking](screens/quick-marking/)
 
 Figma: https://www.figma.com/design/jeP8zMiyIcu38cg9yhp2uD/Filecab?node-id=0-1&t=R5cz4jW1bEjVudbf-1
 

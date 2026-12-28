@@ -1,0 +1,108 @@
+{
+  "request": {
+    "path": "/v1.5/movie",
+    "query": {
+      "limit": 250,
+      "type": ["movie", "cartoon", "anime"],
+      "externalId.tmdb": [27205, 680, 603, 13, 129],
+      "selectFields": ["id", "externalId", "poster", "type", "isSeries", "votes"],
+      "notNullFields": ["poster.url"]
+    },
+    "status": 200
+  },
+  "body": {
+    "docs": [
+      {
+        "id": 447301,
+        "type": "movie",
+        "isSeries": false,
+        "externalId": {
+          "tmdb": 27205
+        },
+        "poster": {
+          "url": "https://cdnrrviubnyuntopbez5.svc.cdn.yandex.net/get-kinopoisk-image/1629390/8ab9a119-dd74-44f0-baec-0629797483d7/600x900"
+        },
+        "votes": {
+          "filmCritics": 364,
+          "imdb": 2895127,
+          "kp": 1140288,
+          "russianFilmCritics": 21,
+          "tmdb": 40276
+        }
+      },
+      {
+        "id": 448,
+        "type": "movie",
+        "isSeries": false,
+        "externalId": {
+          "tmdb": 13
+        },
+        "poster": {
+          "url": "https://cdnrrviubnyuntopbez5.svc.cdn.yandex.net/get-kinopoisk-image/1599028/3560b757-9b95-45ec-af8c-623972370f9d/600x900"
+        },
+        "votes": {
+          "filmCritics": 159,
+          "imdb": 2557322,
+          "kp": 1018841,
+          "russianFilmCritics": 1
+        }
+      },
+      {
+        "id": 370,
+        "type": "anime",
+        "isSeries": false,
+        "externalId": {
+          "tmdb": 129
+        },
+        "poster": {
+          "url": "https://cdnrrviubnyuntopbez5.svc.cdn.yandex.net/get-kinopoisk-image/10768063/17cbf840-f31c-4a38-a154-1fac185d5985/600x900"
+        },
+        "votes": {
+          "filmCritics": 226,
+          "imdb": 998167,
+          "kp": 754072,
+          "russianFilmCritics": 6
+        }
+      },
+      {
+        "id": 342,
+        "type": "movie",
+        "isSeries": false,
+        "externalId": {
+          "tmdb": 680
+        },
+        "poster": {
+          "url": "https://cdnrrviubnyuntopbez5.svc.cdn.yandex.net/get-kinopoisk-image/4716873/0a07a903-9025-4aff-bf7c-46bbb175888c/600x900"
+        },
+        "votes": {
+          "filmCritics": 186,
+          "imdb": 2487137,
+          "kp": 876794,
+          "russianFilmCritics": 7
+        }
+      },
+      {
+        "id": 301,
+        "type": "movie",
+        "isSeries": false,
+        "externalId": {
+          "tmdb": 603
+        },
+        "poster": {
+          "url": "https://cdnrrviubnyuntopbez5.svc.cdn.yandex.net/get-kinopoisk-image/4774061/cf1970bc-3f08-4e0e-a095-2fb57c3aa7c6/600x900"
+        },
+        "votes": {
+          "filmCritics": 209,
+          "imdb": 2297833,
+          "kp": 820815,
+          "russianFilmCritics": 5
+        }
+      }
+    ],
+    "limit": 250,
+    "next": null,
+    "prev": null,
+    "hasNext": false,
+    "hasPrev": false
+  }
+}
