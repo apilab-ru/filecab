@@ -10,7 +10,12 @@ import type { QuickMarkingJobStore } from '../mark-queue/quick-marking-job-store
 import type { QuickMarkingScheduler } from '../mark-queue/quick-marking-scheduler';
 import { pauseLeftMs } from './poster-pause';
 import { selectVoteTitles, storeKinopoiskVotes } from './quick-marking-kinopoisk-store';
-import { KinopoiskLookupError, KinopoiskPosterClient } from './worker-kinopoisk-client';
+import {
+  KinopoiskLookupError,
+  KinopoiskPosterClient,
+  type PosterLookup,
+} from './worker-kinopoisk-client';
+import type { LookupTitle } from './worker-queue';
 import { LOOKUP_PAUSE } from './worker-runner';
 
 /** The wait for a spent budget without a known reset time. */
@@ -27,11 +32,6 @@ export interface KinopoiskVoteSettings {
   fetch?: typeof fetch;
   /** The wait after each request. */
   paceMs?: number;
-}
-
-/** The saved position of a run. A new job has none. */
-interface VoteProgress {
-  unmatchedIds?: string[];
 }
 
 /** Converts a failed request to the error that pauses or fails the job. */
@@ -65,8 +65,8 @@ function jobError(error: KinopoiskLookupError, origin: string): ApiException {
 
 /**
  * The quick marking Kinopoisk vote pass. It reads the votes of titles that have a Kinopoisk
- * poster, with its reserved part of the poster share. The data gives the position, so a paused or
- * restarted job continues where it stopped.
+ * poster, with its reserved part of the poster share. The read times give the position, so a paused
+ * or restarted job continues where it stopped.
  */
 export class QuickMarkingKinopoiskVoteRunner
   implements QuickMarkingJobRunner, OnApplicationBootstrap, OnModuleDestroy
@@ -122,12 +122,7 @@ export class QuickMarkingKinopoiskVoteRunner
     if (refusal) throw new ApiException(409, ApiErrorCode.Conflict, refusal);
 
     try {
-      // A title without a result stays unread. The job keeps it, so that one run asks for it only
-      // one time, also after a wait for the next day.
-      const { progress } = await this.store.position(jobId);
-      const unmatchedIds = new Set((progress as VoteProgress).unmatchedIds);
-
-      while (!signal.aborted && (await this.step(jobId, unmatchedIds, signal)));
+      while (!signal.aborted && (await this.step(jobId, signal)));
     } catch (error) {
       if (!(error instanceof KinopoiskLookupError)) throw error;
 
@@ -140,31 +135,23 @@ export class QuickMarkingKinopoiskVoteRunner
     }
   }
 
-  /** Sends one request. Returns false when the job ends, stops or waits. */
-  private async step(
-    jobId: string,
-    unmatchedIds: Set<string>,
-    signal: AbortSignal,
-  ): Promise<boolean> {
+  /** Reads the votes of one batch. Returns false when the job ends, stops or waits. */
+  private async step(jobId: string, signal: AbortSignal): Promise<boolean> {
     // A stop from another process clears the claim only at the next renewal, so check the job row.
     if (!(await this.store.isRunning(jobId))) return false;
 
-    const titles = await selectVoteTitles(this.database, unmatchedIds);
+    const titles = await selectVoteTitles(this.database);
 
     if (!titles.length) return false;
 
     const failurePauseMs = await pauseLeftMs(this.database, LOOKUP_PAUSE);
 
-    // The dispatcher pauses the job and applies the provider pause limit.
-    if (failurePauseMs > 0)
-      throw new ApiException(
-        429,
-        ApiErrorCode.RateLimited,
-        'Kinopoisk lookups are paused',
-        true,
-        undefined,
-        Math.ceil(failurePauseMs / 1000),
-      );
+    // A wait for the poster worker is not a provider pause.
+    if (failurePauseMs > 0) {
+      await this.store.wait(jobId, failurePauseMs);
+
+      return false;
+    }
 
     const share = this.share();
     let dayStart = await this.budget.dayStart();
@@ -178,35 +165,58 @@ export class QuickMarkingKinopoiskVoteRunner
 
     if (!dayStart || !(await this.budget.hasVoteBudget(share))) return this.pauseUntilReset(jobId);
 
-    // A stop during the token read reserves no budget and sends no lookup.
-    if (!(await this.store.isRunning(jobId))) return false;
+    const ids = [...new Set(titles.map((title) => title.tmdbId))];
+    const found: Pick<PosterLookup, 'votes' | 'matched'> = { votes: new Map(), matched: new Set() };
+    let next: string | undefined;
 
-    if (!(await this.budget.reserveVoteRequest(share))) return this.pauseUntilReset(jobId);
+    // One TMDB ID can give several records, so the records of a batch can fill more than one page.
+    // Each page is a request of the budget. When the budget ends between pages, the titles with a
+    // result on the read pages get a read, and the others stay unread, so they come first next time.
+    do {
+      // A stop during the token read or an earlier page reserves no budget and sends no lookup.
+      if (!(await this.store.isRunning(jobId))) return false;
 
-    await this.store.addCounts(jobId, { [QuickMarkingOutcome.Requests]: 1 });
-    const found = await this.client!.posters(
-      titles[0]!.category,
-      [...new Set(titles.map((title) => title.tmdbId))],
-      signal,
-      false,
-    );
-    const read = await storeKinopoiskVotes(this.database, titles, found);
+      if (!(await this.budget.reserveVoteRequest(share))) {
+        if (next) await this.storeVotes(jobId, titles, found, false);
 
-    for (const { catalogId } of titles) if (!read.has(catalogId)) unmatchedIds.add(catalogId);
+        return this.pauseUntilReset(jobId);
+      }
 
-    await this.store.savePosition(jobId, {
-      cursor: null,
-      progress: { unmatchedIds: [...unmatchedIds] },
-    });
+      await this.store.addCounts(jobId, { [QuickMarkingOutcome.Requests]: 1 });
+      const page = await this.client!.posters(titles[0]!.category, ids, signal, false, next);
 
-    const updated = titles.filter((title) => found.votes.has(title.tmdbId)).length;
-    await this.store.addCounts(jobId, {
-      [QuickMarkingOutcome.Updated]: updated,
-      [QuickMarkingOutcome.Missing]: titles.length - updated,
-    });
-    await sleep(this.paceMs);
+      for (const [tmdbId, count] of page.votes)
+        if (count > (found.votes.get(tmdbId) ?? 0)) found.votes.set(tmdbId, count);
+
+      for (const tmdbId of page.matched) found.matched.add(tmdbId);
+
+      next = page.next ?? undefined;
+      await sleep(this.paceMs);
+    } while (next);
+
+    await this.storeVotes(jobId, titles, found, true);
 
     return true;
+  }
+
+  /**
+   * Stores the votes of a batch and counts its titles. `complete` tells that all pages were read,
+   * so every title gets a read. Otherwise only the titles with a result count.
+   */
+  private async storeVotes(
+    jobId: string,
+    titles: LookupTitle[],
+    found: Pick<PosterLookup, 'votes' | 'matched'>,
+    complete: boolean,
+  ): Promise<void> {
+    await storeKinopoiskVotes(this.database, titles, found, complete);
+
+    const read = complete ? titles : titles.filter((title) => found.matched.has(title.tmdbId));
+    const updated = read.filter((title) => found.votes.has(title.tmdbId)).length;
+    await this.store.addCounts(jobId, {
+      [QuickMarkingOutcome.Updated]: updated,
+      [QuickMarkingOutcome.Missing]: read.length - updated,
+    });
   }
 
   /** The poster share of the day budget in percent. */

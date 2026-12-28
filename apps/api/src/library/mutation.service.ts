@@ -44,6 +44,7 @@ import { MutationError, patchDocument, validateEntry, proposeMerge } from './pro
 import { canonical, LibraryPreviewSigner } from './preview';
 import { backupIssues } from './backup-validation';
 import { readEntries, readEntry, storedDocument } from './entry-storage';
+import { clearConflictingMarkDecisions } from '../mark-decisions/mark-decision-conflicts';
 
 export { MutationError } from './proposals';
 
@@ -127,6 +128,17 @@ export class LibraryMutationService {
     }
   }
 
+  /**
+   * Runs feature owner data writes under the same owner lock as library writes, so the feature
+   * rules of specs/library-api.md#feature-routes-and-owner-data see committed library state.
+   */
+  async ownerTransaction<T>(
+    ownerId: string,
+    action: (tx: Prisma.TransactionClient) => Promise<T>,
+  ): Promise<T> {
+    return this.transaction(ownerId, action);
+  }
+
   private async load(
     tx: Prisma.TransactionClient,
     ownerId: string,
@@ -174,6 +186,10 @@ export class LibraryMutationService {
     await tx.entryChange.create({
       data: { ownerId, revision: library.revision, entryId: entry.entryId, document: stored },
     });
+
+    // Disjoint rule of specs/quick-marking.md#private-outcomes-and-local-state.
+    if (!entry.deleted && entry.catalogId)
+      await clearConflictingMarkDecisions(tx, ownerId, entry.catalogId);
 
     return entry;
   }

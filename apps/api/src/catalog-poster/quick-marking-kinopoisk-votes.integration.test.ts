@@ -8,6 +8,7 @@ import {
   QuickMarkingJobState,
 } from '@filecab/contracts';
 import { KinopoiskDayBudget } from '../catalog/kinopoisk-day-budget';
+import { MAX_PROVIDER_PAUSES } from '../catalog/provider-pause';
 import { validateEnvironment } from '../config/environment';
 import { createDatabaseClient } from '../database/client';
 import type { PrismaClient } from '../generated/prisma/client';
@@ -68,10 +69,16 @@ const fakeFetch: typeof fetch = async (input) => {
   lookups.push(ids);
   await afterLookup();
 
+  // A batch with 911 has two pages: the second one has the record of 912.
+  const paged = ids.includes('911');
+  const secondPage = url.searchParams.get('next') === 'cursor-2';
+
   return Response.json({
+    hasNext: paged && !secondPage,
+    next: paged && !secondPage ? 'cursor-2' : null,
     docs: ids
       .map(Number)
-      .filter((tmdb) => tmdb !== 906)
+      .filter((tmdb) => tmdb !== 906 && (!paged || secondPage === (tmdb === 912)))
       .map((tmdb) => ({
         type: url.searchParams.getAll('type').includes('movie') ? 'movie' : 'tv-series',
         externalId: { tmdb },
@@ -221,7 +228,7 @@ test('a pass reads unread titles by TMDB votes, then old reads of queue titles o
   expect(budget).toMatchObject({ voteRequests: 1, posterRequests: 1, requestsUsed: 1 });
 });
 
-test('a match without a count gets a read and keeps its count, a missing result stays unread', async () => {
+test('each asked title gets a read and keeps a missing count, and the next run skips it', async () => {
   const ids = [await film(902, 1), await film(909, 1), await film(906, 1)];
 
   await runPass();
@@ -232,11 +239,28 @@ test('a match without a count gets a read and keeps its count, a missing result 
   await runPass();
 
   const own = lookups.flat().filter((tmdb) => ['902', '906', '909'].includes(tmdb));
-  expect(own.sort()).toEqual(['902', '906', '906', '909']);
+  expect(own.sort()).toEqual(['902', '906', '909']);
+  const items = await database.catalogItem.findMany({ where: { id: { in: ids } } });
+  expect(items.map((item) => [item.kinopoiskVotes, item.kinopoiskVotesAt !== null])).toEqual([
+    [5, true],
+    [5, true],
+    [5, true],
+  ]);
+});
+
+test('a budget end between pages stores the read page and leaves the other titles unread', async () => {
+  const ids = [await film(911, 2), await film(912, 1)];
+  const budget = await usedBudget(0, 9);
+
+  await runPass();
+
+  expect(lookups.filter((batch) => batch.includes('911'))).toHaveLength(1);
   const items = await database.catalogItem.findMany({ where: { id: { in: ids } } });
   const byId = new Map(items.map((item) => [item.id, item]));
-  expect(ids.map((id) => byId.get(id)!.kinopoiskVotes)).toEqual([5, 5, 5]);
-  expect(ids.map((id) => byId.get(id)!.kinopoiskVotesAt !== null)).toEqual([true, true, false]);
+  expect(ids.map((id) => byId.get(id)!.kinopoiskVotes)).toEqual([9110, 5]);
+  expect(ids.map((id) => byId.get(id)!.kinopoiskVotesAt !== null)).toEqual([true, false]);
+  expect(await budget.voteRequestsToday()).toBe(10);
+  expect(await store.latest(JOB)).toMatchObject({ state: 'queued', counts: { requests: 1 } });
 });
 
 test('a stop from another process prevents the next request', async () => {
@@ -253,12 +277,31 @@ test('a stop from another process prevents the next request', async () => {
   expect(await store.latest(JOB)).toMatchObject({ state: 'cancelled', counts: { requests: 1 } });
 });
 
-test('a lookup pause of the poster worker is a provider pause of the dispatcher', async () => {
+test('a lookup pause of the poster worker is a wait that does not count as a provider pause', async () => {
   await film(901, 1);
   await startPause(database, 'catalog-poster-lookup', 600_000);
 
-  await expect(runPass()).rejects.toMatchObject({ code: 'RATE_LIMITED' });
+  for (let run = 0; run <= MAX_PROVIDER_PAUSES; run += 1) {
+    await runPass();
+    await database.quickMarkingJob.updateMany({
+      where: { job: JOB },
+      data: { runAfter: new Date() },
+    });
+  }
+
   expect(lookups).toEqual([]);
+  expect(await store.latest(JOB)).toMatchObject({ state: 'queued', pauses: 0 });
+});
+
+test('a batch with more records than one page reads each page as a request of the budget', async () => {
+  const ids = [await film(911, 2), await film(912, 1)];
+
+  await runPass();
+
+  const own = lookups.filter((batch) => batch.includes('911'));
+  expect(own).toHaveLength(2);
+  expect(await votes(ids)).toEqual([9110, 9120]);
+  expect(await new KinopoiskDayBudget(database, 200).voteRequestsToday()).toBe(lookups.length);
 });
 
 /** Stores a token read with the used requests of the poster worker and the vote pass. */

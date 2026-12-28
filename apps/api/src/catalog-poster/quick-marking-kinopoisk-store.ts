@@ -19,19 +19,14 @@ const QUEUE_IDS = Prisma.sql`ARRAY(
 /**
  * Selects the titles of one vote pass request, of one category: titles with a Kinopoisk poster and
  * no vote read yet, and queue titles with an old read, with any poster. Unread titles come first,
- * then TMDB vote count order, highest first. It leaves out the titles that got no result in this
- * run.
+ * then TMDB vote count order, highest first.
  */
-export async function selectVoteTitles(
-  database: PrismaClient,
-  unmatchedIds: ReadonlySet<string>,
-): Promise<LookupTitle[]> {
+export async function selectVoteTitles(database: PrismaClient): Promise<LookupTitle[]> {
   const select = (category: Prisma.Sql, limit: number) => database.$queryRaw<LookupTitle[]>`
     SELECT i."id" AS "catalogId", i."category", t."tmdbId"
     FROM "CatalogItem" i
     ${TMDB_NUMBER_JOIN}
     WHERE NOT i."isAnime" AND ${category}
-      AND NOT i."id" = ANY(${[...unmatchedIds]}::uuid[])
       AND ((i."kinopoiskVotesAt" IS NULL AND ${KINOPOISK_LINK}) OR (
         i."kinopoiskVotesAt" < now() - ${VOTES_MAX_AGE_DAYS}::int * interval '1 day'
         AND i."id" = ANY(${QUEUE_IDS})
@@ -47,17 +42,18 @@ export async function selectVoteTitles(
 }
 
 /**
- * Notes a vote read of each title with a matching result and stores its count above 0. A title
- * without a count keeps its stored value. A title without a result stays unread. It changes no
- * other field. Returns the catalog IDs with a read.
+ * Notes a vote read and stores the counts above 0. A title without a count keeps its stored value.
+ * The vote pass reads all pages of its request, so `everyTitle` notes a read also for a title
+ * without a result. Otherwise only a title with a result gets a read. It changes no other field.
  */
 export async function storeKinopoiskVotes(
   database: PrismaClient,
   titles: LookupTitle[],
   { votes, matched }: Pick<PosterLookup, 'votes' | 'matched'>,
-): Promise<Set<string>> {
+  everyTitle = false,
+): Promise<void> {
   const rows = titles
-    .filter(({ tmdbId }) => matched.has(tmdbId))
+    .filter(({ tmdbId }) => everyTitle || matched.has(tmdbId))
     .map(({ catalogId, tmdbId }) => ({ catalogId, votes: votes.get(tmdbId) || null }));
 
   if (rows.length)
@@ -66,6 +62,4 @@ export async function storeKinopoiskVotes(
       SET "kinopoiskVotes" = COALESCE(v."votes", i."kinopoiskVotes"), "kinopoiskVotesAt" = now()
       FROM jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) AS v("catalogId" uuid, "votes" int)
       WHERE i."id" = v."catalogId"`;
-
-  return new Set(rows.map((row) => row.catalogId));
 }

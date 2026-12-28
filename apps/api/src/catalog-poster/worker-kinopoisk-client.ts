@@ -42,6 +42,8 @@ export interface PosterLookup {
   votes: Map<number, number>;
   /** The TMDB IDs with a result of the category, so their vote count is read. */
   matched: Set<number>;
+  /** The cursor of the next page of results, or null after the last page. */
+  next: string | null;
 }
 
 /** A failed Kinopoisk request. `dayLimit` marks the 403 day-limit response. */
@@ -57,12 +59,14 @@ export class KinopoiskLookupError extends Error {
 
 /**
  * Builds the query of a lookup. It throws before a request that Kinopoisk would reject.
- * `postersOnly` leaves out the records without a poster, so a vote read turns it off.
+ * `postersOnly` leaves out the records without a poster, so a vote read turns it off. `next` is the
+ * cursor of a later page.
  */
 export function posterQuery(
   category: Category.Films | Category.Tv,
   ids: number[],
   postersOnly = true,
+  next?: string,
 ): string {
   const types = TYPES[category];
 
@@ -83,6 +87,8 @@ export function posterQuery(
   for (const field of SELECT_FIELDS) parameters.append('selectFields', field);
 
   if (postersOnly) parameters.append('notNullFields', 'poster.url');
+
+  if (next) parameters.append('next', next);
 
   return `/v1.5/movie?${parameters}`;
 }
@@ -132,19 +138,22 @@ export class KinopoiskPosterClient {
    * Looks up the posters of TMDB IDs of one category. It returns only results whose ID is in
    * the batch and whose type matches. A link also needs a poster on a Kinopoisk host; a vote count
    * does not. An anime result gives no link and no vote count. Films and series have separate TMDB numbers, so it counts only for its own kind.
+   * It reads one page of results; `next` of the result is the cursor of the next page.
    */
   async posters(
     category: Category.Films | Category.Tv,
     ids: number[],
     signal: AbortSignal,
     postersOnly = true,
+    next?: string,
   ): Promise<PosterLookup> {
     const response = validated(
       KinopoiskPosterResponseDto,
-      await this.get(posterQuery(category, ids, postersOnly), signal),
+      await this.get(posterQuery(category, ids, postersOnly, next), signal),
     );
 
-    if (!response) throw new KinopoiskLookupError('Invalid poster response');
+    if (!response || (response.hasNext && (!response.next || response.next === next)))
+      throw new KinopoiskLookupError('Invalid poster response');
 
     const wanted = new Set(ids);
     const links = new Map<number, string>();
@@ -184,6 +193,7 @@ export class KinopoiskPosterClient {
       animeIds: new Set([...animeIds].filter((id) => !matched.has(id))),
       votes,
       matched,
+      next: response.hasNext ? response.next! : null,
     };
   }
 

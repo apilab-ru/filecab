@@ -8,6 +8,7 @@ import {
   IsOptional,
   IsString,
   Max,
+  MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -22,6 +23,8 @@ export class KinopoiskTokenDto {
 /** The envelope of a poster lookup. Each document is validated on its own. */
 export class KinopoiskPosterResponseDto {
   @IsArray() docs!: unknown[];
+  @IsOptional() @IsBoolean() hasNext?: boolean | null;
+  @IsOptional() @IsString() @MaxLength(4096) next?: string | null;
 }
 
 /** The external IDs of a lookup result. */
