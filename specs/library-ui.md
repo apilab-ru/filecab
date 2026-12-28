@@ -550,6 +550,10 @@ The [desktop mockup](screens/home.png) and the [mobile mockup](screens/home-mobi
 define the layout of the website root `/`. The extension full page has no home page.
 [NAV-06](functionality.md#2-surfaces-and-navigation) owns the route.
 
+- The initial HTML supplies the home page title, search description and canonical URL.
+- The initial HTML supplies Open Graph metadata and requests a large image card on X.
+- The preview uses the 1200 by 630 pixel PNG at `/og-image.png`.
+
 | Section        | Required behavior                                                                                                                                         |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Header         | Logo, Features, Public libraries and Web library links, and Add to Chrome. On narrow screens, show the logo, Web library and a menu button for the links. |
