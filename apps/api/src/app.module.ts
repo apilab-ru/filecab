@@ -50,12 +50,23 @@ import {
 } from './catalog-refresh/catalog-refresh-options';
 import { CatalogRefreshModule } from './catalog-refresh/catalog-refresh.module';
 import type { PrismaClient } from './generated/prisma/client';
+import { CatalogShikimoriModule } from './catalog-shikimori/catalog-shikimori.module';
+import {
+  DEFAULT_CATALOG_SHIKIMORI_OPTIONS,
+  type CatalogShikimoriOptions,
+} from './catalog-shikimori/catalog-shikimori-options';
+import { MarkQueueModule } from './mark-queue/mark-queue.module';
+import { DEFAULT_MARK_QUEUE_OPTIONS, type MarkQueueOptions } from './mark-queue/mark-queue-options';
+import { MarkSessionsModule } from './mark-sessions/mark-sessions.module';
+import { MarkDecisionsModule } from './mark-decisions/mark-decisions.module';
 
 /** Configures the modules of the catalog import features. Absent options keep the defaults. */
 export interface CatalogModuleOptions {
   import?: CatalogImportOptions;
   poster?: CatalogPosterOptions;
   enrichment?: CatalogEnrichmentOptions;
+  shikimori?: CatalogShikimoriOptions;
+  markQueue?: MarkQueueOptions;
 }
 
 @Module({})
@@ -77,6 +88,10 @@ export class AppModule {
         CatalogPosterModule.register(modules.poster ?? DEFAULT_CATALOG_POSTER_OPTIONS),
         CatalogImportModule.register(modules.import ?? DEFAULT_CATALOG_IMPORT_OPTIONS),
         CatalogEnrichmentModule.register(modules.enrichment ?? DEFAULT_CATALOG_ENRICHMENT_OPTIONS),
+        MarkQueueModule.register(modules.markQueue ?? DEFAULT_MARK_QUEUE_OPTIONS),
+        MarkSessionsModule,
+        MarkDecisionsModule,
+        CatalogShikimoriModule.register(modules.shikimori ?? DEFAULT_CATALOG_SHIKIMORI_OPTIONS),
         // Nest stops the last import first. These modules stop their polls at once, so they stop
         // before CatalogImportModule, which can wait for its active jobs.
         ListSyncModule.register(listSync),

@@ -21,6 +21,18 @@ const JOB_TABLES: Readonly<Record<CatalogJobType, Prisma.Sql>> = {
   [CatalogJobType.Import]: Prisma.sql`"CatalogImportJob"`,
   [CatalogJobType.Refresh]: Prisma.sql`"CatalogRefreshJob"`,
   [CatalogJobType.Enrichment]: Prisma.sql`"CatalogEnrichmentJob"`,
+  [CatalogJobType.QuickMarking]: Prisma.sql`"QuickMarkingJob"`,
+};
+
+/**
+ * The column that the `provider` filter reads. A quick marking job has a `job` value instead of a
+ * provider. See specs/admin-panel.md#feature-jobs.
+ */
+const PROVIDER_COLUMNS: Readonly<Record<CatalogJobType, Prisma.Sql>> = {
+  [CatalogJobType.Import]: Prisma.sql`"provider"`,
+  [CatalogJobType.Refresh]: Prisma.sql`"provider"`,
+  [CatalogJobType.Enrichment]: Prisma.sql`"provider"`,
+  [CatalogJobType.QuickMarking]: Prisma.sql`"job"`,
 };
 
 /** The job card columns that only some job types have. */
@@ -28,6 +40,7 @@ const JOB_COLUMNS: Readonly<Record<CatalogJobType, Prisma.Sql>> = {
   [CatalogJobType.Import]: Prisma.sql`"kind", "phase", "error",`,
   [CatalogJobType.Refresh]: Prisma.empty,
   [CatalogJobType.Enrichment]: Prisma.sql`"error",`,
+  [CatalogJobType.QuickMarking]: Prisma.sql`"error",`,
 };
 
 /** The queue states that the queue counts show. */
@@ -141,7 +154,7 @@ export class CatalogJobsService {
 
     const conditions = [Prisma.sql`TRUE`];
 
-    if (provider) conditions.push(Prisma.sql`"provider" = ${provider}`);
+    if (provider) conditions.push(Prisma.sql`${PROVIDER_COLUMNS[type]} = ${provider}`);
 
     if (kind) conditions.push(Prisma.sql`"kind" = ${kind}`);
 
@@ -155,7 +168,7 @@ export class CatalogJobsService {
     }
 
     const rows = await this.database.$queryRaw<HistoryRow[]>`
-      SELECT "id", "provider", "state", "counts", "entries", "pauses", ${JOB_COLUMNS[type]}
+      SELECT "id", ${PROVIDER_COLUMNS[type]}, "state", "counts", "entries", "pauses", ${JOB_COLUMNS[type]}
         CASE WHEN "state" = 'queued' AND "runAfter" > now()
           THEN (EXTRACT(EPOCH FROM "runAfter") * 1000)::float8 END AS "resumeAt",
         (EXTRACT(EPOCH FROM "createdAt") * 1000)::float8 AS "createdAt",
@@ -175,7 +188,9 @@ export class CatalogJobsService {
 
   /** Sums the jobs of each UTC day of the period. A job counts on the day of `createdAt`. */
   async daily({ type, provider, days }: CatalogJobDailyQueryDto): Promise<CatalogJobDaily> {
-    const byProvider = provider ? Prisma.sql`AND "provider" = ${provider}` : Prisma.empty;
+    const byProvider = provider
+      ? Prisma.sql`AND ${PROVIDER_COLUMNS[type]} = ${provider}`
+      : Prisma.empty;
     const rows = await this.database.$queryRaw<CatalogJobDay[]>`
       WITH period AS (
         SELECT (now() AT TIME ZONE 'UTC')::date - "age" AS "day"

@@ -4,11 +4,14 @@ import {
   type CatalogImportJob,
   type CatalogRefreshJob,
   type CatalogUpstreamMissing,
+  type QuickMarkingJob,
+  type QuickMarkingJobKind,
 } from '@filecab/contracts';
 import type { MessageKey } from '@filecab/library';
 
 /** The latest job of one job type and provider. */
-export type AdminJob = CatalogImportJob | CatalogRefreshJob | CatalogEnrichmentJob;
+export type AdminJob =
+  CatalogImportJob | CatalogRefreshJob | CatalogEnrichmentJob | QuickMarkingJob;
 
 /** The status response of a job route. Only import statuses have the last two fields. */
 export interface AdminJobStatus {
@@ -30,6 +33,8 @@ export interface AdminJobDefinition {
   type: CatalogJobType;
   /** The description job takes no provider. */
   provider?: string;
+  /** The `job` value of a quick marking job. Its routes take it in place of a provider. */
+  job?: QuickMarkingJobKind;
   title: MessageKey;
   /** With it, the start asks for confirmation and shows this warning. */
   startWarning?: MessageKey;

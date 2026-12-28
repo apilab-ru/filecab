@@ -170,6 +170,7 @@ The title panel helps a person remember a title. It is a sheet at the bottom on 
 - Show a partial checkbox and a count with an explicit denominator, e.g. 2 of 4 series. Provide the library filter Incomplete franchises for groups with at least one library entry and at least one released member missing. New releases in a handled group are discoverable there.
 - The Incomplete franchises filter is in the Anime and Films categories. A film franchise is a TMDB collection, for example Harry Potter. Films of one collection stay separate tiles in quick marking, and an entry of one film does not exclude the other films. TV series have no franchises.
 - Use a bottom sheet on mobile and a dialog on desktop. Show the main description with More, then Series, Films, OVAs and specials in chronological order within each group. Collapse films and specials initially. Hide empty groups.
+- The device groups the members by the `format` of their snapshots: `tv` goes to Series, `movie` to Films, and `ova`, `ona`, `special` and the other formats to OVAs and specials. A member with a null or `unknown` format goes to OVAs and specials. Seen all series never includes it.
 - Rows show poster, title, format, year, status, On air when relevant and a checkbox. Tap a title for nested details with Back. Checking saves immediately. Unchecking a new selection restores its prior state. Protect pre-existing entries. Done closes the panel. Closing with no selections and no other decision leaves the group unanswered.
 - Seen all series is explicit and applies only to eligible released series. Never include announced works, films, OVAs or specials. Apply episode rules per series. Want to watch targets the first released series or opens selection if none exists. No rating controls anywhere inside the group flow.
 - Not seen and Don't remember on the group store a group decision only. A decision on one member never hides the entire group by itself. Exclude individually skipped or deferred members from automatic selection and allow explicit restoration.
@@ -328,7 +329,7 @@ The TMDB import starts at 1980. Add the well-known older titles one time. These 
 
 ### Queue build and routes
 
-- A daily job builds the base queue of each category and stores the rank of each tile. It starts each day at `CATALOG_SCHEDULE_TIME_UTC` when the last build is complete. A failed build keeps the last queue. The base queue has no private data.
+- A daily job builds the base queue of each category and stores the rank of each tile. It starts each day at `CATALOG_SCHEDULE_TIME_UTC` when the last build is complete. A failed build keeps the last queue and deletes its own partial rows. A successful build becomes the current queue, then deletes the rows of all other builds in the same transaction. The base queue has no private data.
 - The [admin controls](#admin) start the one-time passes and show the state of all quick marking jobs.
 - The backend prepares the items of each session. The device does not rank, filter or exclude items.
 - `POST /api/v1/library/mark-sessions` needs a signed-in session. It takes the category, the period, the genre and the country of production. It returns up to 40 items in the final order: the item keys, the catalog IDs, the eligible member IDs of each franchise, the release states and the release years.

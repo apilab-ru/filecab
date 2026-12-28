@@ -90,3 +90,11 @@ export {
 } from './domain/posters';
 export { providerRating } from './domain/provider-rating';
 export * from './models/catalog-job-history';
+export * from './models/release-state';
+export * from './models/mark-subject-kind';
+export * from './models/mark-decision-kind';
+export * from './models/mark-session';
+export * from './models/mark-decision';
+export type * from './models/incomplete-franchise';
+export * from './models/catalog-items-batch';
+export * from './models/quick-marking-job';

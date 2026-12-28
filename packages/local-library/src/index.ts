@@ -3,10 +3,14 @@ export {
   closeLocalDatabase,
   deleteLocalDatabase,
   openLocalDatabase,
+  openWebsiteLocalDatabase,
   readCollection,
   type LocalDatabase,
   type LocalEntry,
+  type WebsiteLocalDatabase,
 } from './database';
+export type { LocalMarkDecision } from './models/local-mark-decision';
+export type { LocalMarkSession } from './models/local-mark-session';
 export {
   LocalLibraryError,
   LocalLibraryRepository,

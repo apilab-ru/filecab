@@ -2,9 +2,11 @@ import {
   CatalogEnrichmentOutcome,
   CatalogImportJobState,
   CatalogImportOutcome,
+  Category,
+  QuickMarkingOutcome,
 } from '@filecab/contracts';
 
-/** The colorblind-safe colors of the charts (Okabe-Ito and two Tol colors). */
+/** The colorblind-safe colors of the charts (Okabe-Ito and Tol colors). */
 export const CHART_COLORS = {
   blue: '#0072b2',
   orange: '#e69f00',
@@ -15,6 +17,11 @@ export const CHART_COLORS = {
   yellow: '#f0e442',
   grey: '#999999',
   wine: '#882255',
+  teal: '#44aa99',
+  indigo: '#332288',
+  olive: '#999933',
+  rose: '#cc6677',
+  cyan: '#88ccee',
 };
 
 /** A color follows its outcome, whatever outcomes a chart shows. */
@@ -28,7 +35,17 @@ export const OUTCOME_COLORS = {
   [CatalogImportOutcome.UpstreamMissing]: CHART_COLORS.grey,
   [CatalogEnrichmentOutcome.Enriched]: CHART_COLORS.yellow,
   [CatalogEnrichmentOutcome.NotFound]: CHART_COLORS.wine,
-} as const satisfies Record<CatalogImportOutcome | CatalogEnrichmentOutcome, string>;
+  [QuickMarkingOutcome.Updated]: CHART_COLORS.teal,
+  [QuickMarkingOutcome.Missing]: CHART_COLORS.grey,
+  [QuickMarkingOutcome.Skipped]: CHART_COLORS.purple,
+  [QuickMarkingOutcome.Requests]: CHART_COLORS.indigo,
+  [Category.Anime]: CHART_COLORS.rose,
+  [Category.Films]: CHART_COLORS.olive,
+  [Category.Tv]: CHART_COLORS.cyan,
+} as const satisfies Record<
+  CatalogImportOutcome | CatalogEnrichmentOutcome | QuickMarkingOutcome | Category,
+  string
+>;
 
 /** The finished job states of the runs chart. */
 export const RUN_STATE_COLORS = {

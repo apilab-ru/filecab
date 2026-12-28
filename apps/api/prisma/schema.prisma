@@ -34,6 +34,8 @@ model User {
   listSyncs              ListSyncConnection[]
   listSyncAuthorizations ListSyncAuthorization[]
   catalogMatchJobs       CatalogMatchJob[]
+  markDecisions          MarkDecision[]
+  markQueuePositions     MarkQueuePosition[]
 }
 
 /// One library per account; entries are stored as individual LibraryEntry rows.
@@ -69,45 +71,74 @@ model Session {
 
 /// Shared catalog identity, independent of any owner library or provider ID.
 model CatalogItem {
-  id                String             @id @db.Uuid
-  category          String
-  granularity       String             @default("unknown")
+  id                  String             @id @db.Uuid
+  category            String
+  granularity         String             @default("unknown")
   /// Shared-contract Snapshot: localized metadata, references, genres and provider scores.
-  snapshot          Json
+  snapshot            Json
   /// Other provider names of the title, for the catalog match job only. Not in the snapshot.
-  alternativeTitles String[]           @default([])
+  alternativeTitles   String[]           @default([])
   /// TMDB popularity, or null without a TMDB match. Not in the snapshot.
-  popularity        Float?
+  popularity          Float?
   /// Time of the last successful TMDB detail read, for the 6-month age rule.
-  fetchedAt         DateTime?          @db.Timestamptz(3)
+  fetchedAt           DateTime?          @db.Timestamptz(3)
   /// The provider no longer returns the record. The item stays and is not refreshed.
-  upstreamMissing   Boolean            @default(false)
+  upstreamMissing     Boolean            @default(false)
   /// TMDB or Kinopoisk says that this stored title is anime. The catalog search leaves it out.
-  isAnime           Boolean            @default(false)
+  isAnime             Boolean            @default(false)
   /// Time of the last Kinopoisk poster lookup of the poster worker.
-  posterCheckedAt   DateTime?          @db.Timestamptz(3)
+  posterCheckedAt     DateTime?          @db.Timestamptz(3)
   /// Search columns: copies of the snapshot, written in the same statement as the snapshot by
   /// catalogItemData. See specs/catalog-spec.md#local-search.
-  year              Int?
-  format            String?
-  genreKeys         String[]           @default([])
+  year                Int?
+  format              String?
+  genreKeys           String[]           @default([])
   /// Normalized titles and other names, one on each line. See filecab_search_names (SQL).
-  searchText        String             @default("")
+  searchText          String             @default("")
   /// Sort columns: the first 256 characters of the displayed English and Russian titles
   /// (filecab_catalog_title, SQL) and the
   /// average provider rating on a 10-point scale, or null. catalogItemData writes them with the
   /// snapshot. The SQL migration has one index for each sort order.
-  titleEn           String?
-  titleRu           String?
-  providerRating    Float?
-  references        CatalogReference[]
-  entries           LibraryEntry[]
-  poster            CatalogPoster?
+  titleEn             String?
+  titleRu             String?
+  providerRating      Float?
+  /// Quick marking feature fields: not in the snapshot and not in catalog API responses. A
+  /// refresh with a missing value keeps the stored value. See specs/quick-marking.md#catalog-fields.
+  /// The TMDB `vote_count`, or null.
+  tmdbVotes           Int?
+  /// The Kinopoisk `votes.kp`, or null.
+  kinopoiskVotes      Int?
+  /// Time of the last Kinopoisk vote read, for the 90-day reread. The poster lookup and the
+  /// Kinopoisk vote pass set it.
+  kinopoiskVotesAt    DateTime?          @db.Timestamptz(3)
+  /// The Shikimori completed, watching, dropped and on hold counts together, or null.
+  shikimoriViewers    Int?
+  /// One franchise key with its provider prefix, for example `shikimori:naruto` or
+  /// `tmdb-collection:1241`, or null. TV series have no key.
+  franchise           String?
+  /// Catalog IDs of the Shikimori prequels. A prequel outside the catalog gives no ID.
+  prequelIds          String[]           @default([]) @db.Uuid
+  /// ISO 3166-1 codes of the TMDB production countries. Anime has none.
+  productionCountries String[]           @default([])
+  /// ReleaseState value: TMDB for TV series, Shikimori for anime, or null.
+  releaseState        String?
+  /// Shikimori marks the title as censored or gives it the rating `rx`.
+  isAdult             Boolean            @default(false)
+  /// First release date: TMDB `release_date` or `first_air_date`, Shikimori `airedOn`. Orders the
+  /// films of a collection and the members of a franchise.
+  releaseDate         DateTime?          @db.Date
+  /// The Shikimori `kind`, for example `tv`, `movie`, `ova`, `music` or `pv`, or null.
+  shikimoriKind       String?
+  references          CatalogReference[]
+  entries             LibraryEntry[]
+  poster              CatalogPoster?
 
   /// The SQL migration orders popularity with nulls last and leaves out `isAnime` items.
   @@index([category, popularity(sort: Desc), id])
   @@index([searchText(ops: raw("gin_trgm_ops"))], type: Gin)
   @@index([fetchedAt])
+  /// Franchise members and the incomplete franchises. The SQL index leaves out null keys.
+  @@index([franchise])
 }
 
 /// Bounded provider search pages, keyed by a canonical effective request hash.
@@ -491,20 +522,23 @@ model CatalogImportJob {
 
 /// Queue of provider titles to import, most popular first.
 model CatalogImportEntry {
-  source     String
+  source        String
   /// Provider ID. A TMDB ID keeps the kind: movie/603 or tv/1399.
-  externalId String
+  externalId    String
   /// Category value of the title.
-  category   String
-  popularity Float     @default(0)
-  year       Int?
+  category      String
+  popularity    Float     @default(0)
+  year          Int?
   /// CatalogImportEntryState value.
-  state      String
+  state         String
   /// Added by the daily new-titles phase. It does not count against the growth number.
-  newRelease Boolean   @default(false)
+  newRelease    Boolean   @default(false)
+  /// Added by the one-time quick marking import of titles before 1980. It does not count against
+  /// TMDB_IMPORT_MAX_MOVIES, TMDB_IMPORT_MAX_TV or the growth number.
+  outsideLimits Boolean   @default(false)
   /// Time of the last successful detail read.
-  fetchedAt  DateTime? @db.Timestamptz(3)
-  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  fetchedAt     DateTime? @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
 
   @@id([source, externalId])
   @@index([source, state, category, popularity(sort: Desc)])
@@ -567,7 +601,121 @@ model KinopoiskDayBudget {
   requestsUsed   Int       @default(0)
   /// Requests of the poster worker, a part of requestsUsed.
   posterRequests Int       @default(0)
+  /// Requests of the quick marking Kinopoisk vote pass, a part of posterRequests.
+  voteRequests   Int       @default(0)
   exhausted      Boolean   @default(false)
   /// When GET /v1.5/token last gave the limit and the reset time.
   tokenReadAt    DateTime? @db.Timestamptz(3)
+}
+
+/// One tile of a base quick marking queue: a standalone title or an anime franchise. Each queue
+/// build writes a full set of rows with its job ID. The set of the latest succeeded `queue-build`
+/// job is current, so a failed build keeps the last queue. A succeeded build becomes current and
+/// deletes the rows of all other builds in the same transaction. A failed build deletes its own
+/// partial rows. No private data. See specs/quick-marking.md#queue-build-and-routes.
+model MarkQueueItem {
+  /// QuickMarkingJob ID of the build.
+  buildId             String   @db.Uuid
+  /// Category value.
+  category            String
+  /// Base rank in the category, 1 first: the number of viewers, highest first, then the catalog ID.
+  rank                Int
+  /// MarkSubjectKind value: title or franchise.
+  subjectKind         String
+  /// Catalog ID of a title, or the franchise key of a franchise.
+  subjectId           String
+  /// Catalog ID of the title, or of the most popular series of a franchise. Its artwork and name
+  /// show on the tile.
+  catalogId           String   @db.Uuid
+  /// Members of a franchise in chronological order, without adult, music and promo items. The
+  /// session checks the release state of each member. Empty for a title.
+  memberIds           String[] @default([]) @db.Uuid
+  /// Release year of the title, or the year of the first released series of a franchise.
+  year                Int?
+  /// Genre keys of the title, or of all eligible members of a franchise.
+  genreKeys           String[] @default([])
+  /// Production countries of the title. Anime has none.
+  productionCountries String[] @default([])
+  /// ReleaseState value, or null.
+  releaseState        String?
+  /// The number of viewers of the base order. Never shown to users.
+  viewers             Float
+  /// Catalog IDs of the earlier films of the TMDB collection or of the Shikimori prequels.
+  predecessorIds      String[] @default([]) @db.Uuid
+
+  @@id([buildId, category, rank])
+  @@unique([buildId, subjectKind, subjectId])
+  @@index([buildId, category, year])
+}
+
+/// One current private quick marking decision of an owner. Library statuses, scores and progress
+/// stay in library entries. Not in the public library, the change feed or the backup.
+/// See specs/quick-marking.md#private-outcomes-and-local-state.
+model MarkDecision {
+  ownerId     String   @db.Uuid
+  owner       User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  /// MarkSubjectKind value: title or franchise.
+  subjectKind String
+  /// Catalog ID of a title, or the franchise key of a franchise.
+  subjectId   String
+  /// MarkDecisionKind value: skipped or unsure. Null is a clear: the row stays as a tombstone with
+  /// its modification time, so a stale retry of an older write cannot bring the decision back.
+  /// The private lists and the 20,000 limit count only rows with a decision.
+  decision    String?
+  /// Modification time from the device. A write with an older time than the stored one is stale.
+  /// A retry with the same key and time is a no-op.
+  updatedAt   DateTime @db.Timestamptz(3)
+  /// Database time of the last accepted write.
+  acceptedAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([ownerId, subjectKind, subjectId])
+  /// The private lists show the newest decision first.
+  @@index([ownerId, decision, updatedAt(sort: Desc)])
+}
+
+/// Queue position of an owner for one filter combination. A session request advances it. The
+/// server does not store the frozen session.
+model MarkQueuePosition {
+  ownerId     String   @db.Uuid
+  owner       User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  /// Category, period, genre and country of production. The sessions module owns the format.
+  filterKey   String
+  /// Base rank of the last item of the last session, 0 before the first session.
+  rank        Int      @default(0)
+  /// Subject of that item, so that the next session finds it after a new queue build.
+  subjectKind String?
+  subjectId   String?
+  updatedAt   DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  @@id([ownerId, filterKey])
+}
+
+/// Durable quick marking job: the Shikimori job, the queue build and the one-time passes.
+/// QuickMarkingJob_active_job_key (SQL) allows one queued or running job for each `job` value.
+/// See specs/quick-marking.md#admin.
+model QuickMarkingJob {
+  id          String    @id @db.Uuid
+  /// QuickMarkingJobKind value, the `job` value of the admin routes.
+  job         String
+  /// QuickMarkingJobState value.
+  state       String
+  /// Position of the job, for example the last processed catalog ID or a discover page.
+  cursor      String?
+  /// Other durable positions of the job. The job owns the shape.
+  progress    Json      @default("{}")
+  /// Partial record of QuickMarkingOutcome counts.
+  counts      Json      @default("{}")
+  /// Library entries that received a new snapshot.
+  entries     Int       @default(0)
+  /// How many times the job waited for a provider limit.
+  pauses      Int       @default(0)
+  /// Safe reason of a failed or stopped job.
+  error       String?
+  runAfter    DateTime  @default(now()) @db.Timestamptz(3)
+  lockedUntil DateTime? @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  finishedAt  DateTime? @db.Timestamptz(3)
+
+  @@index([state, runAfter])
+  @@index([job, createdAt])
 }

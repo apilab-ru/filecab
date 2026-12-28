@@ -3,6 +3,8 @@ import {
   CatalogImportJobKind,
   CatalogImportOutcome,
   CatalogImportPhase,
+  Category,
+  QuickMarkingOutcome,
 } from '@filecab/contracts';
 import type { ReactNode } from 'react';
 import type { AdminJobStatus } from '../../models/admin-job';
@@ -35,7 +37,10 @@ export const PHASE_LABELS = {
   [CatalogImportPhase.Growth]: 'adminPhaseGrowth',
 } as const satisfies Record<CatalogImportPhase, MessageKey>;
 
-/** The outcomes of all job types. Refresh jobs use a subset of the import outcomes. */
+/**
+ * The outcomes of all job types. Refresh jobs use a subset of the import outcomes. A quick marking
+ * queue build counts its tiles by category.
+ */
 export const OUTCOME_LABELS = {
   [CatalogImportOutcome.MatchedKinopoisk]: 'adminCountMatchedKinopoisk',
   [CatalogImportOutcome.Created]: 'adminCountCreated',
@@ -46,4 +51,30 @@ export const OUTCOME_LABELS = {
   [CatalogImportOutcome.UpstreamMissing]: 'adminCountUpstreamMissing',
   [CatalogEnrichmentOutcome.Enriched]: 'adminCountEnriched',
   [CatalogEnrichmentOutcome.NotFound]: 'adminCountNotFound',
-} as const satisfies Record<CatalogImportOutcome | CatalogEnrichmentOutcome, MessageKey>;
+  [QuickMarkingOutcome.Updated]: 'adminCountUpdated',
+  [QuickMarkingOutcome.Missing]: 'adminCountMissing',
+  [QuickMarkingOutcome.Skipped]: 'adminCountSkipped',
+  [QuickMarkingOutcome.Requests]: 'adminCountRequests',
+  [Category.Anime]: 'adminCountAnime',
+  [Category.Films]: 'adminCountFilms',
+  [Category.Tv]: 'adminCountTv',
+} as const satisfies Record<
+  CatalogImportOutcome | CatalogEnrichmentOutcome | QuickMarkingOutcome | Category,
+  MessageKey
+>;
+
+/** The categories of the queue size line of a queue build job, in display order. */
+export const QUEUE_SIZE_CATEGORIES: readonly Category[] = [
+  Category.Anime,
+  Category.Films,
+  Category.Tv,
+];
+
+/**
+ * Counts that are not title outcomes. The outcomes chart, whose axis counts titles, leaves them
+ * out. The job card shows the requests as a count and the category counts as the queue size.
+ */
+export const NON_TITLE_OUTCOMES: readonly string[] = [
+  QuickMarkingOutcome.Requests,
+  ...QUEUE_SIZE_CATEGORIES,
+];
