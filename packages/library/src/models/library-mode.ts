@@ -4,4 +4,5 @@ export enum LibraryMode {
   Settings = 'settings',
   Page = 'page',
   Search = 'search',
+  Mark = 'mark',
 }

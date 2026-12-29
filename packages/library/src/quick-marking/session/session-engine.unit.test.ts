@@ -133,6 +133,8 @@ class FakeLibrary implements MarkLibraryPort {
 /** Keeps private decisions in memory. */
 class FakeDecisions implements MarkDecisionPort {
   readonly rows = new Map<string, MarkStoredDecision>();
+  /** The values that the server acknowledged, by key. */
+  private readonly acknowledged = new Map<string, MarkStoredDecision>();
   readonly calls: string[] = [];
   /** A request carries each write right after the read, so a discard comes too late. */
   carried = false;
@@ -142,6 +144,11 @@ class FakeDecisions implements MarkDecisionPort {
   }
 
   async write(key: MarkDecisionKey, decision: MarkDecisionKind | null) {
+    const current = this.rows.get(text(key));
+
+    if (current?.sent && !this.acknowledged.has(text(key)))
+      this.acknowledged.set(text(key), current);
+
     this.rows.set(text(key), { decision, sent: false });
     this.calls.push(`write ${text(key)} ${decision}`);
   }
@@ -149,7 +156,12 @@ class FakeDecisions implements MarkDecisionPort {
   async discard(key: MarkDecisionKey) {
     if (this.carried) return false;
 
-    this.rows.delete(text(key));
+    const acknowledged = this.acknowledged.get(text(key));
+
+    if (acknowledged) this.rows.set(text(key), acknowledged);
+    else this.rows.delete(text(key));
+
+    this.acknowledged.delete(text(key));
     this.calls.push(`discard ${text(key)}`);
 
     return true;
@@ -157,6 +169,8 @@ class FakeDecisions implements MarkDecisionPort {
 
   push() {
     for (const row of this.rows.values()) row.sent = true;
+
+    this.acknowledged.clear();
   }
 
   decision(key: string) {
@@ -266,7 +280,13 @@ function setup(...sessions: MarkSessionItem[][]) {
     decisions,
     catalog: {
       async facts(ids) {
-        return Object.fromEntries(ids.filter((id) => FACTS[id]).map((id) => [id, FACTS[id]]));
+        return Object.fromEntries(
+          ids.flatMap((id) => {
+            const facts = FACTS[id];
+
+            return facts ? [[id, facts] as const] : [];
+          }),
+        );
       },
     },
     storage,
@@ -455,7 +475,7 @@ describe('franchises', () => {
     await engine.markSeen({ key: NARUTO.key, catalogId: 'naruto' });
     await engine.markSeen({ key: NARUTO.key, catalogId: 'shippuden' });
 
-    expect(starts[0].country).toBeNull();
+    expect(starts[0]?.country).toBeNull();
     expect(library.active('naruto')).toMatchObject({
       status: Status.Complete,
       progress: 220,
@@ -640,5 +660,39 @@ describe('review fixes', () => {
 
     expect(library.active('naruto')).toBeUndefined();
     expect(library.active('shippuden')).toMatchObject({ status: Status.Planned });
+  });
+
+  test('Restore clears a member decision from before the session, and Undo returns it', async () => {
+    const { ports, decisions } = setup([NARUTO, title('aot')]);
+
+    decisions.rows.set('title:rock-lee', { decision: MarkDecisionKind.Skipped, sent: true });
+    decisions.rows.set('title:aot', { decision: MarkDecisionKind.Unsure, sent: true });
+
+    const engine = await MarkSessionEngine.open(ANIME, ports);
+
+    await engine.restore({ key: NARUTO.key, catalogId: 'rock-lee' });
+    await engine.restore({ key: 'title:aot' });
+
+    expect(decisions.decision('title:rock-lee')).toBeNull();
+    expect(decisions.decision('title:aot')).toBeNull();
+    expect(engine.firstUnansweredKey()).toBe(NARUTO.key);
+
+    await engine.undo();
+    await engine.undo();
+
+    expect(decisions.decision('title:rock-lee')).toBe(MarkDecisionKind.Skipped);
+    expect(decisions.decision('title:aot')).toBe(MarkDecisionKind.Unsure);
+  });
+
+  test('Restore keeps a decision that another tab changed meanwhile', async () => {
+    const { ports, decisions } = setup([NARUTO]);
+    const engine = await MarkSessionEngine.open(ANIME, ports);
+
+    decisions.rows.set('title:rock-lee', { decision: MarkDecisionKind.Unsure, sent: true });
+
+    const restore = await engine.restore({ key: NARUTO.key, catalogId: 'rock-lee' });
+
+    expect(restore.status).toBe(MarkActionStatus.Conflict);
+    expect(decisions.decision('title:rock-lee')).toBe(MarkDecisionKind.Unsure);
   });
 });

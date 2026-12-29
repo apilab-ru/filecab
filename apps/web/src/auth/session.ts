@@ -135,8 +135,9 @@ export async function fetchOwnerRequest(
   path: string,
   method: string,
   body?: unknown,
+  signal?: AbortSignal,
 ): Promise<Response> {
-  const current = await currentAccount();
+  const current = await currentAccount(signal);
 
   if (current?.ownerId !== ownerId) throw new Error('Account changed');
 
@@ -148,6 +149,7 @@ export async function fetchOwnerRequest(
       'X-Filecab-Request': '1',
       'X-Filecab-Owner': ownerId,
     },
+    signal,
     ...(body === undefined ? {} : { body: typeof body === 'string' ? body : JSON.stringify(body) }),
   });
 }

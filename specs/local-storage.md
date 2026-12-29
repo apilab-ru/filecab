@@ -135,6 +135,7 @@ Use expected revisions for settings writes.
 | Merge journals         | 5                    | 8               |
 | Binding                | 1                    | 2               |
 | Settings               | 0                    | 0               |
+| Sent entries           | 0                    | 0               |
 
 [Feature collections](#feature-collections) declare their versions in their feature spec.
 
@@ -179,6 +180,7 @@ Replicate the `entries` collection with the RxDB 17.6.0 replication plugin.
 - Wrapper documents keep RxDB `_deleted` false for retained records. `entry.deleted` maps to the API tombstone field `deleted`.
 - The conflict equality function compares entry state. It ignores wrapper data.
 - The client gets a new server version only from a pull. Thus a fast second edit can conflict with the earlier accepted push of the same device. If the server document has the same intent as the assumed master and only a different version, send the row again one time with the server document as the assumed master. Store rejected intent only when this second push also conflicts.
+- Before a push carries an entry without a server version, record the entry in the sent entries collection. If this record fails, stop the push. Drop the deletion of an entry without a server version only when no push carried the entry. Then a deletion after a create with a lost reply still reaches the server. Clear the sent entries with the device library.
 
 ### Rejected intent
 

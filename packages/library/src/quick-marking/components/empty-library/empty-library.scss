@@ -1,0 +1,40 @@
+.empty-library {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 48px 16px;
+  text-align: center;
+
+  &__icon {
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: var(--fc-selected);
+    color: var(--fc-accent);
+    font-size: 28px;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 20px;
+  }
+
+  &__text {
+    margin: 0;
+    color: var(--fc-muted);
+  }
+
+  &__mark {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+  }
+
+  &__catalog {
+    color: var(--fc-accent);
+  }
+}

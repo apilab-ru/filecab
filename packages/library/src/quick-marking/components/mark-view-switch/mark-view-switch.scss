@@ -1,0 +1,17 @@
+.mark-view-switch {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--fc-input);
+
+  &__option {
+    flex: 1;
+    min-height: 44px;
+
+    &[aria-pressed='true'] {
+      background: var(--fc-selected);
+      color: var(--fc-accent);
+    }
+  }
+}

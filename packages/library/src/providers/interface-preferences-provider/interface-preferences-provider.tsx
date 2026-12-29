@@ -69,6 +69,7 @@ export function InterfacePreferencesProvider({
   }, [preferenceStorage]);
 
   const locale = preferences.locale ?? defaultLocale();
+  const dismissedHints = preferences.dismissedHints ?? [];
   const theme = fixedTheme ?? preferences.theme ?? defaultTheme();
 
   useLayoutEffect(() => {
@@ -101,6 +102,10 @@ export function InterfacePreferencesProvider({
           stripDismissal: preferences.stripDismissal ?? null,
           markWelcomeShown: () => persist({ welcomeShown: true }),
           dismissStrip: (stripDismissal) => persist({ stripDismissal }),
+          isHintDismissed: (id) => dismissedHints.includes(id),
+          dismissHint: (id) => {
+            if (!dismissedHints.includes(id)) persist({ dismissedHints: [...dismissedHints, id] });
+          },
         }}
       >
         {children}

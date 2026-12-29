@@ -1,0 +1,16 @@
+.mark-grid-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  &__footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+
+    // In the mobile layout of the full page, the bar is above the bottom tab bar.
+    :root:has(.full-page-tabs) & {
+      bottom: 68px;
+    }
+  }
+}

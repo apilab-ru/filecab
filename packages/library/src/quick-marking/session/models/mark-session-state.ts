@@ -16,6 +16,8 @@ export enum MarkOperationKind {
   Rate = 'rate',
   /** A tap again on a mark made here: the prior state returns. */
   Clear = 'clear',
+  /** A clear of a private decision, also of a decision from before the session. */
+  Restore = 'restore',
   /** A bulk skip of a page or of the remaining items. */
   Skip = 'skip',
   /** A group command, for example Seen all series or Want to watch of a franchise. */

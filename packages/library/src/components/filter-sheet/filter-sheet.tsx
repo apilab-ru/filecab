@@ -14,6 +14,7 @@ export function FilterSheet({
   onReset,
   applyLabel,
   onApply,
+  title,
 }: FilterSheetProps) {
   const { t } = useTranslation();
 
@@ -22,7 +23,7 @@ export function FilterSheet({
       open={open}
       onOpenChange={onOpenChange}
       className="filter-sheet"
-      title={t('filtersAndSort')}
+      title={title ?? t('filtersAndSort')}
     >
       <div className="filter-sheet__body">{children}</div>
       <div className="filter-sheet__footer">

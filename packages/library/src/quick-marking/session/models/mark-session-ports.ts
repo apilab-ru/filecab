@@ -38,6 +38,11 @@ export interface MarkSessionServerPort {
 export interface MarkLibraryPort {
   /** Returns the active entry of a catalog title, or null. A deleted entry gives null. */
   read(catalogId: string): Promise<MarkLibraryEntry | null>;
+  /**
+   * Returns the active entries of many catalog titles in one read, keyed by catalog ID. A title
+   * without an entry has none. Without it, the session reads each title alone.
+   */
+  readMany?(catalogIds: string[]): Promise<Map<string, MarkLibraryEntry>>;
   /** Creates an entry of the catalog title. */
   create(catalogId: string, category: Category, values: MarkEntryValues): Promise<MarkLibraryEntry>;
   /** Changes the fields of an entry. Undo also uses it as the compensating write. */

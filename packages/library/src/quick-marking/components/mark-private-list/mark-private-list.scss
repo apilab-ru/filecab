@@ -1,0 +1,51 @@
+.mark-private-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  &__back.fc-button {
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    border: 0;
+    background: transparent;
+  }
+
+  &__heading {
+    margin: 0;
+    font-size: 22px;
+  }
+
+  &__meta {
+    margin: 0;
+    color: var(--fc-muted);
+    font-size: 14px;
+  }
+
+  &__empty {
+    margin: 48px 0;
+    color: var(--fc-muted);
+    text-align: center;
+  }
+
+  &__items {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 24px 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    @media (max-width: 600px) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px 12px;
+    }
+  }
+}

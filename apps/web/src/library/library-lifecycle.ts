@@ -1,4 +1,5 @@
 import type { LibraryEvent, LibraryLifecycle } from './models/library-lifecycle';
+import { clearOwnerStorage } from './owner-storage';
 
 const STORAGE_KEY = 'filecab.library';
 
@@ -67,6 +68,7 @@ async function deleteRecorded(): Promise<void> {
 
   const { deleteLocalDatabase } = await import('@filecab/local-library');
   await deleteLocalDatabase();
+  clearOwnerStorage();
   const next = { generation: current.generation + 1, deletionPending: false };
   store(next);
   closing = false;

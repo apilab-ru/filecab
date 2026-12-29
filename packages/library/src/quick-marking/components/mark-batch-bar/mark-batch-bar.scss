@@ -1,0 +1,39 @@
+.mark-batch-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--fc-border);
+  background: var(--fc-surface);
+
+  &__counts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 20px;
+    margin: 0;
+
+    @media (max-width: 600px) {
+      flex-direction: column;
+      gap: 0;
+    }
+  }
+
+  &__answered {
+    font-weight: 700;
+  }
+
+  &__skip {
+    color: var(--fc-muted);
+    font-size: 14px;
+  }
+
+  &__next.fc-button {
+    flex: none;
+    justify-content: center;
+    gap: 8px;
+    min-width: 120px;
+    min-height: 48px;
+  }
+}

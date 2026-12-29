@@ -1,0 +1,46 @@
+@use 'breakpoints.scss';
+
+// A dialog that the mobile layout shows as a sheet at the bottom of the screen. Include it after
+// the dialog width, which the mobile layout replaces.
+@mixin bottom-sheet {
+  display: flex;
+  flex-direction: column;
+
+  @media #{breakpoints.$mobile} {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-height: calc(100dvh - 48px);
+    transform: none;
+    border: 0;
+    border-radius: 20px 20px 0 0;
+  }
+
+  > .fc-dialog__actions {
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    min-height: 0;
+  }
+}
+
+// The grab handle of the sheet.
+@mixin bottom-sheet-handle {
+  &::before {
+    content: '';
+    display: none;
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    width: 40px;
+    height: 4px;
+    margin-left: -20px;
+    border-radius: 2px;
+    background: var(--fc-border);
+
+    @media #{breakpoints.$mobile} {
+      display: block;
+    }
+  }
+}

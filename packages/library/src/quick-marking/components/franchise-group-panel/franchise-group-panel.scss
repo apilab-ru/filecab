@@ -1,0 +1,19 @@
+@use '../../../styles/bottom-sheet.scss' as *;
+@use '../../../styles/visually-hidden.scss' as *;
+
+.fc-dialog.franchise-group-panel {
+  width: min(580px, calc(100vw - 32px));
+  padding: 0;
+  overflow: hidden;
+
+  @include bottom-sheet;
+
+  // The visible header of the content shows the name.
+  > .fc-dialog__title {
+    @include visually-hidden;
+  }
+
+  > .fc-dialog__actions {
+    gap: 0;
+  }
+}

@@ -289,16 +289,17 @@ export class MarkSessionEngine {
   decide(target: MarkTarget, decision: MarkDecisionKind): Promise<MarkActionResult> {
     return this.run(target.key, MarkOperationKind.Mark, async (writer, item) => {
       const group = item.subjectKind === MarkSubjectKind.Franchise && !target.catalogId;
-      const catalogIds = group ? itemCatalogIds(item) : [target.catalogId ?? item.catalogId];
-      const entryIds = catalogIds.filter((catalogId) => writer.record.state.entries[catalogId]);
+      const catalogId = target.catalogId ?? item.catalogId;
+      const catalogIds = group ? itemCatalogIds(item) : [catalogId];
+      const entryIds = catalogIds.filter((id) => writer.record.state.entries[id]);
 
-      if (entryIds.some((catalogId) => !addedInSession(writer.record, catalogId)))
+      if (entryIds.some((id) => !addedInSession(writer.record, id)))
         return MarkActionStatus.Protected;
 
-      for (const catalogId of entryIds) await writer.setEntry(catalogId, null);
+      for (const id of entryIds) await writer.setEntry(id, null);
 
       await writer.setDecision(
-        group ? itemDecisionKey(item) : titleDecisionKey(catalogIds[0]),
+        group ? itemDecisionKey(item) : titleDecisionKey(catalogId),
         decision,
       );
 
@@ -331,6 +332,22 @@ export class MarkSessionEngine {
 
       if (decision?.kind === MarkChangeKind.Decision)
         await writer.setDecision(decisionKey, decision.before);
+
+      return writer.operation.changes.length > 0
+        ? MarkActionStatus.Applied
+        : MarkActionStatus.Unchanged;
+    });
+  }
+
+  /**
+   * Clears the private decision of a title or a member, also a decision from before this
+   * session: Restore. Without `catalogId`, it clears the decision of the item. Undo returns it.
+   */
+  restore(target: MarkTarget): Promise<MarkActionResult> {
+    return this.run(target.key, MarkOperationKind.Restore, async (writer, item) => {
+      const key = target.catalogId ? titleDecisionKey(target.catalogId) : itemDecisionKey(item);
+
+      await writer.setDecision(key, null);
 
       return writer.operation.changes.length > 0
         ? MarkActionStatus.Applied

@@ -3,6 +3,8 @@ import type { Category, Entry } from '@filecab/contracts';
 import type { LibraryNotice } from '../../models/library-notice';
 import type { MessageKey } from '../../models/message-key';
 import type { RemoteLibrarySource } from '../../models/remote-library';
+import type { LibraryBrowserFeatures } from '../../models/library-browser-features';
+import type { ReactNode } from 'react';
 
 /** Selects the category that the shared library browser shows from the active workspace. */
 export interface LibraryBrowserProps {
@@ -20,6 +22,10 @@ export interface LibraryBrowserProps {
   searchLabel?: string;
   /** The name of the loading skeletons. The default is "Loading your library". */
   loadingLabel?: string;
+  /** The progress and franchise filters of the own website library. Other surfaces give none. */
+  features?: LibraryBrowserFeatures;
+  /** Replaces the default notice of a library without titles. */
+  emptyState?: ReactNode;
 }
 
 /** Supplies the saved entries that the browser filters, sorts and paginates. */
@@ -36,6 +42,8 @@ export interface LibraryBrowserDatasourceInput {
   pageSizeKnown?: boolean;
   /** Supplies server results in place of the local entries. */
   remote?: RemoteLibrarySource;
+  /** Adds the progress and franchise filters of the own website library. */
+  features?: LibraryBrowserFeatures;
 }
 
 export const RATING_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];

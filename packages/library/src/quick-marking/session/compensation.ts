@@ -134,8 +134,7 @@ export async function revertOperation(
   operation: MarkUndoOperation,
   conflicts: MarkConflict[],
 ) {
-  while (operation.changes.length > 0) {
-    const change = operation.changes[operation.changes.length - 1];
+  for (let change = operation.changes.at(-1); change; change = operation.changes.at(-1)) {
     const reverted =
       change.kind === MarkChangeKind.Entry
         ? await revertEntry(ports, record, change)

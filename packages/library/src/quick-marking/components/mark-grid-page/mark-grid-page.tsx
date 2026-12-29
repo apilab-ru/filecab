@@ -1,0 +1,66 @@
+import { useEffect, useRef } from 'react';
+import { MarkBatchBar } from '../mark-batch-bar/mark-batch-bar';
+import { MarkGrid } from '../mark-grid/mark-grid';
+import { MarkUndoNotice } from '../mark-undo-notice/mark-undo-notice';
+import type { MarkGridPageProps } from './model-mark-grid-page';
+import './mark-grid-page.scss';
+
+/**
+ * Shows one batch with its bar. Next does not skip rows that the owner has not reached: it scrolls
+ * to them first. After Next, the focus moves to the first item of the next batch.
+ */
+export function MarkGridPage({
+  answered,
+  skipCount,
+  last,
+  notice,
+  onNext,
+  ...grid
+}: MarkGridPageProps) {
+  const end = useRef<HTMLDivElement>(null);
+  const footer = useRef<HTMLDivElement>(null);
+  const page = useRef<HTMLDivElement>(null);
+  // The first key of the batch that Next left.
+  const leftKey = useRef<string | null>(null);
+  const firstKey = grid.items[0]?.key ?? null;
+
+  useEffect(() => {
+    if (leftKey.current === null || leftKey.current === firstKey) return;
+
+    leftKey.current = null;
+    page.current?.querySelector<HTMLElement>('.mark-poster-tile__main')?.focus();
+  }, [firstKey]);
+
+  /** Scrolls to unseen rows, or leaves the batch. */
+  const next = () => {
+    const endTop = end.current?.getBoundingClientRect().top ?? 0;
+    const barTop = footer.current?.getBoundingClientRect().top ?? Infinity;
+
+    if (skipCount > 0 && endTop > barTop + 1) {
+      end.current?.scrollIntoView({ block: 'center' });
+
+      return;
+    }
+
+    leftKey.current = firstKey;
+    onNext();
+  };
+
+  return (
+    <div className="mark-grid-page" ref={page}>
+      <MarkGrid {...grid} />
+      <div ref={end} />
+      <div className="mark-grid-page__footer" ref={footer}>
+        {notice && <MarkUndoNotice {...notice} />}
+        <MarkBatchBar
+          answered={answered}
+          total={grid.items.length}
+          skipCount={skipCount}
+          last={last}
+          disabled={grid.items.some((item) => item.pending)}
+          onNext={next}
+        />
+      </div>
+    </div>
+  );
+}

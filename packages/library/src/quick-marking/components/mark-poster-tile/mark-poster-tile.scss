@@ -1,0 +1,107 @@
+.mark-poster-tile {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  &__frame {
+    position: relative;
+    aspect-ratio: 2 / 3;
+    margin-bottom: 8px;
+  }
+
+  &__main {
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    overflow: hidden;
+    border: 3px solid transparent;
+    border-radius: 14px;
+    background: var(--fc-input);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    user-select: none;
+    -webkit-touch-callout: none;
+
+    .mark-poster-tile[data-state='seen'] &,
+    .mark-poster-tile[data-state='listed'] &,
+    .mark-poster-tile[data-state='partial'] & {
+      border-color: var(--fc-accent);
+      filter: brightness(0.8);
+    }
+
+    .mark-poster-tile[data-state='not-seen'] &,
+    .mark-poster-tile[data-state='unsure'] & {
+      border-style: dashed;
+      border-color: var(--fc-muted);
+      filter: brightness(0.65);
+    }
+
+    .mark-poster-tile[data-state='failed'] & {
+      border-color: var(--fc-danger);
+    }
+  }
+
+  &__check,
+  &__retry {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    transform: translate(-50%, -50%);
+  }
+
+  &__check {
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: #fff;
+    color: #3451cd;
+    box-shadow: 0 4px 14px rgb(0 0 0 / 30%);
+  }
+
+  &__retry {
+    width: max-content;
+    max-width: 100%;
+    padding: 8px;
+    border-radius: var(--fc-radius);
+    background: #000b;
+    color: #fff;
+    font-weight: 700;
+  }
+
+  &__menu {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+  }
+
+  &__details {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: #000a;
+    color: #fff;
+    font: 700 18px serif;
+    cursor: pointer;
+  }
+
+  &__title {
+    overflow-wrap: anywhere;
+    font-weight: 600;
+  }
+
+  &__year {
+    color: var(--fc-muted);
+    font-size: 14px;
+  }
+}

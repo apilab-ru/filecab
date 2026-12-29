@@ -1,7 +1,10 @@
-import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useMatch, useNavigate, useSearchParams } from 'react-router-dom';
+import { LibraryFranchiseFilter } from '@filecab/contracts';
 import {
   LibraryBrowser,
+  LibraryMode,
   LibraryNoticeKind,
   useAuth,
   useLocalStore,
@@ -9,6 +12,7 @@ import {
   type LibraryContentProps,
   type LibraryNotice,
 } from '@filecab/library';
+import { EmptyLibrary } from '@filecab/library/quick-marking';
 import {
   LocalLibraryRepository,
   installAccount,
@@ -27,7 +31,24 @@ import {
   subscribeLibraryLifecycle,
 } from '../../library-lifecycle';
 import { websiteSyncRequest } from '../../website-transport';
+import { franchiseMembership } from '../../marking/incomplete-franchises';
+import { useIncompleteFranchises } from '../../marking/use-incomplete-franchises';
+import { useMarkAccess } from '../../marking/use-mark-access';
+import { useMarkDecisionSync } from '../../marking/use-mark-decision-sync';
 import { WebsiteSync } from '../website-sync/website-sync';
+
+// The marking screens load only when the owner opens them.
+const MarkPage = lazy(() =>
+  import('@filecab/library/quick-marking/screens').then((module) => ({
+    default: module.MarkPage,
+  })),
+);
+
+const MarkRateWatched = lazy(() =>
+  import('@filecab/library/quick-marking/screens').then((module) => ({
+    default: module.MarkRateWatched,
+  })),
+);
 
 /** Returns the library generation, or -1 while the library closes for deletion. */
 function openGeneration(): number {
@@ -40,6 +61,12 @@ function openGeneration(): number {
  */
 export function WebsiteLibrary({ category }: LibraryContentProps) {
   const workspace = useWorkspace();
+  const marking = useMatch(`/${LibraryMode.Mark}/:category`) !== null;
+  const [parameters] = useSearchParams();
+  // The franchises load when the filter panel opens or the URL selects the filter.
+  const [franchisesWanted, setFranchisesWanted] = useState(false);
+  const navigate = useNavigate();
+  const ratingRequested = parameters.get('rate') === 'watched';
   const { extensionSignIn, signInWithExtension } = useAuth();
   const generation = useSyncExternalStore(subscribeLibraryLifecycle, openGeneration);
   const account = useQuery({
@@ -197,6 +224,44 @@ export function WebsiteLibrary({ category }: LibraryContentProps) {
     [repository, snapshot?.scope],
   );
 
+  // The owner of a ready, bound library. A guest library has none.
+  const libraryOwner = ready && binding ? binding.ownerId : null;
+  const membership = useMemo(() => franchiseMembership(snapshot), [snapshot]);
+  const incompleteEntryIds = useIncompleteFranchises(
+    libraryOwner,
+    franchisesWanted || parameters.get('franchise') === LibraryFranchiseFilter.Incomplete,
+    membership,
+  );
+  const mark = useMarkAccess({
+    open: marking,
+    notice,
+    ready,
+    repository,
+    ownerId: libraryOwner,
+    bound: !!binding,
+    accountFailed: account.isError,
+    retryAccount: () => void account.refetch(),
+  });
+  // The decisions sync with the library of the signed-in owner, as `WebsiteSync` runs it.
+  useMarkDecisionSync(
+    binding ?? null,
+    !notice &&
+      !!repository &&
+      !!snapshot &&
+      !!binding &&
+      binding.ownerId === ownerId &&
+      binding.phase === 'linked',
+  );
+  const features = useMemo(
+    () => ({
+      remoteLibraries: false,
+      progressFilter: true,
+      incompleteEntryIds,
+      onFilterPanelOpen: () => setFranchisesWanted(true),
+    }),
+    [incompleteEntryIds],
+  );
+
   useEffect(() => {
     workspace.register({
       // A locked library has its own scope, so its drafts close.
@@ -211,14 +276,42 @@ export function WebsiteLibrary({ category }: LibraryContentProps) {
     });
   }, [ready, snapshot, adapter, workspace.register]);
 
+  // A rating run keeps the entries that it gets first, so it waits for the rows of the open scope.
+  const rowsLoaded =
+    ready &&
+    !!snapshot &&
+    workspace.state.scope === `website:${snapshot.scope}` &&
+    workspace.state.repository !== null;
+  const rateWatched = !marking && ratingRequested && ready;
+
   return (
     <>
-      <LibraryBrowser
-        category={category}
-        key={`${ready ? (snapshot?.scope ?? '') : 'closed'}:${category}`}
-        notice={notice}
-        loading={!ready}
-      />
+      {rateWatched && rowsLoaded && (
+        <Suspense fallback={null}>
+          <MarkRateWatched onExit={() => navigate(`/library/${category}`)} />
+        </Suspense>
+      )}
+      {marking && (
+        <Suspense fallback={null}>
+          <MarkPage
+            category={category}
+            access={mark.access}
+            data={mark.data}
+            onRetry={mark.retry}
+            onSwitch={mark.onSwitch}
+          />
+        </Suspense>
+      )}
+      {!marking && !rateWatched && (
+        <LibraryBrowser
+          category={category}
+          key={`${ready ? (snapshot?.scope ?? '') : 'closed'}:${category}`}
+          notice={notice}
+          loading={!ready}
+          features={features}
+          emptyState={<EmptyLibrary category={category} />}
+        />
+      )}
       {repository && snapshot && binding !== undefined && !notice && (
         <WebsiteSync
           repository={repository}

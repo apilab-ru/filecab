@@ -11,6 +11,7 @@ export function FullPageMobileHeader({
   title,
   heading,
   categories,
+  menu,
 }: FullPageMobileHeaderProps) {
   const { t } = useTranslation();
 
@@ -31,6 +32,7 @@ export function FullPageMobileHeader({
           <nav className="full-page-mobile-header__segments" aria-label={t('categories')}>
             {categories}
           </nav>
+          {menu}
         </>
       )}
     </header>

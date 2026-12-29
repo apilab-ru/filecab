@@ -22,6 +22,8 @@ import bindingSchema from './binding.schema.json';
 import issueSchema from './issue.schema.json';
 import markDecisionSchema from './mark-decision.schema.json';
 import markSessionSchema from './mark-session.schema.json';
+import sentEntrySchema from './sent-entry.schema.json';
+import type { LocalSentEntry } from './models/local-sent-entry';
 import type { LocalMarkDecision } from './models/local-mark-decision';
 import type { LocalMarkSession } from './models/local-mark-session';
 import type { SyncBinding, SyncIssue } from './models/sync-models';
@@ -64,6 +66,7 @@ type Collections = {
   settings: RxCollection<LocalSettings>;
   binding: RxCollection<SyncBinding>;
   issues: RxCollection<SyncIssue>;
+  sentEntries: RxCollection<LocalSentEntry>;
 };
 
 export type LocalDatabase = RxDatabase<Collections>;
@@ -90,6 +93,7 @@ const VALIDATED_COLLECTIONS = [
   'binding',
   'issues',
   'merges',
+  'sentEntries',
   'markDecisions',
   'markSessions',
 ];
@@ -229,6 +233,10 @@ export async function createLocalDatabase<Internals, Options>(
         },
       },
       settings: { schema: settingsSchema as RxJsonSchema<LocalSettings>, migrationStrategies: {} },
+      sentEntries: {
+        schema: sentEntrySchema as RxJsonSchema<LocalSentEntry>,
+        migrationStrategies: {},
+      },
     });
 
     return database;
@@ -319,6 +327,7 @@ export async function assertStoredRecords(database: LocalDatabase): Promise<void
   await readCollection(database.settings);
   await readCollection(database.binding);
   await readCollection(database.issues);
+  await readCollection(database.sentEntries);
 }
 
 /** Shares one connection per UI realm, including overlapping React StrictMode mounts. */

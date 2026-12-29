@@ -1,12 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import { Button, Icon, IconName } from '@filecab/ui';
-import { FULL_MODES, MODE_LABELS, NAV_ICONS } from '../application-shell/model-application-shell';
+import { MODE_LABELS, NAV_ICONS } from '../application-shell/model-application-shell';
 import { LibraryMode } from '../../models/library-mode';
 import type { FullPageNavigationProps } from './model-full-page-navigation';
 import './full-page-navigation.scss';
-
-/** The workspace screens before the separator. Settings follows it. */
-const SCREEN_MODES = FULL_MODES.filter((mode) => mode !== LibraryMode.Settings);
 
 /** Shows the full-page screens in the sidebar, or in the bottom tab bar of the mobile layout. */
 export function FullPageNavigation({
@@ -19,9 +16,11 @@ export function FullPageNavigation({
   publicLibrariesPath,
   adminMode,
   adminPath,
+  modes,
 }: FullPageNavigationProps) {
   const { t, i18n } = useTranslation();
   const iconsOnly = mobile && Boolean(homePath) && i18n.language.startsWith('ru');
+  const labelOf = (nextMode: LibraryMode) => t(MODE_LABELS[nextMode][mobile ? 'short' : 'long']);
 
   return (
     <nav
@@ -35,14 +34,14 @@ export function FullPageNavigation({
           <span className="full-page-tabs__label">{t('navHome')}</span>
         </Button>
       )}
-      {SCREEN_MODES.map((nextMode) => (
+      {modes.map((nextMode) => (
         <Button
           key={nextMode}
           aria-current={!publicMode && !adminMode && mode === nextMode ? 'page' : undefined}
           onClick={() => onNavigate(nextMode)}
         >
           <Icon name={NAV_ICONS[nextMode]} />
-          <span className="full-page-tabs__label">{t(MODE_LABELS[nextMode])}</span>
+          <span className="full-page-tabs__label">{labelOf(nextMode)}</span>
         </Button>
       ))}
       {publicLibrariesPath && (
@@ -66,7 +65,7 @@ export function FullPageNavigation({
         onClick={() => onNavigate(LibraryMode.Settings)}
       >
         <Icon name={NAV_ICONS[LibraryMode.Settings]} />
-        <span className="full-page-tabs__label">{t(MODE_LABELS[LibraryMode.Settings])}</span>
+        <span className="full-page-tabs__label">{labelOf(LibraryMode.Settings)}</span>
       </Button>
     </nav>
   );

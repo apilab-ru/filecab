@@ -21,6 +21,7 @@ import {
 import { Button } from '@filecab/ui';
 import { API_ORIGIN } from '../../../auth/session';
 import { websiteSyncRequest } from '../../website-transport';
+import { publishSyncPhase } from '../../sync-phase';
 import type { WebsiteSyncProps } from './model-website-sync';
 import './website-sync.scss';
 
@@ -91,11 +92,24 @@ export function WebsiteSync({ repository, snapshot, binding, ownerId }: WebsiteS
   useEffect(() => {
     if (!binding || !own || binding.phase !== 'linked') return;
 
-    return runLibrarySync(database, binding, websiteSyncRequest, API_ORIGIN, (value, success) => {
-      setStatus(value);
+    const stop = runLibrarySync(
+      database,
+      binding,
+      websiteSyncRequest,
+      API_ORIGIN,
+      (value, success) => {
+        setStatus(value);
+        publishSyncPhase(value.phase);
 
-      if (success !== undefined) setLastSuccess(success);
-    });
+        if (success !== undefined) setLastSuccess(success);
+      },
+    );
+
+    return () => {
+      stop();
+      // Other syncs wait until the next library sync reports.
+      publishSyncPhase('syncing');
+    };
   }, [database, binding?.ownerId, binding?.generation, binding?.phase, own]);
 
   useEffect(() => {

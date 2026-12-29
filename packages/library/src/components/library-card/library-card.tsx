@@ -6,7 +6,7 @@ import { StatusSelect } from '../status-select/status-select';
 import { useInterfacePreferences } from '../../hooks/use-interface-preferences';
 import { useTranslation } from 'react-i18next';
 import './library-card.scss';
-import { usePosterSource } from '../../poster/use-poster-source';
+import { PosterImage } from '../poster-image/poster-image';
 
 import { useLocalStore } from '../../hooks/use-local-store';
 
@@ -52,7 +52,6 @@ export function LibraryCard({
   const detailsToggle = useRef<HTMLButtonElement>(null);
   const [{ details }, { details: setDetails }] = useLocalStore(() => ({ details: false }));
   const snapshot = entry?.snapshot ?? catalogSnapshot;
-  const poster = usePosterSource(snapshot);
 
   if (!snapshot) return null;
 
@@ -100,22 +99,16 @@ export function LibraryCard({
       }}
     >
       <div className="library-card__artwork">
-        {poster.src ? (
-          <img
-            key={poster.imageKey}
-            className="library-card__poster"
-            src={poster.src}
-            alt=""
-            loading="lazy"
-            referrerPolicy="no-referrer"
-            onError={poster.onError}
-          />
-        ) : (
-          <div className="library-card__placeholder">
-            <Icon name={IconName.Library} />
-            <span className="library-card__placeholder-label">{t('noPoster')}</span>
-          </div>
-        )}
+        <PosterImage
+          snapshot={snapshot}
+          className="library-card__poster"
+          fallback={
+            <div className="library-card__placeholder">
+              <Icon name={IconName.Library} />
+              <span className="library-card__placeholder-label">{t('noPoster')}</span>
+            </div>
+          }
+        />
         {entry && readOnly && entry.status && (
           <span className={`library-card__status-text library-card__status-text--${entry.status}`}>
             {t(entry.status)}

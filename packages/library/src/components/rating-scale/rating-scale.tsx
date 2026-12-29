@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Icon, IconName } from '@filecab/ui';
-import { SCORES, type RatingScaleProps } from './model-rating-scale';
+import { RatingScores } from '../rating-scores/rating-scores';
+import type { RatingScaleProps } from './model-rating-scale';
 import './rating-scale.scss';
 
 /**
@@ -24,21 +25,15 @@ export function RatingScale({ value, disabled, onChange }: RatingScaleProps) {
           {value > 0 ? `${value} / 10` : t('unrated')}
         </span>
       </div>
-      <div className="rating-scale__scores" role="group" aria-label={t('Rating')}>
-        {SCORES.map((score) => (
-          <button
-            key={score}
-            type="button"
-            className="rating-scale__score"
-            aria-pressed={value === score}
-            title={value === score ? t('clearRating') : undefined}
-            disabled={disabled}
-            onClick={() => onChange(value === score ? 0 : score)}
-          >
-            {score}
-          </button>
-        ))}
-      </div>
+      <RatingScores
+        className="rating-scale__scores"
+        scoreClassName="rating-scale__score"
+        label={t('Rating')}
+        value={value}
+        disabled={disabled}
+        pressedTitle={t('clearRating')}
+        onSelect={(score) => onChange(value === score ? 0 : score)}
+      />
     </div>
   );
 }

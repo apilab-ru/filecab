@@ -1,0 +1,19 @@
+.mark-decision-menu {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--fc-border);
+  border-radius: 999px;
+  background: var(--fc-surface);
+  color: var(--fc-text);
+  cursor: pointer;
+
+  &[aria-expanded='true'] {
+    border-color: var(--fc-accent);
+    background: var(--fc-selected);
+  }
+}

@@ -1,0 +1,44 @@
+.franchise-member-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+
+  &__body {
+    display: grid;
+    flex: 1;
+    gap: 4px;
+    justify-items: start;
+    min-width: 0;
+  }
+
+  &__title {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--fc-text);
+    font: inherit;
+    font-weight: 700;
+    text-align: left;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--fc-accent);
+      outline-offset: 2px;
+    }
+  }
+
+  &__check {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    margin: 10px;
+    accent-color: var(--fc-accent);
+    cursor: pointer;
+
+    &:disabled {
+      cursor: default;
+    }
+  }
+}

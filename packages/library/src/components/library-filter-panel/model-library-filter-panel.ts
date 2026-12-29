@@ -1,4 +1,5 @@
 import type { LibraryFilters, LibrarySort, SortDirection } from '@filecab/contracts';
+import type { OfferedLibraryFilters } from '../../models/library-browser-features';
 
 /** Edits a draft of the library filters and sort, and applies it on Show. */
 export interface LibraryFilterPanelProps {
@@ -14,6 +15,8 @@ export interface LibraryFilterPanelProps {
   /** Reports each change of the draft filters, so that the owner can count their matches. */
   onDraftChange: (filters: LibraryFilters) => void;
   onApply: (filters: LibraryFilters, sort: LibrarySort, order: SortDirection) => void;
+  /** The progress and franchise sections that the panel shows. */
+  offered: OfferedLibraryFilters;
 }
 
 /** The panel shows this many genre chips before "+ N more". */

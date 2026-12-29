@@ -293,6 +293,7 @@ export async function clearDeviceLibrary(database: LocalDatabase, ownerId: strin
       await database.merges.find().remove();
       await database.entries.find().remove();
       await database.issues.find().remove();
+      await database.sentEntries.find().remove();
       await database.binding.find().remove();
       const left = await Promise.all([
         readCollection(database.merges),

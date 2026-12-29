@@ -1,0 +1,26 @@
+.mark-progress-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  &__answered {
+    font-weight: 700;
+  }
+
+  &__track {
+    flex: 1;
+    min-width: 40px;
+    height: 6px;
+    accent-color: var(--fc-accent);
+  }
+
+  &__added {
+    color: var(--fc-muted);
+    font-size: 14px;
+  }
+
+  &__undo.fc-button {
+    flex: none;
+    min-height: 44px;
+  }
+}

@@ -32,6 +32,7 @@ for (const [index, name] of [
   'mark-decision',
   'mark-session',
   'mark-decision-v0',
+  'sent-entry',
 ].entries()) {
   const schema = JSON.parse(readFileSync(new URL(`${name}.schema.json`, directory), 'utf8'));
   const jsonSchema = createRxSchema(schema).jsonSchema;

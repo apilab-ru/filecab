@@ -102,6 +102,9 @@ export function setKnownDecision(
  * write records its change for Undo. A failed write throws, and the earlier changes stay recorded.
  */
 export class MarkSessionWriter {
+  /** One read of the entries of all session titles, for `observe`. Each entry write clears it. */
+  private entryReads: Promise<Map<string, MarkLibraryEntry>> | null = null;
+
   constructor(
     private readonly ports: MarkSessionPorts,
     readonly record: MarkSessionRecord,
@@ -117,7 +120,7 @@ export class MarkSessionWriter {
     const conflicts: MarkConflict[] = [];
 
     for (const catalogId of itemCatalogIds(item)) {
-      const current = await this.ports.library.read(catalogId);
+      const current = await this.readEntry(catalogId);
 
       if (sameEntryState(this.record.state.entries[catalogId], current)) continue;
 
@@ -145,8 +148,23 @@ export class MarkSessionWriter {
     return conflicts;
   }
 
+  /**
+   * Reads the active entry of a title. With a bulk read, the first call reads the entries of all
+   * session titles, and the next calls use that read.
+   */
+  private async readEntry(catalogId: string): Promise<MarkLibraryEntry | null> {
+    const { library } = this.ports;
+
+    if (!library.readMany) return library.read(catalogId);
+
+    this.entryReads ??= library.readMany(this.record.items.flatMap(itemCatalogIds));
+
+    return (await this.entryReads).get(catalogId) ?? null;
+  }
+
   /** Sets the library state of a title: new fields, or null for no entry. */
   async setEntry(catalogId: string, after: MarkEntryValues | null) {
+    this.entryReads = null;
     const known = this.record.state.entries[catalogId];
     const before = entryValues(known);
 
@@ -171,6 +189,7 @@ export class MarkSessionWriter {
    * An entry that the server has gets a compensating delete.
    */
   async removeEntry(catalogId: string) {
+    this.entryReads = null;
     const current = await this.ports.library.read(catalogId);
 
     if (current) await removeLibraryEntry(this.ports, current);

@@ -1,0 +1,29 @@
+@use '../../../styles/skeleton-pulse.scss';
+
+.mark-loading {
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+
+  &[data-view='grid'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  &__item {
+    border-radius: 12px;
+    background: var(--fc-input);
+    animation: skeleton-pulse 0.8s ease-in-out infinite alternate;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+
+  &[data-view='grid'] &__item {
+    aspect-ratio: 2 / 3;
+  }
+
+  &[data-view='cards'] &__item {
+    height: 200px;
+  }
+}

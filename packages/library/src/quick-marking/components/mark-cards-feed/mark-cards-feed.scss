@@ -1,0 +1,18 @@
+.mark-cards-feed {
+  display: grid;
+  gap: 12px;
+
+  &__rows {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__more {
+    padding: 12px;
+    color: var(--fc-muted);
+    text-align: center;
+  }
+}

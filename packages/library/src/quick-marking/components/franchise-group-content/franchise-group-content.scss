@@ -1,0 +1,31 @@
+.franchise-group-content {
+  &__scroll {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-height: 0;
+    padding: 24px 20px 16px;
+    overflow: auto;
+
+    > * {
+      flex: none;
+    }
+  }
+
+  &__seen-all.fc-button {
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+  }
+
+  &__footer {
+    display: grid;
+    flex: none;
+    padding: 12px 20px 16px;
+  }
+
+  &__done.fc-button {
+    justify-content: center;
+    min-height: 48px;
+  }
+}

@@ -8,4 +8,6 @@ export interface FilterSheetProps {
   onReset: () => void;
   applyLabel: string;
   onApply: () => void;
+  /** The name of the panel. The default is "Filters & sort". */
+  title?: string;
 }

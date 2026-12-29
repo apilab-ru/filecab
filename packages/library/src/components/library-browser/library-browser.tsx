@@ -43,6 +43,8 @@ export function LibraryBrowser({
   loading: givenLoading = false,
   searchLabel,
   loadingLabel,
+  features,
+  emptyState,
 }: LibraryBrowserProps) {
   const { state, open, remove } = useWorkspace();
   const navigate = useNavigate();
@@ -66,6 +68,7 @@ export function LibraryBrowser({
     hasMore,
     layout,
     loadMore,
+    offered,
     order,
     pages,
     pageSize,
@@ -91,6 +94,7 @@ export function LibraryBrowser({
     pageSizes,
     pageSizeKnown: measured,
     remote,
+    features,
   });
   // A browser keeps its source, so the same hook runs on each render.
   const useCount = remote?.useCount ?? useNoCount;
@@ -108,6 +112,11 @@ export function LibraryBrowser({
 
   // A notice or the loading skeletons replace the results, the summary and the pagination.
   const replaced = Boolean(notice) || loading;
+  /** Opens the filter panel. */
+  const openPanel = () => {
+    setPanel(true);
+    features?.onFilterPanelOpen?.();
+  };
   const controls = (
     <>
       <LibraryBrowserFilters
@@ -116,7 +125,7 @@ export function LibraryBrowser({
         activeFilters={activeFilterGroups(filters)}
         available={available || readOnly}
         onQueryChange={setQuery}
-        onOpenFilters={() => setPanel(true)}
+        onOpenFilters={openPanel}
       />
       {mobile && !replaced && (
         <LibrarySummary
@@ -124,7 +133,7 @@ export function LibraryBrowser({
           filters={filters}
           sort={sort}
           order={order}
-          onOpenFilters={() => setPanel(true)}
+          onOpenFilters={openPanel}
         />
       )}
     </>
@@ -141,6 +150,7 @@ export function LibraryBrowser({
           order={order}
           genres={genres}
           count={count}
+          offered={offered}
           onDraftChange={setDraft}
           onApply={(nextFilters, nextSort, nextOrder) => {
             setView({ filters: nextFilters, sort: nextSort, order: nextOrder });
@@ -219,12 +229,17 @@ export function LibraryBrowser({
             {mobile ? <MobileSkeleton /> : <CatalogSkeleton layout={layout} count={pageSize} />}
           </div>
         )}
-        {!replaced && (available || readOnly) && displayed.length === 0 && (
-          <div className="library-browser__empty">
-            <Icon name={IconName.Library} />
-            <p>{empty ? t('emptyLibrary') : t('noMatches')}</p>
-          </div>
-        )}
+        {!replaced &&
+          (available || readOnly) &&
+          displayed.length === 0 &&
+          (empty && emptyState ? (
+            emptyState
+          ) : (
+            <div className="library-browser__empty">
+              <Icon name={IconName.Library} />
+              <p>{empty ? t('emptyLibrary') : t('noMatches')}</p>
+            </div>
+          ))}
         {!replaced && mobile && (
           <MobileResults label={t('library')}>
             {displayed.map((entry) => {

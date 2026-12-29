@@ -5,12 +5,19 @@ import {
   emptySnapshot,
   type Entry,
   EMPTY_LIBRARY_FILTERS,
+  LibraryFranchiseFilter,
+  LibraryProgressFilter,
+  Locale,
   matchesLibraryFilters,
 } from '@filecab/contracts';
 import { ChipFilterState } from '../models/library-filters';
 import {
   activeFilterGroups,
+  applicableLibraryFilters,
   cycleGenre,
+  filterOwnLibraryEntries,
+  keepUnofferedFilters,
+  offeredLibraryFilters,
   cycleStatus,
   genreFilterState,
   statusFilterState,
@@ -113,5 +120,77 @@ describe('library filters', () => {
         yearFrom: 2000,
       }),
     ).toBe(4);
+  });
+
+  it('matches unknown progress only for Watching entries with no progress, not 0', () => {
+    const unknown = entry({ status: Status.Process, progress: null }, 2020);
+    const zero = entry({ status: Status.Process, progress: 0 }, 2020);
+    const planned = entry({ status: Status.Planned, progress: null }, 2020);
+    const filters = { ...EMPTY_LIBRARY_FILTERS, progress: LibraryProgressFilter.Unknown };
+
+    expect(filterOwnLibraryEntries([unknown, zero, planned], '', filters, Locale.En, null)).toEqual(
+      [unknown],
+    );
+  });
+
+  it('matches incomplete franchises from the given entries', () => {
+    const listed = entry({}, 2020);
+    const other = entry({}, 2020);
+    const filters = { ...EMPTY_LIBRARY_FILTERS, franchise: LibraryFranchiseFilter.Incomplete };
+
+    expect(
+      filterOwnLibraryEntries([listed, other], '', filters, Locale.En, new Set([listed.entryId])),
+    ).toEqual([listed]);
+  });
+
+  it('offers each filter only in its categories, for the own library and known franchises', () => {
+    const features = {
+      remoteLibraries: false,
+      progressFilter: true,
+      incompleteEntryIds: new Set<string>(),
+    };
+    const both = {
+      ...EMPTY_LIBRARY_FILTERS,
+      progress: LibraryProgressFilter.Unknown,
+      franchise: LibraryFranchiseFilter.Incomplete,
+    };
+
+    expect(offeredLibraryFilters(Category.Films, features, false)).toEqual({
+      progress: false,
+      franchise: true,
+    });
+    expect(offeredLibraryFilters(Category.Tv, features, false)).toEqual({
+      progress: true,
+      franchise: false,
+    });
+    expect(
+      offeredLibraryFilters(Category.Anime, { ...features, incompleteEntryIds: null }, false),
+    ).toEqual({ progress: true, franchise: false });
+    expect(offeredLibraryFilters(Category.Anime, features, true)).toEqual({
+      progress: false,
+      franchise: false,
+    });
+    expect(offeredLibraryFilters(Category.Anime, undefined, false)).toEqual({
+      progress: false,
+      franchise: false,
+    });
+    expect(applicableLibraryFilters(both, { progress: false, franchise: true })).toEqual({
+      ...both,
+      progress: null,
+    });
+  });
+
+  it('keeps the URL value of a filter that the browser does not offer', () => {
+    const current = {
+      ...EMPTY_LIBRARY_FILTERS,
+      progress: LibraryProgressFilter.Unknown,
+      franchise: LibraryFranchiseFilter.Incomplete,
+    };
+    const applied = { ...EMPTY_LIBRARY_FILTERS, ratingFrom: 7 };
+
+    expect(keepUnofferedFilters(applied, current, { progress: false, franchise: true })).toEqual({
+      ...applied,
+      progress: LibraryProgressFilter.Unknown,
+    });
   });
 });

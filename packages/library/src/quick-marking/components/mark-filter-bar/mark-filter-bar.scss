@@ -1,0 +1,19 @@
+.mark-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  &__filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    min-height: 44px;
+  }
+
+  &__value {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

@@ -1,5 +1,20 @@
-import type { LibraryFilters, Status } from '@filecab/contracts';
+import {
+  filterLibraryEntries,
+  LibraryFranchiseFilter,
+  LibraryProgressFilter,
+  Status,
+  type Category,
+  type Entry,
+  type LibraryFilters,
+  type LibraryQueryEntry,
+  type Locale,
+} from '@filecab/contracts';
 import { ChipFilterState } from '../models/library-filters';
+import {
+  LIBRARY_EXTRA_FILTER_CATEGORIES,
+  type LibraryBrowserFeatures,
+  type OfferedLibraryFilters,
+} from '../models/library-browser-features';
 
 /** A tap on a status or genre chip moves to the next state: include, then exclude, then clear. */
 const NEXT_CHIP_STATE = {
@@ -37,6 +52,8 @@ export function activeFilterGroups(filters: LibraryFilters): number {
     filters.ratingFrom !== null || filters.ratingTo !== null,
     filters.yearFrom !== null || filters.yearTo !== null,
     filters.includedGenres.length + filters.excludedGenres.length > 0,
+    filters.progress !== null,
+    filters.franchise !== null,
   ].filter(Boolean).length;
 }
 
@@ -70,4 +87,70 @@ export function cycleGenre(filters: LibraryFilters, genre: string): LibraryFilte
   );
 
   return { ...filters, includedGenres, excludedGenres };
+}
+
+/** Returns the progress and franchise filters that a browser of the category offers. */
+export function offeredLibraryFilters(
+  category: Category,
+  features: LibraryBrowserFeatures | undefined,
+  remote: boolean,
+): OfferedLibraryFilters {
+  const active = features && (features.remoteLibraries || !remote) ? features : undefined;
+
+  return {
+    progress:
+      Boolean(active?.progressFilter) &&
+      LIBRARY_EXTRA_FILTER_CATEGORIES.progress.includes(category),
+    franchise:
+      Boolean(active?.incompleteEntryIds) &&
+      LIBRARY_EXTRA_FILTER_CATEGORIES.franchise.includes(category),
+  };
+}
+
+/** Turns off the progress and franchise filters that the browser does not offer. */
+export function applicableLibraryFilters(
+  filters: LibraryFilters,
+  offered: OfferedLibraryFilters,
+): LibraryFilters {
+  return {
+    ...filters,
+    progress: offered.progress ? filters.progress : null,
+    franchise: offered.franchise ? filters.franchise : null,
+  };
+}
+
+/**
+ * Returns the new filters with the URL values of the progress and franchise filters that the
+ * browser does not offer, so that an apply keeps them in the URL.
+ */
+export function keepUnofferedFilters(
+  next: LibraryFilters,
+  current: LibraryFilters,
+  offered: OfferedLibraryFilters,
+): LibraryFilters {
+  return {
+    ...next,
+    progress: offered.progress ? next.progress : current.progress,
+    franchise: offered.franchise ? next.franchise : current.franchise,
+  };
+}
+
+/**
+ * Applies the search, the shared filters and the progress and franchise filters to the local
+ * entries. The franchise filter reads the incomplete entries as data.
+ */
+export function filterOwnLibraryEntries<T extends LibraryQueryEntry & Pick<Entry, 'progress'>>(
+  entries: readonly T[],
+  query: string,
+  filters: LibraryFilters,
+  locale: Locale,
+  incompleteEntryIds: ReadonlySet<string> | null,
+): T[] {
+  return filterLibraryEntries(entries, query, filters, locale).filter(
+    (entry) =>
+      (filters.progress !== LibraryProgressFilter.Unknown ||
+        (entry.status === Status.Process && entry.progress === null)) &&
+      (filters.franchise !== LibraryFranchiseFilter.Incomplete ||
+        Boolean(incompleteEntryIds?.has(entry.entryId))),
+  );
 }
