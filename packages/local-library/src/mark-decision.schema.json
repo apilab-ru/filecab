@@ -1,6 +1,6 @@
 {
   "title": "Local quick marking decision",
-  "version": 0,
+  "version": 1,
   "primaryKey": "key",
   "type": "object",
   "properties": {
@@ -36,8 +36,74 @@
     },
     "pending": {
       "type": "boolean"
+    },
+    "sent": {
+      "type": "boolean"
+    },
+    "acknowledged": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "decision": {
+              "type": "string",
+              "enum": ["skipped", "unsure"]
+            },
+            "updatedAt": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32
+            }
+          },
+          "required": ["decision", "updatedAt"],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "replacedSent": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "decision": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": ["skipped", "unsure"]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "updatedAt": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32
+            }
+          },
+          "required": ["decision", "updatedAt"],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   },
-  "required": ["key", "subjectKind", "subjectId", "decision", "updatedAt", "pending"],
+  "required": [
+    "key",
+    "subjectKind",
+    "subjectId",
+    "decision",
+    "updatedAt",
+    "pending",
+    "sent",
+    "acknowledged",
+    "replacedSent"
+  ],
   "additionalProperties": false
 }

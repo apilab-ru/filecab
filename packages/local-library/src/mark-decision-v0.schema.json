@@ -1,0 +1,43 @@
+{
+  "title": "Local quick marking decision",
+  "version": 0,
+  "primaryKey": "key",
+  "type": "object",
+  "properties": {
+    "key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 226
+    },
+    "subjectKind": {
+      "type": "string",
+      "enum": ["title", "franchise"]
+    },
+    "subjectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 216
+    },
+    "decision": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": ["skipped", "unsure"]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "updatedAt": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32
+    },
+    "pending": {
+      "type": "boolean"
+    }
+  },
+  "required": ["key", "subjectKind", "subjectId", "decision", "updatedAt", "pending"],
+  "additionalProperties": false
+}

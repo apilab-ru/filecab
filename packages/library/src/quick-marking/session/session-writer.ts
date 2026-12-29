@@ -1,0 +1,213 @@
+import {
+  type MarkDecisionKey,
+  type MarkDecisionKind,
+  type MarkSessionItem,
+  MarkSubjectKind,
+} from '@filecab/contracts';
+import { sameEntryValues } from './entry-values';
+import type {
+  MarkEntryValues,
+  MarkLibraryEntry,
+  MarkSessionPorts,
+} from './models/mark-session-ports';
+import {
+  MarkChangeKind,
+  type MarkConflict,
+  type MarkKnownEntry,
+  type MarkSessionRecord,
+  type MarkUndoOperation,
+} from './models/mark-session-state';
+import { itemCatalogIds, itemDecisionKey, subjectKeyText, titleDecisionKey } from './subject-key';
+
+/** Returns the entry fields of a known or a read entry, or null. */
+export function entryValues(
+  entry: MarkKnownEntry | MarkLibraryEntry | null | undefined,
+): MarkEntryValues | null {
+  if (!entry) return null;
+
+  return { status: entry.status, progress: entry.progress, rating: entry.rating };
+}
+
+/**
+ * Returns true when the known entry is still the current entry: the same entry with the same
+ * modification time. Any edit from elsewhere, also of the notes, makes them differ.
+ */
+export function sameEntryState(
+  known: MarkKnownEntry | undefined,
+  current: MarkLibraryEntry | null,
+): boolean {
+  if (!known || !current) return !known && !current;
+
+  return (
+    known.entryId === current.entryId &&
+    known.updatedAt === current.updatedAt &&
+    sameEntryValues(entryValues(known), entryValues(current))
+  );
+}
+
+/**
+ * Removes an active entry. An entry that no request has carried goes away locally. Otherwise, and
+ * when the local removal comes too late, a compensating delete goes to the server.
+ */
+export async function removeLibraryEntry(ports: MarkSessionPorts, entry: MarkLibraryEntry) {
+  if (!entry.sent && (await ports.library.discard(entry.entryId))) return;
+
+  await ports.library.delete(entry.entryId);
+}
+
+/** Returns the decision keys of an item: the item and, for a franchise, each member. */
+export function itemDecisionKeys(item: MarkSessionItem): MarkDecisionKey[] {
+  const members =
+    item.subjectKind === MarkSubjectKind.Franchise
+      ? item.members.map((member) => titleDecisionKey(member.catalogId))
+      : [];
+
+  return [itemDecisionKey(item), ...members];
+}
+
+/** Adds a key to a key list once. */
+export function addKey(keys: string[], key: string) {
+  if (!keys.includes(key)) keys.push(key);
+}
+
+/** Sets the known entry of a title from a read. */
+export function setKnownEntry(
+  record: MarkSessionRecord,
+  catalogId: string,
+  entry: MarkLibraryEntry | null,
+) {
+  if (entry)
+    record.state.entries[catalogId] = {
+      entryId: entry.entryId,
+      updatedAt: entry.updatedAt,
+      ...entryValues(entry)!,
+    };
+  else delete record.state.entries[catalogId];
+}
+
+/** Sets the known decision of a key. */
+export function setKnownDecision(
+  record: MarkSessionRecord,
+  key: MarkDecisionKey,
+  decision: MarkDecisionKind | null,
+) {
+  const text = subjectKeyText(key);
+
+  if (decision) record.state.decisions[text] = decision;
+  else delete record.state.decisions[text];
+}
+
+/**
+ * Writes the changes of one operation and keeps the known state of the draft record current. Each
+ * write records its change for Undo. A failed write throws, and the earlier changes stay recorded.
+ */
+export class MarkSessionWriter {
+  constructor(
+    private readonly ports: MarkSessionPorts,
+    readonly record: MarkSessionRecord,
+    readonly operation: MarkUndoOperation,
+  ) {}
+
+  /**
+   * Reads the current entries and decisions of an item and compares them with the known state. A
+   * difference is a change from another device or tab: the known state takes it, and the item
+   * shows it. With `report` false the read only sets the starting state.
+   */
+  async observe(item: MarkSessionItem, report = true): Promise<MarkConflict[]> {
+    const conflicts: MarkConflict[] = [];
+
+    for (const catalogId of itemCatalogIds(item)) {
+      const current = await this.ports.library.read(catalogId);
+
+      if (sameEntryState(this.record.state.entries[catalogId], current)) continue;
+
+      setKnownEntry(this.record, catalogId, current);
+      conflicts.push({
+        itemKey: item.key,
+        subjectKey: subjectKeyText(titleDecisionKey(catalogId)),
+      });
+    }
+
+    for (const key of itemDecisionKeys(item)) {
+      const current = await this.ports.decisions.read(key);
+      const text = subjectKeyText(key);
+
+      if ((this.record.state.decisions[text] ?? null) === current.decision) continue;
+
+      setKnownDecision(this.record, key, current.decision);
+      conflicts.push({ itemKey: item.key, subjectKey: text });
+    }
+
+    if (!report) return [];
+
+    if (conflicts.length > 0) addKey(this.record.state.externalKeys, item.key);
+
+    return conflicts;
+  }
+
+  /** Sets the library state of a title: new fields, or null for no entry. */
+  async setEntry(catalogId: string, after: MarkEntryValues | null) {
+    const known = this.record.state.entries[catalogId];
+    const before = entryValues(known);
+
+    if (sameEntryValues(before, after)) return;
+
+    if (after === null) {
+      await this.removeEntry(catalogId);
+    } else if (known) {
+      setKnownEntry(this.record, catalogId, await this.ports.library.update(known.entryId, after));
+    } else {
+      const created = await this.ports.library.create(catalogId, this.record.category, after);
+
+      setKnownEntry(this.record, catalogId, created);
+      addKey(this.record.state.addedEntryIds, created.entryId);
+    }
+
+    this.operation.changes.push({ kind: MarkChangeKind.Entry, catalogId, before, after });
+  }
+
+  /**
+   * Removes the active entry of a title. An entry that the server does not have goes away locally.
+   * An entry that the server has gets a compensating delete.
+   */
+  async removeEntry(catalogId: string) {
+    const current = await this.ports.library.read(catalogId);
+
+    if (current) await removeLibraryEntry(this.ports, current);
+
+    setKnownEntry(this.record, catalogId, null);
+  }
+
+  /** Sets or, with null, clears a private decision. */
+  async setDecision(key: MarkDecisionKey, after: MarkDecisionKind | null) {
+    const before = this.record.state.decisions[subjectKeyText(key)] ?? null;
+
+    if (before === after) return;
+
+    const current = await this.ports.decisions.read(key);
+
+    await this.ports.decisions.write(key, after);
+    setKnownDecision(this.record, key, after);
+    this.operation.changes.push({
+      kind: MarkChangeKind.Decision,
+      ...key,
+      before,
+      after,
+      beforeSent: current.sent,
+    });
+  }
+
+  /**
+   * Adds or changes the entry of a title or a member. The conflicting decisions of the title and
+   * of its group are cleared first, as the server disjoint rule does. Undo then removes the entry
+   * before it restores a decision.
+   */
+  async addEntry(item: MarkSessionItem, catalogId: string, values: MarkEntryValues) {
+    await this.setDecision(titleDecisionKey(catalogId), null);
+
+    if (item.subjectKind === MarkSubjectKind.Franchise)
+      await this.setDecision(itemDecisionKey(item), null);
+
+    await this.setEntry(catalogId, values);
+  }
+}

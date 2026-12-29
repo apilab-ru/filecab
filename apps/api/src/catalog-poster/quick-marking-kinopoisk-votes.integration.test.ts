@@ -355,6 +355,16 @@ test('the reread takes queue titles with any poster, the first read only Kinopoi
   expect(await votes([old, unread])).toEqual([9070, 5]);
 });
 
+test('an old read without a count is read again also outside the queue', async () => {
+  const uncounted = await film(913, 1, 91);
+  const counted = await film(914, 2, 91);
+  await database.catalogItem.update({ where: { id: uncounted }, data: { kinopoiskVotes: null } });
+
+  await runPass();
+
+  expect(await votes([uncounted, counted])).toEqual([9130, 5]);
+});
+
 test('a small poster share still gives the vote pass one request', async () => {
   const budget = await usedBudget(0, 0);
 

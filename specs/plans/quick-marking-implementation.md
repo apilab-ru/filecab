@@ -132,6 +132,17 @@ The mockup of each frame is in [Final mockups](../quick-marking.md#final-mockups
 | `ui-implementer` | Opus   | Cards feed, swipe thresholds, reversal, hint, reduced motion, end of feed review                                                            | M11–M13, M17       |
 | `ui-implementer` | Sonnet | Private lists, states, summary, Rate picker after Seen, rating run                                                                          | M14–M16, M18–M20   |
 
+The first agent also wires the device data:
+
+- the website `MarkDecisionTransport`, with the `X-Filecab-Owner` header;
+- `startMarkDecisionSync`, started and stopped together with the library replication, and stopped on a session lock;
+- the ports of `packages/library/src/quick-marking/session/` (`MarkSessionPorts`);
+- `export * from './quick-marking/session'` in `packages/library/src/index.ts`;
+- a call to `engine.refresh()` after a resume and on each change of entries or decisions;
+- the storage port `exclusive(filterKey, task)` with Web Locks, `Entry.updatedAt` in `MarkLibraryEntry`, and the boolean results of both `discard` methods;
+- a call to the decision sync `libraryStatus(phase)` with the library sync status in every tab;
+- a stop of the decision sync before `clearDeviceLibrary` or `clearMarkingData` runs.
+
 Then `ui-implementer` (Haiku) adds the Russian strings with plural forms for all new keys. Then: `simplify`, then the review gate. Commit.
 
 ### Wave 8. End-to-end tests and checks

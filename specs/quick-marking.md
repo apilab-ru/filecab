@@ -368,7 +368,7 @@ Local collections, website only, in the bound library database. They are [featur
 
 | Collection      | Schema version | Content                                            | Synchronization                                                  |
 | --------------- | -------------- | -------------------------------------------------- | ---------------------------------------------------------------- |
-| `markDecisions` | 0              | The private decisions                              | The decision routes, on open, after each change and on reconnect |
+| `markDecisions` | 1              | The private decisions                              | The decision routes, on open, after each change and on reconnect |
 | `markSessions`  | 0              | One unfinished session for each filter combination | None. Device only.                                               |
 
 - The device keeps the last result of `GET /api/v1/library/incomplete-franchises` for offline use.

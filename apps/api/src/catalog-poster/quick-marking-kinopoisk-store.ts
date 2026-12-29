@@ -18,8 +18,9 @@ const QUEUE_IDS = Prisma.sql`ARRAY(
 
 /**
  * Selects the titles of one vote pass request, of one category: titles with a Kinopoisk poster and
- * no vote read yet, and queue titles with an old read, with any poster. Unread titles come first,
- * then TMDB vote count order, highest first.
+ * no vote read yet, and titles with an old read, with any poster: queue titles and titles without a
+ * count, because the queue takes a title without votes only with a franchise. Unread titles come
+ * first, then TMDB vote count order, highest first.
  */
 export async function selectVoteTitles(database: PrismaClient): Promise<LookupTitle[]> {
   const select = (category: Prisma.Sql, limit: number) => database.$queryRaw<LookupTitle[]>`
@@ -29,7 +30,7 @@ export async function selectVoteTitles(database: PrismaClient): Promise<LookupTi
     WHERE NOT i."isAnime" AND ${category}
       AND ((i."kinopoiskVotesAt" IS NULL AND ${KINOPOISK_LINK}) OR (
         i."kinopoiskVotesAt" < now() - ${VOTES_MAX_AGE_DAYS}::int * interval '1 day'
-        AND i."id" = ANY(${QUEUE_IDS})
+        AND (COALESCE(i."kinopoiskVotes", 0) = 0 OR i."id" = ANY(${QUEUE_IDS}))
       ))
     ORDER BY i."kinopoiskVotesAt" IS NOT NULL, i."tmdbVotes" DESC NULLS LAST, i."id"
     LIMIT ${limit}`;

@@ -9,8 +9,31 @@ export {
   type LocalEntry,
   type WebsiteLocalDatabase,
 } from './database';
-export type { LocalMarkDecision } from './models/local-mark-decision';
+export type {
+  LocalAcknowledgedMarkDecision,
+  LocalMarkDecision,
+  LocalSentMarkDecision,
+} from './models/local-mark-decision';
+export type { MarkDecisionState } from './models/mark-decision-state';
 export type { LocalMarkSession } from './models/local-mark-session';
+export { LocalMarkDecisionRepository, markDecisionKey } from './mark-decision-repository';
+export {
+  MARK_DECISION_SYNC_DEBOUNCE_MS,
+  MARK_DECISION_SYNC_RETRY_MS,
+  startMarkDecisionSync,
+  syncMarkDecisions,
+  type MarkDecisionSync,
+  type MarkDecisionSyncControl,
+  type MarkDecisionSyncResult,
+} from './mark-decision-sync';
+export { clearMarkingData } from './marking-data';
+export type { MarkDecisionChange } from './models/mark-decision-change';
+export type { MarkDecisionSyncOptions } from './models/mark-decision-sync-options';
+export {
+  MarkDecisionSyncPhase,
+  type MarkDecisionSyncStatus,
+} from './models/mark-decision-sync-status';
+export type { MarkDecisionTransport } from './models/mark-decision-transport';
 export {
   LocalLibraryError,
   LocalLibraryRepository,

@@ -151,6 +151,16 @@ function keepStoredProgress<T>(document: T): T {
   return document;
 }
 
+/**
+ * Adds the send state to a decision of schema 0. A pending write may have reached the server, so
+ * it counts as sent and cannot be discarded. Its acknowledged value is unknown until the next read.
+ */
+function addDecisionSendState(
+  decision: Omit<LocalMarkDecision, 'sent' | 'acknowledged' | 'replacedSent'>,
+): LocalMarkDecision {
+  return { ...decision, sent: true, acknowledged: null, replacedSent: null };
+}
+
 /** Validates user collections without compiling code under the extension CSP. */
 function validatedStorage<Internals, Options>(base: RxStorage<Internals, Options>) {
   const wrapped = wrappedValidateStorageFactory(
@@ -230,8 +240,9 @@ export async function createLocalDatabase<Internals, Options>(
 
 /**
  * Adds the website feature collections to an open database when they are absent, and checks their
- * stored records until a check passes. The library reads never read them, so a bad record fails only this call.
- * The collections have schema version 0, so they have no migration strategies.
+ * stored records until a check passes. The library reads never read them, so a bad record fails
+ * only this call.
+ * The decision migration from schema 0 to 1 adds the send state.
  */
 export async function addWebsiteCollections(
   opened: LocalDatabase | WebsiteLocalDatabase,
@@ -244,7 +255,7 @@ export async function addWebsiteCollections(
       : {
           markDecisions: {
             schema: markDecisionSchema as RxJsonSchema<LocalMarkDecision>,
-            migrationStrategies: {},
+            migrationStrategies: { 1: addDecisionSendState },
           },
         }),
     ...(present.markSessions

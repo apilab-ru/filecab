@@ -19,6 +19,7 @@ import type { AccountSwitch } from './models/account-switch';
 import type { BindingAccount } from './models/binding-account';
 import { SYNC_RUN_LOCK } from './models/sync-run-lock';
 import { recoverLocalMerges } from './merge-recovery';
+import { clearMarkingData } from './marking-data';
 export { SYNC_RUN_LOCK } from './models/sync-run-lock';
 export type { AccountSwitch } from './models/account-switch';
 
@@ -276,8 +277,9 @@ export async function reconcileReset(
 }
 
 /**
- * Deletes the device library of a deleted account after replication stops: merge journals,
- * entries, recovery issues and the binding. A library bound to another account stays.
+ * Deletes the device library of a deleted account after replication stops: quick marking data,
+ * merge journals, entries, recovery issues and the binding. A library bound to another account
+ * stays.
  */
 export async function clearDeviceLibrary(database: LocalDatabase, ownerId: string): Promise<void> {
   await navigator.locks.request(SYNC_RUN_LOCK, () =>
@@ -287,6 +289,7 @@ export async function clearDeviceLibrary(database: LocalDatabase, ownerId: strin
       if (binding && binding.ownerId !== ownerId) return;
 
       // The binding goes last, so an interrupted run keeps the library linked to the account.
+      await clearMarkingData(database);
       await database.merges.find().remove();
       await database.entries.find().remove();
       await database.issues.find().remove();

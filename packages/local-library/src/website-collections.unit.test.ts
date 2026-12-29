@@ -19,6 +19,9 @@ const decision = {
   decision: MarkDecisionKind.Skipped,
   updatedAt: '2026-12-28T10:00:00.000Z',
   pending: true,
+  sent: false,
+  acknowledged: null,
+  replacedSent: null,
 };
 
 const session = {
