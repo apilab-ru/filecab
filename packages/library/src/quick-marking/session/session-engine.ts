@@ -38,11 +38,9 @@ import {
   MarkOperationKind,
   type MarkSessionProgressCount,
   type MarkSessionRecord,
-  type MarkSessionSummary,
   type MarkSkipResult,
   type MarkUndoResult,
 } from './models/mark-session-state';
-import { sessionSummary } from './session-summary';
 import { addKey, entryValues, MarkSessionWriter } from './session-writer';
 import { itemCatalogIds, itemDecisionKey, subjectKeyText, titleDecisionKey } from './subject-key';
 
@@ -126,11 +124,14 @@ function joinedSeenChange(
 }
 
 /**
- * Removes the items that the library already has from a session that opens, with their failures and
- * their Undo records. Returns true when it removed an item.
+ * Removes the matching items from a session that opens, with their failures and their Undo records.
+ * Returns true when it removed an item.
  */
-function removeLibraryItems(record: MarkSessionRecord): boolean {
-  const kept = record.items.filter((item) => !inLibraryBefore(record, item));
+function removeItems(
+  record: MarkSessionRecord,
+  matches: (item: MarkSessionItem) => boolean,
+): boolean {
+  const kept = record.items.filter((item) => !matches(item));
 
   if (kept.length === record.items.length) return false;
 
@@ -215,7 +216,7 @@ export class MarkSessionEngine {
 
     for (const item of record.items) conflicts.push(...(await writer.observe(item)));
 
-    const removed = removeLibraryItems(record);
+    const removed = removeItems(record, (item) => inLibraryBefore(record, item));
 
     if (record.items.length === 0) {
       await ports.storage.remove(record.key);
@@ -263,7 +264,8 @@ export class MarkSessionEngine {
 
     for (const item of record.items) await writer.observe(item, false);
 
-    removeLibraryItems(record);
+    // The server can miss a decision that this device did not send yet, for example of the last skip.
+    removeItems(record, (item) => itemOutcome(record, item).resolved);
     record.processedKeys = processedKeys(record);
 
     if (record.items.length > 0) await ports.storage.save(record);
@@ -307,10 +309,6 @@ export class MarkSessionEngine {
   /** Returns the items that a bulk skip of the keys would skip. */
   skippableKeys(keys: string[]): string[] {
     return skippableKeys(this.record, keys, this.pending);
-  }
-
-  summary(): MarkSessionSummary {
-    return sessionSummary(this.record);
   }
 
   canUndo(): boolean {
@@ -634,17 +632,16 @@ export class MarkSessionEngine {
   }
 
   /**
-   * Finishes the session after Done, Rate added, Open library or another session. Failed items
-   * block it until the owner retries them or leaves them unanswered. It deletes the order, the
-   * processed keys and the Undo records. The entries and the decisions stay.
+   * Finishes the session before the next one starts. Failed items block it until the owner retries
+   * them or leaves them unanswered. It deletes the order, the processed keys and the Undo records.
+   * The entries and the decisions stay.
    */
   finalize(options: { leaveFailed?: boolean } = {}): Promise<MarkFinalizeResult> {
     return this.enqueue(async () => {
-      const summary = sessionSummary(this.record);
       const failedKeys = [...this.record.state.failedKeys];
 
       if (!this.finished && failedKeys.length > 0 && !options.leaveFailed)
-        return { finished: false, failedKeys, summary };
+        return { finished: false, failedKeys };
 
       if (!this.finished) {
         await this.ports.storage.remove(this.record.key);
@@ -652,7 +649,7 @@ export class MarkSessionEngine {
         this.emit();
       }
 
-      return { finished: true, failedKeys: [], summary };
+      return { finished: true, failedKeys: [] };
     });
   }
 

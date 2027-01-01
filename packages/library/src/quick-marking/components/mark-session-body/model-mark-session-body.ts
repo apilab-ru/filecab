@@ -16,12 +16,12 @@ export interface MarkSessionBodyProps {
   titles: Record<string, CatalogRecord>;
   actions: ReturnType<typeof useMarkActions>;
   view: MarkView;
-  /** True after the last item: the summary replaces Grid and Cards. */
-  summary: boolean;
   stage: MarkGridStage;
   /** The key of an item of the shown Grid batch. */
   anchorKey: string | null;
   cardsAnchor: MarkCardsAnchor | null;
+  /** The first Grid batch takes the focus when it opens. */
+  focusFirst: boolean;
   onAnchor: (key: string) => void;
   onRate: (key: string) => void;
   onOpenTitle: (key: string) => void;
@@ -31,7 +31,6 @@ export interface MarkSessionBodyProps {
   onEnd: () => void;
   /** Returns from the Grid review to the unanswered items. */
   onReview: () => void;
+  /** Finishes the session and opens the next one. */
   onFinish: () => void;
-  onNextSession: () => void;
-  onRateAdded: (entryIds: string[]) => void;
 }

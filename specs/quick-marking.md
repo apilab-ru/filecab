@@ -39,7 +39,7 @@ Quick marking is an item of the main navigation on the website.
 | Empty library   | Primary button "Mark what you watched", with one sentence of explanation. It opens the category of the library. |
 
 - The route is `/mark/{category}`. The URL keeps the period and the view.
-- The item is current on the grid, Cards, the summary and both private lists.
+- The item is current on the grid, Cards and both private lists.
 - The library with entries has no other button for quick marking.
 - In the empty library, a second line links to the catalog: "Or find a title in the catalog". The library search cannot find new titles.
 - The extension does not show the item.
@@ -68,16 +68,20 @@ Quick marking is an item of the main navigation on the website.
 - Exclude unreleased, adult, music and promo items and titles without viewers. Exclude every existing library status, including Planned, plus both private lists. Apply eligibility to groups as specified under [Anime franchises](#anime-franchises).
 - Take up to 40 unique eligible items after filtering and ranking. Continue through cursor pages to fill the session. Use the actual total for a short final session. Freeze item keys, member IDs and order. Keep resolved items in place until the session ends.
 - Progress counts resolved items once each, including Don't remember. A franchise counts once even when it creates several entries. Show library additions separately from progress. Never count an unanswered or failed operation as resolved.
-- Store processed keys. When switching views or resuming, target the first unanswered item in frozen order. Grid opens its containing batch. Cards anchors to that row. If all are answered, offer the summary without replacing the current row or panel. Explicit review can scroll back without changing decisions.
+- Store processed keys. When switching views or resuming, target the first unanswered item in frozen order. Grid opens its containing batch. Cards anchors to that row. If all are answered, keep the current row or panel and let Next open the next session. Explicit review can scroll back without changing decisions.
 - A session that opens or resumes never shows an item that the library already has. The device removes each title with a library entry, and each franchise with a library member, unless this session added the entry. The Undo records of a removed item go with it. When no item stays, the device starts a new session.
+- A new session also leaves out each item with a private decision on this device, because the server can get the decision later than the request.
 - While a session is open, an external change that resolves a frozen item updates its label in place and excludes it from bulk actions. The next open removes the item. Recheck eligibility before writes. Never overwrite a synced decision silently.
-- Leaving, reloading, changing filters, scrolling and switching views never skip or finish. Resume the unfinished session locally. The summary remains reversible until the user selects another session, Rate added, Open library or the final Done button on the summary. Before finishing, resolve any pending failures or explicitly leave those items unanswered for a future session.
-- At the summary show totals for Seen (including Watching), Planned, other library statuses, Not seen and Don't remember. Offer Rate added for eligible additions, Next session, Open library and Done. Use Next period or Next category when exhausted. Pass the added IDs directly to rating on request, without archiving the session.
+- Leaving, reloading, changing filters, scrolling and switching views never skip or finish. Resume the unfinished session locally. Before finishing, resolve any pending failures or explicitly leave those items unanswered for a future session.
+- Do not show a summary after a session. Next after the last item finishes the session and opens the next session of the same filters at once. Move the focus to its first item. When no title is left, show the [end of the period or the category](#states).
+- The Undo records go with the finished session. A title that the last Next skipped stays in the Skipped list, where the person can restore it.
 
 ### Grid
 
 - At 390 × 844 show four large posters in two columns and two rows. Fit both rows above the action bar and navigation. Use compact filters and scale the 2:3 artwork to fit. Preserve readable names and year. At larger text sizes or shorter heights allow scrolling. Never clip controls or cover the last row.
-- Desktop uses as many complete rows and columns as fit. Keep page boundaries stable during interaction. A partial final page has no filler titles.
+- Desktop uses as many complete rows and columns as fit. A poster is at most 144 × 216 CSS px. Keep page boundaries stable during interaction. A partial final page has no filler titles.
+- Reserve two lines for each title, so the years of one row align. Cut a longer title with an ellipsis. A tooltip shows the full title.
+- Keep the bar with Next at the bottom of the window, at the full width of the content area. The titles scroll above it.
 - Use a title fallback when artwork is absent.
 - Show a translucent overlay on an unanswered poster when the pointer is over it. Put Seen on the left half and Not seen on the right half. Keep Details and the status button above the overlay. Hide the overlay when the pointer is over a control or the status menu is open.
 - A tap on an unanswered standalone poster marks it as Seen. Show the current status in the top left. Put a check in the center for Seen and a cross for Not seen. A click on a mark made in this session restores its prior state. A click on a mark from elsewhere opens details.
@@ -104,7 +108,7 @@ Reuse the library's horizontal card at full content width in a vertically scroll
 - Prototype thresholds are 15% of row width to reveal and 50% to commit on release. Beyond the commit threshold, expand the primary action, show its icon and label, and hide the secondary action. Moving back below the threshold cancels the commit. Optional haptic feedback once per crossing. Test thresholds on real devices.
 - On first use, briefly reveal the actions on one card with a dismissible inline hint. Respect reduced motion with a static hint. No blocking tutorial. Don't remember is in the menu.
 - For a franchise, replace Seen and Rate with Choose titles. Full right opens the panel. Full left skips the group. A resolved card allows deliberate changes through its menu, with no automatic repeat swipe.
-- Load rows progressively within the frozen session. At the end, show the number left unanswered. Offer Review unanswered or Skip remaining N. Review jumps to the first unanswered row. Bulk skip requires an explicit tap and never includes Don't remember. Offer Finish to open the summary once resolved.
+- Load rows progressively within the frozen session. At the end, show the number left unanswered. Offer Review unanswered or Skip remaining N. Review jumps to the first unanswered row. Bulk skip requires an explicit tap and never includes Don't remember. Once all items are resolved, offer Next titles to open the next session.
 
 ### Undo and retention
 
@@ -131,7 +135,6 @@ Use a single watched episode count across the title. Preserve unknown as null, d
 
 ### Rating
 
-- Offer Rate added after marking for the subset just added as Watched. Hide the action if the subset is empty. Individual anime entries qualify independently.
 - Show one poster, title, year, description and accessible 1–10 buttons. One choice saves and advances. Back revisits the previous title. Skip leaves the score empty for this run. Exit keeps saved scores. A failed write stays on the same item with Retry. Offer Open library at the end.
 - Cards also offers Rate for an individual title. Apply Seen immediately, then open the shared [rating picker](library-ui.md#personal-rating-picker) for that same title. Closing without a number preserves the mark. An airing title stays Watching even when scored. Never erase an existing score on marking.
 - A franchise has no score. The group panel, the group card and the group row have no rating control. No persistent score strip, group score or automatic score propagation. Rating an existing entry never changes its status or episode count.
@@ -139,7 +142,7 @@ Use a single watched episode count across the title. Preserve unknown as null, d
 ### Rating mode
 
 - In the own library, use the Unrated chip in the [common filters](library-ui.md#library-filters). Guests can use this filter on their local library.
-- Rating mode shows the unrated Watched entries one at a time, on the website only. Rate added opens it. Use the [M20 mockup](screens/quick-marking/m20a-library-rating-run-mobile.png).
+- Rating mode shows the unrated Watched entries one at a time, on the website only. The address `/library/{category}?rate=watched` opens it. Use the [M20 mockup](screens/quick-marking/m20a-library-rating-run-mobile.png).
 - Rating mode uses the main navigation and the category control of the library. The score buttons are 1 to 10, as in the [personal rating picker](library-ui.md#personal-rating-picker). A score saves with the current entry version.
 
 ### Library filters
@@ -215,14 +218,14 @@ Skipped and Don't remember are separate category grids, newest decision first. E
 | View switch           | Grid, Cards                                                                    | Сетка, Карточки                                                                                          |
 | Categories            | Anime, Films, TV series                                                        | Аниме, Фильмы, Сериалы                                                                                   |
 | Periods               | All years, 2010s, Earlier                                                      | Все годы, 2010-е, Раньше                                                                                 |
-| Grid buttons          | Next · Finish                                                                  | Дальше · Завершить                                                                                       |
+| Grid buttons          | Next                                                                           | Далее                                                                                                    |
 | Progress              | 12 of 40 answered · 2 will be skipped                                          | Ответов 12 из 40 · Пропустим ещё 2                                                                       |
 | Decisions             | Seen · Not seen · Want to watch · Watching · Dropped · Don't remember          | Смотрел · Не смотрел · Хочу посмотреть · Смотрю · Брошено · Не помню                                     |
 | Actions               | Rate · Undo · Restore · Review unanswered                                      | Оценить · Отменить · Вернуть · Вернуться к оставшимся                                                    |
 | Swipe hint            | Swipe to see actions. Swipe all the way for Seen or Not seen.                  | Сдвиньте карточку, чтобы увидеть действия. Смахните до конца вправо, если смотрели, или влево, если нет. |
 | Review                | Skip remaining 12 · 12 skipped                                                 | Пропустить оставшиеся 12 · Пропущено 12                                                                  |
 | Lists                 | Skipped · Don't remember · Only you see this list                              | Пропущенные · Не помню · Только вы видите этот список                                                    |
-| Summary               | Rate added · Next 40 · Open library                                            | Оценить добавленные · Ещё 40 · Открыть библиотеку                                                        |
+| Next session          | Next titles · Open library                                                     | Следующие тайтлы · Открыть библиотеку                                                                    |
 | Rating                | Rate watched · Skip · Back · No unrated titles left                            | Оценить просмотренное · Пропустить · Назад · Всё оценено                                                 |
 | Filters               | Genre · Country of production · Progress not specified · Incomplete franchises | Жанр · Страна производства · Прогресс не указан · Неполные франшизы                                      |
 | Group                 | Choose titles · Seen all series · 2 of 4 series                                | Выбрать тайтлы · Смотрел все сериалы · 2 из 4 сериалов                                                   |
@@ -420,7 +423,7 @@ The quick marking jobs are [feature jobs](admin-panel.md#feature-jobs) in the Qu
 2. Update the linked specifications and catalog data jobs.
 3. Build the base queues, genre and country filtering, sequel metadata, and the server session preparation with adaptive ordering. Review the first 100 results per category and decade.
 4. Implement private decisions, group handling, library filters, frozen sessions and reversible operations.
-5. Validate mockups, then build Grid, panels, Cards, the summary and standalone rating.
+5. Validate mockups, then build Grid, panels, Cards and standalone rating.
 6. Populate production data and run the checks below before showing navigation. Existing provider licensing gaps remain tracked in [Roadmap](roadmap.md#known-gaps).
 
 ## Mockups
@@ -450,7 +453,6 @@ The quick marking jobs are [feature jobs](admin-panel.md#feature-jobs) in the Qu
 | M14    | Both private lists, restore and empty state                                        | Both   |
 | M15–16 | Loading, offline, failure and exhausted queue                                      | Both   |
 | M17    | End of feed with unresolved items and bulk skip                                    | Mobile |
-| M18    | Summary with Rate added and short final session                                    | Both   |
 | M19    | Inline Rate picker and dismissal after mark                                        | Mobile |
 | M20    | Library rating run, Back, Skip and completion                                      | Both   |
 | M21    | Incomplete franchises and unknown progress filters                                 | Both   |
@@ -477,7 +479,6 @@ The final mockups are in [screens/quick-marking](screens/quick-marking/). The fi
 | M15 | [Offline next page](screens/quick-marking/m15b-offline-next-page-mobile.png)                                     | —                                                                                                   |
 | M16 | [End of the period](screens/quick-marking/m16b-exhausted-queue-end-of-the-period-mobile.png)                     | —                                                                                                   |
 | M17 | [End of feed, bulk skip](screens/quick-marking/m17-end-of-feed-with-unanswered-items-and-bulk-skip-mobile.png)   | —                                                                                                   |
-| M18 | [Summary](screens/quick-marking/m18-summary-short-final-session-mobile.png)                                      | —                                                                                                   |
 | M19 | [Rate picker after Seen](screens/quick-marking/m19a-rate-after-seen-picker-open-mobile.png)                      | —                                                                                                   |
 | M20 | [Rating run](screens/quick-marking/m20a-library-rating-run-mobile.png)                                           | —                                                                                                   |
 | M21 | [Library filters](screens/quick-marking/m21-library-filters-incomplete-franchises-unknown-progress-mobile.png)   | —                                                                                                   |
@@ -485,7 +486,7 @@ The final mockups are in [screens/quick-marking](screens/quick-marking/). The fi
 
 The spec text wins when a mockup differs from it.
 
-Prioritize M03, M04, M10–12 and M17–20. Validate poster recognition with real artwork in usability tests. Test release thresholds, accidental skips and whether users discover secondary actions without guidance.
+Prioritize M03, M04, M10–12, M17, M19 and M20. Validate poster recognition with real artwork in usability tests. Test release thresholds, accidental skips and whether users discover secondary actions without guidance.
 
 ### Sample data
 
@@ -526,8 +527,8 @@ This document owns all other quick marking rules. Shared specs change only for a
 - Mark two of four and defer one. Next skips exactly one. Mark another, then undo twice after more than ten seconds. The previous page returns with two marks and one deferred item intact.
 - Scroll through Cards, change filters and reload. No implicit skip. Switch views after nonconsecutive answers. Verify first unanswered ID, fixed order across daily rebuild and no duplicates.
 - Test short, full, reversed, diagonal and cancelled swipes. Verify menu equivalence, reduced motion and stable row placement. Close Rate without a score and check Seen. Undo a scored mark in one step.
-- With 18 Seen, 5 Planned, 12 Not seen and 3 unsure out of 40, offer to skip exactly 2. Review both. Undo from summary. Select Done and verify no stored batch IDs, session order or undo log remains. Current outcomes survive.
-- Rate added includes only eligible new entries. Back changes a score. Skip leaves an item unrated. A failed save offers Retry.
+- With 18 Seen, 5 Planned, 12 Not seen and 3 unsure out of 40, offer to skip exactly 2. Review both. Skip them and select Next. Verify that the next session opens with other titles and that no order or undo log of the finished session remains. Current outcomes survive.
+- In rating mode, Back changes a score. Skip leaves an item unrated. A failed save offers Retry.
 - Open Naruto and close unchanged. Select only Naruto and Shippuden. Verify two entries, no scores, one handled group and an incomplete franchise in the library. No group in the next session. Check group skip and member restore independently.
 - Both bulk series commands exclude announced works, films, specials and series that already have an entry or a decision. Undo Not seen any series and verify that it restores all affected members. Verify first series year even when another poster is used. Test a group without series.
 - Mark an ongoing series, a series of unknown state and a finished one. Verify null, null and full progress respectively, no prompt and filter behavior distinct from zero.

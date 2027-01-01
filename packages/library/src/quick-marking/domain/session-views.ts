@@ -5,7 +5,6 @@ import {
   type Locale,
   type MarkSessionItem,
   type Snapshot,
-  Status,
 } from '@filecab/contracts';
 import type { MarkCardData } from '../components/mark-card/model-mark-card';
 import type { MarkGridItem } from '../models/mark-grid-item';
@@ -107,13 +106,4 @@ export function latestSkip(record: MarkSessionRecord): { firstKey: string; count
   if (latest?.kind !== MarkOperationKind.Skip || firstKey === undefined) return null;
 
   return { firstKey, count: latest.itemKeys.length };
-}
-
-/** Returns how many of the Seen items are Watching: no member is Watched. */
-export function watchingCount(record: MarkSessionRecord): number {
-  return record.items.filter((item) => {
-    const statuses = Object.values(itemOutcome(record, item).statuses);
-
-    return statuses.includes(Status.Process) && !statuses.includes(Status.Complete);
-  }).length;
 }

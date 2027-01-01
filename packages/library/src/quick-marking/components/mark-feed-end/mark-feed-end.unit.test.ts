@@ -35,7 +35,7 @@ test('offers the review and the bulk skip while items are unanswered', () => {
   expect(html).toContain('37 of 40 answered · 3 left unanswered');
   expect(html).toContain('Review unanswered');
   expect(html).toContain('Skip remaining 3');
-  expect(html).not.toContain('Finish');
+  expect(html).not.toContain('Next titles');
 });
 
 test('skips only the skippable items and hides the skip when none is left', () => {
@@ -43,17 +43,17 @@ test('skips only the skippable items and hides the skip when none is left', () =
   expect(render({ skippableCount: 0 })).not.toContain('Skip remaining');
 });
 
-test('offers Finish once all items are resolved, with the skip count', () => {
+test('offers Next titles once all items are resolved, with the skip count', () => {
   const html = render({ answered: 40, skippableCount: 0, skippedCount: 3 });
 
-  expect(html).toContain('Finish');
+  expect(html).toContain('Next titles');
   expect(html).toContain('3 skipped');
   expect(html).not.toContain('Review unanswered');
 });
 
-test('offers Finish when only failed items are left', () => {
+test('offers Next titles when only failed items are left', () => {
   const html = render({ answered: 38, failedCount: 2, skippableCount: 0 });
 
-  expect(html).toContain('Finish');
+  expect(html).toContain('Next titles');
   expect(html).toContain('Review unanswered');
 });

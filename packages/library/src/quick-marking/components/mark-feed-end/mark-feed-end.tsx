@@ -5,8 +5,8 @@ import './mark-feed-end.scss';
 
 /**
  * Shows the end of the Cards feed: the answered count and the number left unanswered, with Review
- * unanswered and Skip remaining N. Once all items are resolved or failed, it offers Finish. The
- * summary then asks before it leaves failed items unanswered.
+ * unanswered and Skip remaining N. Once all items are resolved or failed, it offers Next titles.
+ * The session then asks before it leaves failed items unanswered.
  */
 export function MarkFeedEnd({
   answered,
@@ -47,7 +47,7 @@ export function MarkFeedEnd({
       )}
       {left <= failedCount && (
         <Button className="mark-feed-end__action fc-button--primary" onClick={onFinish}>
-          {t('quickMarkingCardsFinish')}
+          {t('quickMarkingCardsNext')}
         </Button>
       )}
     </section>

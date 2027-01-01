@@ -22,7 +22,6 @@ export {
   unansweredKeys,
 } from './item-outcome';
 export { skippableKeys } from './bulk-skip';
-export { sessionSummary } from './session-summary';
 export { itemDecisionKey, subjectKeyText, titleDecisionKey } from './subject-key';
 export type * from './models/mark-session-ports';
 export * from './models/mark-session-state';

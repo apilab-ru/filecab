@@ -12,7 +12,7 @@ import './mark-grid-page.scss';
 export function MarkGridPage({
   answered,
   skipCount,
-  last,
+  focusFirst,
   notice,
   onNext,
   ...grid
@@ -21,8 +21,8 @@ export function MarkGridPage({
   const footer = useRef<HTMLDivElement>(null);
   const page = useRef<HTMLDivElement>(null);
   const revealed = useRef(false);
-  // The first key of the batch that Next left.
-  const leftKey = useRef<string | null>(null);
+  // The first key of the batch that Next left. Empty when that batch was in the earlier session.
+  const leftKey = useRef<string | null>(focusFirst ? '' : null);
   const firstKey = grid.items[0]?.key ?? null;
 
   useEffect(() => {
@@ -61,7 +61,6 @@ export function MarkGridPage({
           answered={answered}
           total={grid.items.length}
           skipCount={skipCount}
-          last={last}
           disabled={grid.items.some((item) => item.pending)}
           onNext={next}
         />

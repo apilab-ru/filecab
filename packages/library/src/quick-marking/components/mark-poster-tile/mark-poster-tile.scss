@@ -30,7 +30,7 @@
     height: 100%;
     padding: 0;
     overflow: hidden;
-    border: 3px solid transparent;
+    border: 0;
     border-radius: inherit;
     background: var(--fc-input);
     color: inherit;
@@ -39,19 +39,35 @@
     user-select: none;
     -webkit-touch-callout: none;
 
+    // The state border lies over the poster, so each poster has the full tile size.
+    &::after {
+      position: absolute;
+      inset: 0;
+      border: 3px solid transparent;
+      border-radius: inherit;
+      content: '';
+      pointer-events: none;
+    }
+
     .mark-poster-tile[data-state='seen'] &,
     .mark-poster-tile[data-state='listed'] &,
     .mark-poster-tile[data-state='partial'] & {
-      border-color: var(--fc-accent);
+      &::after {
+        border-color: var(--fc-accent);
+      }
     }
 
     .mark-poster-tile[data-state='not-seen'] &,
     .mark-poster-tile[data-state='unsure'] & {
-      border-color: var(--fc-muted);
+      &::after {
+        border-color: var(--fc-muted);
+      }
     }
 
     .mark-poster-tile[data-state='unsure'] & {
-      border-style: dashed;
+      &::after {
+        border-style: dashed;
+      }
     }
 
     .mark-poster-tile[data-state='seen'] &,
@@ -63,7 +79,9 @@
     }
 
     .mark-poster-tile[data-state='failed'] & {
-      border-color: var(--fc-danger);
+      &::after {
+        border-color: var(--fc-danger);
+      }
     }
   }
 
@@ -108,8 +126,8 @@
     z-index: 1;
     right: 4px;
     bottom: 4px;
-    width: 32px;
-    height: 32px;
+    width: 30px;
+    height: 30px;
     border: 0;
     border-radius: 50%;
     background: #000a;
@@ -123,13 +141,22 @@
     }
   }
 
+  // Two lines stay reserved, so the years of one row align.
   &__title {
+    display: -webkit-box;
+    min-height: 36px;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
     overflow-wrap: anywhere;
+    font-size: 14px;
     font-weight: 600;
+    line-height: 18px;
   }
 
   &__year {
     color: var(--fc-muted);
-    font-size: 14px;
+    font-size: 12px;
+    line-height: 17px;
   }
 }

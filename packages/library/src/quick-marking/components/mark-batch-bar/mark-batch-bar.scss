@@ -3,7 +3,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 16px;
+  padding: 10px var(--mark-page-gutter);
   border-top: 1px solid var(--fc-border);
   background: var(--fc-surface);
 
@@ -11,8 +11,9 @@
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 4px 20px;
+    gap: 4px 14px;
     margin: 0;
+    font-size: 13px;
 
     @media (max-width: 600px) {
       flex-direction: column;
@@ -26,14 +27,13 @@
 
   &__skip {
     color: var(--fc-muted);
-    font-size: 14px;
   }
 
   &__next.fc-button {
     flex: none;
     justify-content: center;
     gap: 8px;
-    min-width: 120px;
+    min-width: 106px;
     min-height: 48px;
   }
 }

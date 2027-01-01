@@ -10,11 +10,13 @@ export const MARK_GRID_MOBILE_LAYOUT: MarkGridLayout = { columns: 2, size: 4 };
 /** The approximate room of the desktop layout around and in the Grid, in CSS pixels. */
 const DESKTOP_ROOM = {
   /** The sidebar and the page margins. */
-  aside: 260,
+  aside: 235,
   /** The category tabs, the filters, the progress and the batch bar. */
-  chrome: 290,
-  column: 184,
-  row: 310,
+  chrome: 221,
+  /** A poster of 144 pixels and the gap. */
+  column: 159,
+  /** A poster of 216 pixels, two title lines, the year and the gap. */
+  row: 291,
 };
 
 /** Returns as many complete columns and rows as fit the window. */

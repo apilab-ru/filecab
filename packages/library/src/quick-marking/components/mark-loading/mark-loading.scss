@@ -6,7 +6,15 @@
   padding: 16px;
 
   &[data-view='grid'] {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, 144px);
+    gap: 16px 15px;
+    padding: 2px 0;
+
+    @media (max-width: 600px) {
+      justify-content: center;
+      grid-template-columns: repeat(2, minmax(0, max(110px, calc((100dvh - 522px) / 3))));
+      gap: 14px 20px;
+    }
   }
 
   &__item {

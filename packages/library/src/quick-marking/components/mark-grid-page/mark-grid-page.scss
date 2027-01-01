@@ -1,16 +1,16 @@
 .mark-grid-page {
   display: flex;
+  flex: 1 0 auto;
   flex-direction: column;
   gap: 12px;
+  // The footer covers the bottom padding of the page.
+  margin-bottom: calc(-1 * var(--mark-page-end));
+  padding-top: 2px;
 
   &__footer {
     position: sticky;
-    bottom: 0;
+    bottom: calc(-1 * var(--mark-page-end));
     z-index: 2;
-
-    // In the mobile layout of the full page, the bar is above the bottom tab bar.
-    :root:has(.full-page-tabs) & {
-      bottom: 68px;
-    }
+    margin: auto calc(-1 * var(--mark-page-gutter)) 0;
   }
 }

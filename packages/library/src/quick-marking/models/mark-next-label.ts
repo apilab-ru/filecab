@@ -1,14 +1,13 @@
-import { MARK_SESSION_MAX_ITEMS } from '@filecab/contracts';
 import type { TFunction } from 'i18next';
 import { MarkNextKind, type MarkNext } from './mark-next';
 
+/** Maps the next step to its button label. */
+const MARK_NEXT_LABEL_KEYS = {
+  [MarkNextKind.Period]: 'quickMarkingStateNextPeriod',
+  [MarkNextKind.Category]: 'quickMarkingStateNextCategory',
+} as const;
+
 /** Gives the button label of the next step. */
 export function markNextLabel(t: TFunction, next: MarkNext): string {
-  if (next.kind === MarkNextKind.Period)
-    return t('quickMarkingSummaryNextPeriod', { name: next.label });
-
-  if (next.kind === MarkNextKind.Category)
-    return t('quickMarkingSummaryNextCategory', { name: next.label });
-
-  return t('quickMarkingSummaryNextSession', { number: MARK_SESSION_MAX_ITEMS });
+  return t(MARK_NEXT_LABEL_KEYS[next.kind], { name: next.label });
 }

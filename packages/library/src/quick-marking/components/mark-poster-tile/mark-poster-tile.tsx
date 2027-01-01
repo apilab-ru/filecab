@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Icon, IconName } from '@filecab/ui';
+import { Icon, IconName, Tooltip } from '@filecab/ui';
 import { markCardName } from '../../domain/session-views';
 import { MarkArtwork } from '../mark-artwork/mark-artwork';
 import { MarkTileOverlay } from '../mark-tile-overlay/mark-tile-overlay';
@@ -17,7 +17,7 @@ import './mark-poster-tile.scss';
 
 /**
  * Shows one Grid item: the poster as the main button, with sibling buttons for Details and the
- * decision menu, then the title and the year.
+ * decision menu, then the title and the year. A tooltip shows the full text of a cut title.
  */
 export function MarkPosterTile({
   item,
@@ -102,7 +102,9 @@ export function MarkPosterTile({
           <span aria-hidden="true">i</span>
         </button>
       </div>
-      <span className="mark-poster-tile__title">{item.title}</span>
+      <Tooltip trigger={<span className="mark-poster-tile__title">{item.title}</span>}>
+        {item.title}
+      </Tooltip>
       {item.year !== null && <span className="mark-poster-tile__year">{item.year}</span>}
     </li>
   );

@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { MarkRatingTitle } from '../mark-rating-title/mark-rating-title';
 import { MarkScoreGrid } from '../mark-score-grid/mark-score-grid';
 import {
-  MarkRatingRunKind,
   ratingRunBack,
   ratingRunSaved,
   ratingRunSkipped,
@@ -13,20 +12,8 @@ import {
 } from './model-mark-rating-run';
 import './mark-rating-run.scss';
 
-/** Maps the kind of a run to its heading. */
-const RUN_TITLE_KEYS = {
-  [MarkRatingRunKind.Watched]: 'quickMarkingRateWatched',
-  [MarkRatingRunKind.Added]: 'quickMarkingRateAdded',
-} as const;
-
 /** Shows the titles of a rating run one at a time. One score saves and advances. */
-export function MarkRatingRun({
-  kind,
-  entries,
-  onRate,
-  onExit,
-  onOpenLibrary,
-}: MarkRatingRunProps) {
+export function MarkRatingRun({ entries, onRate, onExit, onOpenLibrary }: MarkRatingRunProps) {
   const { t } = useTranslation();
   // Saved scores remove entries from the caller's list, so the run freezes it.
   const [items] = useState(entries);
@@ -70,7 +57,7 @@ export function MarkRatingRun({
         <Button className="mark-rating-run__exit" aria-label={t('close')} onClick={onExit}>
           <Icon name={IconName.Close} />
         </Button>
-        <h1 className="mark-rating-run__heading">{t(RUN_TITLE_KEYS[kind])}</h1>
+        <h1 className="mark-rating-run__heading">{t('quickMarkingRateWatched')}</h1>
         {entry && (
           <span className="mark-rating-run__position" aria-live="polite">
             {t('quickMarkingRatePosition', { position: state.index + 1, total: items.length })}
@@ -125,7 +112,7 @@ export function MarkRatingRun({
             {t(allRated ? 'quickMarkingRateNoUnrated' : 'quickMarkingRateRunEnd')}
           </h2>
           <Button className="fc-button--primary mark-rating-run__action" onClick={onOpenLibrary}>
-            {t('quickMarkingSummaryOpenLibrary')}
+            {t('quickMarkingStateOpenLibrary')}
           </Button>
         </div>
       )}

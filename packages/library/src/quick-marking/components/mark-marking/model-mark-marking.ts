@@ -5,5 +5,4 @@ import type { MarkDeviceData } from '../../models/mark-page-model';
 export interface MarkMarkingProps {
   request: MarkSessionRequest;
   data: MarkDeviceData;
-  onRateAdded: (entryIds: string[]) => void;
 }

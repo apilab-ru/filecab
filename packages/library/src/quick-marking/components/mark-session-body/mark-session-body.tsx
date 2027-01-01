@@ -2,19 +2,18 @@ import { MarkView } from '../../models/mark-page-model';
 import { MarkCardsSlot } from '../mark-cards-slot/mark-cards-slot';
 import { MarkFeedEnd } from '../mark-feed-end/mark-feed-end';
 import { MarkGridSlot } from '../mark-grid-slot/mark-grid-slot';
-import { MarkSummarySlot } from '../mark-summary-slot/mark-summary-slot';
 import { MarkGridStage, type MarkSessionBodyProps } from './model-mark-session-body';
 
-/** Shows the summary, the Cards feed, the Grid review or the Grid batch of the session. */
+/** Shows the Cards feed, the Grid review or the Grid batch of the session. */
 export function MarkSessionBody({
   engine,
   titles,
   actions,
   view,
-  summary,
   stage,
   anchorKey,
   cardsAnchor,
+  focusFirst,
   onAnchor,
   onRate,
   onOpenTitle,
@@ -23,14 +22,7 @@ export function MarkSessionBody({
   onEnd,
   onReview,
   onFinish,
-  onNextSession,
-  onRateAdded,
 }: MarkSessionBodyProps) {
-  if (summary)
-    return (
-      <MarkSummarySlot engine={engine} onNextSession={onNextSession} onRateAdded={onRateAdded} />
-    );
-
   const keys = engine.snapshot.items.map((item) => item.key);
   const skippableCount = engine.skippableKeys(keys).length;
 
@@ -72,6 +64,7 @@ export function MarkSessionBody({
       titles={titles}
       actions={actions}
       anchorKey={anchorKey}
+      focusFirst={focusFirst}
       onAnchor={onAnchor}
       onOpenTitle={onOpenTitle}
       onOpenGroup={onOpenGroup}

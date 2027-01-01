@@ -346,7 +346,7 @@ describe('pages, skips and Undo', () => {
     expect((await resumed.undo()).revisitKey).toBe('title:c3');
   });
 
-  test('the review offers the last 2 of 40, Undo works from the summary, and Done keeps the outcomes', async () => {
+  test('the review offers the last 2 of 40, Undo returns them, and the finish keeps the outcomes', async () => {
     const { ports, storage, library, decisions } = setup(films(40));
     const engine = await MarkSessionEngine.open(FILMS, ports);
     const keys = engine.snapshot.items.map((item) => item.key);
@@ -368,12 +368,11 @@ describe('pages, skips and Undo', () => {
 
     await engine.skip(keys);
 
-    expect(engine.summary()).toMatchObject({ seen: 18, planned: 5, notSeen: 14, unsure: 3 });
-    expect(engine.summary().rateAddedEntryIds).toHaveLength(18);
+    expect(engine.progress()).toEqual({ answered: 40, total: 40, added: 23 });
 
     await engine.undo();
 
-    expect(engine.summary()).toMatchObject({ notSeen: 12, unanswered: 2 });
+    expect(engine.progress().answered).toBe(38);
 
     const done = await engine.finalize();
 
@@ -609,6 +608,21 @@ describe('titles that the library already has', () => {
     await expect(MarkSessionEngine.open(FILMS, ports)).rejects.toThrow();
   });
 
+  test('the session after a finished one leaves out the titles that were just skipped', async () => {
+    const { ports, starts } = setup(films(2), [title('c2'), title('c3')]);
+    const engine = await MarkSessionEngine.open(FILMS, ports);
+
+    await engine.markSeen(at('c1'));
+    await engine.skip(['title:c2']);
+    await engine.finalize();
+
+    const next = await MarkSessionEngine.open(FILMS, ports);
+
+    expect(starts).toHaveLength(2);
+    expect(next.snapshot.items.map((item) => item.key)).toEqual(['title:c3']);
+    expect(next.progress()).toEqual({ answered: 0, total: 1, added: 0 });
+  });
+
   test('a resumed session with no title left starts a new one', async () => {
     const { ports, library, starts } = setup(films(1), [title('c9')]);
 
@@ -623,7 +637,7 @@ describe('titles that the library already has', () => {
 });
 
 describe('failures and finalize', () => {
-  test('a failed write leaves the item unanswered and blocks Done until the owner leaves it', async () => {
+  test('a failed write leaves the item unanswered and blocks the finish until the owner leaves it', async () => {
     const { ports, library, storage } = setup(films(2));
     const engine = await MarkSessionEngine.open(FILMS, ports);
 
@@ -836,7 +850,6 @@ describe('review fixes', () => {
     expect(library.active('naruto')).toBeDefined();
     expect(engine.outcome(NARUTO.key)).toMatchObject({ resolved: false, failed: true });
     expect(engine.progress().answered).toBe(0);
-    expect(engine.summary().unanswered).toBe(1);
   });
 
   test('a member entry without a status handles the group', async () => {
@@ -848,7 +861,6 @@ describe('review fixes', () => {
 
     expect(engine.outcome(NARUTO.key)?.resolved).toBe(true);
     expect(engine.skippableKeys([NARUTO.key])).toEqual([]);
-    expect(engine.summary().otherStatuses).toBe(1);
   });
 
   test('Want to watch on a group skips a series with its own skip decision', async () => {
@@ -864,13 +876,15 @@ describe('review fixes', () => {
     expect(library.active('shippuden')).toMatchObject({ status: Status.Planned });
   });
 
-  test('Restore clears a member decision from before the session, and Undo returns it', async () => {
+  test('Restore clears decisions made outside the session, and Undo returns them', async () => {
     const { ports, decisions } = setup([NARUTO, title('aot')]);
 
     decisions.rows.set('title:rock-lee', { decision: MarkDecisionKind.Skipped, sent: true });
-    decisions.rows.set('title:aot', { decision: MarkDecisionKind.Unsure, sent: true });
 
     const engine = await MarkSessionEngine.open(ANIME, ports);
+
+    decisions.rows.set('title:aot', { decision: MarkDecisionKind.Unsure, sent: true });
+    await engine.refresh();
 
     await engine.restore({ key: NARUTO.key, catalogId: 'rock-lee' });
     await engine.restore({ key: 'title:aot' });

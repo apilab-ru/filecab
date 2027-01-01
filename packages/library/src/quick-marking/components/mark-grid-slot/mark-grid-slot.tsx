@@ -17,6 +17,7 @@ export function MarkGridSlot({
   titles,
   actions,
   anchorKey,
+  focusFirst,
   onAnchor,
   onOpenTitle,
   onOpenGroup,
@@ -85,7 +86,7 @@ export function MarkGridSlot({
       onDontRemember={actions.unsure}
       answered={tiles.filter((tile) => tile.outcome.resolved).length}
       skipCount={skippable}
-      last={!following}
+      focusFirst={focusFirst}
       notice={
         skip && skip.firstKey === skippedKey
           ? {

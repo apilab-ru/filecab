@@ -13,6 +13,6 @@ export interface MarkFeedEndProps {
   onReview: () => void;
   /** The explicit bulk skip of the remaining items. */
   onSkipRemaining: () => void;
-  /** Opens the summary. Offered once all items are resolved or failed. */
+  /** Opens the next session. Offered once all items are resolved or failed. */
   onFinish: () => void;
 }

@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Status, titleFor } from '@filecab/contracts';
 import { useInterfacePreferences } from '../../../hooks/use-interface-preferences';
+import { useWorkspace } from '../../../hooks/use-workspace';
 import { useMarkActions } from '../../mark-page/use-mark-actions';
 import type { MarkSessionEngine } from '../../session';
 import type { MarkCardsAnchor } from '../mark-cards-feed/model-mark-cards-feed';
+import { MarkFinalizeDialog } from '../mark-finalize-dialog/mark-finalize-dialog';
 import { MarkGroup } from '../mark-group/mark-group';
 import { MarkProgressBar } from '../mark-progress-bar/mark-progress-bar';
 import { MarkRateAfterSeen } from '../mark-rate-after-seen/mark-rate-after-seen';
@@ -19,23 +21,28 @@ function resumeKeyOf(engine: MarkSessionEngine): string | null {
 }
 
 /**
- * Shows the progress with Undo, then Grid or Cards, the panels and the summary of one session.
- * A view change keeps the session and opens its first unanswered item.
+ * Shows the progress with Undo, then Grid or Cards, and the panels of one session. A view change
+ * keeps the session and opens its first unanswered item. Next after the last item finishes the
+ * session and opens the next one.
  */
 export function MarkSessionScreen({
   engine,
   titles,
   view,
+  continued,
   onNextSession,
-  onRateAdded,
 }: MarkSessionScreenProps) {
   const { t } = useTranslation();
   const { locale } = useInterfacePreferences();
+  const { toast } = useWorkspace();
   const items = engine.snapshot.items;
   const [anchorKey, setAnchorKey] = useState(() => resumeKeyOf(engine));
   const [cardsAnchor, setCardsAnchor] = useState<MarkCardsAnchor | null>(null);
   const [stage, setStage] = useState(MarkGridStage.Batches);
-  const [summary, setSummary] = useState(false);
+  // True while the owner decides about the failed marks of a session that ends.
+  const [blocked, setBlocked] = useState(false);
+  // Only the first view of a session that follows another one takes the focus.
+  const focusFirst = useRef(continued);
   const [titleKey, setTitleKey] = useState<string | null>(null);
   const [groupKey, setGroupKey] = useState<string | null>(null);
   const [rateKey, setRateKey] = useState<string | null>(null);
@@ -44,7 +51,8 @@ export function MarkSessionScreen({
   useEffect(() => {
     const key = engine.firstUnansweredKey();
     setAnchorKey(resumeKeyOf(engine));
-    setCardsAnchor(key ? { key, focus: false } : null);
+    setCardsAnchor(key ? { key, focus: focusFirst.current } : null);
+    focusFirst.current = false;
   }, [view]);
 
   /** Reverts the latest operation, or one bulk skip, and returns to its item. */
@@ -53,15 +61,22 @@ export function MarkSessionScreen({
 
     if (!key) return;
 
-    setSummary(false);
     setStage(MarkGridStage.Batches);
     setAnchorKey(key);
     setCardsAnchor({ key, focus: true });
   };
-  /** Leaves the last Grid batch: unanswered items are reviewed before the summary. */
+  /** Finishes the session and opens the next one. Failed marks ask first. */
+  const finish = async (leaveFailed = false) => {
+    const result = await engine.finalize({ leaveFailed }).catch(() => null);
+
+    if (!result) toast(t('quickMarkingPageSaveFailed'), true);
+    else if (result.finished) onNextSession();
+    else setBlocked(true);
+  };
+  /** Leaves the last Grid batch: unanswered items are reviewed before the next session. */
   const end = () => {
     if (engine.firstUnansweredKey()) setStage(MarkGridStage.Review);
-    else setSummary(true);
+    else void finish();
   };
   const itemOf = (key: string | null) => items.find((item) => item.key === key);
   const titleItem = itemOf(titleKey);
@@ -82,7 +97,7 @@ export function MarkSessionScreen({
         titles={titles}
         actions={actions}
         view={view}
-        summary={summary}
+        focusFirst={focusFirst.current}
         stage={stage}
         anchorKey={anchorKey}
         cardsAnchor={cardsAnchor}
@@ -100,10 +115,17 @@ export function MarkSessionScreen({
           setAnchorKey(engine.firstUnansweredKey());
           setStage(MarkGridStage.Batches);
         }}
-        onFinish={() => setSummary(true)}
-        onNextSession={onNextSession}
-        onRateAdded={onRateAdded}
+        onFinish={() => void finish()}
       />
+      {blocked && (
+        <MarkFinalizeDialog
+          onBack={() => setBlocked(false)}
+          onLeave={() => {
+            setBlocked(false);
+            void finish(true);
+          }}
+        />
+      )}
       {titleItem && (
         <MarkTitleHost
           snapshot={titles[titleItem.catalogId]?.snapshot ?? null}

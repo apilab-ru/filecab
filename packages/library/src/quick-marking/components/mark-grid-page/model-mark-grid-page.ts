@@ -5,6 +5,8 @@ import type { MarkUndoNoticeProps } from '../mark-undo-notice/model-mark-undo-no
 /** Configures one Grid page: its tiles, the batch bar and the message of the last bulk skip. */
 export type MarkGridPageProps = MarkGridProps &
   Omit<MarkBatchBarProps, 'total' | 'disabled'> & {
+    /** Moves the focus to the first item when the page opens. */
+    focusFirst: boolean;
     /** Null without a message. */
     notice: MarkUndoNoticeProps | null;
   };

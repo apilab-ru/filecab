@@ -16,7 +16,7 @@ export function MarkExhausted({ scope, marked, next, onNext, onOpenLibrary }: Ma
   const { t } = useTranslation();
   const openLibrary = {
     icon: IconName.Library,
-    label: t('quickMarkingSummaryOpenLibrary'),
+    label: t('quickMarkingStateOpenLibrary'),
     onClick: onOpenLibrary,
   };
   const nextAction = next && {

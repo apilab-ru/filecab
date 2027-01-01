@@ -174,23 +174,9 @@ export interface MarkSessionProgressCount {
   added: number;
 }
 
-/** Holds the totals of the summary. Each item counts once. */
-export interface MarkSessionSummary {
-  /** Watched and Watching. */
-  seen: number;
-  planned: number;
-  otherStatuses: number;
-  notSeen: number;
-  unsure: number;
-  unanswered: number;
-  /** The entry IDs that Rate added shows: entries added here as Watched without a score. */
-  rateAddedEntryIds: string[];
-}
-
 /** Returns the result of a finalize request. */
 export interface MarkFinalizeResult {
   /** False while failed items remain and the owner did not leave them unanswered. */
   finished: boolean;
   failedKeys: string[];
-  summary: MarkSessionSummary;
 }

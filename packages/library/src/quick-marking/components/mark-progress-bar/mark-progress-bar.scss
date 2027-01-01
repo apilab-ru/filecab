@@ -1,9 +1,10 @@
 .mark-progress-bar {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 
   &__answered {
+    font-size: 14px;
     font-weight: 700;
   }
 
@@ -16,11 +17,17 @@
 
   &__added {
     color: var(--fc-muted);
-    font-size: 14px;
+    font-size: 13px;
   }
 
   &__undo.fc-button {
     flex: none;
-    min-height: 44px;
+    min-height: 34px;
+    padding: 4px 12px;
+    font-size: 14px;
+
+    @media (pointer: coarse) {
+      min-height: 44px;
+    }
   }
 }

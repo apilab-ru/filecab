@@ -3,15 +3,8 @@ import { Button, Icon, IconName } from '@filecab/ui';
 import type { MarkBatchBarProps } from './model-mark-batch-bar';
 import './mark-batch-bar.scss';
 
-/** Shows the answered count of the batch, the skip count and Next or Finish. */
-export function MarkBatchBar({
-  answered,
-  total,
-  skipCount,
-  last,
-  disabled,
-  onNext,
-}: MarkBatchBarProps) {
+/** Shows the answered count of the batch, the skip count and Next. */
+export function MarkBatchBar({ answered, total, skipCount, disabled, onNext }: MarkBatchBarProps) {
   const { t } = useTranslation();
 
   return (
@@ -31,7 +24,7 @@ export function MarkBatchBar({
         disabled={disabled}
         onClick={onNext}
       >
-        {t(last ? 'quickMarkingGridFinish' : 'quickMarkingGridNext')}
+        {t('quickMarkingGridNext')}
         <Icon name={IconName.Forward} />
       </Button>
     </div>
