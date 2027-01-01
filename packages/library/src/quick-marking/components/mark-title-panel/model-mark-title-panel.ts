@@ -1,4 +1,4 @@
-import type { Snapshot, Status } from '@filecab/contracts';
+import type { MarkDecisionKind, Snapshot, Status } from '@filecab/contracts';
 
 /** Supplies the loaded data and the actions of the title panel. */
 export interface MarkTitlePanelProps {
@@ -10,13 +10,16 @@ export interface MarkTitlePanelProps {
   originalTitle: string | null;
   /** The library status, or null without an entry or a status. */
   status: Status | null;
+  decision: MarkDecisionKind | null;
+  /** True when No status can restore a mark of this session. */
+  clearable: boolean;
   disabled?: boolean;
   /** True after a failed save. The panel offers Retry. */
   failed?: boolean;
   onRetry: () => void;
   onSeen: () => void;
-  onStatus: (status: Status | null) => void;
-  onWantToWatch: () => void;
+  onStatus: (status: Status) => void;
+  onClear: () => void;
   onNotSeen: () => void;
   onDontRemember: () => void;
 }

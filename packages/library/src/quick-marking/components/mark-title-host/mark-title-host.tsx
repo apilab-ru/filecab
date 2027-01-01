@@ -15,7 +15,7 @@ export function MarkTitleHost({
   onRetry,
   onSeen,
   onStatus,
-  onWantToWatch,
+  onClear,
   onNotSeen,
   onDontRemember,
   ...panel
@@ -43,7 +43,7 @@ export function MarkTitleHost({
       onRetry={choose(onRetry)}
       onSeen={choose(onSeen)}
       onStatus={(status) => choose(() => onStatus(status))()}
-      onWantToWatch={choose(onWantToWatch)}
+      onClear={choose(onClear)}
       onNotSeen={choose(onNotSeen)}
       onDontRemember={choose(onDontRemember)}
     />

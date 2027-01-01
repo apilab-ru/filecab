@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Status, titleFor } from '@filecab/contracts';
 import { useInterfacePreferences } from '../../../hooks/use-interface-preferences';
 import { useWorkspace } from '../../../hooks/use-workspace';
+import { markedInSession } from '../../domain/session-views';
 import { useMarkActions } from '../../mark-page/use-mark-actions';
 import type { MarkSessionEngine } from '../../session';
 import type { MarkCardsAnchor } from '../mark-cards-feed/model-mark-cards-feed';
@@ -130,13 +131,15 @@ export function MarkSessionScreen({
         <MarkTitleHost
           snapshot={titles[titleItem.catalogId]?.snapshot ?? null}
           status={engine.snapshot.state.entries[titleItem.catalogId]?.status ?? null}
+          decision={titleOutcome?.decision ?? null}
+          clearable={markedInSession(engine.snapshot, titleItem)}
           disabled={engine.isPending(titleItem.key)}
           failed={titleOutcome?.failed}
           onClose={() => setTitleKey(null)}
           onRetry={() => actions.retry(titleItem.key)}
           onSeen={() => actions.seen(titleItem.key)}
           onStatus={(status) => actions.setStatus(titleItem.key, status)}
-          onWantToWatch={() => actions.wantToWatch(titleItem.key)}
+          onClear={() => actions.clear(titleItem.key)}
           onNotSeen={() => actions.notSeen(titleItem.key)}
           onDontRemember={() => actions.unsure(titleItem.key)}
         />

@@ -42,6 +42,23 @@ function seriesCountOf(
     : null;
 }
 
+/** Tells whether the entry or the item decision comes from this session, so a clear restores it. */
+export function markedInSession(record: MarkSessionRecord, item: MarkSessionItem): boolean {
+  const { decision } = itemOutcome(record, item);
+  const decisionKey = subjectKeyText(itemDecisionKey(item));
+  const decisionChange = record.undo
+    .flatMap((operation) => operation.changes)
+    .reverse()
+    .find(
+      (change) => change.kind === MarkChangeKind.Decision && subjectKeyText(change) === decisionKey,
+    );
+
+  return (
+    addedInSession(record, item.catalogId) ||
+    (decision !== null && decisionChange?.after === decision)
+  );
+}
+
 /** Builds the Grid tile of a session item. */
 export function gridItem(
   engine: MarkSessionEngine,
@@ -53,14 +70,6 @@ export function gridItem(
   const record = engine.snapshot;
   const snapshot = titles[item.catalogId]?.snapshot;
   const selected = seriesCountOf(record, item, titles);
-  const outcome = itemOutcome(record, item);
-  const decisionKey = subjectKeyText(itemDecisionKey(item));
-  const decisionChange = record.undo
-    .flatMap((operation) => operation.changes)
-    .reverse()
-    .find(
-      (change) => change.kind === MarkChangeKind.Decision && subjectKeyText(change) === decisionKey,
-    );
 
   return {
     key: item.key,
@@ -70,10 +79,8 @@ export function gridItem(
     year: item.year,
     group: item.subjectKind === MarkSubjectKind.Franchise,
     series: selected,
-    outcome,
-    markedHere:
-      addedInSession(record, item.catalogId) ||
-      (outcome.decision !== null && decisionChange?.after === outcome.decision),
+    outcome: itemOutcome(record, item),
+    markedHere: markedInSession(record, item),
     pending: engine.isPending(item.key),
   };
 }

@@ -1,12 +1,8 @@
 .mark-tile-status {
-  position: absolute;
-  z-index: 1;
-  top: 8px;
-  left: 8px;
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  max-width: calc(100% - 16px);
+  max-width: 100%;
   min-height: 28px;
   padding: 0 9px;
   border: 0;
@@ -21,6 +17,10 @@
 
   @media (pointer: coarse) {
     min-height: 36px;
+  }
+
+  &:disabled {
+    cursor: default;
   }
 
   .fc-icon {

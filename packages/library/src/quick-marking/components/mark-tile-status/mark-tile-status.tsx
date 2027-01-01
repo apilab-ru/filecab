@@ -5,28 +5,33 @@ import { MARK_DECISION_LABEL_KEYS } from '../../models/mark-labels';
 import { MARK_TILE_MENU_STATUSES, type MarkTileStatusProps } from './model-mark-tile-status';
 import './mark-tile-status.scss';
 
-/** Shows the current Grid status and opens the decision menu on hover or activation. */
+/**
+ * Shows the current status as a pill and opens the decision menu on hover or activation. The Grid
+ * tile and the title panel use it.
+ */
 export function MarkTileStatus({
   id,
   name,
-  item,
+  status,
+  decision,
+  group = false,
+  series = null,
+  clearable,
+  disabled,
+  className = '',
   onClear,
-  onOpen,
+  onChoose,
   onWantToWatch,
   onStatus,
   onNotSeen,
   onDontRemember,
 }: MarkTileStatusProps) {
   const { t } = useTranslation();
-  const { key, catalogId, group, series, outcome, pending, markedHere } = item;
-  const status = group ? null : outcome.statuses[catalogId];
-  const decision = outcome.decision;
   const tone = status ?? decision ?? 'none';
   const label = t('quickMarkingGridMoreFor', { title: name });
-  const hasGroupEntries = group && Object.keys(outcome.statuses).length > 0;
   let statusText: string = t('No status');
 
-  if (hasGroupEntries && series) {
+  if (series) {
     statusText = t('quickMarkingGridSeriesCount', {
       selected: series.selected,
       count: series.total,
@@ -39,33 +44,33 @@ export function MarkTileStatus({
 
   return (
     <Menu
-      aria-label={label}
+      aria-label={`${statusText}. ${label}`}
       label={label}
       align="start"
       openOnHover
-      disabled={pending}
-      triggerClassName={`mark-tile-status mark-tile-status--${tone}`}
+      disabled={disabled}
+      triggerClassName={`mark-tile-status mark-tile-status--${tone} ${className}`}
       popupClassName="mark-tile-status__popup"
       items={[
         {
           id: 'none',
           label: t('No status'),
-          checked: tone === 'none' && !hasGroupEntries,
-          disabled: !markedHere || hasGroupEntries,
-          onSelect: () => onClear(key),
+          checked: tone === 'none' && !series,
+          disabled: !clearable || series !== null,
+          onSelect: onClear,
         },
         ...(group
           ? [
               {
                 id: 'choose',
                 label: t('quickMarkingGridSeen'),
-                onSelect: () => onOpen(key),
+                onSelect: () => onChoose?.(),
               },
               {
                 id: Status.Planned,
                 label: t(Status.Planned),
                 className: `mark-tile-status__option--${Status.Planned}`,
-                onSelect: () => onWantToWatch(key),
+                onSelect: () => onWantToWatch?.(),
               },
             ]
           : MARK_TILE_MENU_STATUSES.map((value) => ({
@@ -74,7 +79,7 @@ export function MarkTileStatus({
               className: `mark-tile-status__option--${value}`,
               checked: status === value,
               onSelect: () => {
-                if (status !== value) onStatus(key, value);
+                if (status !== value) onStatus(value);
               },
             }))),
         {
@@ -82,14 +87,14 @@ export function MarkTileStatus({
           label: t('quickMarkingGridNotSeen'),
           className: 'mark-tile-status__option--skipped',
           checked: decision === MarkDecisionKind.Skipped,
-          onSelect: () => onNotSeen(key),
+          onSelect: onNotSeen,
         },
         {
           id: MarkDecisionKind.Unsure,
           label: t('quickMarkingGridDontRemember'),
           className: 'mark-tile-status__option--unsure',
           checked: decision === MarkDecisionKind.Unsure,
-          onSelect: () => onDontRemember(key),
+          onSelect: onDontRemember,
         },
       ]}
     >

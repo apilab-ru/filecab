@@ -198,6 +198,9 @@ export function MarkLists(props: MarkListsProps) {
         <MarkTitleHost
           snapshot={details.snapshot}
           status={null}
+          decision={kind}
+          // Restore in the list clears the decision.
+          clearable={false}
           // A franchise has no single title to mark, and a placeholder has no known category,
           // so their panel only shows the facts.
           disabled={details.subjectKind === MarkSubjectKind.Franchise || !details.loaded}
@@ -205,10 +208,8 @@ export function MarkLists(props: MarkListsProps) {
           failed={failures.has(details.key)}
           onRetry={() => failures.get(details.key)?.()}
           onSeen={() => add(details, null)}
-          onStatus={(status) => {
-            if (status) add(details, status);
-          }}
-          onWantToWatch={() => add(details, Status.Planned)}
+          onStatus={(status) => add(details, status)}
+          onClear={() => {}}
           onNotSeen={() => decide(details, MarkDecisionKind.Skipped)}
           onDontRemember={() => decide(details, MarkDecisionKind.Unsure)}
         />

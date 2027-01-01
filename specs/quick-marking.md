@@ -161,18 +161,19 @@ These are [feature filter sections](library-ui.md#feature-additions) of the webs
 
 The title panel helps a person remember a title. It is a sheet at the bottom on mobile and a dialog on desktop.
 
-| Part        | Content                                                                                           |
-| ----------- | ------------------------------------------------------------------------------------------------- |
-| Header      | The poster, the title, the original title, the year, the format and Close                         |
-| Facts       | The genres, the episode count of a series and the approximate provider rating                     |
-| Description | The full description. A long text scrolls inside the panel.                                       |
-| Actions     | Seen as the main button, the [status control](library-ui.md#status-control) and the decision menu |
+| Part        | Content                                                                                    |
+| ----------- | ------------------------------------------------------------------------------------------ |
+| Header      | The poster, the title, the original title, the year, the format, the status menu and Close |
+| Facts       | The genres, the episode count of a series and the approximate provider rating              |
+| Description | The full description. A long text scrolls inside the panel.                                |
+| Actions     | Two buttons of equal width at the bottom: Seen as the main button, and Not seen            |
 
+- The status menu is the same control as on a Grid tile, with the same items. It shows the current status or private decision. No status is available only for a mark made in this session.
 - The description follows the fallback order of [LANG-03](functionality.md#10-english-and-russian). Without a description, show the localized empty text.
 - Show the source line of the description. See [Attribution](library-ui.md#attribution).
 - The panel uses the loaded title data. It opens at once and also works offline.
 
-- Each choice saves immediately and closes the panel: Seen, a status, No status and each item of the decision menu. Retry also closes it. A failed save shows Retry on the item. In a private list, a failed save opens the panel again with Retry. Closing without a change leaves the item unanswered. Close, Escape, outside tap and swipe down return to the originating row at its prior scroll position and focus.
+- Each choice saves immediately and closes the panel: Seen, Not seen and each item of the status menu. Retry also closes it. A failed save shows Retry on the item. In a private list, a failed save opens the panel again with Retry. Closing without a change leaves the item unanswered. Close, Escape, outside tap and swipe down return to the originating row at its prior scroll position and focus.
 
 ### Anime franchises
 
@@ -445,7 +446,7 @@ The quick marking jobs are [feature jobs](admin-panel.md#feature-jobs) in the Qu
 | M04–05 | Two selected, one unsure, one unanswered. Show skip count and dark Russian variant | Both   |
 | M06    | Next batch after skip, persistent Undo                                             | Both   |
 | M07    | Long title, missing artwork, Watching, retry, compact filters                      | Mobile |
-| M08    | Title panel with decision menu and no forced progress input                        | Both   |
+| M08    | Title panel with status menu and no forced progress input                          | Both   |
 | M09–10 | Anime group before selection and Naruto panel after two selections                 | Both   |
 | M11    | Full-width Cards feed with description, hint and decided row                       | Mobile |
 | M12    | Both directions below and above threshold, including reversal                      | Mobile |

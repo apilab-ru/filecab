@@ -48,6 +48,7 @@ export function MarkPosterTile({
   );
   // Only a tap that changes the mark back and forth is a toggle.
   const toggle = tap === MarkTileTap.Mark || tap === MarkTileTap.Clear;
+  const hasGroupEntries = item.group && Object.keys(item.outcome.statuses).length > 0;
   const showOverlay = !item.pending && state === MarkTileState.Unanswered;
 
   return (
@@ -85,13 +86,19 @@ export function MarkPosterTile({
         <MarkTileStatus
           id={badgeId}
           name={name}
-          item={item}
-          onClear={onClear}
-          onOpen={onOpen}
-          onWantToWatch={onWantToWatch}
-          onStatus={onStatus}
-          onNotSeen={onNotSeen}
-          onDontRemember={onDontRemember}
+          className="mark-poster-tile__status"
+          status={item.group ? null : (item.outcome.statuses[item.catalogId] ?? null)}
+          decision={item.outcome.decision}
+          group={item.group}
+          series={hasGroupEntries ? item.series : null}
+          clearable={item.markedHere}
+          disabled={item.pending}
+          onClear={() => onClear(item.key)}
+          onChoose={() => onOpen(item.key)}
+          onWantToWatch={() => onWantToWatch(item.key)}
+          onStatus={(status) => onStatus(item.key, status)}
+          onNotSeen={() => onNotSeen(item.key)}
+          onDontRemember={() => onDontRemember(item.key)}
         />
         <button
           type="button"

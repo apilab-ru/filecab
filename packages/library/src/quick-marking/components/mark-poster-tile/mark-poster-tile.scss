@@ -121,6 +121,14 @@
     font-weight: 700;
   }
 
+  &__status.mark-tile-status {
+    position: absolute;
+    z-index: 1;
+    top: 8px;
+    left: 8px;
+    max-width: calc(100% - 16px);
+  }
+
   &__details {
     position: absolute;
     z-index: 1;

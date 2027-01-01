@@ -45,6 +45,9 @@
     min-height: 100px;
     padding-left: 116px;
     color: var(--fc-muted);
+  }
+
+  &__swipe {
     touch-action: none;
   }
 
@@ -93,7 +96,7 @@
     gap: 8px;
   }
 
-  &__seen.fc-button {
+  &__action.fc-button {
     flex: 1;
     justify-content: center;
     gap: 8px;

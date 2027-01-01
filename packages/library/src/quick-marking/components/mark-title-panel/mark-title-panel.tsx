@@ -2,18 +2,21 @@ import { descriptionFor } from '@filecab/contracts';
 import { useTranslation } from 'react-i18next';
 import { Button, ConfirmDialog, Icon, IconName } from '@filecab/ui';
 import { DescriptionSource } from '../../../components/description-source/description-source';
-import { StatusSelect } from '../../../components/status-select/status-select';
 import { descriptionSourceFor } from '../../../domain/description-source';
 import { useInterfacePreferences } from '../../../hooks/use-interface-preferences';
+import { markCardName } from '../../domain/session-views';
 import { MarkArtwork } from '../mark-artwork/mark-artwork';
-import { MarkDecisionMenu } from '../mark-decision-menu/mark-decision-menu';
+import { MarkTileStatus } from '../mark-tile-status/mark-tile-status';
 import { MarkTitleFacts } from '../mark-title-facts/mark-title-facts';
 import { MARK_FORMAT_LABEL_KEYS } from '../../models/mark-labels';
 import type { MarkTitlePanelProps } from './model-mark-title-panel';
 import { useSwipeDown } from './use-swipe-down';
 import './mark-title-panel.scss';
 
-/** Shows the title panel: a dialog on desktop and a sheet at the bottom on mobile. */
+/**
+ * Shows the title panel: a dialog on desktop and a sheet at the bottom on mobile. The status menu is
+ * in the header, and Seen and Not seen are at the bottom.
+ */
 export function MarkTitlePanel({
   open,
   onOpenChange,
@@ -21,12 +24,14 @@ export function MarkTitlePanel({
   title,
   originalTitle,
   status,
+  decision,
+  clearable,
   disabled,
   failed,
   onRetry,
   onSeen,
   onStatus,
-  onWantToWatch,
+  onClear,
   onNotSeen,
   onDontRemember,
 }: MarkTitlePanelProps) {
@@ -57,12 +62,26 @@ export function MarkTitlePanel({
         </button>
       }
     >
-      <div className="mark-title-panel__summary" {...swipe}>
-        <div className="mark-title-panel__poster">
-          <MarkArtwork snapshot={snapshot} title={title} />
+      <div className="mark-title-panel__summary">
+        {/* The swipe captures the pointer, so the status menu stays outside. */}
+        <div className="mark-title-panel__swipe" {...swipe}>
+          <div className="mark-title-panel__poster">
+            <MarkArtwork snapshot={snapshot} title={title} />
+          </div>
+          {originalTitle && <p className="mark-title-panel__original">{originalTitle}</p>}
+          <p className="mark-title-panel__line">{line.join(' · ')}</p>
         </div>
-        {originalTitle && <p className="mark-title-panel__original">{originalTitle}</p>}
-        <p className="mark-title-panel__line">{line.join(' · ')}</p>
+        <MarkTileStatus
+          name={markCardName(title, snapshot.year)}
+          status={status}
+          decision={decision}
+          clearable={clearable}
+          disabled={disabled}
+          onClear={onClear}
+          onStatus={onStatus}
+          onNotSeen={onNotSeen}
+          onDontRemember={onDontRemember}
+        />
       </div>
       <MarkTitleFacts snapshot={snapshot} />
       <div className="mark-title-panel__description">
@@ -79,29 +98,17 @@ export function MarkTitlePanel({
       )}
       <div className="mark-title-panel__actions">
         <Button
-          className="fc-button--primary mark-title-panel__seen"
+          className="fc-button--primary mark-title-panel__action"
           disabled={disabled}
           onClick={onSeen}
         >
           <Icon name={IconName.Check} />
           {t('quickMarkingGridSeen')}
         </Button>
-        <StatusSelect
-          allowNone
-          className="mark-title-panel__status"
-          value={status}
-          disabled={disabled}
-          onChange={onStatus}
-        />
-        <MarkDecisionMenu
-          opensUp
-          label={t('quickMarkingGridMore')}
-          disabled={disabled}
-          onWantToWatch={onWantToWatch}
-          onStatus={onStatus}
-          onNotSeen={onNotSeen}
-          onDontRemember={onDontRemember}
-        />
+        <Button className="mark-title-panel__action" disabled={disabled} onClick={onNotSeen}>
+          <Icon name={IconName.Close} />
+          {t('quickMarkingGridNotSeen')}
+        </Button>
       </div>
     </ConfirmDialog>
   );
