@@ -1,11 +1,25 @@
 ---
 name: filecab-review-gate
-description: The Filecab review gate that runs before work goes to the owner - Claude code review, Codex review, security review and checks, then fixes, in a fixed order. Use when a wave or a feature is complete, before you report it to the owner.
+description: The Filecab review gate that runs before work goes to the owner - Claude code review, Codex review, security review and checks, then fixes, in a fixed order. Small changes need only the checks. Use when a wave, a feature or any code change is complete, before you report it to the owner.
 ---
 
 # Review gate
 
-Run this gate when an implementation wave is complete. Report to the owner only after it passes.
+Run this gate when a code change is complete. Report to the owner only after it passes.
+
+## Small changes
+
+A small change needs only step 1, the checks. Skip the Claude review, the Codex review and the recheck. Tell the owner in the report that the reviews were skipped.
+
+A change is small when all of these are true:
+
+- It changes the interface or the texts, or it fixes a bug in one feature.
+- It does not change a public API, a shared contract, a database schema, a local collection schema or a dependency.
+- It does not touch auth, sign-out, private data, synchronization, deletion of user data, fetch paths, the file system or rate limits.
+
+The number of files does not matter. Texts, tests and props passed through components add many files to a small change.
+
+The owner decides when the owner says that a change needs a review or needs none. When you are not sure, run the full gate.
 
 ## Order
 
