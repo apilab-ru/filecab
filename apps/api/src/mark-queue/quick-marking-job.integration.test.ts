@@ -181,3 +181,42 @@ test('a runner adds counts and waits, then the job finishes', async () => {
     entries: 2,
   });
 });
+
+test('a queue build follows a succeeded Shikimori job, also when a build runs at that time', async () => {
+  const store = app.get(QuickMarkingJobStore);
+  const source = QuickMarkingJobKind.Shikimori;
+  const job = QuickMarkingJobKind.QueueBuild;
+  let builds = 0;
+  app.get<QuickMarkingJobRunner[]>(QUICK_MARKING_JOB_RUNNERS).push({
+    job,
+    after: source,
+    run: async () => {
+      builds += 1;
+
+      // The Shikimori job succeeds after this build read the catalog. SQL sets the time, because
+      // the session time zone can change a Prisma date.
+      if (builds === 1)
+        await auth.database.$executeRaw`
+          INSERT INTO "QuickMarkingJob" ("id", "job", "state", "finishedAt")
+          VALUES (${randomUUID()}::uuid, ${source}, ${QuickMarkingJobState.Succeeded},
+            now() + interval '1 millisecond')`;
+    },
+  });
+  const dispatcher = app.get(QuickMarkingJobDispatcher);
+
+  await auth.database.quickMarkingJob.create({
+    data: { id: randomUUID(), job: source, state: QuickMarkingJobState.Cancelled },
+  });
+  await dispatcher.tick();
+
+  expect(builds).toBe(0);
+
+  await store.create(job);
+  await dispatcher.tick();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  await dispatcher.tick();
+  await dispatcher.tick();
+
+  expect(builds).toBe(2);
+  expect(await store.latest(job)).toMatchObject({ state: 'succeeded' });
+});

@@ -239,19 +239,27 @@ function franchiseTile(key: string, members: QueueCandidate[]): UnrankedTile | n
   };
 }
 
-/** Builds the anime tiles: one tile for each Shikimori franchise and one for each other title. */
+/**
+ * Builds the anime tiles: one tile for each Shikimori franchise and one for each other title. A
+ * franchise with only one title has nothing to choose, so it is a title.
+ */
 function animeTiles(candidates: readonly QueueCandidate[]): UnrankedTile[] {
   const included = candidates.filter((item) => !isExcluded(item));
   const tiles: UnrankedTile[] = [];
+  const grouped = new Set<string>();
 
   for (const [key, members] of groupByFranchise(included, MARK_QUEUE_ANIME_FRANCHISE_PREFIX)) {
+    if (members.length === 1) continue;
+
+    for (const member of members) grouped.add(member.id);
+
     const tile = franchiseTile(key, members);
 
     if (tile) tiles.push(tile);
   }
 
   for (const candidate of included) {
-    if (candidate.franchise?.startsWith(MARK_QUEUE_ANIME_FRANCHISE_PREFIX)) continue;
+    if (grouped.has(candidate.id)) continue;
 
     const viewers = positive(candidate.shikimoriViewers);
 

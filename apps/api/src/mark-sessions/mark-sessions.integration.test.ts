@@ -469,6 +469,25 @@ test('a franchise gives its members with eligibility and leaves the session when
   ]);
 });
 
+test('a decision or a library entry of a franchise also leaves out its only title', async () => {
+  await auth.database.markQueueItem.updateMany({
+    where: { buildId, subjectId: bleach },
+    data: { subjectKind: MarkSubjectKind.Title, subjectId: ids.bleachSeries, memberIds: [] },
+  });
+  await decide(MarkSubjectKind.Franchise, bleach, MarkDecisionKind.Skipped);
+
+  expect(new Set(subjects(await session({ category: Category.Anime })))).toEqual(
+    new Set([naruto, ids.deathNote]),
+  );
+  expect(subjects(await session({ category: Category.Anime }, other))).toContain(ids.bleachSeries);
+
+  await addEntry(ids.bleachMovie, Category.Anime, Status.Complete, other);
+
+  expect(subjects(await session({ category: Category.Anime }, other))).not.toContain(
+    ids.bleachSeries,
+  );
+});
+
 test('sessions continue at the queue position of each filter combination and wrap once', async () => {
   expect(subjects(await session({ category: Category.Tv }))).toEqual(tvIds.slice(0, 40));
   expect(subjects(await session({ category: Category.Tv }))).toEqual(tvIds.slice(40, 80));

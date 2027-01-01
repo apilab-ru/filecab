@@ -85,6 +85,8 @@ export class QuickMarkingJobDispatcher implements OnApplicationBootstrap, OnModu
   /** Claims and runs one ready job. The next poll takes the next one. */
   private async runReady(runner: QuickMarkingJobRunner): Promise<void> {
     try {
+      if (runner.after) await this.store.createAfter(runner.job, runner.after);
+
       const claimed = await this.store.claim(runner.job);
 
       if (claimed) await this.runJob(runner, claimed.job, claimed.lease);

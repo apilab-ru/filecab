@@ -118,7 +118,8 @@ export class SessionQueueStore {
   /**
    * Reads one page of queue rows with a base rank in `(after, upTo]`, in base order. It applies
    * the filters of the tile and leaves out the owner's library entries and private decisions and
-   * the franchises with a library entry of any member.
+   * the franchises with a library entry of any member. An anime franchise with one title is a title
+   * tile, so a decision or a library entry of its franchise also leaves it out.
    */
   page(
     ownerId: string,
@@ -139,6 +140,19 @@ export class SessionQueueStore {
           SELECT 1 FROM "MarkDecision" d
           WHERE d."ownerId" = ${ownerId}::uuid AND d."subjectKind" = q."subjectKind"
             AND d."subjectId" = q."subjectId" AND d."decision" IS NOT NULL)
+        AND NOT (q."category" = ${Category.Anime} AND q."subjectKind" = ${MarkSubjectKind.Title}
+          AND EXISTS (
+            SELECT 1 FROM "CatalogItem" c
+            WHERE c."id" = q."catalogId" AND c."franchise" IS NOT NULL AND (
+              EXISTS (
+                SELECT 1 FROM "MarkDecision" d
+                WHERE d."ownerId" = ${ownerId}::uuid
+                  AND d."subjectKind" = ${MarkSubjectKind.Franchise}
+                  AND d."subjectId" = c."franchise" AND d."decision" IS NOT NULL)
+              OR EXISTS (
+                SELECT 1 FROM "LibraryEntry" e JOIN "CatalogItem" m ON m."id" = e."catalogId"
+                WHERE e."ownerId" = ${ownerId}::uuid AND NOT e."deleted"
+                  AND m."franchise" = c."franchise"))))
         AND (
           (q."subjectKind" = ${MarkSubjectKind.Title} AND NOT EXISTS (
             SELECT 1 FROM "LibraryEntry" e
@@ -183,7 +197,7 @@ export class SessionQueueStore {
   /**
    * Reads the owner's outcomes in one category for the adaptive order: the Watched and Watching
    * titles, the titles with an entry or a decision, and the Seen and Not seen counts by decade. A
-   * Not seen franchise uses the year of its tile in the current queue.
+   * Not seen franchise uses the year of its tile in the current queue, also when it is a title tile.
    */
   async outcomes(
     ownerId: string,
@@ -205,9 +219,17 @@ export class SessionQueueStore {
         FROM "MarkDecision" d
         LEFT JOIN "CatalogItem" c
           ON d."subjectKind" = ${MarkSubjectKind.Title} AND c."id"::text = d."subjectId"
-        LEFT JOIN "MarkQueueItem" q
-          ON d."subjectKind" = ${MarkSubjectKind.Franchise} AND q."buildId" = ${buildId}::uuid
-            AND q."subjectKind" = d."subjectKind" AND q."subjectId" = d."subjectId"
+        LEFT JOIN LATERAL (
+          SELECT t."category", t."year" FROM "MarkQueueItem" t
+          WHERE d."subjectKind" = ${MarkSubjectKind.Franchise} AND t."buildId" = ${buildId}::uuid
+            AND t."subjectKind" = d."subjectKind" AND t."subjectId" = d."subjectId"
+          UNION ALL
+          SELECT t."category", t."year" FROM "CatalogItem" m JOIN "MarkQueueItem" t
+            ON t."buildId" = ${buildId}::uuid AND t."subjectKind" = ${MarkSubjectKind.Title}
+              AND t."subjectId" = m."id"::text
+          WHERE d."subjectKind" = ${MarkSubjectKind.Franchise} AND m."franchise" = d."subjectId"
+            AND m."category" = ${Category.Anime}
+          LIMIT 1) q ON TRUE
         WHERE d."ownerId" = ${ownerId}::uuid AND d."decision" IS NOT NULL
           AND COALESCE(c."category", q."category") = ${category}`;
     const decades = new Map<number, DecadeObservation>();

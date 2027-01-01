@@ -180,12 +180,32 @@ describe('anime franchise', () => {
   });
 
   test('without a series shows the most popular member and the first released year', () => {
-    const [tile] = buildCategoryQueue(
+    const special = candidate('special', { franchise: key, kind: 'special', year: 2009 });
+    const [tile] = buildCategoryQueue(Category.Anime, [
+      ...members.filter((item) => item.kind !== 'tv'),
+      special,
+    ]);
+
+    expect(tile).toMatchObject({
+      catalogId: 'movie',
+      year: 2004,
+      memberIds: ['movie', 'special'],
+    });
+  });
+
+  test('with one title besides music and adult items is a standalone title', () => {
+    const queue = buildCategoryQueue(
       Category.Anime,
       members.filter((item) => item.kind !== 'tv'),
     );
 
-    expect(tile).toMatchObject({ catalogId: 'movie', year: 2004, memberIds: ['movie'] });
+    expect(queue).toHaveLength(1);
+    expect(queue[0]).toMatchObject({
+      subjectKind: MarkSubjectKind.Title,
+      subjectId: 'movie',
+      memberIds: [],
+      viewers: 900,
+    });
   });
 });
 
