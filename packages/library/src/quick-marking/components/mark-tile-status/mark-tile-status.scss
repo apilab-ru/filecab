@@ -1,0 +1,122 @@
+.mark-tile-status {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100% - 16px);
+  min-height: 28px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(15 23 42 / 77%);
+  color: #fff;
+  box-shadow: 0 2px 4px rgb(0 0 0 / 15%);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+
+  @media (pointer: coarse) {
+    min-height: 36px;
+  }
+
+  .fc-icon {
+    flex: none;
+    width: 12px;
+    height: 12px;
+  }
+
+  &--planned,
+  &--hide,
+  &--skipped,
+  &--unsure {
+    background: #e8ebf2;
+    color: #334155;
+  }
+
+  &--process {
+    background: #dbe7ff;
+    color: #123da6;
+  }
+
+  &--complete {
+    background: #d8f3e4;
+    color: #14653b;
+  }
+
+  &--drop {
+    background: #ffe5e5;
+    color: #a91b1b;
+  }
+
+  &__label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__popup.fc-menu__popup {
+    padding: 6px;
+
+    .fc-menu__item {
+      min-height: 34px;
+      padding: 0 10px;
+      border-radius: 8px;
+      font-size: 14px;
+
+      @media (pointer: coarse) {
+        min-height: 44px;
+      }
+
+      &::before {
+        width: 10px;
+        height: 10px;
+        margin-right: 2px;
+        border-radius: 50%;
+        background: var(--mark-status-dot, transparent);
+        content: '';
+      }
+
+      &[aria-checked='true'] {
+        background: var(--fc-selected);
+      }
+
+      &[data-disabled] {
+        opacity: 0.65;
+        cursor: default;
+      }
+    }
+
+    .fc-menu__check {
+      display: none;
+    }
+  }
+
+  &__option--planned {
+    --mark-status-dot: #8998ff;
+  }
+
+  &__option--process {
+    --mark-status-dot: #f5a132;
+  }
+
+  &__option--complete {
+    --mark-status-dot: #38b983;
+  }
+
+  &__option--drop {
+    --mark-status-dot: #ee686b;
+  }
+
+  &__option--hide {
+    --mark-status-dot: #475569;
+  }
+
+  &__option--skipped,
+  &__option--unsure {
+    --mark-status-dot: #b2bdcf;
+  }
+}

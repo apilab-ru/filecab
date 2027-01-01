@@ -15,8 +15,9 @@ export function FranchiseGroupContent({
   snapshot,
   members,
   seriesCount,
-  seenAllCount,
+  bulkSeriesCount,
   onSeenAll,
+  onNotSeenAll,
   onClose,
   ...actions
 }: FranchiseGroupContentProps) {
@@ -58,14 +59,24 @@ export function FranchiseGroupContent({
         />
         {snapshot && <FranchiseDescription snapshot={snapshot} />}
         {seriesCount.total > 0 && (
-          <Button
-            className="franchise-group-content__seen-all"
-            disabled={seenAllCount === 0}
-            onClick={onSeenAll}
-          >
-            <Icon name={IconName.Check} />
-            {t('quickMarkingGroupSeenAll')}
-          </Button>
+          <div className="franchise-group-content__bulk">
+            <Button
+              className="franchise-group-content__bulk-button"
+              disabled={bulkSeriesCount === 0}
+              onClick={onSeenAll}
+            >
+              <Icon name={IconName.Check} />
+              {t('quickMarkingGroupSeenAll')}
+            </Button>
+            <Button
+              className="franchise-group-content__bulk-button"
+              disabled={bulkSeriesCount === 0}
+              onClick={onNotSeenAll}
+            >
+              <Icon name={IconName.Close} />
+              {t('quickMarkingGroupNotSeenAll')}
+            </Button>
+          </div>
         )}
         {Object.values(MarkMemberSection).map((section) => {
           const grouped = members.filter(
@@ -80,7 +91,11 @@ export function FranchiseGroupContent({
               section={section}
               members={grouped}
               expanded={expanded[section]}
-              onExpandedChange={(next) => setExpanded({ ...expanded, [section]: next })}
+              onExpandedChange={(next) => {
+                // A row that mounts again must not take the focus from the heading.
+                setReturnedId(null);
+                setExpanded({ ...expanded, [section]: next });
+              }}
               focusedId={returnedId}
               onOpen={setDetailsId}
               {...actions}

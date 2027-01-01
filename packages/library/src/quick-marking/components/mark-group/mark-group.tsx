@@ -63,8 +63,17 @@ export function MarkGroup({ engine, record, titles, itemKey, onClose }: MarkGrou
       snapshot={lead}
       members={members}
       seriesCount={franchiseSeriesCount(record, item, facts)}
-      seenAllCount={seenAllSeriesIds(record, item, facts).length}
-      onSeenAll={() => void report(engine.seenAllSeries(item.key))}
+      bulkSeriesCount={
+        engine.isPending(item.key) ? 0 : seenAllSeriesIds(record, item, facts).length
+      }
+      onSeenAll={() => {
+        onClose();
+        void report(engine.seenAllSeries(item.key));
+      }}
+      onNotSeenAll={() => {
+        onClose();
+        void report(engine.notSeenAllSeries(item.key));
+      }}
       onClose={onClose}
       onToggle={(catalogId, checked) =>
         run(catalogId, () =>

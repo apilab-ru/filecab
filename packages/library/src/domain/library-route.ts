@@ -9,15 +9,15 @@ import {
   LibrarySort,
   SortDirection,
   Status,
-  type LibraryFilters,
 } from '@filecab/contracts';
+import type { LibraryViewFilters } from '../models/library-filters';
 import { LibraryMode } from '../models/library-mode';
 import { readPageSize } from './page-size';
 
 /** The library search, filters, sort, page and page size that the URL holds. See LIB-06. */
 export interface LibraryRoute {
   query: string;
-  filters: LibraryFilters;
+  filters: LibraryViewFilters;
   sort: LibrarySort;
   order: SortDirection;
   page: number;
@@ -28,10 +28,13 @@ export interface LibraryRoute {
 /** The library parameters that are not filters. They never move to another screen. */
 const LIBRARY_STATE_PARAMETERS = ['q', 'sort', 'order', 'page', 'size'];
 
+const UNRATED_PARAMETER = 'unrated';
+
 const LIBRARY_FILTER_PARAMETERS = [
   ...Object.values(LIBRARY_LIST_PARAMETERS),
   ...Object.values(LIBRARY_BOUND_PARAMETERS),
   ...Object.values(LIBRARY_VALUE_PARAMETERS),
+  UNRATED_PARAMETER,
 ];
 
 /** The catalog filter parameters, as `useCatalogRoute` reads them. */
@@ -103,8 +106,9 @@ function readValue<T extends string>(
 
 /** Reads the library search, filters, sort and page from the URL. Values that are not valid are ignored. */
 export function readLibraryRoute(parameters: URLSearchParams): LibraryRoute {
-  const filters: LibraryFilters = {
+  const filters: LibraryViewFilters = {
     ...EMPTY_LIBRARY_FILTERS,
+    ...(parameters.get(UNRATED_PARAMETER) === '1' && { unrated: true }),
     includedStatuses: readList(parameters, LIBRARY_LIST_PARAMETERS.includedStatuses).filter(
       (value) => STATUSES.has(value),
     ) as Status[],
@@ -146,6 +150,8 @@ export function writeLibraryRoute(parameters: URLSearchParams, route: LibraryRou
   for (const key of [...LIBRARY_STATE_PARAMETERS, ...LIBRARY_FILTER_PARAMETERS]) next.delete(key);
 
   if (route.query) next.set('q', route.query);
+
+  if (route.filters.unrated) next.set(UNRATED_PARAMETER, '1');
 
   for (const [field, key] of Object.entries(LIBRARY_LIST_PARAMETERS) as [
     keyof typeof LIBRARY_LIST_PARAMETERS,

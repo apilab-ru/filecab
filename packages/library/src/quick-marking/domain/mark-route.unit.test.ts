@@ -1,6 +1,12 @@
-import { Category, MarkPeriodPreset } from '@filecab/contracts';
+import { Category, MarkDecisionKind, MarkPeriodPreset } from '@filecab/contracts';
 import { describe, expect, test } from 'vitest';
-import { periodDecade, readMarkRequest, writeMarkFilters, periodContainsYear } from './mark-route';
+import {
+  periodDecade,
+  readMarkList,
+  readMarkRequest,
+  writeMarkFilters,
+  periodContainsYear,
+} from './mark-route';
 
 describe('mark route', () => {
   test('reads the period, genre and country, and ignores a country for Anime', () => {
@@ -20,6 +26,19 @@ describe('mark route', () => {
       expect(readMarkRequest(Category.Tv, new URLSearchParams({ period })).period).toBe(
         MarkPeriodPreset.All,
       );
+  });
+
+  test('switching a private list preserves the paused queue filters and view', () => {
+    const original = new URLSearchParams('period=1990s&genre=drama&view=cards');
+    const request = readMarkRequest(Category.Anime, original);
+    const skipped = writeMarkFilters(original, { ...request, list: MarkDecisionKind.Skipped });
+    const unsure = writeMarkFilters(skipped, { ...request, list: MarkDecisionKind.Unsure });
+    const queue = writeMarkFilters(unsure, { ...request, list: null });
+
+    expect(readMarkList(skipped)).toBe(MarkDecisionKind.Skipped);
+    expect(readMarkList(unsure)).toBe(MarkDecisionKind.Unsure);
+    expect(readMarkRequest(Category.Anime, unsure)).toEqual(request);
+    expect(queue.toString()).toBe(original.toString());
   });
 
   test('writes only the filters that differ from the defaults', () => {

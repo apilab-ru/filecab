@@ -27,6 +27,7 @@ export function LibrarySummary({
       ...filters.excludedStatuses.map((status) => excluded(t(status))),
       ...filters.includedGenres.map(genre),
       ...filters.excludedGenres.map((key) => excluded(genre(key))),
+      ...(filters.unrated ? [t('unrated')] : []),
       ...LIBRARY_VALUE_FILTER_SECTIONS.filter(({ field, value }) => filters[field] === value).map(
         ({ chip }) => t(chip),
       ),

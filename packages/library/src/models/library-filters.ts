@@ -1,5 +1,14 @@
-import { LibraryFranchiseFilter, LibraryProgressFilter } from '@filecab/contracts';
+import {
+  LibraryFranchiseFilter,
+  LibraryProgressFilter,
+  type LibraryFilters,
+} from '@filecab/contracts';
 import type { MessageKey } from './message-key';
+
+/** Extends the shared query filters with the local rating filter. */
+export interface LibraryViewFilters extends LibraryFilters {
+  unrated?: true;
+}
 
 /** Selects whether a status or genre chip includes, excludes or does not use its value. */
 export enum ChipFilterState {

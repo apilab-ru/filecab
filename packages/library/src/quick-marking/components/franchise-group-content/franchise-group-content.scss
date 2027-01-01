@@ -12,10 +12,21 @@
     }
   }
 
-  &__seen-all.fc-button {
+  &__bulk {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  &__bulk-button.fc-button {
     justify-content: center;
     gap: 8px;
     min-height: 48px;
+    white-space: normal;
+
+    .fc-icon {
+      flex: none;
+    }
   }
 
   &__footer {

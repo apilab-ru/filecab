@@ -22,20 +22,23 @@ export function FranchiseMemberState({ member, onRestore, onRetry }: FranchiseMe
           {entry.status ? t(entry.status) : t('No status')}
         </span>
       )}
-      {decision && (
-        <>
+      {/* The live region is always present, so a screen reader announces a new decision. */}
+      <span className="franchise-member-state__decision" aria-live="polite">
+        {decision && (
           <span className="franchise-member-state__badge">
             {t(MARK_DECISION_LABEL_KEYS[decision])}
           </span>
-          <button
-            type="button"
-            className="franchise-member-state__action"
-            aria-label={t('quickMarkingGroupRestoreTitle', { title })}
-            onClick={() => onRestore(catalogId)}
-          >
-            {t('quickMarkingGroupRestore')}
-          </button>
-        </>
+        )}
+      </span>
+      {decision && (
+        <button
+          type="button"
+          className="franchise-member-state__action"
+          aria-label={t('quickMarkingGroupRestoreTitle', { title })}
+          onClick={() => onRestore(catalogId)}
+        >
+          {t('quickMarkingGroupRestore')}
+        </button>
       )}
       {failed && (
         <>

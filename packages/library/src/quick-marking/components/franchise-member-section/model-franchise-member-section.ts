@@ -12,7 +12,7 @@ export const FRANCHISE_SECTION_LABELS = {
 /** Supplies one collapsible member group. */
 export interface FranchiseMemberSectionProps extends Pick<
   FranchiseMemberRowProps,
-  'onOpen' | 'onToggle' | 'onRestore' | 'onRetry'
+  'onOpen' | 'onToggle' | 'onDecide' | 'onRestore' | 'onRetry'
 > {
   section: MarkMemberSection;
   members: MarkGroupMember[];

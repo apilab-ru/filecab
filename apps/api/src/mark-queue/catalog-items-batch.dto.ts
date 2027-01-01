@@ -1,7 +1,9 @@
 import {
   CATALOG_ITEMS_BATCH_MAX,
+  type CatalogBatchItem,
   type CatalogItemsBatch,
   type CatalogItemsBatchRequest,
+  ReleaseState,
 } from '@filecab/contracts';
 import { ApiProperty } from '@nestjs/swagger';
 import { ArrayMaxSize, IsArray, IsUUID } from 'class-validator';
@@ -21,8 +23,13 @@ export class CatalogItemsBatchRequestDto implements CatalogItemsBatchRequest {
   catalogIds!: string[];
 }
 
+/** Documents one catalog item of a batch read. */
+export class CatalogBatchItemDto extends CatalogRecordDto implements CatalogBatchItem {
+  @ApiProperty({ enum: ReleaseState, nullable: true }) releaseState!: ReleaseState | null;
+}
+
 /** Documents the catalog items of one batch read. */
 export class CatalogItemsBatchDto implements CatalogItemsBatch {
   @ApiProperty({ type: Number, enum: [1] }) schemaVersion!: 1;
-  @ApiProperty({ type: () => [CatalogRecordDto] }) items!: CatalogItemsBatch['items'];
+  @ApiProperty({ type: () => [CatalogBatchItemDto] }) items!: CatalogItemsBatch['items'];
 }

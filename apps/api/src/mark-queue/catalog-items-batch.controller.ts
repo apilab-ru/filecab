@@ -1,4 +1,9 @@
-import type { CatalogItemsBatch, CatalogRecord, Category } from '@filecab/contracts';
+import type {
+  CatalogBatchItem,
+  CatalogItemsBatch,
+  Category,
+  ReleaseState,
+} from '@filecab/contracts';
 import { Body, Controller, HttpCode, Inject, Post, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -28,7 +33,7 @@ export class CatalogItemsBatchController {
   @Post('items/batch')
   @HttpCode(200)
   @ApiOperation({
-    summary: 'Read the snapshots of at most 50 catalog items',
+    summary: 'Read the snapshots and release states of at most 50 catalog items',
     description:
       'POST /api/v1/catalog/items/batch. Returns the items in the request order, each ID one time. An unknown ID gives no result. The response has no private data and no vote or viewer counts.',
   })
@@ -41,10 +46,10 @@ export class CatalogItemsBatchController {
     const ids = [...new Set(body.catalogIds.map((id) => id.toLowerCase()))];
     const rows = await this.database.catalogItem.findMany({
       where: { id: { in: ids } },
-      select: { id: true, category: true, granularity: true, snapshot: true },
+      select: { id: true, category: true, granularity: true, releaseState: true, snapshot: true },
     });
     const byId = new Map(rows.map((row) => [row.id, row]));
-    const items = ids.flatMap((id): CatalogRecord[] => {
+    const items = ids.flatMap((id): CatalogBatchItem[] => {
       const row = byId.get(id);
 
       if (!row) return [];
@@ -54,8 +59,9 @@ export class CatalogItemsBatchController {
           schemaVersion: 1,
           catalogId: row.id,
           category: row.category as Category,
-          granularity: row.granularity as CatalogRecord['granularity'],
-          snapshot: row.snapshot as unknown as CatalogRecord['snapshot'],
+          granularity: row.granularity as CatalogBatchItem['granularity'],
+          releaseState: row.releaseState as ReleaseState | null,
+          snapshot: row.snapshot as unknown as CatalogBatchItem['snapshot'],
         },
       ];
     });

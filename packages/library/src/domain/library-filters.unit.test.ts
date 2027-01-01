@@ -122,6 +122,30 @@ describe('library filters', () => {
     ).toBe(4);
   });
 
+  it('matches unrated titles of any visible status and combines with status filters', () => {
+    const watched = entry({ status: Status.Complete }, 2020);
+    const planned = entry({ status: Status.Planned }, 2020);
+    const rated = entry({ status: Status.Complete, rating: 7 }, 2020);
+    const hidden = entry({ status: Status.Hide }, 2020);
+    const entries = [watched, planned, rated, hidden];
+    const filters = { ...EMPTY_LIBRARY_FILTERS, unrated: true as const };
+
+    expect(activeFilterGroups(filters)).toBe(1);
+    expect(filterOwnLibraryEntries(entries, '', filters, Locale.En, null)).toEqual([
+      watched,
+      planned,
+    ]);
+    expect(
+      filterOwnLibraryEntries(
+        entries,
+        '',
+        { ...filters, includedStatuses: [Status.Complete] },
+        Locale.En,
+        null,
+      ),
+    ).toEqual([watched]);
+  });
+
   it('matches unknown progress only for Watching entries with no progress, not 0', () => {
     const unknown = entry({ status: Status.Process, progress: null }, 2020);
     const zero = entry({ status: Status.Process, progress: 0 }, 2020);
@@ -156,25 +180,31 @@ describe('library filters', () => {
     };
 
     expect(offeredLibraryFilters(Category.Films, features, false)).toEqual({
+      unrated: true,
       progress: false,
       franchise: true,
     });
     expect(offeredLibraryFilters(Category.Tv, features, false)).toEqual({
+      unrated: true,
       progress: true,
       franchise: false,
     });
     expect(
       offeredLibraryFilters(Category.Anime, { ...features, incompleteEntryIds: null }, false),
-    ).toEqual({ progress: true, franchise: false });
+    ).toEqual({ unrated: true, progress: true, franchise: false });
     expect(offeredLibraryFilters(Category.Anime, features, true)).toEqual({
+      unrated: false,
       progress: false,
       franchise: false,
     });
     expect(offeredLibraryFilters(Category.Anime, undefined, false)).toEqual({
+      unrated: true,
       progress: false,
       franchise: false,
     });
-    expect(applicableLibraryFilters(both, { progress: false, franchise: true })).toEqual({
+    expect(
+      applicableLibraryFilters(both, { unrated: true, progress: false, franchise: true }),
+    ).toEqual({
       ...both,
       progress: null,
     });
@@ -188,7 +218,9 @@ describe('library filters', () => {
     };
     const applied = { ...EMPTY_LIBRARY_FILTERS, ratingFrom: 7 };
 
-    expect(keepUnofferedFilters(applied, current, { progress: false, franchise: true })).toEqual({
+    expect(
+      keepUnofferedFilters(applied, current, { unrated: true, progress: false, franchise: true }),
+    ).toEqual({
       ...applied,
       progress: LibraryProgressFilter.Unknown,
     });

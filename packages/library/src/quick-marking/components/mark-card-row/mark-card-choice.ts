@@ -5,8 +5,9 @@ import { MarkCardChoice } from './model-mark-card-row';
 /** The menu choice of each library status. The other statuses check no menu item. */
 const MARK_CARD_CHOICE_BY_STATUS: Partial<Record<Status, MarkCardChoice>> = {
   [Status.Complete]: MarkCardChoice.Seen,
-  [Status.Process]: MarkCardChoice.Seen,
+  [Status.Process]: MarkCardChoice.Watching,
   [Status.Planned]: MarkCardChoice.WantToWatch,
+  [Status.Drop]: MarkCardChoice.Dropped,
 };
 
 /** The menu choice of each private decision. */

@@ -1,4 +1,4 @@
-import type { Category, MarkSubjectKind, Snapshot } from '@filecab/contracts';
+import type { Category, MarkSubjectKind, Snapshot, Status } from '@filecab/contracts';
 import type { ReactNode } from 'react';
 import type { MarkItemOutcome } from '../../session';
 
@@ -32,6 +32,8 @@ export interface MarkCardActions {
   /** Seen, then the rating picker of the same title. */
   onRate: (key: string) => void;
   onWantToWatch: (key: string) => void;
+  /** Sets a library status of a title. */
+  onStatus: (key: string, status: Status) => void;
   onNotSeen: (key: string) => void;
   onUnsure: (key: string) => void;
   /** A second choice of the current decision: the prior state returns for a mark made here. */

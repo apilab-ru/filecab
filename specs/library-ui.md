@@ -302,7 +302,7 @@ A feature spec can add screens and controls to the library. The feature spec own
 Use the [filter sheet mockup](screens/mobile-filters.png). The full page and the mobile layout use the same panel. On the full page, it is a dialog. In the mobile layout, it is a sheet at the bottom of the screen.
 
 - Status: one chip for each status, with its colored dot. A tap includes a status, a second tap excludes it, a third tap clears it, as for genres. Several statuses can be included or excluded. Below the chips, tell that hidden titles stay out unless Hidden is included.
-- Rating: From and To selects with the scores 1 to 10.
+- Rating: From and To selects with the scores 1 to 10. In the own library, show an Unrated chip in this section for all categories. It matches entries without a personal score, with any status that the other filters permit. When the chip is selected, clear and disable From and To. A second tap clears the chip. Use `unrated=1` in the library URL when the chip is selected. Omit this parameter when the chip is off. Apply the filter to local entries only.
 - Year: From and To number fields.
 - Genres: one chip for each genre of the category. A tap includes a genre, a second tap excludes it, a third tap clears it. An excluded genre is struck through. Show the first 6 genres and a "+ N more" chip that shows the others.
 - [Feature additions](#feature-additions) can add sections.

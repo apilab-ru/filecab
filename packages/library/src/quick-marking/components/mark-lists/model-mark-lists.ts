@@ -9,4 +9,5 @@ export interface MarkListsProps {
   kind: MarkDecisionKind;
   category: Category;
   data: MarkDeviceData;
+  onBack: () => void;
 }

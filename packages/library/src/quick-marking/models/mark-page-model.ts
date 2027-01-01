@@ -1,4 +1,4 @@
-import type { CatalogRecord, MarkDecisionKey, MarkDecisionKind } from '@filecab/contracts';
+import type { CatalogBatchItem, MarkDecisionKey, MarkDecisionKind } from '@filecab/contracts';
 import type { MarkSessionPorts } from '../session';
 
 /** Tells whether the device can mark, or why not. */
@@ -35,7 +35,7 @@ export interface MarkDeviceData {
   /** Calls the listener after each change of the entries or the decisions, not on subscribe. */
   watch(listener: () => void): () => void;
   /** Returns the loaded snapshots by catalog ID. An unknown or unread ID has no key. */
-  loadTitles(catalogIds: string[]): Promise<Record<string, CatalogRecord>>;
+  loadTitles(catalogIds: string[]): Promise<Record<string, CatalogBatchItem>>;
   /** Returns the private decisions of the device, newest first. */
   listDecisions(): Promise<MarkListedDecision[]>;
 }

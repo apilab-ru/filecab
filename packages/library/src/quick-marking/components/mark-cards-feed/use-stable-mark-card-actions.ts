@@ -8,6 +8,7 @@ export function useStableMarkCardActions(actions: MarkCardActions): MarkCardActi
     onSeen: (key) => latest.current.onSeen(key),
     onRate: (key) => latest.current.onRate(key),
     onWantToWatch: (key) => latest.current.onWantToWatch(key),
+    onStatus: (key, status) => latest.current.onStatus(key, status),
     onNotSeen: (key) => latest.current.onNotSeen(key),
     onUnsure: (key) => latest.current.onUnsure(key),
     onClear: (key) => latest.current.onClear(key),

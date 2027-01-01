@@ -37,6 +37,23 @@ describe('library route', () => {
     ).toBe('');
   });
 
+  it('keeps Unrated in library category links and removes it on reset', () => {
+    const parameters = new URLSearchParams('unrated=1');
+    const route = readLibraryRoute(parameters);
+
+    expect(route.filters.unrated).toBe(true);
+    expect(writeLibraryRoute(new URLSearchParams(), route).toString()).toBe('unrated=1');
+    expect(carriedParameters(parameters, LibraryMode.Library, LibraryMode.Library).toString()).toBe(
+      'unrated=1',
+    );
+    expect(carriedParameters(parameters, LibraryMode.Library, LibraryMode.Catalog).toString()).toBe(
+      '',
+    );
+    expect(
+      writeLibraryRoute(parameters, { ...route, filters: EMPTY_LIBRARY_FILTERS }).toString(),
+    ).toBe('');
+  });
+
   it('ignores values that are not valid', () => {
     const route = readLibraryRoute(
       new URLSearchParams(

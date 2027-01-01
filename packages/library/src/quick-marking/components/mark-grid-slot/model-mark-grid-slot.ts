@@ -12,7 +12,8 @@ export interface MarkGridSlotProps {
   onAnchor: (key: string) => void;
   onOpenTitle: (key: string) => void;
   onOpenGroup: (key: string) => void;
-  onUndo: () => void;
+  /** Reverts the bulk skip that starts with this item. */
+  onUndo: (skipKey: string) => void;
   /** Leaves the last batch: the review of unanswered items or the summary. */
   onEnd: () => void;
 }

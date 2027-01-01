@@ -14,6 +14,10 @@ import {
   addedInSession,
   franchiseSeriesCount,
   itemOutcome,
+  MarkOperationKind,
+  itemDecisionKey,
+  subjectKeyText,
+  MarkChangeKind,
   type MarkSessionEngine,
   type MarkSessionRecord,
 } from '../session';
@@ -50,6 +54,14 @@ export function gridItem(
   const record = engine.snapshot;
   const snapshot = titles[item.catalogId]?.snapshot;
   const selected = seriesCountOf(record, item, titles);
+  const outcome = itemOutcome(record, item);
+  const decisionKey = subjectKeyText(itemDecisionKey(item));
+  const decisionChange = record.undo
+    .flatMap((operation) => operation.changes)
+    .reverse()
+    .find(
+      (change) => change.kind === MarkChangeKind.Decision && subjectKeyText(change) === decisionKey,
+    );
 
   return {
     key: item.key,
@@ -59,8 +71,10 @@ export function gridItem(
     year: item.year,
     group: item.subjectKind === MarkSubjectKind.Franchise,
     series: selected,
-    outcome: itemOutcome(record, item),
-    markedHere: addedInSession(record, item.catalogId),
+    outcome,
+    markedHere:
+      addedInSession(record, item.catalogId) ||
+      (outcome.decision !== null && decisionChange?.after === outcome.decision),
     pending: engine.isPending(item.key),
   };
 }
@@ -83,6 +97,16 @@ export function cardData(
     outcome: itemOutcome(record, item),
     pending: engine.isPending(item.key),
   };
+}
+
+/** Returns the bulk skip that the next Undo reverses, or null when the latest action is another one. */
+export function latestSkip(record: MarkSessionRecord): { firstKey: string; count: number } | null {
+  const latest = record.undo.at(-1);
+  const firstKey = latest?.itemKeys[0];
+
+  if (latest?.kind !== MarkOperationKind.Skip || firstKey === undefined) return null;
+
+  return { firstKey, count: latest.itemKeys.length };
 }
 
 /** Returns how many of the Seen items are Watching: no member is Watched. */

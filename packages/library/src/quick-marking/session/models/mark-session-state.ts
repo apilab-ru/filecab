@@ -82,8 +82,6 @@ export interface MarkUndoOperation {
 /** The library entry that the engine knows for a title. */
 export interface MarkKnownEntry extends MarkEntryValues {
   entryId: string;
-  /** The `updatedAt` of the last read or write. */
-  updatedAt: string;
 }
 
 /** The outcome state of a session. The engine owns the shape. */

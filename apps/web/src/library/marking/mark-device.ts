@@ -7,6 +7,7 @@ import {
   type LocalLibraryRepository,
   type WebsiteLocalDatabase,
 } from '@filecab/local-library';
+import { libraryClosing, libraryLifecycle } from '../library-lifecycle';
 import { createMarkCatalog } from './mark-catalog';
 import { createMarkLibrary } from './mark-library';
 import { markRequest } from './mark-request';
@@ -18,8 +19,12 @@ export function createMarkDevice(
   database: WebsiteLocalDatabase,
   ownerId: string,
 ): MarkDeviceData {
-  const catalog = createMarkCatalog((catalogIds) =>
-    markRequest<CatalogItemsBatch>(ownerId, '/catalog/items/batch', 'POST', { catalogIds }),
+  // Each library deletion starts a new generation, so the titles of this owner never come back.
+  const { generation } = libraryLifecycle();
+  const catalog = createMarkCatalog(
+    (catalogIds) =>
+      markRequest<CatalogItemsBatch>(ownerId, '/catalog/items/batch', 'POST', { catalogIds }),
+    () => !libraryClosing() && libraryLifecycle().generation === generation,
   );
   const decisions = new LocalMarkDecisionRepository(database);
 

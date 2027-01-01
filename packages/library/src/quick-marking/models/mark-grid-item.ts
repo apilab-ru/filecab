@@ -21,7 +21,7 @@ export interface MarkGridItem {
   group: boolean;
   series: MarkSeriesCount | null;
   outcome: MarkItemOutcome;
-  /** True when this session added the entry of `catalogId`, so a tap again removes it. */
+  /** True when the entry or the item decision comes from this session. */
   markedHere: boolean;
   /** True while an action of the item waits or runs. */
   pending: boolean;

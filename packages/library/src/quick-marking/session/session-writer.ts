@@ -11,12 +11,14 @@ import type {
   MarkSessionPorts,
 } from './models/mark-session-ports';
 import {
+  MarkActionStatus,
   MarkChangeKind,
   type MarkConflict,
   type MarkKnownEntry,
   type MarkSessionRecord,
   type MarkUndoOperation,
 } from './models/mark-session-state';
+import { addedInSession } from './item-outcome';
 import { itemCatalogIds, itemDecisionKey, subjectKeyText, titleDecisionKey } from './subject-key';
 
 /** Returns the entry fields of a known or a read entry, or null. */
@@ -30,7 +32,7 @@ export function entryValues(
 
 /**
  * Returns true when the known entry is still the current entry: the same entry with the same
- * modification time. Any edit from elsewhere, also of the notes, makes them differ.
+ * marking fields. An acknowledged write is not an edit, so it does not make them differ.
  */
 export function sameEntryState(
   known: MarkKnownEntry | undefined,
@@ -39,9 +41,7 @@ export function sameEntryState(
   if (!known || !current) return !known && !current;
 
   return (
-    known.entryId === current.entryId &&
-    known.updatedAt === current.updatedAt &&
-    sameEntryValues(entryValues(known), entryValues(current))
+    known.entryId === current.entryId && sameEntryValues(entryValues(known), entryValues(current))
   );
 }
 
@@ -79,7 +79,6 @@ export function setKnownEntry(
   if (entry)
     record.state.entries[catalogId] = {
       entryId: entry.entryId,
-      updatedAt: entry.updatedAt,
       ...entryValues(entry)!,
     };
   else delete record.state.entries[catalogId];
@@ -95,6 +94,26 @@ export function setKnownDecision(
 
   if (decision) record.state.decisions[text] = decision;
   else delete record.state.decisions[text];
+}
+
+/**
+ * Returns true when only this session changed the marking fields of the active entry of a title.
+ * Each change starts from the result of the change before it. A gap is an edit from elsewhere, also
+ * when a later change of this session kept a part of it, for example the score.
+ */
+function changedOnlyHere(record: MarkSessionRecord, catalogId: string): boolean {
+  let latest: MarkEntryValues | null = null;
+  let only = false;
+
+  for (const change of record.undo.flatMap((operation) => operation.changes)) {
+    if (change.kind !== MarkChangeKind.Entry || change.catalogId !== catalogId) continue;
+
+    // A change without a previous entry starts a new entry of this session.
+    only = change.before === null || (only && sameEntryValues(change.before, latest));
+    latest = change.after;
+  }
+
+  return only && sameEntryValues(entryValues(record.state.entries[catalogId]), latest);
 }
 
 /**
@@ -160,6 +179,25 @@ export class MarkSessionWriter {
     this.entryReads ??= library.readMany(this.record.items.flatMap(itemCatalogIds));
 
     return (await this.entryReads).get(catalogId) ?? null;
+  }
+
+  /**
+   * Returns the reason that an action must not remove the active entry of a title, or null. An
+   * entry that this session did not add is protected. An entry of this session with a newer edit
+   * from elsewhere is a conflict, also when an earlier refresh already took the edit.
+   */
+  async removalBlock(
+    catalogId: string,
+  ): Promise<MarkActionStatus.Protected | MarkActionStatus.Conflict | null> {
+    const known = this.record.state.entries[catalogId];
+
+    if (!known) return null;
+
+    if (!addedInSession(this.record, catalogId)) return MarkActionStatus.Protected;
+
+    if (!changedOnlyHere(this.record, catalogId)) return MarkActionStatus.Conflict;
+
+    return (await this.readEntry(catalogId))?.annotated ? MarkActionStatus.Conflict : null;
   }
 
   /** Sets the library state of a title: new fields, or null for no entry. */

@@ -10,9 +10,10 @@ export interface FranchiseGroupContentProps extends MarkGroupMemberActions {
   /** The members in the chronological order of the session item. */
   members: MarkGroupMember[];
   seriesCount: MarkSeriesCount;
-  /** The length of `seenAllSeriesIds`: 0 disables Seen all series. */
-  seenAllCount: number;
+  /** The number of series that either bulk action can mark. */
+  bulkSeriesCount: number;
   onSeenAll: () => void;
+  onNotSeenAll: () => void;
   /** Done, Close, Escape and a tap outside. */
   onClose: () => void;
 }

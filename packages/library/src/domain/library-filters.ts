@@ -5,11 +5,10 @@ import {
   Status,
   type Category,
   type Entry,
-  type LibraryFilters,
   type LibraryQueryEntry,
   type Locale,
 } from '@filecab/contracts';
-import { ChipFilterState } from '../models/library-filters';
+import { ChipFilterState, type LibraryViewFilters } from '../models/library-filters';
 import {
   LIBRARY_EXTRA_FILTER_CATEGORIES,
   type LibraryBrowserFeatures,
@@ -46,10 +45,10 @@ function cycleChip<T>(included: T[], excluded: T[], value: T): [T[], T[]] {
 }
 
 /** Counts the filter groups that have an effect, for the badge of the Filters button. */
-export function activeFilterGroups(filters: LibraryFilters): number {
+export function activeFilterGroups(filters: LibraryViewFilters): number {
   return [
     filters.includedStatuses.length + filters.excludedStatuses.length > 0,
-    filters.ratingFrom !== null || filters.ratingTo !== null,
+    filters.unrated || filters.ratingFrom !== null || filters.ratingTo !== null,
     filters.yearFrom !== null || filters.yearTo !== null,
     filters.includedGenres.length + filters.excludedGenres.length > 0,
     filters.progress !== null,
@@ -58,12 +57,12 @@ export function activeFilterGroups(filters: LibraryFilters): number {
 }
 
 /** Returns the state of a status chip. */
-export function statusFilterState(filters: LibraryFilters, status: Status): ChipFilterState {
+export function statusFilterState(filters: LibraryViewFilters, status: Status): ChipFilterState {
   return chipState(filters.includedStatuses, filters.excludedStatuses, status);
 }
 
 /** Moves a status to its next chip state: included, then excluded, then not used. */
-export function cycleStatus(filters: LibraryFilters, status: Status): LibraryFilters {
+export function cycleStatus(filters: LibraryViewFilters, status: Status): LibraryViewFilters {
   const [includedStatuses, excludedStatuses] = cycleChip(
     filters.includedStatuses,
     filters.excludedStatuses,
@@ -74,12 +73,12 @@ export function cycleStatus(filters: LibraryFilters, status: Status): LibraryFil
 }
 
 /** Returns the state of a genre chip. */
-export function genreFilterState(filters: LibraryFilters, genre: string): ChipFilterState {
+export function genreFilterState(filters: LibraryViewFilters, genre: string): ChipFilterState {
   return chipState(filters.includedGenres, filters.excludedGenres, genre);
 }
 
 /** Moves a genre to its next chip state: included, then excluded, then not used. */
-export function cycleGenre(filters: LibraryFilters, genre: string): LibraryFilters {
+export function cycleGenre(filters: LibraryViewFilters, genre: string): LibraryViewFilters {
   const [includedGenres, excludedGenres] = cycleChip(
     filters.includedGenres,
     filters.excludedGenres,
@@ -89,7 +88,7 @@ export function cycleGenre(filters: LibraryFilters, genre: string): LibraryFilte
   return { ...filters, includedGenres, excludedGenres };
 }
 
-/** Returns the progress and franchise filters that a browser of the category offers. */
+/** Returns the additional filters that a browser of the category offers. */
 export function offeredLibraryFilters(
   category: Category,
   features: LibraryBrowserFeatures | undefined,
@@ -98,6 +97,7 @@ export function offeredLibraryFilters(
   const active = features && (features.remoteLibraries || !remote) ? features : undefined;
 
   return {
+    unrated: !remote,
     progress:
       Boolean(active?.progressFilter) &&
       LIBRARY_EXTRA_FILTER_CATEGORIES.progress.includes(category),
@@ -107,47 +107,54 @@ export function offeredLibraryFilters(
   };
 }
 
-/** Turns off the progress and franchise filters that the browser does not offer. */
+/** Turns off the additional filters that the browser does not offer. */
 export function applicableLibraryFilters(
-  filters: LibraryFilters,
+  filters: LibraryViewFilters,
   offered: OfferedLibraryFilters,
-): LibraryFilters {
+): LibraryViewFilters {
+  const unrated = offered.unrated ? filters.unrated : undefined;
+
   return {
     ...filters,
+    unrated,
+    ratingFrom: unrated ? null : filters.ratingFrom,
+    ratingTo: unrated ? null : filters.ratingTo,
     progress: offered.progress ? filters.progress : null,
     franchise: offered.franchise ? filters.franchise : null,
   };
 }
 
 /**
- * Returns the new filters with the URL values of the progress and franchise filters that the
+ * Returns the new filters with the URL values of the additional filters that the
  * browser does not offer, so that an apply keeps them in the URL.
  */
 export function keepUnofferedFilters(
-  next: LibraryFilters,
-  current: LibraryFilters,
+  next: LibraryViewFilters,
+  current: LibraryViewFilters,
   offered: OfferedLibraryFilters,
-): LibraryFilters {
+): LibraryViewFilters {
   return {
     ...next,
+    unrated: offered.unrated ? next.unrated : current.unrated,
     progress: offered.progress ? next.progress : current.progress,
     franchise: offered.franchise ? next.franchise : current.franchise,
   };
 }
 
 /**
- * Applies the search, the shared filters and the progress and franchise filters to the local
+ * Applies the search, the shared filters and the additional filters to the local
  * entries. The franchise filter reads the incomplete entries as data.
  */
 export function filterOwnLibraryEntries<T extends LibraryQueryEntry & Pick<Entry, 'progress'>>(
   entries: readonly T[],
   query: string,
-  filters: LibraryFilters,
+  filters: LibraryViewFilters,
   locale: Locale,
   incompleteEntryIds: ReadonlySet<string> | null,
 ): T[] {
   return filterLibraryEntries(entries, query, filters, locale).filter(
     (entry) =>
+      (!filters.unrated || entry.rating === 0) &&
       (filters.progress !== LibraryProgressFilter.Unknown ||
         (entry.status === Status.Process && entry.progress === null)) &&
       (filters.franchise !== LibraryFranchiseFilter.Incomplete ||

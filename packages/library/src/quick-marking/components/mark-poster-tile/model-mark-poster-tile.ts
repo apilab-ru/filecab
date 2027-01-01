@@ -46,6 +46,8 @@ export interface MarkPosterTileProps {
   onOpen: (key: string) => void;
   onRetry: (key: string) => void;
   onWantToWatch: (key: string) => void;
+  /** Sets a library status of a standalone title. */
+  onStatus: (key: string, status: Status) => void;
   onNotSeen: (key: string) => void;
   onDontRemember: (key: string) => void;
 }
@@ -72,6 +74,9 @@ export function markTileTap(item: MarkGridItem): MarkTileTap {
   if (item.pending) return MarkTileTap.None;
 
   if (item.outcome.failed) return MarkTileTap.Retry;
+
+  if (item.outcome.decision === MarkDecisionKind.Skipped)
+    return item.markedHere ? MarkTileTap.Clear : MarkTileTap.Open;
 
   if (item.group) return MarkTileTap.Open;
 

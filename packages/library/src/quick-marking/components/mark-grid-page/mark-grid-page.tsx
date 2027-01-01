@@ -20,11 +20,14 @@ export function MarkGridPage({
   const end = useRef<HTMLDivElement>(null);
   const footer = useRef<HTMLDivElement>(null);
   const page = useRef<HTMLDivElement>(null);
+  const revealed = useRef(false);
   // The first key of the batch that Next left.
   const leftKey = useRef<string | null>(null);
   const firstKey = grid.items[0]?.key ?? null;
 
   useEffect(() => {
+    revealed.current = false;
+
     if (leftKey.current === null || leftKey.current === firstKey) return;
 
     leftKey.current = null;
@@ -36,7 +39,9 @@ export function MarkGridPage({
     const endTop = end.current?.getBoundingClientRect().top ?? 0;
     const barTop = footer.current?.getBoundingClientRect().top ?? Infinity;
 
-    if (skipCount > 0 && endTop > barTop + 1) {
+    if (!revealed.current && skipCount > 0 && endTop > barTop + 1) {
+      // At the scroll limit, a sticky bar can still cover the end of the grid.
+      revealed.current = true;
       end.current?.scrollIntoView({ block: 'center' });
 
       return;

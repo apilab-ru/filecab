@@ -48,7 +48,9 @@ Quick marking is an item of the main navigation on the website.
 
 - Keep the library header, category control and navigation. Mobile uses the bottom tabs and segmented category control at widths up to 600 CSS px. Desktop uses the sidebar and category tabs.
 - Mobile offers Grid (default) and Cards. Desktop uses Grid. Opening a Cards link on desktop or widening the window preserves the session.
-- More opens Skipped, Don't remember and Rate watched. Keep Undo and progress visible in both marking views. Reserve space for fixed controls.
+- Put Skipped and Don't remember in the Filters panel. Select one list or Titles to mark. Show the selected value in the filter bar. Keep the queue filters when the person opens or leaves a list. The list uses the current category.
+- Use compact filter buttons on desktop. Use larger buttons for a coarse pointer.
+- Keep Undo and progress visible in both marking views. Reserve space for fixed controls.
 - Keep category, period, genre, country of production and view in the URL. A change of filters pauses the current session. Returning to the same filters resumes it. A view change never creates a session.
 - Genre and production country are optional. Use the catalog genres and the `productionCountries` of the [catalog fields](#catalog-fields). Anime has no production country, so the Anime category does not show the Country filter. Apply both filters together when both are selected. A franchise matches if a single released member matches both. Use the franchise year for the period.
 - The server keeps the queue position of each owner for each filter combination. A fresh session starts at the next eligible item and wraps before declaring the queue exhausted.
@@ -67,7 +69,8 @@ Quick marking is an item of the main navigation on the website.
 - Take up to 40 unique eligible items after filtering and ranking. Continue through cursor pages to fill the session. Use the actual total for a short final session. Freeze item keys, member IDs and order. Keep resolved items in place until the session ends.
 - Progress counts resolved items once each, including Don't remember. A franchise counts once even when it creates several entries. Show library additions separately from progress. Never count an unanswered or failed operation as resolved.
 - Store processed keys. When switching views or resuming, target the first unanswered item in frozen order. Grid opens its containing batch. Cards anchors to that row. If all are answered, offer the summary without replacing the current row or panel. Explicit review can scroll back without changing decisions.
-- An external change that resolves a frozen item updates its label in place and excludes it from bulk actions. Recheck eligibility before writes. Never overwrite a synced decision silently.
+- A session that opens or resumes never shows an item that the library already has. The device removes each title with a library entry, and each franchise with a library member, unless this session added the entry. The Undo records of a removed item go with it. When no item stays, the device starts a new session.
+- While a session is open, an external change that resolves a frozen item updates its label in place and excludes it from bulk actions. The next open removes the item. Recheck eligibility before writes. Never overwrite a synced decision silently.
 - Leaving, reloading, changing filters, scrolling and switching views never skip or finish. Resume the unfinished session locally. The summary remains reversible until the user selects another session, Rate added, Open library or the final Done button on the summary. Before finishing, resolve any pending failures or explicitly leave those items unanswered for a future session.
 - At the summary show totals for Seen (including Watching), Planned, other library statuses, Not seen and Don't remember. Offer Rate added for eligible additions, Next session, Open library and Done. Use Next period or Next category when exhausted. Pass the added IDs directly to rating on request, without archiving the session.
 
@@ -75,14 +78,17 @@ Quick marking is an item of the main navigation on the website.
 
 - At 390 × 844 show four large posters in two columns and two rows. Fit both rows above the action bar and navigation. Use compact filters and scale the 2:3 artwork to fit. Preserve readable names and year. At larger text sizes or shorter heights allow scrolling. Never clip controls or cover the last row.
 - Desktop uses as many complete rows and columns as fit. Keep page boundaries stable during interaction. A partial final page has no filler titles.
-- Use a title fallback when artwork is absent. Tap a standalone poster to mark it immediately. Show a check, border, subtle dimming and status without reflow. Tap again to restore the prior state for a mark made here. A previously synced entry opens details.
-- Details or long press opens the title panel. The overflow menu includes Want to watch, Not seen and Don't remember. Franchise taps open the group panel. Keep all decided items editable in place. No automatic rating prompt.
+- Use a title fallback when artwork is absent.
+- Show a translucent overlay on an unanswered poster when the pointer is over it. Put Seen on the left half and Not seen on the right half. Keep Details and the status button above the overlay. Hide the overlay when the pointer is over a control or the status menu is open.
+- A tap on an unanswered standalone poster marks it as Seen. Show the current status in the top left. Put a check in the center for Seen and a cross for Not seen. A click on a mark made in this session restores its prior state. A click on a mark from elsewhere opens details.
+- Open the status menu on hover or activation. The menu for a standalone title offers No status, Planned, Watching, Watched, Dropped, Hidden, Not seen and Don't remember. No status restores a decision made in this session. Keep protected entries. On a franchise, offer the group actions.
+- Details or long press opens the title panel. On an unanswered franchise, Seen opens the group panel. A tap on its poster opens the group panel when there is no mark to restore. Keep decisions editable in place. Do not prompt for a rating.
 - Show the answered count for this batch and overall progress. Next shows how many unanswered items will be skipped. If rows require scrolling, take the user to the unseen rows before enabling bulk skip. Skip only eligible unanswered items on the current page. Exclude failed saves, pending edits, resolved groups and Don't remember.
 - Next with no unanswered items just advances. At the end, check the entire session for earlier unanswered items and use the same review step as Cards. Show the actual skip count with Undo. A reversal of a batch skip returns to that page and preserves earlier marks.
 
 ### Cards
 
-Reuse the library's horizontal card at full content width in a vertically scrolling mobile feed. Keep the poster on the left, title, alternate original title, year and a short description on the right. Remove empty status, progress and Unrated placeholders. A decision adds a badge without removing, reordering or collapsing the card. Tap for full details. Keep an always-visible overflow button for every action.
+Reuse the library's horizontal card at full content width in a vertically scrolling mobile feed. Keep the poster on the left, title, alternate original title, year and a short description on the right. Remove empty status, progress and Unrated placeholders. A decision adds a badge without removing, reordering or collapsing the card. Tap for full details. Keep an always-visible overflow button for every action. The menu of a title also has Watching and Dropped, as in Grid.
 
 - The card is a [variant of the shared card](library-ui.md#feature-additions). Keep the poster at the full card height, the poster fallback, the title and the year.
 - Show the decision as the status badge on the poster. A decision does not change the card size or position.
@@ -106,6 +112,8 @@ Reuse the library's horizontal card at full content width in a vertically scroll
 - Treat a bulk skip, a group selection command and a Rate action with its score as one operation each. Restore only the affected values, including prior status, progress, score and private decision. Undoing a later action leaves earlier ones intact. Revisit the affected item when necessary.
 - Keep the ordered IDs and reversible changes locally only while the session is active or paused. On finalization discard the order, undo records and navigation state for that session. Retain current per-title and group outcomes and the queue position. No batch archive, session log, replay screen or synced action history.
 - If a title has since been changed elsewhere, preserve the newer edit, explain the conflict and allow further Undo. Undo a queued offline write locally or send a compensating write if already replicated.
+- Undo, a second tap on a mark, Not seen and Don't remember never remove an entry that has a newer status, progress or score from elsewhere, or that has an own title, a comment or a source. Explain the conflict and keep the entry. A synchronization without an edit is not a conflict.
+- The message of a bulk skip shows only while the skip is the latest action. Its Undo reverses only this skip.
 
 ### Marking and episode progress
 
@@ -114,6 +122,8 @@ Reuse the library's horizontal card at full content width in a vertically scroll
 | Seen on a film or finished series                           | Watched (complete), full known episode count for a series   |
 | Seen on an airing series or series of unknown release state | Watching (process), unknown watched episode count           |
 | Want to watch                                               | Planned                                                     |
+| Watching                                                    | Watching (process), unknown watched episode count           |
+| Dropped                                                     | Dropped (drop), no watched episodes                         |
 | Not seen                                                    | Private skipped decision                                    |
 | Don't remember                                              | Separate private decision, excluded until restored or added |
 
@@ -121,17 +131,15 @@ Use a single watched episode count across the title. Preserve unknown as null, d
 
 ### Rating
 
-- Offer Rate watched from the library menu for all unrated Watched entries across the library, in all categories, including older imports. The menu shows this count in each category. The spec wins over M02. Offer Rate added after marking for the subset just added as Watched. Hide the latter if empty. Individual anime entries qualify independently.
+- Offer Rate added after marking for the subset just added as Watched. Hide the action if the subset is empty. Individual anime entries qualify independently.
 - Show one poster, title, year, description and accessible 1–10 buttons. One choice saves and advances. Back revisits the previous title. Skip leaves the score empty for this run. Exit keeps saved scores. A failed write stays on the same item with Retry. Offer Open library at the end.
 - Cards also offers Rate for an individual title. Apply Seen immediately, then open the shared [rating picker](library-ui.md#personal-rating-picker) for that same title. Closing without a number preserves the mark. An airing title stays Watching even when scored. Never erase an existing score on marking.
 - A franchise has no score. The group panel, the group card and the group row have no rating control. No persistent score strip, group score or automatic score propagation. Rating an existing entry never changes its status or episode count.
 
-### Library menu and rating mode
+### Rating mode
 
-- The website library has a [library menu](library-ui.md#feature-additions) at the right end of the category row. Use the [M02 mockup](screens/quick-marking/m02-library-with-rate-watched-in-the-menu-mobile.png).
-- The menu has Rate watched with a star icon and the number of unrated Watched entries of all categories, for example "18 unrated".
-- A guest also sees the menu. Rate watched is a filtered view of the local library, so it works on a guest library. Marking stays signed-in only. The extension full page has no menu.
-- Rating mode shows the unrated Watched entries one at a time, on the website only. Rate watched and Rate added open it. Use the [M20 mockup](screens/quick-marking/m20a-library-rating-run-mobile.png).
+- In the own library, use the Unrated chip in the [common filters](library-ui.md#library-filters). Guests can use this filter on their local library.
+- Rating mode shows the unrated Watched entries one at a time, on the website only. Rate added opens it. Use the [M20 mockup](screens/quick-marking/m20a-library-rating-run-mobile.png).
 - Rating mode uses the main navigation and the category control of the library. The score buttons are 1 to 10, as in the [personal rating picker](library-ui.md#personal-rating-picker). A score saves with the current entry version.
 
 ### Library filters
@@ -161,7 +169,7 @@ The title panel helps a person remember a title. It is a sheet at the bottom on 
 - Show the source line of the description. See [Attribution](library-ui.md#attribution).
 - The panel uses the loaded title data. It opens at once and also works offline.
 
-- Seen saves immediately and leaves the panel open. Choosing a status updates the same item. Closing without a change leaves it unanswered. Close, Escape, outside tap and swipe down return to the originating row at its prior scroll position and focus.
+- Each choice saves immediately and closes the panel: Seen, a status, No status and each item of the decision menu. Retry also closes it. A failed save shows Retry on the item. In a private list, a failed save opens the panel again with Retry. Closing without a change leaves the item unanswered. Close, Escape, outside tap and swipe down return to the originating row at its prior scroll position and focus.
 
 ### Anime franchises
 
@@ -171,13 +179,14 @@ The title panel helps a person remember a title. It is a sheet at the bottom on 
 - The Incomplete franchises filter is in the Anime and Films categories. A film franchise is a TMDB collection, for example Harry Potter. Films of one collection stay separate tiles in quick marking, and an entry of one film does not exclude the other films. TV series have no franchises.
 - Use a bottom sheet on mobile and a dialog on desktop. Show the main description with More, then Series, Films, OVAs and specials in chronological order within each group. Collapse films and specials initially. Hide empty groups.
 - The device groups the members by the `format` of their snapshots: `tv` goes to Series, `movie` to Films, and `ova`, `ona`, `special` and the other formats to OVAs and specials. A member with a null or `unknown` format goes to OVAs and specials. Seen all series never includes it.
-- Rows show poster, title, format, year, status, On air when relevant and a checkbox. Tap a title for nested details with Back. Checking saves immediately. Unchecking a new selection restores its prior state. Protect pre-existing entries. Done closes the panel. Closing with no selections and no other decision leaves the group unanswered.
-- Seen all series is explicit and applies only to eligible released series. Never include announced works, films, OVAs or specials. Apply episode rules per series. Want to watch targets the first released series or opens selection if none exists. No rating controls anywhere inside the group flow.
+- Rows show poster, title, format, year, status, On air when relevant and a checkbox. Tap a title for nested details with Back. Each released member without an entry and without a decision has a Not seen button in its row. Not seen saves immediately and shows the decision with Restore in the row. In the nested details, a choice of Seen, Not seen or Don't remember saves immediately and returns to the group. A failed save shows Retry in the row. Checking saves immediately. Unchecking a new selection restores its prior state. Protect pre-existing entries. Done closes the panel. Closing with no selections and no other decision leaves the group unanswered.
+- Show Seen all series and Not seen any series in the same row. Both commands apply to eligible released series without an entry or an individual decision. Exclude announced works, films, OVAs and specials. Apply episode rules per series for Seen all series. Not seen any series sets a private Not seen decision on each applicable series. Close the panel as soon as the person selects either command. One Undo reverses the changes of the command.
+- Want to watch targets the first released series. If there is no eligible series, open member selection. Do not show rating controls in the group flow.
 - Not seen and Don't remember on the group store a group decision only. A decision on one member never hides the entire group by itself. Exclude individually skipped or deferred members from automatic selection and allow explicit restoration.
 
 ### Private lists
 
-Skipped and Don't remember are separate category grids, newest decision first. Each shows Back, category, total, privacy text, Details and Restore. Restore clears the matching decision and returns an eligible item to the queue without forcing it ahead of the cursor. It does not change siblings. Neither list contributes to public library counts. Adding a member clears any conflicting private decision for that member and group.
+Skipped and Don't remember are separate category grids, newest decision first. Each shows Back, category, total, privacy text, Details and Restore. Restore clears the matching decision and returns an eligible item to the queue without forcing it ahead of the cursor. It does not change siblings. The lists do not show a title that is already in the library. When another device adds the title at the same time, its entry stays as it is. Seen in the details uses the release state of the title, as in a session. Neither list contributes to public library counts. Adding a member clears any conflicting private decision for that member and group.
 
 ### States
 
@@ -208,7 +217,7 @@ Skipped and Don't remember are separate category grids, newest decision first. E
 | Periods               | All years, 2010s, Earlier                                                      | Все годы, 2010-е, Раньше                                                                                 |
 | Grid buttons          | Next · Finish                                                                  | Дальше · Завершить                                                                                       |
 | Progress              | 12 of 40 answered · 2 will be skipped                                          | Ответов 12 из 40 · Пропустим ещё 2                                                                       |
-| Decisions             | Seen · Not seen · Want to watch · Don't remember                               | Смотрел · Не смотрел · Хочу посмотреть · Не помню                                                        |
+| Decisions             | Seen · Not seen · Want to watch · Watching · Dropped · Don't remember          | Смотрел · Не смотрел · Хочу посмотреть · Смотрю · Брошено · Не помню                                     |
 | Actions               | Rate · Undo · Restore · Review unanswered                                      | Оценить · Отменить · Вернуть · Вернуться к оставшимся                                                    |
 | Swipe hint            | Swipe to see actions. Swipe all the way for Seen or Not seen.                  | Сдвиньте карточку, чтобы увидеть действия. Смахните до конца вправо, если смотрели, или влево, если нет. |
 | Review                | Skip remaining 12 · 12 skipped                                                 | Пропустить оставшиеся 12 · Пропущено 12                                                                  |
@@ -333,10 +342,10 @@ The TMDB import starts at 1980. Add the well-known older titles one time. These 
 
 - A daily job builds the base queue of each category and stores the rank of each tile. It starts each day at `CATALOG_SCHEDULE_TIME_UTC` when the last build is complete. A failed build keeps the last queue and deletes its own partial rows. A successful build becomes the current queue, then deletes the rows of all other builds in the same transaction. The base queue has no private data.
 - The [admin controls](#admin) start the one-time passes and show the state of all quick marking jobs.
-- The backend prepares the items of each session. The device does not rank, filter or exclude items.
+- The backend prepares the items of each session. The device does not rank or filter items. It removes only the items that the local library already has, for example after a library change during a paused session.
 - `POST /api/v1/library/mark-sessions` needs a signed-in session. It takes the category, the period, the genre and the country of production. It returns up to 40 items in the final order: the item keys, the catalog IDs, the eligible member IDs of each franchise, the release states and the release years.
 - To prepare the items, the server applies the filters and the eligibility rules, removes the owner's library entries, private decisions and handled franchises, applies the [adaptive ordering](#adaptive-ordering-in-the-first-release) and starts at the owner's queue position. It orders at most 80 eligible items from the position, then takes 40. It wraps once before it reports the queue exhausted. Two parallel requests of the same owner and filters never get the same items: the server locks the queue position during the request, and reads the queue of one build only.
-- `POST /api/v1/catalog/items/batch` needs a signed-in session. It returns the snapshots of at most 50 catalog IDs, in the request order. An unknown ID gives no result. The response has no private data and no vote or viewer counts. Use additional requests for large groups.
+- `POST /api/v1/catalog/items/batch` needs a signed-in session. It returns the snapshots and the release states of at most 50 catalog IDs, in the request order. An unknown ID gives no result. The response has no private data and no vote or viewer counts. Use additional requests for large groups.
 - The library routes follow the [feature route rules](library-api.md#feature-routes-and-owner-data): the owner from the credential and the `X-Filecab-Owner` precondition. A guest has no access. Only the website session has access to the decision and session routes. An extension token gets no access. There is no guest data on the server.
 - The server stores the queue position of the owner for each filter combination. A session request advances it. The server does not store the frozen session, its order or its Undo records.
 - `GET /api/v1/library/incomplete-franchises` needs a signed-in session. It returns the owner's handled anime franchises and film collections that have at least one released member missing: the franchise key, the member IDs and the entry IDs. The library filter Incomplete franchises uses it. The device keeps the last result for offline use.
@@ -379,14 +388,14 @@ Local collections, website only, in the bound library database. They are [featur
 
 ### Lifecycle
 
-| Event                                 | Quick marking data                                                                                                                              |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Guest                                 | No local or server data. [Website first sign-in](local-storage.md#website-first-sign-in) adopts nothing.                                        |
-| Session lock                          | The local collections stay with the locked library.                                                                                             |
-| Website sign-out or an account switch | [Website sign-out](local-storage.md#website-sign-out) deletes the database with both collections.                                               |
-| Delete all data and account deletion  | The [account deletion](auth.md#account-deletion) cascade removes the decisions and the queue positions. The website deletes the local database. |
-| Backup and restore                    | Decisions are not in the backup. A restore runs the disjoint rule.                                                                              |
-| Extension                             | No quick marking data                                                                                                                           |
+| Event                                 | Quick marking data                                                                                                                                        |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Guest                                 | No local or server data. [Website first sign-in](local-storage.md#website-first-sign-in) adopts nothing.                                                  |
+| Session lock                          | The local collections stay with the locked library.                                                                                                       |
+| Website sign-out or an account switch | [Website sign-out](local-storage.md#website-sign-out) deletes the database with both collections and the stored titles. No later write stores them again. |
+| Delete all data and account deletion  | The [account deletion](auth.md#account-deletion) cascade removes the decisions and the queue positions. The website deletes the local database.           |
+| Backup and restore                    | Decisions are not in the backup. A restore runs the disjoint rule.                                                                                        |
+| Extension                             | No quick marking data                                                                                                                                     |
 
 ### Admin
 
@@ -454,7 +463,6 @@ The final mockups are in [screens/quick-marking](screens/quick-marking/). The fi
 | ID  | Mobile                                                                                                           | Desktop                                                                                             |
 | --- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | M01 | [Empty library, Mark tab](screens/quick-marking/m01-empty-library-mark-tab-mobile.png)                           | —                                                                                                   |
-| M02 | [Rate watched in the menu](screens/quick-marking/m02-library-with-rate-watched-in-the-menu-mobile.png)           | —                                                                                                   |
 | M03 | [Four-poster Grid](screens/quick-marking/m03-default-four-poster-grid-mobile.png)                                | —                                                                                                   |
 | M04 | [Decisions and skip count](screens/quick-marking/m04-two-seen-one-unsure-one-unanswered-mobile.png)              | [Grid with complete rows](screens/quick-marking/m04-grid-with-decisions-and-skip-count-desktop.png) |
 | M06 | [Next batch, Undo](screens/quick-marking/m06-next-batch-after-skip-persistent-undo-mobile.png)                   | —                                                                                                   |
@@ -519,9 +527,9 @@ This document owns all other quick marking rules. Shared specs change only for a
 - Scroll through Cards, change filters and reload. No implicit skip. Switch views after nonconsecutive answers. Verify first unanswered ID, fixed order across daily rebuild and no duplicates.
 - Test short, full, reversed, diagonal and cancelled swipes. Verify menu equivalence, reduced motion and stable row placement. Close Rate without a score and check Seen. Undo a scored mark in one step.
 - With 18 Seen, 5 Planned, 12 Not seen and 3 unsure out of 40, offer to skip exactly 2. Review both. Undo from summary. Select Done and verify no stored batch IDs, session order or undo log remains. Current outcomes survive.
-- Rate added includes only eligible new entries. Rate watched includes older unrated Watched entries. Back changes a score. Skip leaves an item unrated. A failed save offers Retry.
+- Rate added includes only eligible new entries. Back changes a score. Skip leaves an item unrated. A failed save offers Retry.
 - Open Naruto and close unchanged. Select only Naruto and Shippuden. Verify two entries, no scores, one handled group and an incomplete franchise in the library. No group in the next session. Check group skip and member restore independently.
-- Seen all series excludes announced works, films and specials. Verify first series year even when another poster is used. Test a group without series.
+- Both bulk series commands exclude announced works, films, specials and series that already have an entry or a decision. Undo Not seen any series and verify that it restores all affected members. Verify first series year even when another poster is used. Test a group without series.
 - Mark an ongoing series, a series of unknown state and a finished one. Verify null, null and full progress respectively, no prompt and filter behavior distinct from zero.
 - Check filter intersections, default popularity for cold starts, sequel priority, decade adaptation and retained popular results. Rebuild failure keeps the previous queue. Exclude adult, promo, music and unreleased titles.
 - Open an offline cached description. Mark and undo offline, reconnect and compare devices. Verify newer external edits survive Undo. Test failed writes, sign-out, account deletion and public privacy. As a guest, open the route and see the sign-in state with no queue request.

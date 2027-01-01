@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { MarkSubjectKind } from '@filecab/contracts';
 import { useInterfacePreferences } from '../../../hooks/use-interface-preferences';
 import { useWorkspace } from '../../../hooks/use-workspace';
-import { gridItem } from '../../domain/session-views';
+import { gridItem, latestSkip } from '../../domain/session-views';
 import { MarkGridPage } from '../mark-grid-page/mark-grid-page';
 import { useMarkGridLayout } from '../mark-grid-page/use-mark-grid-layout';
 import type { MarkGridSlotProps } from './model-mark-grid-slot';
@@ -26,7 +26,8 @@ export function MarkGridSlot({
   const { t } = useTranslation();
   const { locale } = useInterfacePreferences();
   const { columns, size } = useMarkGridLayout();
-  const [skipped, setSkipped] = useState(0);
+  // The first item of the last bulk skip, until its message is closed.
+  const [skippedKey, setSkippedKey] = useState<string | null>(null);
   const { toast } = useWorkspace();
   const items = engine.snapshot.items;
   const index = Math.max(
@@ -40,6 +41,10 @@ export function MarkGridSlot({
   // Undefined on the last batch.
   const following = items[start + size];
   const skippable = engine.skippableKeys(keys).length;
+  // A newer or a running action ends the message, so its Undo never reverses another action.
+  const skip = items.some((item) => engine.isPending(item.key))
+    ? null
+    : latestSkip(engine.snapshot);
   const open = (key: string) => {
     const group = items.some(
       (item) => item.key === key && item.subjectKind === MarkSubjectKind.Franchise,
@@ -49,8 +54,13 @@ export function MarkGridSlot({
     else onOpenTitle(key);
   };
   const next = async () => {
+    // The Undo of the last message must not reverse the skip that starts now.
+    setSkippedKey(null);
+
     try {
-      setSkipped(skippable > 0 ? await actions.skip(keys) : 0);
+      const count = skippable > 0 ? await actions.skip(keys) : 0;
+
+      setSkippedKey(count > 0 ? (latestSkip(engine.snapshot)?.firstKey ?? null) : null);
     } catch {
       toast(t('quickMarkingPageSaveFailed'), true);
 
@@ -70,20 +80,21 @@ export function MarkGridSlot({
       onOpen={open}
       onRetry={actions.retry}
       onWantToWatch={actions.wantToWatch}
+      onStatus={actions.setStatus}
       onNotSeen={actions.notSeen}
       onDontRemember={actions.unsure}
       answered={tiles.filter((tile) => tile.outcome.resolved).length}
       skipCount={skippable}
       last={!following}
       notice={
-        skipped > 0
+        skip && skip.firstKey === skippedKey
           ? {
-              skippedCount: skipped,
+              skippedCount: skip.count,
               onUndo: () => {
-                setSkipped(0);
-                onUndo();
+                setSkippedKey(null);
+                onUndo(skip.firstKey);
               },
-              onClose: () => setSkipped(0),
+              onClose: () => setSkippedKey(null),
             }
           : null
       }

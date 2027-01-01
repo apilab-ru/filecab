@@ -6,20 +6,20 @@ import { useGenreLabel } from '../../../hooks/use-genre-label';
 import { useInterfacePreferences } from '../../../hooks/use-interface-preferences';
 import { countryName } from '../../domain/mark-countries';
 import { markPeriodLabel } from '../../domain/mark-period-label';
+import { MARK_FILTER_LIST_LABELS } from '../../models/mark-filters';
 import { MarkFilterSheet } from '../mark-filter-sheet/mark-filter-sheet';
 import type { MarkFilterBarProps } from './model-mark-filter-bar';
 import './mark-filter-bar.scss';
 
 /**
- * Shows the period, the genre and, outside Anime, the country of production. Each button opens
- * the filter panel. The category is the category control of the library.
+ * Shows the queue filters and the selected list. All buttons open the filter panel.
  */
-export function MarkFilterBar({ filters, onChange }: MarkFilterBarProps) {
+export function MarkFilterBar({ category, filters, onChange }: MarkFilterBarProps) {
   const { t } = useTranslation();
   const { locale } = useInterfacePreferences();
   const genreLabel = useGenreLabel();
   const [open, setOpen] = useState(false);
-  const { period, genre, country, category } = filters;
+  const { period, genre, country, list } = filters;
 
   // A category change closes the panel, because the draft belongs to the earlier category.
   useEffect(() => setOpen(false), [category]);
@@ -40,20 +40,32 @@ export function MarkFilterBar({ filters, onChange }: MarkFilterBarProps) {
 
   return (
     <div className="mark-filter-bar" role="group" aria-label={t('filters')}>
-      {buttons.map(({ name, value }) => (
-        <Button
-          key={name}
-          className="mark-filter-bar__filter"
-          aria-label={`${name}: ${value}`}
-          aria-haspopup="dialog"
-          onClick={() => setOpen(true)}
-        >
-          <span className="mark-filter-bar__value">{value}</span>
-          <Icon name={IconName.Down} />
-        </Button>
-      ))}
+      {!list &&
+        buttons.map(({ name, value }) => (
+          <Button
+            key={name}
+            className="mark-filter-bar__filter"
+            aria-label={`${name}: ${value}`}
+            aria-haspopup="dialog"
+            onClick={() => setOpen(true)}
+          >
+            <span className="mark-filter-bar__value">{value}</span>
+            <Icon name={IconName.Down} />
+          </Button>
+        ))}
+      <Button
+        className="mark-filter-bar__filter"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
+        <span className="mark-filter-bar__value">
+          {t(list ? MARK_FILTER_LIST_LABELS[list] : 'quickMarkingFilterQueue')}
+        </span>
+        <Icon name={IconName.Down} />
+      </Button>
       {open && (
         <MarkFilterSheet
+          category={category}
           filters={filters}
           onClose={() => setOpen(false)}
           onApply={(next) => {

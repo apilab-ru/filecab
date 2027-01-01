@@ -18,12 +18,16 @@ export function Menu({
   items,
   children,
   triggerClassName,
+  popupClassName,
+  align = 'end',
+  openOnHover = false,
   disabled,
   side = 'bottom',
   closeOnScroll = false,
 }: MenuProps) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
+  const openedByHover = useRef(false);
   const popup = useRef<HTMLDivElement>(null);
   const choices = items.some((item) => item.checked !== undefined);
 
@@ -48,10 +52,18 @@ export function Menu({
       open={open}
       // The menu does not lock the page scroll.
       modal={false}
-      onOpenChange={setOpen}
+      onOpenChange={(next, details) => {
+        if (next) openedByHover.current = details.reason === 'trigger-hover';
+
+        setOpen(next);
+      }}
       onOpenChangeComplete={(opened) => {
         // A pointer open would otherwise leave the focus on the menu itself.
-        if (opened && !popup.current?.querySelector(`${MENU_ITEM_SELECTOR}:focus`)) {
+        if (
+          opened &&
+          !openedByHover.current &&
+          !popup.current?.querySelector(`${MENU_ITEM_SELECTOR}:focus`)
+        ) {
           popup.current?.querySelector<HTMLElement>(MENU_ITEM_SELECTOR)?.focus();
         }
       }}
@@ -61,6 +73,7 @@ export function Menu({
         className={triggerClassName}
         aria-label={ariaLabel}
         disabled={disabled}
+        openOnHover={openOnHover}
       >
         {children}
       </BaseMenu.Trigger>
@@ -69,13 +82,13 @@ export function Menu({
           className="fc-menu__positioner"
           positionMethod="fixed"
           side={side}
-          align="end"
+          align={align}
           sideOffset={4}
           collisionPadding={8}
         >
           <BaseMenu.Popup
             ref={popup}
-            className="fc-menu__popup"
+            className={popupClassName ? `fc-menu__popup ${popupClassName}` : 'fc-menu__popup'}
             aria-label={label}
             aria-labelledby={undefined}
           >
@@ -96,7 +109,8 @@ export function Menu({
                   </>
                 );
                 const shared = {
-                  className: 'fc-menu__item',
+                  className: item.className ? `fc-menu__item ${item.className}` : 'fc-menu__item',
+                  disabled: item.disabled,
                   nativeButton: true,
                   render: <button type="button" />,
                   onClick: () => select(item),

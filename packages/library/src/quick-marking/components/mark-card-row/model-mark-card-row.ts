@@ -14,6 +14,8 @@ export interface MarkCardRowProps {
 export enum MarkCardChoice {
   Seen = 'seen',
   WantToWatch = 'want-to-watch',
+  Watching = 'watching',
+  Dropped = 'dropped',
   NotSeen = 'not-seen',
   Unsure = 'unsure',
 }

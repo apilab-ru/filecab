@@ -98,6 +98,7 @@ export function MarkTitlePanel({
           label={t('quickMarkingGridMore')}
           disabled={disabled}
           onWantToWatch={onWantToWatch}
+          onStatus={onStatus}
           onNotSeen={onNotSeen}
           onDontRemember={onDontRemember}
         />

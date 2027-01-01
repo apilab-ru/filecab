@@ -6,7 +6,22 @@
   &__frame {
     position: relative;
     aspect-ratio: 2 / 3;
-    margin-bottom: 8px;
+    margin-bottom: 6px;
+    border-radius: 12px;
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover:not(
+          :has(
+            .mark-tile-status:hover,
+            .mark-tile-status[aria-expanded='true'],
+            .mark-poster-tile__details:hover
+          )
+        ) {
+        .mark-tile-overlay {
+          visibility: visible;
+        }
+      }
+    }
   }
 
   &__main {
@@ -16,7 +31,7 @@
     padding: 0;
     overflow: hidden;
     border: 3px solid transparent;
-    border-radius: 14px;
+    border-radius: inherit;
     background: var(--fc-input);
     color: inherit;
     font: inherit;
@@ -28,14 +43,23 @@
     .mark-poster-tile[data-state='listed'] &,
     .mark-poster-tile[data-state='partial'] & {
       border-color: var(--fc-accent);
-      filter: brightness(0.8);
     }
 
     .mark-poster-tile[data-state='not-seen'] &,
     .mark-poster-tile[data-state='unsure'] & {
-      border-style: dashed;
       border-color: var(--fc-muted);
-      filter: brightness(0.65);
+    }
+
+    .mark-poster-tile[data-state='unsure'] & {
+      border-style: dashed;
+    }
+
+    .mark-poster-tile[data-state='seen'] &,
+    .mark-poster-tile[data-state='not-seen'] &,
+    .mark-poster-tile[data-state='unsure'] & {
+      .mark-artwork {
+        filter: brightness(0.65);
+      }
     }
 
     .mark-poster-tile[data-state='failed'] & {
@@ -43,7 +67,7 @@
     }
   }
 
-  &__check,
+  &__mark,
   &__retry {
     position: absolute;
     top: 50%;
@@ -55,14 +79,18 @@
     transform: translate(-50%, -50%);
   }
 
-  &__check {
+  &__mark {
     justify-content: center;
-    width: 56px;
-    height: 56px;
+    width: 46px;
+    height: 46px;
     border-radius: 50%;
     background: #fff;
     color: #3451cd;
     box-shadow: 0 4px 14px rgb(0 0 0 / 30%);
+
+    .mark-poster-tile[data-state='not-seen'] & {
+      color: #475569;
+    }
   }
 
   &__retry {
@@ -75,24 +103,24 @@
     font-weight: 700;
   }
 
-  &__menu {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-  }
-
   &__details {
     position: absolute;
-    right: 8px;
-    bottom: 8px;
-    width: 44px;
-    height: 44px;
+    z-index: 1;
+    right: 4px;
+    bottom: 4px;
+    width: 32px;
+    height: 32px;
     border: 0;
     border-radius: 50%;
     background: #000a;
     color: #fff;
-    font: 700 18px serif;
+    font: 700 16px serif;
     cursor: pointer;
+
+    @media (pointer: coarse) {
+      width: 44px;
+      height: 44px;
+    }
   }
 
   &__title {

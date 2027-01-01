@@ -13,7 +13,10 @@ import { MarkTitleFacts } from '../mark-title-facts/mark-title-facts';
 import type { FranchiseMemberDetailsProps } from './model-franchise-member-details';
 import './franchise-member-details.scss';
 
-/** Shows one member with its description and its own decisions, with Back to the group. */
+/**
+ * Shows one member with its description and its own decisions, with Back to the group. A choice
+ * also returns to the group, where the row shows the result.
+ */
 export function FranchiseMemberDetails({
   member,
   onBack,
@@ -27,6 +30,14 @@ export function FranchiseMemberDetails({
   const { catalogId, snapshot, entry, decision, releaseState } = member;
   const announced = releaseState === ReleaseState.Announced;
   const description = snapshot && descriptionFor(snapshot, locale, '', t('noDescription'));
+
+  /** Saves the pressed decision, or restores the member when the decision is already set. */
+  const choose = (kind: MarkDecisionKind) => {
+    if (decision === kind) onRestore(catalogId);
+    else onDecide(catalogId, kind);
+
+    onBack();
+  };
 
   return (
     <div className="franchise-member-details">
@@ -55,7 +66,10 @@ export function FranchiseMemberDetails({
           className="fc-button--primary franchise-member-details__action"
           aria-pressed={entry !== null}
           disabled={memberLocked(member)}
-          onClick={() => onToggle(catalogId, entry === null)}
+          onClick={() => {
+            onToggle(catalogId, entry === null);
+            onBack();
+          }}
         >
           {t('quickMarkingGroupSeen')}
         </Button>
@@ -65,10 +79,7 @@ export function FranchiseMemberDetails({
             className="franchise-member-details__action"
             aria-pressed={decision === kind}
             disabled={entry !== null || announced}
-            onClick={() => {
-              if (decision === kind) onRestore(catalogId);
-              else onDecide(catalogId, kind);
-            }}
+            onClick={() => choose(kind)}
           >
             {t(MARK_DECISION_LABEL_KEYS[kind])}
           </Button>

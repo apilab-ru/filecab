@@ -66,6 +66,16 @@ export function addedInSession(record: MarkSessionRecord, catalogId: string): bo
   return entry !== undefined && record.state.addedEntryIds.includes(entry.entryId);
 }
 
+/**
+ * Returns true when the library has the title or a member of the franchise, and this session added
+ * none of these entries. A session that opens does not show such an item.
+ */
+export function inLibraryBefore(record: MarkSessionRecord, item: MarkSessionItem): boolean {
+  const owned = itemCatalogIds(item).filter((catalogId) => record.state.entries[catalogId]);
+
+  return owned.length > 0 && !owned.some((catalogId) => addedInSession(record, catalogId));
+}
+
 /** Returns the progress: resolved items once each, and the added entries separately. */
 export function sessionProgress(record: MarkSessionRecord): MarkSessionProgressCount {
   const added = new Set(

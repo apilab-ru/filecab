@@ -21,14 +21,15 @@ export interface LibraryBrowserFeatures {
   onFilterPanelOpen?: () => void;
 }
 
-/** The progress and franchise filters that a browser offers. */
+/** The additional filters that a browser offers. */
 export interface OfferedLibraryFilters {
+  unrated: boolean;
   progress: boolean;
   franchise: boolean;
 }
 
 /** The categories of the progress and franchise filters. */
-export const LIBRARY_EXTRA_FILTER_CATEGORIES: Record<keyof OfferedLibraryFilters, Category[]> = {
+export const LIBRARY_EXTRA_FILTER_CATEGORIES: Record<'progress' | 'franchise', Category[]> = {
   progress: [Category.Anime, Category.Tv],
   franchise: [Category.Anime, Category.Films],
 };

@@ -1,4 +1,5 @@
-import { SORT_DIRECTIONS, type LibraryFilters } from '@filecab/contracts';
+import { SORT_DIRECTIONS } from '@filecab/contracts';
+import type { LibraryViewFilters } from '../../models/library-filters';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LibraryNoticeKind } from '../../models/library-notice';
@@ -50,7 +51,7 @@ export function LibraryBrowser({
   const navigate = useNavigate();
   const mobile = useMobileLayout();
   const [panel, setPanel] = useState(false);
-  const [draft, setDraft] = useState<LibraryFilters | null>(null);
+  const [draft, setDraft] = useState<LibraryViewFilters | null>(null);
   const region = useRef<HTMLDivElement>(null);
   const section = useRef<HTMLElement>(null);
   const { sizes: pageSizes, measured } = usePageSizeOptions(section);

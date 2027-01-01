@@ -50,6 +50,7 @@ function render(tile: MarkGridItem): string {
         onOpen: none,
         onRetry: none,
         onWantToWatch: none,
+        onStatus: none,
         onNotSeen: none,
         onDontRemember: none,
       }),
@@ -67,6 +68,14 @@ test('a tap marks a title, restores only a mark made here and retries a failed s
   expect(markTileTap(item({ group: true }))).toBe(MarkTileTap.Open);
   expect(markTileTap(item({}, { failed: true }))).toBe(MarkTileTap.Retry);
   expect(markTileTap(item({ pending: true }))).toBe(MarkTileTap.None);
+});
+
+test('a poster click restores Not seen from this session and protects an existing decision', () => {
+  const skipped = { decision: MarkDecisionKind.Skipped };
+
+  expect(markTileTap(item({ markedHere: true }, skipped))).toBe(MarkTileTap.Clear);
+  expect(markTileTap(item({ group: true, markedHere: true }, skipped))).toBe(MarkTileTap.Clear);
+  expect(markTileTap(item({}, skipped))).toBe(MarkTileTap.Open);
 });
 
 test('shows the decision of a title as text and offers Retry after a failed save', () => {

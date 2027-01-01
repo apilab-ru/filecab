@@ -24,6 +24,10 @@ export function useMarkActions(engine: MarkSessionEngine, onOpenGroup: (key: str
     }));
     const { status } = result;
 
+    // Retry never repeats an action that worked, for example after a later failure of a member.
+    if (status !== MarkActionStatus.Failed && retries.current.get(key) === action)
+      retries.current.delete(key);
+
     const message = markResultMessageKey(status);
 
     if (status === MarkActionStatus.NeedsSelection) onOpenGroup(key);
@@ -82,9 +86,12 @@ export function useMarkActions(engine: MarkSessionEngine, onOpenGroup: (key: str
 
       return result.count;
     },
-    /** Reverts the latest operation. Returns the item to revisit, or null. */
-    async undo() {
-      const result = await engine.undo();
+    /**
+     * Reverts the latest operation, or with `skipKey` only the bulk skip that starts with this item.
+     * Returns the item to revisit, or null.
+     */
+    async undo(skipKey?: string) {
+      const result = await engine.undo(skipKey);
 
       if (result.failed) toast(t('quickMarkingPageUndoFailed'), true);
 

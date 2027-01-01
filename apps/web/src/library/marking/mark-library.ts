@@ -9,7 +9,7 @@ function markEntry({ entry }: LocalEntry): MarkLibraryEntry {
     status: entry.status,
     progress: entry.progress,
     rating: entry.rating,
-    updatedAt: entry.updatedAt,
+    annotated: entry.userTitle !== '' || entry.comment !== '' || entry.sources.length > 0,
     // The pull gives an accepted create its server version.
     sent: entry.serverVersion !== null,
   };

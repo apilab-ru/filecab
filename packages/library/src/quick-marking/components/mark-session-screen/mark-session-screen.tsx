@@ -47,9 +47,9 @@ export function MarkSessionScreen({
     setCardsAnchor(key ? { key, focus: false } : null);
   }, [view]);
 
-  /** Reverts the latest operation and returns to its item. */
-  const undo = async () => {
-    const key = await actions.undo();
+  /** Reverts the latest operation, or one bulk skip, and returns to its item. */
+  const undo = async (skipKey?: string) => {
+    const key = await actions.undo(skipKey);
 
     if (!key) return;
 
@@ -94,7 +94,7 @@ export function MarkSessionScreen({
         }}
         onOpenTitle={setTitleKey}
         onOpenGroup={setGroupKey}
-        onUndo={() => void undo()}
+        onUndo={(skipKey) => void undo(skipKey)}
         onEnd={end}
         onReview={() => {
           setAnchorKey(engine.firstUnansweredKey());

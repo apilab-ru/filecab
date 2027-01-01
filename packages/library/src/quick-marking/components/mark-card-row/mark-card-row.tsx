@@ -1,4 +1,4 @@
-import { MarkDecisionKind, MarkSubjectKind } from '@filecab/contracts';
+import { MarkDecisionKind, MarkSubjectKind, Status } from '@filecab/contracts';
 import { IconName } from '@filecab/ui';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -78,8 +78,20 @@ function CardRow({ card, actions, nudge, onSwiped }: MarkCardRowProps) {
     MarkSwipeTone.Plan,
     () => actions.onWantToWatch(key),
   );
+  // Each member of a group has its own status, so the group menu has no Watching and no Dropped.
+  const statuses: MarkCardMenuItem[] = group
+    ? []
+    : [
+        decisionItem(MarkCardChoice.Watching, t(Status.Process), (item) =>
+          actions.onStatus(item, Status.Process),
+        ),
+        decisionItem(MarkCardChoice.Dropped, t(Status.Drop), (item) =>
+          actions.onStatus(item, Status.Drop),
+        ),
+      ];
   const decisions: MarkCardMenuItem[] = [
     decisionItem(MarkCardChoice.WantToWatch, wantToWatch.label, actions.onWantToWatch),
+    ...statuses,
     decisionItem(MarkCardChoice.NotSeen, notSeen.label, actions.onNotSeen),
     decisionItem(
       MarkCardChoice.Unsure,

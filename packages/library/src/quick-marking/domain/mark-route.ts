@@ -1,9 +1,11 @@
 import {
   Category,
+  MarkDecisionKind,
   MarkPeriodPreset,
   type MarkPeriod,
   type MarkSessionRequest,
 } from '@filecab/contracts';
+import type { MarkFilters } from '../models/mark-filters';
 import { MarkView } from '../models/mark-page-model';
 
 /** The decade chips of the period filter, newest first. */
@@ -67,10 +69,19 @@ export function readMarkView(parameters: URLSearchParams): MarkView {
   return parameters.get('view') === MarkView.Cards ? MarkView.Cards : MarkView.Grid;
 }
 
+/** Reads a private list from the URL, or null for the marking queue. */
+export function readMarkList(parameters: URLSearchParams): MarkDecisionKind | null {
+  const value = parameters.get('list');
+
+  if (value === MarkDecisionKind.Skipped || value === MarkDecisionKind.Unsure) return value;
+
+  return null;
+}
+
 /** Writes the filters to a copy of the URL parameters. Default values have no key. */
 export function writeMarkFilters(
   parameters: URLSearchParams,
-  filters: Pick<MarkSessionRequest, 'period' | 'genre' | 'country'>,
+  filters: Omit<MarkFilters, 'list'> & Partial<Pick<MarkFilters, 'list'>>,
 ): URLSearchParams {
   const next = new URLSearchParams(parameters);
   const values = {
@@ -83,6 +94,9 @@ export function writeMarkFilters(
     if (value) next.set(key, value);
     else next.delete(key);
   }
+
+  if (filters.list) next.set('list', filters.list);
+  else if (filters.list === null) next.delete('list');
 
   return next;
 }

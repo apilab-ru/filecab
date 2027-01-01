@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useInterfacePreferences } from '../../../hooks/use-interface-preferences';
-import { cardData } from '../../domain/session-views';
+import { cardData, latestSkip } from '../../domain/session-views';
 import { MarkCardsFeed } from '../mark-cards-feed/mark-cards-feed';
 import { MARK_SWIPE_HINT_ID } from '../../models/mark-hints';
 import type { MarkCardsSlotProps } from './model-mark-cards-slot';
@@ -18,10 +18,13 @@ export function MarkCardsSlot({
   onFinish,
 }: MarkCardsSlotProps) {
   const { loaded, isHintDismissed, dismissHint } = useInterfacePreferences();
-  const [skipped, setSkipped] = useState<number | null>(null);
+  // The first item of the last bulk skip of this feed.
+  const [skippedKey, setSkippedKey] = useState<string | null>(null);
   const items = engine.snapshot.items;
   const keys = items.map((item) => item.key);
   const progress = engine.progress();
+  // Undo and a newer action end the message.
+  const skip = latestSkip(engine.snapshot);
 
   return (
     <MarkCardsFeed
@@ -34,12 +37,17 @@ export function MarkCardsSlot({
       total={progress.total}
       skippableCount={skippableCount}
       failedCount={engine.snapshot.state.failedKeys.length}
-      skippedCount={skipped}
-      onSkipRemaining={() => void actions.skip(keys).then(setSkipped)}
+      skippedCount={skip && skip.firstKey === skippedKey ? skip.count : null}
+      onSkipRemaining={() =>
+        void actions.skip(keys).then((count) => {
+          if (count > 0) setSkippedKey(latestSkip(engine.snapshot)?.firstKey ?? null);
+        })
+      }
       onFinish={onFinish}
       onSeen={actions.seen}
       onRate={onRate}
       onWantToWatch={actions.wantToWatch}
+      onStatus={actions.setStatus}
       onNotSeen={actions.notSeen}
       onUnsure={actions.unsure}
       onClear={actions.clear}

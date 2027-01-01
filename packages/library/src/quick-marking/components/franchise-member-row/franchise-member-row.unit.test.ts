@@ -33,6 +33,7 @@ function render(state: Partial<MarkGroupMember>): string {
         focused: false,
         onOpen: nothing,
         onToggle: nothing,
+        onDecide: nothing,
         onRestore: nothing,
         onRetry: nothing,
       }),
@@ -62,6 +63,19 @@ test('selects a library member and protects an entry from before the session', (
   const earlier = render({ entry: { status: Status.Planned, removable: false } });
   expect(earlier).toContain('Planned');
   expect(checkbox(earlier)).toContain('disabled');
+});
+
+test('offers Not seen only for a released member without an entry and a decision', () => {
+  const notSeen = 'aria-label="Not seen: Naruto (2002)"';
+
+  expect(render({})).toContain(notSeen);
+  expect(render({ releaseState: ReleaseState.Airing })).toContain(notSeen);
+  expect(render({ failed: true })).toContain(notSeen);
+  expect(render({ releaseState: ReleaseState.Announced })).not.toContain(notSeen);
+  expect(render({ releaseState: null, year: 9999 })).not.toContain('Not seen');
+  expect(render({ decision: MarkDecisionKind.Skipped })).not.toContain(notSeen);
+  expect(render({ decision: MarkDecisionKind.Unsure })).not.toContain(notSeen);
+  expect(render({ entry: { status: Status.Complete, removable: true } })).not.toContain(notSeen);
 });
 
 test('offers Restore for a decision and Retry for a failed write', () => {

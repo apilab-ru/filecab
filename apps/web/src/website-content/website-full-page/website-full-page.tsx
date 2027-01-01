@@ -7,7 +7,6 @@ import {
   useAuth,
   type FullPageFeature,
 } from '@filecab/library';
-import { WebsiteLibraryMenu } from '../../library/components/website-library-menu/website-library-menu';
 import { ADMIN_PATH } from '../../admin/models/admin-path';
 import { PUBLIC_LIBRARIES_PATH } from '../../home/models/home-links';
 import { PublicLibraries } from '../../public-library/components/public-libraries/public-libraries';
@@ -28,10 +27,9 @@ const AdminPage = lazy(() =>
   })),
 );
 
-/** Adds the quick marking screen and the library menu of the own library. */
+/** Adds the quick marking screen. */
 const QUICK_MARKING_FEATURE: FullPageFeature = {
   screens: [{ mode: LibraryMode.Mark, hidesViewActions: true }],
-  renderMenu: ({ mode, category }) => <WebsiteLibraryMenu mode={mode} category={category} />,
 };
 
 /** Shows the shared full page with the owner library or a public library. */

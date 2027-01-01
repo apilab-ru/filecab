@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Category, MarkPeriodPreset, type MarkPeriod } from '@filecab/contracts';
+import { Category, MarkDecisionKind, MarkPeriodPreset, type MarkPeriod } from '@filecab/contracts';
 import { Select } from '@filecab/ui';
 import { FilterSheet } from '../../../components/filter-sheet/filter-sheet';
 import { currentGenres, loadGenres, subscribeGenres } from '../../../domain/genre-list';
@@ -9,15 +9,14 @@ import { useInterfacePreferences } from '../../../hooks/use-interface-preference
 import { useWorkspace } from '../../../hooks/use-workspace';
 import { countryName, MARK_COUNTRIES } from '../../domain/mark-countries';
 import { MARK_DECADES, periodDecade } from '../../domain/mark-route';
-import { MarkPeriodChip } from '../mark-period-chip/mark-period-chip';
-import type { MarkFilters } from '../mark-filter-bar/model-mark-filter-bar';
+import { MarkFilterChip } from '../mark-filter-chip/mark-filter-chip';
+import { MARK_FILTER_LIST_LABELS, type MarkFilters } from '../../models/mark-filters';
 import type { MarkFilterSheetProps } from './model-mark-filter-sheet';
 
 /**
- * Edits the period, the genre and the country of production. A decade shows a second row with its
- * years, and All of the decade is its default.
+ * Selects a private list or edits the queue filters. A decade shows a second row with its years.
  */
-export function MarkFilterSheet({ filters, onClose, onApply }: MarkFilterSheetProps) {
+export function MarkFilterSheet({ category, filters, onClose, onApply }: MarkFilterSheetProps) {
   const { t } = useTranslation();
   const { locale } = useInterfacePreferences();
   const { origin } = useWorkspace();
@@ -30,7 +29,7 @@ export function MarkFilterSheet({ filters, onClose, onApply }: MarkFilterSheetPr
 
   const setPeriod = (period: MarkPeriod) => setDraft({ ...draft, period });
   const genreOptions = [...genres.values()]
-    .filter((genre) => !genre.categories || genre.categories.includes(filters.category))
+    .filter((genre) => !genre.categories || genre.categories.includes(category))
     .map((genre) => ({ value: genre.key, label: genreLabel(genre.key) }))
     .sort((a, b) => a.label.localeCompare(b.label, locale));
   const countryOptions = MARK_COUNTRIES.map((code) => ({
@@ -53,80 +52,103 @@ export function MarkFilterSheet({ filters, onClose, onApply }: MarkFilterSheetPr
         if (!open) onClose();
       }}
       title={t('filters')}
-      onReset={() => setDraft({ period: MarkPeriodPreset.All, genre: null, country: null })}
+      onReset={() =>
+        setDraft({ period: MarkPeriodPreset.All, genre: null, country: null, list: null })
+      }
       applyLabel={t('quickMarkingFilterApply')}
       onApply={() => onApply(draft)}
     >
-      <section className="filter-sheet__section">
-        <h3 className="filter-sheet__caption">{t('quickMarkingFilterPeriod')}</h3>
-        <div
-          className="filter-sheet__chips"
-          role="group"
-          aria-label={t('quickMarkingFilterPeriod')}
-        >
-          <MarkPeriodChip
-            label={t('quickMarkingFilterAllYears')}
-            pressed={draft.period === MarkPeriodPreset.All}
-            onSelect={() => setPeriod(MarkPeriodPreset.All)}
-          />
-          {MARK_DECADES.map((value) => (
-            <MarkPeriodChip
-              key={value}
-              label={t('quickMarkingFilterDecade', { decade: value })}
-              pressed={decade === value}
-              onSelect={() => setPeriod(`${value}s`)}
-            />
-          ))}
-          <MarkPeriodChip
-            label={t('quickMarkingFilterEarlier')}
-            pressed={draft.period === MarkPeriodPreset.Earlier}
-            onSelect={() => setPeriod(MarkPeriodPreset.Earlier)}
-          />
-        </div>
-      </section>
-      {decade !== null && (
-        <section className="filter-sheet__section">
-          <h3 className="filter-sheet__caption">{t('year')}</h3>
-          <div className="filter-sheet__chips" role="group" aria-label={t('year')}>
-            <MarkPeriodChip
-              label={t('quickMarkingFilterAllDecade', { decade })}
-              pressed={draft.period === `${decade}s`}
-              onSelect={() => setPeriod(`${decade}s`)}
-            />
-            {years.map((year) => (
-              <MarkPeriodChip
-                key={year}
-                label={String(year)}
-                pressed={draft.period === String(year)}
-                onSelect={() => setPeriod(`${year}`)}
-              />
-            ))}
-          </div>
-        </section>
-      )}
-      <section className="filter-sheet__section">
-        <h3 className="filter-sheet__caption">{t('quickMarkingFilterGenre')}</h3>
-        <Select
-          className="filter-sheet__select"
-          aria-label={t('quickMarkingFilterGenre')}
-          placeholder={anyGenre.label}
-          value={draft.genre ?? ''}
-          options={[anyGenre, ...genreOptions]}
-          onValueChange={(value) => setDraft({ ...draft, genre: value || null })}
+      <div className="filter-sheet__chips" role="group" aria-label={t('filters')}>
+        <MarkFilterChip
+          label={t('quickMarkingFilterQueue')}
+          pressed={draft.list === null}
+          onSelect={() => setDraft({ ...draft, list: null })}
         />
-      </section>
-      {filters.category !== Category.Anime && (
-        <section className="filter-sheet__section">
-          <h3 className="filter-sheet__caption">{t('quickMarkingFilterCountry')}</h3>
-          <Select
-            className="filter-sheet__select"
-            aria-label={t('quickMarkingFilterCountry')}
-            placeholder={anyCountry.label}
-            value={draft.country ?? ''}
-            options={[anyCountry, ...countryOptions]}
-            onValueChange={(value) => setDraft({ ...draft, country: value || null })}
+        {Object.values(MarkDecisionKind).map((list) => (
+          <MarkFilterChip
+            key={list}
+            label={t(MARK_FILTER_LIST_LABELS[list])}
+            pressed={draft.list === list}
+            onSelect={() => setDraft({ ...draft, list })}
           />
-        </section>
+        ))}
+      </div>
+      {draft.list === null && (
+        <>
+          <section className="filter-sheet__section">
+            <h3 className="filter-sheet__caption">{t('quickMarkingFilterPeriod')}</h3>
+            <div
+              className="filter-sheet__chips"
+              role="group"
+              aria-label={t('quickMarkingFilterPeriod')}
+            >
+              <MarkFilterChip
+                label={t('quickMarkingFilterAllYears')}
+                pressed={draft.period === MarkPeriodPreset.All}
+                onSelect={() => setPeriod(MarkPeriodPreset.All)}
+              />
+              {MARK_DECADES.map((value) => (
+                <MarkFilterChip
+                  key={value}
+                  label={t('quickMarkingFilterDecade', { decade: value })}
+                  pressed={decade === value}
+                  onSelect={() => setPeriod(`${value}s`)}
+                />
+              ))}
+              <MarkFilterChip
+                label={t('quickMarkingFilterEarlier')}
+                pressed={draft.period === MarkPeriodPreset.Earlier}
+                onSelect={() => setPeriod(MarkPeriodPreset.Earlier)}
+              />
+            </div>
+          </section>
+          {decade !== null && (
+            <section className="filter-sheet__section">
+              <h3 className="filter-sheet__caption">{t('year')}</h3>
+              <div className="filter-sheet__chips" role="group" aria-label={t('year')}>
+                <MarkFilterChip
+                  label={t('quickMarkingFilterAllDecade', { decade })}
+                  pressed={draft.period === `${decade}s`}
+                  onSelect={() => setPeriod(`${decade}s`)}
+                />
+                {years.map((year) => (
+                  <MarkFilterChip
+                    key={year}
+                    label={String(year)}
+                    pressed={draft.period === String(year)}
+                    onSelect={() => setPeriod(`${year}`)}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
+          <section className="filter-sheet__section">
+            <h3 className="filter-sheet__caption">{t('quickMarkingFilterGenre')}</h3>
+            <Select
+              className="filter-sheet__select"
+              dropdown
+              aria-label={t('quickMarkingFilterGenre')}
+              placeholder={anyGenre.label}
+              value={draft.genre ?? ''}
+              options={[anyGenre, ...genreOptions]}
+              onValueChange={(value) => setDraft({ ...draft, genre: value || null })}
+            />
+          </section>
+          {category !== Category.Anime && (
+            <section className="filter-sheet__section">
+              <h3 className="filter-sheet__caption">{t('quickMarkingFilterCountry')}</h3>
+              <Select
+                className="filter-sheet__select"
+                dropdown
+                aria-label={t('quickMarkingFilterCountry')}
+                placeholder={anyCountry.label}
+                value={draft.country ?? ''}
+                options={[anyCountry, ...countryOptions]}
+                onValueChange={(value) => setDraft({ ...draft, country: value || null })}
+              />
+            </section>
+          )}
+        </>
       )}
     </FilterSheet>
   );

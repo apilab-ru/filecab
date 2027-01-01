@@ -26,12 +26,14 @@ function card(fields: Partial<MarkCardData['outcome']>, subjectKind = MarkSubjec
 }
 
 test('checks the menu choice of the library status or the private decision', () => {
-  expect(markCardChoice(card({ statuses: { '1': Status.Process } }))).toBe(MarkCardChoice.Seen);
+  expect(markCardChoice(card({ statuses: { '1': Status.Process } }))).toBe(MarkCardChoice.Watching);
   expect(markCardChoice(card({ statuses: { '1': Status.Planned } }))).toBe(
     MarkCardChoice.WantToWatch,
   );
   expect(markCardChoice(card({ decision: MarkDecisionKind.Unsure }))).toBe(MarkCardChoice.Unsure);
-  expect(markCardChoice(card({ statuses: { '1': Status.Drop } }))).toBeNull();
+  expect(markCardChoice(card({ statuses: { '1': Status.Complete } }))).toBe(MarkCardChoice.Seen);
+  expect(markCardChoice(card({ statuses: { '1': Status.Drop } }))).toBe(MarkCardChoice.Dropped);
+  expect(markCardChoice(card({ statuses: { '1': Status.Hide } }))).toBeNull();
 });
 
 test('checks only the group decision of a franchise, not the statuses of its members', () => {

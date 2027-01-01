@@ -3,12 +3,24 @@
   flex-wrap: wrap;
   gap: 8px;
 
-  &__filter {
+  &__filter.fc-button {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     min-width: 0;
-    min-height: 44px;
+    min-height: 34px;
+    padding: 4px 12px;
+    font-size: 14px;
+
+    @media (pointer: coarse) {
+      min-height: 44px;
+    }
+
+    .fc-icon {
+      flex: none;
+      width: 16px;
+      height: 16px;
+    }
   }
 
   &__value {

@@ -7,8 +7,16 @@ function row(entryId: string, serverVersion: string | null): LocalEntry {
   return {
     entryId,
     localRevision: 3,
-    entry: { entryId, catalogId: `catalog-${entryId}`, serverVersion, deleted: false },
-  } as LocalEntry;
+    entry: {
+      entryId,
+      catalogId: `catalog-${entryId}`,
+      userTitle: '',
+      comment: '',
+      sources: [],
+      serverVersion,
+      deleted: false,
+    },
+  } as unknown as LocalEntry;
 }
 
 /** Creates the port over fixed rows. */
@@ -31,6 +39,20 @@ describe('mark library', () => {
     expect(repository.delete).not.toHaveBeenCalled();
     expect(await library.discard('local')).toBe(true);
     expect(repository.delete).toHaveBeenCalledWith('local', 3);
+  });
+
+  test('reports an entry with a comment as annotated', async () => {
+    const plain = row('plain', '7');
+    const noted = row('noted', '7');
+    noted.entry.comment = 'Watch with friends';
+    const library = createMarkLibrary(
+      { create: vi.fn(), update: vi.fn(), delete: vi.fn() },
+      async () => [plain, noted],
+      { load: async () => ({}) },
+    );
+
+    expect(await library.read('catalog-plain')).toMatchObject({ annotated: false });
+    expect(await library.read('catalog-noted')).toMatchObject({ annotated: true });
   });
 
   test('does not create an entry of a title that is not loaded', async () => {

@@ -2,12 +2,11 @@ import { useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useMobileLayout } from '../../../hooks/use-mobile-layout';
 import { rememberFranchises } from '../../domain/mark-franchise-memory';
-import { readMarkRequest, readMarkView, writeMarkFilters } from '../../domain/mark-route';
+import { readMarkView } from '../../domain/mark-route';
 import { MarkLoadState, MarkView } from '../../models/mark-page-model';
 import { useMarkSession } from '../../mark-page/use-mark-session';
 import { useMarkTitles } from '../../mark-page/use-mark-titles';
 import { MarkExhaustedSlot } from '../mark-exhausted-slot/mark-exhausted-slot';
-import { MarkFilterBar } from '../mark-filter-bar/mark-filter-bar';
 import { MarkLoading } from '../mark-loading/mark-loading';
 import { MarkLoadingView } from '../mark-loading/model-mark-loading';
 import { MarkRetryNotice } from '../mark-retry-notice/mark-retry-notice';
@@ -17,13 +16,12 @@ import { MarkViewSwitch } from '../mark-view-switch/mark-view-switch';
 import type { MarkMarkingProps } from './model-mark-marking';
 
 /**
- * Keeps the filters and the view in the URL and shows the session of the filters. A view change
+ * Keeps the view in the URL and shows the session of the selected filters. A view change
  * keeps the session. Desktop always shows Grid, also for a Cards link.
  */
-export function MarkMarking({ category, data, onRateAdded }: MarkMarkingProps) {
+export function MarkMarking({ request, data, onRateAdded }: MarkMarkingProps) {
   const [parameters, setParameters] = useSearchParams();
   const mobile = useMobileLayout();
-  const request = readMarkRequest(category, parameters);
   const view = mobile ? readMarkView(parameters) : MarkView.Grid;
   const { load, engine, record, retry } = useMarkSession(request, data);
   const titles = useMarkTitles(record, data);
@@ -43,12 +41,6 @@ export function MarkMarking({ category, data, onRateAdded }: MarkMarkingProps) {
 
   return (
     <>
-      <MarkFilterBar
-        filters={request}
-        onChange={(filters) =>
-          setParameters(writeMarkFilters(parameters, filters), { replace: true })
-        }
-      />
       {mobile && <MarkViewSwitch view={view} onChange={setView} />}
       {load === MarkLoadState.Loading && (
         <MarkLoading

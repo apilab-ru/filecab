@@ -52,8 +52,14 @@ async function revertEntry(
   const current = await ports.library.read(change.catalogId);
   const known = record.state.entries[change.catalogId];
 
-  // Any edit from elsewhere, also of the notes, changes the entry or its modification time.
-  if (!sameEntryState(known, current) || !sameEntryValues(entryValues(known), change.after)) {
+  // Undo of an add must not remove what the owner wrote in the entry elsewhere.
+  const annotated = change.before === null && current?.annotated;
+
+  if (
+    annotated ||
+    !sameEntryState(known, current) ||
+    !sameEntryValues(entryValues(known), change.after)
+  ) {
     setKnownEntry(record, change.catalogId, current);
 
     return false;
@@ -85,6 +91,17 @@ async function revertEntry(
   return true;
 }
 
+/** Tells whether the title or a member of the franchise has an active entry. */
+function hasEntry(record: MarkSessionRecord, change: MarkDecisionChange): boolean {
+  const { entries } = record.state;
+
+  if (change.subjectKind === MarkSubjectKind.Title) return entries[change.subjectId] !== undefined;
+
+  const item = record.items.find((candidate) => candidate.key === subjectKeyText(change));
+
+  return item !== undefined && itemCatalogIds(item).some((catalogId) => entries[catalogId]);
+}
+
 /**
  * Restores the decision before a change. An unsent write over an acknowledged value goes away
  * locally. Otherwise a compensating write sends the previous value. A newer decision from
@@ -95,6 +112,9 @@ async function revertDecision(
   record: MarkSessionRecord,
   change: MarkDecisionChange,
 ): Promise<boolean> {
+  // An entry that Undo kept and a private decision exclude each other, so the decision stays clear.
+  if (change.before !== null && hasEntry(record, change)) return true;
+
   const key = { subjectKind: change.subjectKind, subjectId: change.subjectId };
   const current = await ports.decisions.read(key);
 

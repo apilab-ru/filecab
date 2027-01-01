@@ -21,10 +21,11 @@ export interface MarkEntryValues {
 export interface MarkLibraryEntry extends MarkEntryValues {
   entryId: string;
   /**
-   * The `updatedAt` of the entry. Each edit of any user field changes it, so the engine finds an
-   * edit from elsewhere also when only the notes changed.
+   * True when the entry has an own title, a comment or a source. Marking never writes them, so the
+   * engine does not remove such an entry. The modification time cannot tell this: the server also
+   * changes it when it accepts a write.
    */
-  updatedAt: string;
+  annotated: boolean;
   /** True once a request has carried the entry. False for a created entry not yet pushed. */
   sent: boolean;
 }

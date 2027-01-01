@@ -139,6 +139,7 @@ export function LibraryFilterPanel({
             <Select
               className="filter-sheet__select"
               aria-label={t('ratingFrom')}
+              disabled={draft.unrated}
               placeholder="—"
               value={draft.ratingFrom === null ? '' : String(draft.ratingFrom)}
               options={scores}
@@ -150,6 +151,7 @@ export function LibraryFilterPanel({
             <Select
               className="filter-sheet__select"
               aria-label={t('ratingTo')}
+              disabled={draft.unrated}
               placeholder="—"
               value={draft.ratingTo === null ? '' : String(draft.ratingTo)}
               options={scores}
@@ -158,6 +160,26 @@ export function LibraryFilterPanel({
               }
             />
           </div>
+          {offered.unrated && (
+            <div className="filter-sheet__chips">
+              <button
+                type="button"
+                className="filter-sheet__chip"
+                aria-label={t('unrated')}
+                aria-pressed={Boolean(draft.unrated)}
+                onClick={() =>
+                  setDraft({
+                    ...draft,
+                    unrated: draft.unrated ? undefined : true,
+                    ratingFrom: null,
+                    ratingTo: null,
+                  })
+                }
+              >
+                {t('unrated')}
+              </button>
+            </div>
+          )}
         </section>
         <section className="filter-sheet__section">
           <h3 className="filter-sheet__caption">{t('year')}</h3>

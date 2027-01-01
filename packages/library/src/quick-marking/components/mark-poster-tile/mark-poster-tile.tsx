@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Icon, IconName } from '@filecab/ui';
 import { markCardName } from '../../domain/session-views';
 import { MarkArtwork } from '../mark-artwork/mark-artwork';
-import { MarkDecisionMenu } from '../mark-decision-menu/mark-decision-menu';
-import { MarkTileBadge } from '../mark-tile-badge/mark-tile-badge';
+import { MarkTileOverlay } from '../mark-tile-overlay/mark-tile-overlay';
+import { MarkTileStatus } from '../mark-tile-status/mark-tile-status';
 import {
   MarkTileState,
   MarkTileTap,
@@ -26,6 +26,7 @@ export function MarkPosterTile({
   onOpen,
   onRetry,
   onWantToWatch,
+  onStatus,
   onNotSeen,
   onDontRemember,
 }: MarkPosterTileProps) {
@@ -46,7 +47,8 @@ export function MarkPosterTile({
     () => actions[tap]?.(item.key),
   );
   // Only a tap that changes the mark back and forth is a toggle.
-  const toggle = !item.group && (tap === MarkTileTap.Mark || tap === MarkTileTap.Clear);
+  const toggle = tap === MarkTileTap.Mark || tap === MarkTileTap.Clear;
+  const showOverlay = !item.pending && state === MarkTileState.Unanswered;
 
   return (
     <li className="mark-poster-tile" data-key={item.key} data-state={state}>
@@ -61,9 +63,9 @@ export function MarkPosterTile({
           {...press}
         >
           <MarkArtwork snapshot={item.snapshot} title={item.title} />
-          {state === MarkTileState.Seen && (
-            <span className="mark-poster-tile__check" aria-hidden="true">
-              <Icon name={IconName.Check} />
+          {(state === MarkTileState.Seen || state === MarkTileState.NotSeen) && (
+            <span className="mark-poster-tile__mark" aria-hidden="true">
+              <Icon name={state === MarkTileState.Seen ? IconName.Check : IconName.Close} />
             </span>
           )}
           {state === MarkTileState.Failed && (
@@ -73,14 +75,23 @@ export function MarkPosterTile({
             </span>
           )}
         </button>
-        <MarkTileBadge id={badgeId} item={item} />
-        <MarkDecisionMenu
-          className="mark-poster-tile__menu"
-          label={t('quickMarkingGridMoreFor', { title: name })}
-          disabled={item.pending}
-          onWantToWatch={() => onWantToWatch(item.key)}
-          onNotSeen={() => onNotSeen(item.key)}
-          onDontRemember={() => onDontRemember(item.key)}
+        {showOverlay && (
+          <MarkTileOverlay
+            onSeen={() => actions[tap]?.(item.key)}
+            onNotSeen={() => onNotSeen(item.key)}
+            onOpen={() => onOpen(item.key)}
+          />
+        )}
+        <MarkTileStatus
+          id={badgeId}
+          name={name}
+          item={item}
+          onClear={onClear}
+          onOpen={onOpen}
+          onWantToWatch={onWantToWatch}
+          onStatus={onStatus}
+          onNotSeen={onNotSeen}
+          onDontRemember={onDontRemember}
         />
         <button
           type="button"

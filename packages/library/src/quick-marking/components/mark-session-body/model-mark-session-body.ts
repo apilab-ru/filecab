@@ -26,7 +26,7 @@ export interface MarkSessionBodyProps {
   onRate: (key: string) => void;
   onOpenTitle: (key: string) => void;
   onOpenGroup: (key: string) => void;
-  onUndo: () => void;
+  onUndo: (skipKey: string) => void;
   /** Leaves the last Grid batch. */
   onEnd: () => void;
   /** Returns from the Grid review to the unanswered items. */

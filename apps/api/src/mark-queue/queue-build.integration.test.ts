@@ -321,6 +321,7 @@ test('the batch route returns known items in the request order to a signed-in us
 
   expect(response.status).toBe(200);
   expect(body.items.map((item) => item.catalogId)).toEqual([ids.movie, ids.film]);
+  expect(body.items[1]).toHaveProperty('releaseState');
   expect(body.items[1]).not.toHaveProperty('kinopoiskVotes');
 });
 

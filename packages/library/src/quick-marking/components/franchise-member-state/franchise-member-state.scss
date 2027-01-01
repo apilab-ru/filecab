@@ -4,8 +4,9 @@
   align-items: center;
   gap: 6px;
 
-  &:empty {
-    display: none;
+  // An empty live region takes no space and stays available to screen readers.
+  &__decision:empty {
+    position: absolute;
   }
 
   &__badge {

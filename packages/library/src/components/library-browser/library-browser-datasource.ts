@@ -5,10 +5,10 @@ import {
   libraryGenres,
   libraryPageBounds,
   sortLibraryEntries,
-  type LibraryFilters,
   type LibrarySort,
   type SortDirection,
 } from '@filecab/contracts';
+import type { LibraryViewFilters } from '../../models/library-filters';
 import { useSearchParams } from 'react-router-dom';
 import { LibraryLayout } from '../../models/library-layout';
 import { LibraryPageActiveContext } from '../../models/library-page-context';
@@ -84,7 +84,7 @@ export function useLibraryBrowserDatasource({
     ? []
     : entries.filter((entry) => !entry.deleted && entry.category === category);
   /** Counts the local matches of the draft filters of the filter panel. */
-  const countFor = (next: LibraryFilters) =>
+  const countFor = (next: LibraryViewFilters) =>
     filterOwnLibraryEntries(
       rows,
       query,

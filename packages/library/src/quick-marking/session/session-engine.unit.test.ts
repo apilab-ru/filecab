@@ -25,6 +25,7 @@ import {
   type MarkTitleFacts,
   MarkSessionEngine,
 } from './index';
+import { latestSkip } from '../domain/session-views';
 
 /** Keeps library entries in memory. `push` acts as the replication of the queued writes. */
 class FakeLibrary implements MarkLibraryPort {
@@ -34,7 +35,6 @@ class FakeLibrary implements MarkLibraryPort {
   /** Fails the create of this title only. */
   failOn: string | null = null;
   private next = 0;
-  private clock = 0;
 
   async read(catalogId: string) {
     const row = this.active(catalogId);
@@ -51,7 +51,7 @@ class FakeLibrary implements MarkLibraryPort {
       entryId: `e${this.next}`,
       catalogId,
       ...values,
-      updatedAt: this.tick(),
+      annotated: false,
       sent: false,
       deleted: false,
     };
@@ -67,7 +67,7 @@ class FakeLibrary implements MarkLibraryPort {
 
     const row = this.rows.get(entryId)!;
 
-    Object.assign(row, values, { updatedAt: this.tick() });
+    Object.assign(row, values);
     this.calls.push(`update ${row.catalogId}`);
 
     return { ...row };
@@ -96,10 +96,10 @@ class FakeLibrary implements MarkLibraryPort {
   }
 
   /** Writes a change of another device that replication brings in. */
-  external(catalogId: string, values: Partial<MarkEntryValues> = {}) {
+  external(catalogId: string, values: Partial<MarkLibraryEntry> = {}) {
     const row = this.active(catalogId);
 
-    if (row) Object.assign(row, values, { updatedAt: this.tick() });
+    if (row) Object.assign(row, values);
     else
       this.rows.set(`x-${catalogId}`, {
         entryId: `x-${catalogId}`,
@@ -107,10 +107,10 @@ class FakeLibrary implements MarkLibraryPort {
         status: null,
         progress: 0,
         rating: 0,
-        ...values,
-        updatedAt: this.tick(),
+        annotated: false,
         sent: true,
         deleted: false,
+        ...values,
       });
   }
 
@@ -121,12 +121,6 @@ class FakeLibrary implements MarkLibraryPort {
 
   active(catalogId: string) {
     return [...this.rows.values()].find((r) => r.catalogId === catalogId && !r.deleted);
-  }
-
-  private tick() {
-    this.clock += 1;
-
-    return new Date(this.clock * 1000).toISOString();
   }
 }
 
@@ -506,6 +500,28 @@ describe('franchises', () => {
     expect(library.active('shippuden')).toBeUndefined();
   });
 
+  test('Not seen any series marks only unanswered released series and Undo restores them', async () => {
+    const { ports, decisions, library } = setup([NARUTO]);
+
+    decisions.rows.set('title:rock-lee', { decision: MarkDecisionKind.Unsure, sent: true });
+
+    const engine = await MarkSessionEngine.open(ANIME, ports);
+
+    expect((await engine.notSeenAllSeries(NARUTO.key)).status).toBe(MarkActionStatus.Applied);
+    expect(decisions.calls).toEqual([
+      'write title:naruto skipped',
+      'write title:shippuden skipped',
+    ]);
+    expect(library.calls).toEqual([]);
+    expect(engine.outcome(NARUTO.key)?.decision).toBeNull();
+
+    await engine.undo();
+
+    expect(decisions.decision('title:naruto')).toBeNull();
+    expect(decisions.decision('title:shippuden')).toBeNull();
+    expect(decisions.decision('title:rock-lee')).toBe(MarkDecisionKind.Unsure);
+  });
+
   test('a group skip stores only the group decision, and an uncheck restores a member decision', async () => {
     const { ports, library, decisions } = setup([NARUTO]);
 
@@ -528,6 +544,81 @@ describe('franchises', () => {
     expect(decisions.decision(`franchise:${NARUTO.subjectId}`)).toBe(MarkDecisionKind.Skipped);
     expect(decisions.decision('title:rock-lee')).toBe(MarkDecisionKind.Unsure);
     expect(decisions.decision('title:naruto')).toBeNull();
+  });
+});
+
+describe('titles that the library already has', () => {
+  test('a new session leaves them out and asks for the next one when none is left', async () => {
+    const { ports, library, starts } = setup(films(2), [title('c8'), title('c9')]);
+
+    library.external('c1', { status: Status.Planned });
+    library.external('c2', { status: null });
+    library.external('c8', { status: Status.Drop });
+
+    const engine = await MarkSessionEngine.open(FILMS, ports);
+
+    expect(starts).toHaveLength(2);
+    expect(engine.snapshot.items.map((item) => item.key)).toEqual(['title:c9']);
+  });
+
+  test('a resumed session leaves out the titles that came into the library meanwhile', async () => {
+    const { ports, library, starts } = setup(films(4));
+    const engine = await MarkSessionEngine.open(FILMS, ports);
+
+    await engine.markSeen(at('c1'));
+    await engine.skip(['title:c2', 'title:c3']);
+    library.external('c2', { status: Status.Planned });
+    library.external('c4', { status: Status.Complete });
+
+    const resumed = await MarkSessionEngine.open(FILMS, ports);
+
+    // The title that this session added stays, with its mark.
+    expect(resumed.snapshot.items.map((item) => item.key)).toEqual(['title:c1', 'title:c3']);
+    expect(resumed.progress()).toMatchObject({ answered: 2, total: 2, added: 1 });
+    expect(starts).toHaveLength(1);
+    expect((await resumed.undo()).revisitKey).toBe('title:c3');
+  });
+
+  test('a franchise goes when the library has a member, but not for a member added here', async () => {
+    const request: MarkSessionRequest = { ...FILMS, category: Category.Anime };
+    const { ports, library } = setup([NARUTO, title('aot')]);
+    const engine = await MarkSessionEngine.open(request, ports);
+
+    await engine.markSeen({ key: NARUTO.key, catalogId: 'naruto' });
+    library.external('snow', { status: Status.Planned });
+
+    const resumed = await MarkSessionEngine.open(request, ports);
+
+    expect(resumed.snapshot.items).toHaveLength(2);
+
+    const other = setup([NARUTO, title('aot')]);
+
+    other.library.external('snow', { status: Status.Planned });
+
+    const fresh = await MarkSessionEngine.open(request, other.ports);
+
+    expect(fresh.snapshot.items.map((item) => item.key)).toEqual(['title:aot']);
+  });
+
+  test('the start fails, and does not report the end, when the library has all read titles', async () => {
+    const sessions = Array.from({ length: 9 }, (_, index) => [title(`o${index}`)]);
+    const { ports, library } = setup(...sessions);
+
+    for (const [item] of sessions) library.external(item!.catalogId, { status: Status.Planned });
+
+    await expect(MarkSessionEngine.open(FILMS, ports)).rejects.toThrow();
+  });
+
+  test('a resumed session with no title left starts a new one', async () => {
+    const { ports, library, starts } = setup(films(1), [title('c9')]);
+
+    await MarkSessionEngine.open(FILMS, ports);
+    library.external('c1', { status: Status.Planned });
+
+    const next = await MarkSessionEngine.open(FILMS, ports);
+
+    expect(starts).toHaveLength(2);
+    expect(next.snapshot.items.map((item) => item.key)).toEqual(['title:c9']);
   });
 });
 
@@ -598,12 +689,123 @@ describe('review fixes', () => {
     const engine = await MarkSessionEngine.open(FILMS, ports);
 
     await engine.markSeen(at('c1'));
-    library.external('c1');
+    library.external('c1', { annotated: true });
+    await engine.refresh();
 
     const undo = await engine.undo();
 
     expect(undo.conflicts).toEqual([{ itemKey: 'title:c1', subjectKey: 'title:c1' }]);
     expect(library.active('c1')).toBeDefined();
+  });
+
+  test.each([{ annotated: true }, { rating: 9 }, { status: Status.Drop }])(
+    'a clear and Not seen keep an entry that another device edited: %o',
+    async (edit) => {
+      const { ports, library, decisions } = setup(films(2));
+      const engine = await MarkSessionEngine.open(FILMS, ports);
+
+      await engine.markSeen(at('c1'));
+      library.push();
+      library.external('c1', edit);
+      // The refresh after the synchronization takes the edit into the known state.
+      await engine.refresh();
+
+      expect((await engine.clear(at('c1'))).status).toBe(MarkActionStatus.Conflict);
+      expect((await engine.decide(at('c1'), MarkDecisionKind.Skipped)).status).toBe(
+        MarkActionStatus.Conflict,
+      );
+      expect(library.active('c1')).toMatchObject(edit);
+      expect(decisions.rows.size).toBe(0);
+    },
+  );
+
+  test('Not seen keeps a score from elsewhere, also after a later status change here', async () => {
+    const { ports, library } = setup(films(2));
+    const engine = await MarkSessionEngine.open(FILMS, ports);
+
+    await engine.markSeen(at('c1'));
+    library.push();
+    library.external('c1', { rating: 9 });
+    await engine.refresh();
+    await engine.setStatus(at('c1'), Status.Drop);
+
+    expect((await engine.decide(at('c1'), MarkDecisionKind.Skipped)).status).toBe(
+      MarkActionStatus.Conflict,
+    );
+    expect(library.active('c1')).toMatchObject({ status: Status.Drop, rating: 9 });
+  });
+
+  test('Undo that keeps an entry does not return the private decision before it', async () => {
+    const { ports, library, decisions } = setup(films(2));
+    const engine = await MarkSessionEngine.open(FILMS, ports);
+
+    await engine.decide(at('c1'), MarkDecisionKind.Skipped);
+    await engine.markSeen(at('c1'));
+    library.external('c1', { annotated: true });
+
+    expect((await engine.undo()).conflicts).toHaveLength(1);
+    expect(library.active('c1')).toBeDefined();
+    expect(decisions.decision('title:c1')).toBeNull();
+  });
+
+  test('Undo of a score keeps a status that came from elsewhere before it', async () => {
+    const { ports, library } = setup(films(2));
+    const engine = await MarkSessionEngine.open(FILMS, ports);
+
+    await engine.markSeen(at('c1'));
+    library.external('c1', { status: Status.Drop });
+    await engine.refresh();
+    await engine.rate(at('c1'), 7);
+    await engine.undo();
+
+    expect(library.active('c1')).toMatchObject({ status: Status.Drop, rating: 0 });
+  });
+
+  test('a clear keeps an entry that another device deleted and added again', async () => {
+    const { ports, library } = setup(films(2));
+    const engine = await MarkSessionEngine.open(FILMS, ports);
+
+    await engine.markSeen(at('c1'));
+    library.push();
+    library.externalDelete('c1');
+    library.external('c1', { status: Status.Complete });
+    await engine.refresh();
+
+    expect((await engine.clear(at('c1'))).status).toBe(MarkActionStatus.Protected);
+    expect(library.active('c1')?.entryId).toBe('x-c1');
+  });
+
+  test('a clear after a status change and its Undo removes the entry of this session', async () => {
+    const { ports, library } = setup(films(2));
+    const engine = await MarkSessionEngine.open(FILMS, ports);
+
+    await engine.markSeen(at('c1'));
+    await engine.setStatus(at('c1'), Status.Drop);
+    library.push();
+    expect(library.active('c1')).toMatchObject({ status: Status.Drop });
+    await engine.undo();
+
+    expect((await engine.clear(at('c1'))).status).toBe(MarkActionStatus.Applied);
+    expect(library.active('c1')).toBeUndefined();
+  });
+
+  test('only the latest action counts as the skip that Undo reverses', async () => {
+    const { ports } = setup(films(4));
+    const engine = await MarkSessionEngine.open(FILMS, ports);
+
+    await engine.skip(['title:c1', 'title:c2']);
+    expect(latestSkip(engine.snapshot)).toEqual({ firstKey: 'title:c1', count: 2 });
+
+    await engine.markSeen(at('c3'));
+    expect(latestSkip(engine.snapshot)).toBeNull();
+
+    // The Undo of the skip message does not reverse a newer mark.
+    expect((await engine.undo('title:c1')).undone).toBe(false);
+    expect(engine.outcome('title:c3')).toMatchObject({ resolved: true });
+
+    await engine.undo();
+    expect((await engine.undo('title:c1')).undone).toBe(true);
+    expect(engine.outcome('title:c1')).toMatchObject({ resolved: false });
   });
 
   test('two tabs of one session keep the actions of each other', async () => {

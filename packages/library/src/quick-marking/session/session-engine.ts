@@ -9,12 +9,18 @@ import {
 } from '@filecab/contracts';
 import { skippableKeys } from './bulk-skip';
 import { revertOperation } from './compensation';
-import { type MarkTitleContext, seenEntryValues, statusEntryValues } from './entry-values';
+import {
+  type MarkTitleContext,
+  sameEntryValues,
+  seenEntryValues,
+  statusEntryValues,
+} from './entry-values';
 import { markSessionFilterKey, normalizeMarkSessionRequest } from './filter-key';
 import { seenAllSeriesIds, wantToWatchMemberId } from './franchise-members';
 import {
   addedInSession,
   firstUnansweredKey,
+  inLibraryBefore,
   itemOutcome,
   processedKeys,
   sessionItem,
@@ -46,6 +52,12 @@ export interface MarkTarget {
   /** A member of the franchise. Omit it for a title and for the whole group. */
   catalogId?: string;
 }
+
+/**
+ * The number of server sessions that one start reads. A session has no item left only when the
+ * library has all its titles and the server does not know it yet.
+ */
+const SESSION_START_ATTEMPTS = 5;
 
 /** Returns a new record of a frozen server session. */
 function createRecord(
@@ -107,7 +119,29 @@ function joinedSeenChange(
 
   if (change?.kind !== MarkChangeKind.Entry || change.catalogId !== catalogId) return undefined;
 
+  // A newer edit from elsewhere stays visible as its own step, so the score gets its own operation.
+  if (!sameEntryValues(change.after, knownValues(record, catalogId))) return undefined;
+
   return change.before === null ? change : undefined;
+}
+
+/**
+ * Removes the items that the library already has from a session that opens, with their failures and
+ * their Undo records. Returns true when it removed an item.
+ */
+function removeLibraryItems(record: MarkSessionRecord): boolean {
+  const kept = record.items.filter((item) => !inLibraryBefore(record, item));
+
+  if (kept.length === record.items.length) return false;
+
+  const keys = new Set(kept.map((item) => item.key));
+
+  record.items = kept;
+  record.state.failedKeys = record.state.failedKeys.filter((key) => keys.has(key));
+  record.state.externalKeys = record.state.externalKeys.filter((key) => keys.has(key));
+  record.undo = record.undo.filter((operation) => operation.itemKeys.some((key) => keys.has(key)));
+
+  return true;
 }
 
 /** Removes a key from a key list. */
@@ -142,8 +176,8 @@ export class MarkSessionEngine {
   }
 
   /**
-   * Resumes the unfinished session of the filters, or starts a new session on the server. A new
-   * session reads the current state of its items first, for example the member decisions.
+   * Resumes the unfinished session of the filters, or starts a new session on the server. Both
+   * read the current state of the items first and leave out the items that the library already has.
    */
   static async open(
     request: MarkSessionRequest,
@@ -155,15 +189,67 @@ export class MarkSessionEngine {
     // The lock keeps two tabs from starting two sessions of the same filters.
     return ports.storage.exclusive(key, async () => {
       const stored = await ports.storage.load(key);
+      const resumed = stored && (await MarkSessionEngine.resume(stored, ports));
 
-      if (stored) return new MarkSessionEngine(ports, stored);
+      if (resumed) return new MarkSessionEngine(ports, resumed);
 
       return new MarkSessionEngine(ports, await MarkSessionEngine.start(normalized, ports));
     });
   }
 
-  /** Starts a new session on the server, reads the current state of its items and stores it. */
+  /**
+   * Returns the stored session without the items that came into the library meanwhile, or null when
+   * no item is left.
+   */
+  private static async resume(
+    stored: MarkSessionRecord,
+    ports: MarkSessionPorts,
+  ): Promise<MarkSessionRecord | null> {
+    const record = structuredClone(stored);
+    const writer = new MarkSessionWriter(ports, record, {
+      kind: MarkOperationKind.Mark,
+      itemKeys: [],
+      changes: [],
+    });
+    const conflicts: MarkConflict[] = [];
+
+    for (const item of record.items) conflicts.push(...(await writer.observe(item)));
+
+    const removed = removeLibraryItems(record);
+
+    if (record.items.length === 0) {
+      await ports.storage.remove(record.key);
+
+      return null;
+    }
+
+    if (removed || conflicts.length > 0) {
+      record.processedKeys = processedKeys(record);
+      await ports.storage.save(record);
+    }
+
+    return record;
+  }
+
+  /**
+   * Starts a new session. A session with no item left asks the server for the next one. After too
+   * many of them it fails, so the page offers Retry and does not claim that all titles are done.
+   */
   private static async start(
+    normalized: MarkSessionRequest,
+    ports: MarkSessionPorts,
+  ): Promise<MarkSessionRecord> {
+    for (let attempt = 1; ; attempt += 1) {
+      const record = await MarkSessionEngine.startOne(normalized, ports);
+
+      if (record.items.length > 0 || record.exhausted) return record;
+
+      if (attempt >= SESSION_START_ATTEMPTS) throw new Error('The library has all titles so far');
+    }
+  }
+
+  /** Reads one session of the server and the current state of its items, and stores it. */
+  private static async startOne(
     normalized: MarkSessionRequest,
     ports: MarkSessionPorts,
   ): Promise<MarkSessionRecord> {
@@ -177,6 +263,7 @@ export class MarkSessionEngine {
 
     for (const item of record.items) await writer.observe(item, false);
 
+    removeLibraryItems(record);
     record.processedKeys = processedKeys(record);
 
     if (record.items.length > 0) await ports.storage.save(record);
@@ -293,8 +380,11 @@ export class MarkSessionEngine {
       const catalogIds = group ? itemCatalogIds(item) : [catalogId];
       const entryIds = catalogIds.filter((id) => writer.record.state.entries[id]);
 
-      if (entryIds.some((id) => !addedInSession(writer.record, id)))
-        return MarkActionStatus.Protected;
+      for (const id of entryIds) {
+        const block = await writer.removalBlock(id);
+
+        if (block) return block;
+      }
 
       for (const id of entryIds) await writer.setEntry(id, null);
 
@@ -310,7 +400,7 @@ export class MarkSessionEngine {
   /**
    * Restores the state before this session of a title or a member: a tap again on a mark made
    * here, or an uncheck in the group panel. On a group, it restores the group decision. Entries
-   * from elsewhere stay.
+   * from elsewhere and entries with a newer edit from elsewhere stay.
    */
   clear(target: MarkTarget): Promise<MarkActionResult> {
     return this.run(target.key, MarkOperationKind.Clear, async (writer, item) => {
@@ -321,7 +411,13 @@ export class MarkSessionEngine {
       if (!group) {
         const entry = firstChange(writer.record, MarkChangeKind.Entry, catalogId);
 
-        if (entry?.kind === MarkChangeKind.Entry) await writer.setEntry(catalogId, entry.before);
+        if (entry?.kind === MarkChangeKind.Entry) {
+          const block = await writer.removalBlock(catalogId);
+
+          if (block) return block;
+
+          await writer.setEntry(catalogId, entry.before);
+        }
       }
 
       const decision = firstChange(
@@ -372,6 +468,21 @@ export class MarkSessionEngine {
 
         await writer.addEntry(item, catalogId, seenEntryValues(context, null));
       }
+
+      return MarkActionStatus.Applied;
+    });
+  }
+
+  /** Marks the eligible released series of a group as Not seen in one operation. */
+  notSeenAllSeries(key: string): Promise<MarkActionResult> {
+    return this.run(key, MarkOperationKind.Group, async (writer, item) => {
+      const facts = await this.ports.catalog.facts(itemCatalogIds(item));
+      const memberIds = seenAllSeriesIds(writer.record, item, facts);
+
+      if (memberIds.length === 0) return MarkActionStatus.Unchanged;
+
+      for (const catalogId of memberIds)
+        await writer.setDecision(titleDecisionKey(catalogId), MarkDecisionKind.Skipped);
 
       return MarkActionStatus.Applied;
     });
@@ -451,14 +562,20 @@ export class MarkSessionEngine {
 
   /**
    * Reverts the latest operation. It works without a count limit or timer until the session is
-   * finished, also after a reload. A newer edit from elsewhere stays and gives a conflict.
+   * finished, also after a reload. A newer edit from elsewhere stays and gives a conflict. With
+   * `skipKey`, it reverts only the bulk skip that starts with this item: when another action is the
+   * latest one now, for example of another tab, it changes nothing.
    */
-  undo(): Promise<MarkUndoResult> {
+  undo(skipKey?: string): Promise<MarkUndoResult> {
     return this.enqueue(async () => {
       const draft = structuredClone(this.record);
       const operation = draft.undo.at(-1);
 
-      if (this.finished || !operation)
+      const other =
+        skipKey !== undefined &&
+        (operation?.kind !== MarkOperationKind.Skip || operation.itemKeys[0] !== skipKey);
+
+      if (this.finished || !operation || other)
         return { undone: false, revisitKey: null, conflicts: [], failed: false };
 
       const conflicts: MarkConflict[] = [];
@@ -473,7 +590,10 @@ export class MarkSessionEngine {
 
       await this.save(draft);
 
-      return { undone: !failed, revisitKey: operation.itemKeys[0] ?? null, conflicts, failed };
+      // A bulk skip can hold items that the session does not show any more.
+      const revisitKey = operation.itemKeys.find((key) => sessionItem(draft, key)) ?? null;
+
+      return { undone: !failed, revisitKey, conflicts, failed };
     });
   }
 
