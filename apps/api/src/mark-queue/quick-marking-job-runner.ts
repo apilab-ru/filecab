@@ -7,8 +7,8 @@ import type { QuickMarkingJobKind } from '@filecab/contracts';
 export interface QuickMarkingJobRunner {
   readonly job: QuickMarkingJobKind;
 
-  /** This job also starts after each succeeded job of this `job` value, because it uses its result. */
-  readonly after?: QuickMarkingJobKind;
+  /** This job also starts after each succeeded job of these `job` values, because it uses the results. */
+  readonly after?: readonly QuickMarkingJobKind[];
 
   /**
    * Runs a claimed job from its saved position. A return finishes the job as succeeded, unless the

@@ -182,24 +182,26 @@ test('a runner adds counts and waits, then the job finishes', async () => {
   });
 });
 
-test('a queue build follows a succeeded Shikimori job, also when a build runs at that time', async () => {
+test('a queue build follows each succeeded source job, also when a build runs at that time', async () => {
   const store = app.get(QuickMarkingJobStore);
   const source = QuickMarkingJobKind.Shikimori;
   const job = QuickMarkingJobKind.QueueBuild;
   let builds = 0;
+
+  /** Adds a succeeded job. SQL sets the time, because the session time zone can change a Prisma date. */
+  const succeed = (kind: QuickMarkingJobKind) => auth.database.$executeRaw`
+    INSERT INTO "QuickMarkingJob" ("id", "job", "state", "finishedAt")
+    VALUES (${randomUUID()}::uuid, ${kind}, ${QuickMarkingJobState.Succeeded},
+      now() + interval '1 millisecond')`;
+
   app.get<QuickMarkingJobRunner[]>(QUICK_MARKING_JOB_RUNNERS).push({
     job,
-    after: source,
+    after: [source, QuickMarkingJobKind.TmdbDetails],
     run: async () => {
       builds += 1;
 
-      // The Shikimori job succeeds after this build read the catalog. SQL sets the time, because
-      // the session time zone can change a Prisma date.
-      if (builds === 1)
-        await auth.database.$executeRaw`
-          INSERT INTO "QuickMarkingJob" ("id", "job", "state", "finishedAt")
-          VALUES (${randomUUID()}::uuid, ${source}, ${QuickMarkingJobState.Succeeded},
-            now() + interval '1 millisecond')`;
+      // The Shikimori job succeeds after this build read the catalog.
+      if (builds === 1) await succeed(source);
     },
   });
   const dispatcher = app.get(QuickMarkingJobDispatcher);
@@ -218,5 +220,12 @@ test('a queue build follows a succeeded Shikimori job, also when a build runs at
   await dispatcher.tick();
 
   expect(builds).toBe(2);
+
+  await succeed(QuickMarkingJobKind.TmdbDetails);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  await dispatcher.tick();
+  await dispatcher.tick();
+
+  expect(builds).toBe(3);
   expect(await store.latest(job)).toMatchObject({ state: 'succeeded' });
 });

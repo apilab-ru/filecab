@@ -88,17 +88,20 @@ export class QuickMarkingJobStore {
   }
 
   /**
-   * Adds a queued job when a job of the `after` value succeeded after the latest `job` was added.
+   * Adds a queued job when a job of an `after` value succeeded after the latest `job` was added.
    * The stored times decide, so a restart or an active job only delays the start. Equal times add a
    * job, because that job could start before the result was saved.
    */
-  async createAfter(job: QuickMarkingJobKind, after: QuickMarkingJobKind): Promise<void> {
+  async createAfter(
+    job: QuickMarkingJobKind,
+    after: readonly QuickMarkingJobKind[],
+  ): Promise<void> {
     await this.database.$executeRaw`
       INSERT INTO "QuickMarkingJob" ("id", "job", "state")
       SELECT ${randomUUID()}::uuid, ${job}, ${QuickMarkingJobState.Queued}
       WHERE EXISTS (
         SELECT 1 FROM "QuickMarkingJob" source
-        WHERE source."job" = ${after} AND source."state" = ${QuickMarkingJobState.Succeeded}
+        WHERE source."job" = ANY(${[...after]}::text[]) AND source."state" = ${QuickMarkingJobState.Succeeded}
           AND NOT EXISTS (
             SELECT 1 FROM "QuickMarkingJob" latest
             WHERE latest."job" = ${job} AND latest."createdAt" > source."finishedAt"))

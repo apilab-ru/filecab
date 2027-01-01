@@ -24,8 +24,11 @@ const MARK_QUEUE_TMDB_CATEGORIES: ReadonlySet<Category> = new Set([Category.Film
  */
 export class QueueBuildRunner implements QuickMarkingJobRunner {
   readonly job = QuickMarkingJobKind.QueueBuild;
-  /** The Shikimori job changes the viewer counts and the franchises of anime. */
-  readonly after = QuickMarkingJobKind.Shikimori;
+  /**
+   * The Shikimori job changes the viewer counts and the franchises of anime. The first build with
+   * films and TV series needs the TMDB detail pass.
+   */
+  readonly after = [QuickMarkingJobKind.Shikimori, QuickMarkingJobKind.TmdbDetails];
 
   constructor(
     private readonly database: PrismaClient,
