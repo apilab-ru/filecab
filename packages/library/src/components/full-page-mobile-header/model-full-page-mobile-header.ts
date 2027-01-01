@@ -9,4 +9,6 @@ export interface FullPageMobileHeaderProps {
   heading?: ReactNode;
   /** The category buttons. */
   categories: ReactNode;
+  /** The menu at the end of the category row. */
+  menu?: ReactNode;
 }

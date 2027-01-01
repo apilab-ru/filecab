@@ -6,6 +6,7 @@ The [feature specifications](index.md) define the requirements.
 
 1. **[Legacy public library route](library-api.md#public-library-pages).** The website reads public libraries with the page and count routes. Remove `GET /public/libraries/{username}` after that website release.
 2. **[TMDB](integration-tmdb-spec.md), [catalog posters](catalog-posters.md) and [local search](catalog-spec.md#local-search).** TMDB imports films and TV, the poster worker finds Russia links and search reads the local catalog. See the [catalog import plan](plans/catalog-import.md).
+3. **[Quick marking](quick-marking.md).** The website marks watched titles from ranked queues, with private decisions and the Shikimori, TMDB and Kinopoisk vote data. See the [implementation plan](plans/quick-marking-implementation.md).
 
 ## Known gaps
 
@@ -31,6 +32,8 @@ The [feature specifications](index.md) define the requirements.
 | [Catalog import growth](integration-tmdb-spec.md)                              | When the films or the TV series have no more candidates, the other type does not use the remaining share.                                                                                                                                                      |
 | [Poster cache](catalog-posters.md)                                             | The browser keeps a poster file for 30 days, so it can show an old poster after a change.                                                                                                                                                                      |
 | [Database time zone](backend.md)                                               | Some older jobs mix Prisma dates and SQL `now()`. They need a PostgreSQL session in UTC.                                                                                                                                                                       |
+| [Quick marking proposals](quick-marking.md#purpose)                            | Swipe thresholds, ranking weights and API names are proposals. Test them on real devices and with the first production queues.                                                                                                                                 |
+| [Quick marking backup](quick-marking.md#lifecycle)                             | Private decisions are not in the backup. This is an assumption of quick marking.                                                                                                                                                                               |
 
 ## Release verification
 

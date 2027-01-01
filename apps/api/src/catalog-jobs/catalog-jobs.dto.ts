@@ -10,6 +10,9 @@ import {
   type CatalogJobDay,
   type CatalogJobHistory,
   type CatalogJobHistoryItem,
+  QuickMarkingJobKind,
+  QuickMarkingJobState,
+  type QuickMarkingJob,
 } from '@filecab/contracts';
 import { ApiExtraModels, ApiProperty, ApiPropertyOptional, getSchemaPath } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
@@ -24,6 +27,12 @@ import { CatalogRefreshJobDto } from '../catalog-refresh/catalog-refresh.dto';
 /** The providers that have an import queue. */
 const IMPORT_QUEUE_PROVIDERS: string[] = [CatalogProvider.Tmdb];
 
+/** The provider filter values: a provider, or the `job` value of a quick marking job. */
+export const JOB_PROVIDERS: string[] = [
+  ...CATALOG_IMPORT_PROVIDERS,
+  ...Object.values(QuickMarkingJobKind),
+];
+
 /** Names the provider of an import queue. */
 export class CatalogImportQueueQueryDto {
   @ApiProperty({ enum: IMPORT_QUEUE_PROVIDERS })
@@ -37,9 +46,9 @@ export class CatalogJobDailyQueryDto {
   @IsEnum(CatalogJobType)
   type!: CatalogJobType;
 
-  @ApiPropertyOptional({ enum: CATALOG_IMPORT_PROVIDERS })
+  @ApiPropertyOptional({ enum: JOB_PROVIDERS })
   @IsOptional()
-  @IsIn(CATALOG_IMPORT_PROVIDERS)
+  @IsIn(JOB_PROVIDERS)
   provider?: string;
 
   @ApiPropertyOptional({ type: Number, minimum: 1, maximum: 90, default: 30 })
@@ -57,9 +66,9 @@ export class CatalogJobHistoryQueryDto {
   @IsEnum(CatalogJobType)
   type!: CatalogJobType;
 
-  @ApiPropertyOptional({ enum: CATALOG_IMPORT_PROVIDERS })
+  @ApiPropertyOptional({ enum: JOB_PROVIDERS })
   @IsOptional()
-  @IsIn(CATALOG_IMPORT_PROVIDERS)
+  @IsIn(JOB_PROVIDERS)
   provider?: string;
 
   @ApiPropertyOptional({ enum: CatalogImportJobKind, description: 'Import jobs only' })
@@ -103,10 +112,37 @@ export class CatalogEnrichmentHistoryJobDto extends CatalogEnrichmentJobDto {
   @ApiProperty({ type: Number, nullable: true }) durationSeconds!: number | null;
 }
 
+/** Documents a quick marking job. The admin routes of the feature reuse it. */
+export class QuickMarkingJobDto implements QuickMarkingJob {
+  @ApiProperty({ type: String, format: 'uuid' }) jobId!: string;
+  @ApiProperty({ enum: QuickMarkingJobKind, enumName: 'QuickMarkingJobKind' })
+  job!: QuickMarkingJobKind;
+  @ApiProperty({ enum: QuickMarkingJobState, enumName: 'QuickMarkingJobState' })
+  state!: QuickMarkingJobState;
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: { type: 'number' },
+    description: 'Counts by QuickMarkingOutcome, and the queue build tiles by category.',
+  })
+  counts!: QuickMarkingJob['counts'];
+  @ApiProperty({ type: Number, minimum: 0 }) entries!: number;
+  @ApiProperty({ type: Number, minimum: 0 }) pauses!: number;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true }) resumeAt!: string | null;
+  @ApiProperty({ type: String, nullable: true }) error!: string | null;
+  @ApiProperty({ type: String, format: 'date-time' }) createdAt!: string;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true }) finishedAt!: string | null;
+}
+
+/** Documents a quick marking job of the history. */
+export class QuickMarkingHistoryJobDto extends QuickMarkingJobDto {
+  @ApiProperty({ type: Number, nullable: true }) durationSeconds!: number | null;
+}
+
 const HISTORY_JOB_DTOS = [
   CatalogImportHistoryJobDto,
   CatalogRefreshHistoryJobDto,
   CatalogEnrichmentHistoryJobDto,
+  QuickMarkingHistoryJobDto,
 ];
 
 /** Documents one page of the job history. */

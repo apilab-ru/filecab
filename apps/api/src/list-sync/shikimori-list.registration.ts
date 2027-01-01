@@ -1,14 +1,8 @@
 import type { ApiEnvironment } from '../config/environment';
 import type { PrismaClient } from '../generated/prisma/client';
 import type { ListSyncAdapter } from './list-sync-adapter';
-import { ProviderRateLimiter, type RateWindow } from './provider-rate-limiter';
+import { ProviderRateLimiter, SHIKIMORI_PROVIDER_RATE } from './provider-rate-limiter';
 import { ShikimoriListAdapter } from './shikimori-list.adapter';
-
-/** Shikimori allows 5 requests a second and 90 a minute. Keep space for bursts and OAuth. */
-const SHIKIMORI_RATE: RateWindow[] = [
-  { windowMs: 1000, max: 4 },
-  { windowMs: 60_000, max: 80 },
-];
 
 /** Lists the Shikimori list adapter, or nothing when Shikimori is disabled or incomplete. */
 export function shikimoriListAdapters(
@@ -35,7 +29,7 @@ export function shikimoriListAdapters(
         callbackUrl: shikimori.callbackUrl,
         userAgent: shikimori.userAgent,
       },
-      new ProviderRateLimiter(database, 'shikimori', SHIKIMORI_RATE),
+      new ProviderRateLimiter(database, 'shikimori', SHIKIMORI_PROVIDER_RATE),
     ),
   ];
 }

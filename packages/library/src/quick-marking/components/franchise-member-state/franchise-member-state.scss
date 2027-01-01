@@ -1,0 +1,41 @@
+.franchise-member-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+
+  // An empty live region takes no space and stays available to screen readers.
+  &__decision:empty {
+    position: absolute;
+  }
+
+  &__badge {
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--fc-input);
+    color: var(--fc-muted);
+    font-size: 12px;
+    font-weight: 600;
+
+    &[data-state='library'] {
+      background: color-mix(in srgb, var(--fc-accent) 14%, transparent);
+      color: var(--fc-accent);
+    }
+
+    &[data-state='failed'] {
+      background: color-mix(in srgb, var(--fc-danger) 12%, transparent);
+      color: var(--fc-danger);
+    }
+  }
+
+  &__action {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--fc-accent);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+}

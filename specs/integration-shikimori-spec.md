@@ -3,8 +3,9 @@
 ## Purpose
 
 Apply the [External list synchronization](user-list-sync-spec.md) rules to the anime list
-of the connected user. Shikimori is not a catalog, search or genre provider. Embedded list
-metadata can support import only.
+of the connected user. Shikimori is not a catalog, search, genre or metadata provider. Embedded list
+metadata can support import only. A feature spec can read the [public GraphQL API](#public-graphql-api)
+as a source of [feature fields](catalog-spec.md#feature-fields).
 
 ## Requirements
 
@@ -98,12 +99,31 @@ checks reduce races but do not give atomic protection.
 
 ### Scheduling, limits and failures
 
-- Use the common manual jobs, generation checks and acknowledged remote values. There are no periodic or debounced jobs.
+- Use the common manual jobs, generation checks and acknowledged remote values. List synchronization has no periodic or debounced jobs.
 - Do not assume webhooks or realtime delivery.
 - Use one rate limiter across accounts and instances. Stay below the documented limits of 5 requests a second and 90 a minute, with space for bursts, OAuth and other traffic. The limit is 4 requests a second and 80 a minute. PostgreSQL rows in `ProviderRequestSlot` hold the recent requests, and an advisory lock serializes the slot check.
+- Each user of the limiter has a share:
+
+| User                                                          | Share                                                                |
+| ------------------------------------------------------------- | -------------------------------------------------------------------- |
+| List synchronization                                          | The rest of the limit. It has priority: it takes the next free slot. |
+| [Quick marking Shikimori job](quick-marking.md#shikimori-job) | At most 2 requests a second and 40 a minute                          |
+
 - Obey stricter responses and changed limits. Obey 429 Retry-After with bounded backoff.
 - Classify 401 and 403 by provider meaning. Refresh a bounded number of times only for invalid or expired tokens. Do not refresh for a missing scope or access denial.
 - A missing rate changes nothing in Filecab.
+
+### Public GraphQL API
+
+| Item     | Fact                                                                                                                          |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Request  | `POST /api/graphql` with `animes(ids, limit: 50)`, by Shikimori anime IDs                                                     |
+| Fields   | `franchise`, `status` (`anons`, `ongoing`, `released`), `rating`, `isCensored`, `statusesStats`, `kind`, `airedOn`, `related` |
+| Access   | No user token. Send the registered application name as `User-Agent`. Read the API only, never the site pages.                 |
+| Failures | 403 denies access. 429 has `Retry-After`.                                                                                     |
+| Terms    | The API pages and terms have no rule against storage of these values.                                                         |
+
+- A feature that reads this API uses the shared limiter and its share in [Scheduling, limits and failures](#scheduling-limits-and-failures). It never changes list sync connections, mappings or tokens.
 
 ### Connection management
 

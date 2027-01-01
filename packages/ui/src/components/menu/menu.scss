@@ -1,0 +1,64 @@
+.fc-menu__positioner {
+  z-index: var(--fc-layer-popup);
+}
+
+.fc-menu__popup {
+  min-width: 200px;
+  max-width: calc(100vw - 16px);
+  box-sizing: border-box;
+  padding: 4px 0;
+  border: 1px solid var(--fc-border);
+  border-radius: 12px;
+  background: var(--fc-settings-card);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 30%);
+  color: var(--fc-text);
+}
+
+.fc-menu__list {
+  display: grid;
+}
+
+.fc-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  // A check slot takes a part of the start padding.
+  &:has(> .fc-menu__check) {
+    padding-left: 8px;
+  }
+
+  &:hover,
+  &[data-highlighted] {
+    background: var(--fc-selected);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--fc-accent);
+    outline-offset: -2px;
+  }
+
+  &[aria-checked='true'] {
+    font-weight: 600;
+  }
+}
+
+.fc-menu__check {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+
+  .fc-icon {
+    width: 16px;
+    height: 16px;
+    color: var(--fc-accent);
+  }
+}

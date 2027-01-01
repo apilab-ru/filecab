@@ -284,7 +284,11 @@ export function validateEnvironment(env: Environment) {
     callbackUrl: shikimoriEnabled
       ? httpUrl('SHIKIMORI_CALLBACK_URL', required('SHIKIMORI_CALLBACK_URL'))
       : undefined,
-    userAgent: shikimoriEnabled ? required('SHIKIMORI_USER_AGENT') : undefined,
+    // List sync requires it. The quick marking Shikimori job uses it without list sync and does not
+    // start without it.
+    userAgent: shikimoriEnabled
+      ? required('SHIKIMORI_USER_AGENT')
+      : env.SHIKIMORI_USER_AGENT?.trim() || undefined,
   };
   const providers = {
     smotret: {

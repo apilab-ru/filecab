@@ -1,0 +1,37 @@
+.fc-dialog.mark-rate-after-seen {
+  .fc-dialog__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .fc-dialog__title {
+    margin: 0;
+    font-size: 17px;
+  }
+}
+
+.mark-rate-after-seen {
+  &__clear.fc-button {
+    flex: none;
+    min-height: 44px;
+    border: 0;
+    background: transparent;
+    color: var(--fc-accent);
+    font-weight: 600;
+  }
+
+  &__body {
+    display: grid;
+    gap: 12px;
+    width: 100%;
+  }
+
+  &__hint {
+    margin: 0;
+    color: var(--fc-muted);
+    font-size: 14px;
+  }
+}

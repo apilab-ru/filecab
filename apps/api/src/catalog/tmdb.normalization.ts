@@ -5,6 +5,7 @@ import {
   Format,
   Granularity,
   Locale,
+  ReleaseState,
   TMDB_IMAGE_HOST,
   descriptionsFrom,
   mergeCatalogSnapshots,
@@ -18,7 +19,7 @@ import {
 import { ApiException } from '../http/api-error';
 import { unchangedRatings } from './unchanged-ratings';
 import { alternativeTitlesFrom } from './alternative-titles';
-import type { CatalogMergeContext } from './catalog-observe-options';
+import type { CatalogFeatureFields, CatalogMergeContext } from './catalog-observe-options';
 import type { TmdbDetailDto, TmdbRowDto, TmdbTranslationDto } from './tmdb.dto';
 import { TMDB_ANIME_KEYWORD, TMDB_PROVIDER, TmdbKind, TmdbRejectionReason } from './tmdb.models';
 
@@ -66,6 +67,12 @@ const ANIMATION_FORMATS: Readonly<Record<TmdbKind, Format>> = {
   [TmdbKind.Tv]: Format.AnimatedSeries,
 };
 
+/** The TV states that end a series. */
+const ENDED_STATUSES = new Set(['Ended', 'Canceled']);
+
+/** The TV states of a series that is on air after its first air date. */
+const RUNNING_STATUSES = new Set(['Returning Series', 'In Production', 'Pilot']);
+
 const REJECTION_MESSAGES: Readonly<Record<TmdbRejectionReason, string>> = {
   [TmdbRejectionReason.Anime]: 'TMDB anime records are not in the catalog scope',
   [TmdbRejectionReason.Adult]: 'TMDB adult records are not in the catalog scope',
@@ -85,6 +92,7 @@ export interface NormalizedTmdbTitle {
   snapshot: Snapshot;
   alternativeTitles: string[];
   popularity: number | null;
+  features: CatalogFeatureFields;
 }
 
 /** Builds the reference ID of a TMDB record. TMDB uses the same numbers for both kinds. */
@@ -99,6 +107,53 @@ export function yearOfTmdbDate(date: string | null | undefined): number | null {
   if (!match || Number.isNaN(Date.parse(match[0]))) return null;
 
   return Number(match[1]) || null;
+}
+
+/** Returns a TMDB date that exists in the calendar, or null. */
+export function validTmdbDate(date: string | null | undefined): string | null {
+  if (yearOfTmdbDate(date) === null) return null;
+
+  return new Date(date!).toISOString().startsWith(date!) ? date! : null;
+}
+
+/** Returns the release state of a series, or undefined when TMDB does not tell it. */
+function releaseStateOf(
+  { status, first_air_date: firstAirDate }: TmdbDetailDto,
+  now: Date,
+): ReleaseState | undefined {
+  if (!status) return undefined;
+
+  if (ENDED_STATUSES.has(status)) return ReleaseState.Complete;
+
+  const date = validTmdbDate(firstAirDate);
+  const aired = date !== null && date <= now.toISOString().slice(0, 10);
+
+  if (status === 'Planned' || !aired) return ReleaseState.Announced;
+
+  return RUNNING_STATUSES.has(status) ? ReleaseState.Airing : undefined;
+}
+
+/** Returns the quick marking fields of a detail. A missing value is absent. */
+export function tmdbFeatureFields(
+  kind: TmdbKind,
+  detail: TmdbDetailDto,
+  now: Date,
+): CatalogFeatureFields {
+  const film = kind === TmdbKind.Movie;
+  const date = validTmdbDate(film ? detail.release_date : detail.first_air_date);
+  const releaseState = film ? undefined : releaseStateOf(detail, now);
+  const collection = film ? detail.belongs_to_collection?.id : undefined;
+  const countries = (detail.production_countries ?? []).flatMap(
+    ({ iso_3166_1 }) => iso_3166_1 || [],
+  );
+
+  return {
+    ...(Number.isInteger(detail.vote_count) ? { tmdbVotes: detail.vote_count! } : {}),
+    ...(releaseState ? { releaseState } : {}),
+    ...(collection ? { franchise: `tmdb-collection:${collection}` } : {}),
+    ...(countries.length ? { productionCountries: [...new Set(countries)] } : {}),
+    ...(date ? { releaseDate: new Date(date) } : {}),
+  };
 }
 
 /** Builds the only permitted poster link of a TMDB file path, or null for an unsafe path. */
@@ -246,6 +301,7 @@ export function normalizeTmdbDetail(
     granularity: GRANULARITIES[kind],
     alternativeTitles: alternativeTitlesOf(detail, titles),
     popularity: detail.popularity ?? null,
+    features: tmdbFeatureFields(kind, detail, fetchedAt),
     snapshot: {
       titles,
       descriptions: descriptionsOf(detail),

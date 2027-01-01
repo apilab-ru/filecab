@@ -2,6 +2,7 @@ import { SortDirection } from '@filecab/contracts';
 import { useTranslation } from 'react-i18next';
 import { useGenreLabel } from '../../hooks/use-genre-label';
 import { SORT_FIELDS } from '../library-browser-pagination/model-library-browser-pagination';
+import { LIBRARY_VALUE_FILTER_SECTIONS } from '../../models/library-filters';
 import { ResultsSummary } from '../results-summary/results-summary';
 import type { LibrarySummaryProps } from './model-library-summary';
 
@@ -26,6 +27,10 @@ export function LibrarySummary({
       ...filters.excludedStatuses.map((status) => excluded(t(status))),
       ...filters.includedGenres.map(genre),
       ...filters.excludedGenres.map((key) => excluded(genre(key))),
+      ...(filters.unrated ? [t('unrated')] : []),
+      ...LIBRARY_VALUE_FILTER_SECTIONS.filter(({ field, value }) => filters[field] === value).map(
+        ({ chip }) => t(chip),
+      ),
     ].join(', '),
   ];
   const field = SORT_FIELDS.find(({ value }) => value === sort)!;

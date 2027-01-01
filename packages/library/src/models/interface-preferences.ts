@@ -11,6 +11,8 @@ export interface InterfacePreferences {
   welcomeShown?: boolean;
   /** The owner closed the signed-out strip of the popup. */
   stripDismissal?: StripDismissal;
+  /** The IDs of the one-time hints that the owner closed. */
+  dismissedHints?: string[];
 }
 
 /** Allows clients to supply their own durable preference storage and notifications. */
@@ -32,6 +34,10 @@ export interface InterfacePreferenceState {
   stripDismissal: StripDismissal | null;
   markWelcomeShown: () => void;
   dismissStrip: (dismissal: StripDismissal) => void;
+  /** Returns true when the owner closed the one-time hint with this ID. */
+  isHintDismissed: (id: string) => boolean;
+  /** Keeps the one-time hint with this ID closed. */
+  dismissHint: (id: string) => void;
 }
 
 export const InterfacePreferencesContext = createContext<InterfacePreferenceState | null>(null);

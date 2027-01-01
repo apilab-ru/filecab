@@ -102,6 +102,7 @@ A background worker finds Russia links in advance, most popular titles first. Th
 5. The next day, titles with stored files get another Kinopoisk lookup. The lookup order is: library titles, then other titles without a lookup, then other titles with an earlier lookup. In each group, use the order of `popularity`.
 
 - The Kinopoisk poster budget is `KINOPOISK_POSTER_SHARE` of `KINOPOISK_DAILY_REQUESTS`. The default share is 50 %. The rest stays for Kinopoisk search and details.
+- The poster worker uses the poster budget, except the parts that other users reserve. Other users take only their reserved parts. The [day budget](integration-kinopoisk-spec.md#poster-lookup) lists them.
 - The worker can fill at most 80 % of `CATALOG_POSTER_MAX_BYTES`. The other 20 % stays for resolve requests.
 - Only the worker calls Kinopoisk for posters.
 - The worker runs until the queue is empty or the cap stops the downloads. Without Kinopoisk, it only downloads.

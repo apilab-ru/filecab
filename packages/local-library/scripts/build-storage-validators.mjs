@@ -11,7 +11,8 @@ const imports = [];
 const entries = [];
 
 // Migration validates old documents, so each supported old version keeps its validator. The first
-// public versions are entry 3, issue 4, merge 5 and binding 1.
+// public versions are entry 3, issue 4, merge 5 and binding 1. The website-only quick marking
+// collections start at version 0. Decision schema 0 existed before its send state.
 for (const [index, name] of [
   'entry',
   'settings',
@@ -28,6 +29,10 @@ for (const [index, name] of [
   'entry-v5',
   'issue-v6',
   'merge-v7',
+  'mark-decision',
+  'mark-session',
+  'mark-decision-v0',
+  'sent-entry',
 ].entries()) {
   const schema = JSON.parse(readFileSync(new URL(`${name}.schema.json`, directory), 'utf8'));
   const jsonSchema = createRxSchema(schema).jsonSchema;

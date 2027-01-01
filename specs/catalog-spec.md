@@ -17,7 +17,8 @@ catalog screens. [Library API](library-api.md) owns private library access.
 - Reject an unsupported capability explicitly. Never ignore input or simulate success.
 - Enable a provider only after you verify its API, credentials, quotas and usage conditions.
 - Manual and stored-library CRUD must work when a provider fails.
-- Shikimori is a [personal-list sync](integration-shikimori-spec.md) provider. It is not a catalog, search or genre provider.
+- Shikimori is a [personal-list sync](integration-shikimori-spec.md) provider. It is not a catalog, search, genre or metadata provider.
+- A feature spec can use a provider as a source of [feature fields](#feature-fields), also a provider that is not a catalog provider.
 
 ### Routing
 
@@ -128,6 +129,10 @@ Relations describe links. They never merge records. A reference whose catalog it
 category or granularity is a conflict. Rewatch history and
 automatic installment grouping are not in scope.
 
+Exception: a feature spec can group catalog records for display only. A display group never
+merges catalog items or library entries. Each member keeps its catalog record and its own
+library entry.
+
 ### Details and safe enrichment
 
 - Upserts must be safe under concurrency.
@@ -165,6 +170,17 @@ entries and devices do not copy them.
 - Each TMDB detail read and each TMDB discover row updates it.
 - Popularity is not a provider score. Do not show it as a rating.
 - Local search, the poster worker and the import growth use it, highest first. An item without a TMDB match has null popularity and comes last.
+
+### Feature fields
+
+A feature spec can add fields to `CatalogItem`, catalog jobs and catalog routes. The feature spec
+owns their values, sources, jobs and routes. These general rules apply:
+
+- A feature field is not in the snapshot. Library entries and devices do not copy it.
+- A refresh with a missing value keeps the stored value, as in [Details and safe enrichment](#details-and-safe-enrichment).
+- A provider count is not a provider score. Catalog API responses include a feature field only on the routes of its feature spec.
+- A feature job is a durable job with a cursor, counts, pauses and a lock, as an [import job](#import-jobs) is. A scheduled feature job follows the [job schedule](#job-schedule) rules. The [admin panel](admin-panel.md#feature-jobs) shows it.
+- A feature job uses the request limits of each provider and its share of them. The provider spec lists the shares.
 
 ### Localization
 
@@ -223,8 +239,9 @@ phases: [TMDB](integration-tmdb-spec.md#partial-import) and
 
 ### Job schedule
 
-A scheduler in the API starts the daily catalog jobs. A job that is not in this table starts
-only through its admin route.
+A scheduler in the API starts the daily catalog jobs. A job that is not in this table and not
+a scheduled [feature job](#feature-fields) starts only through its admin route. A feature spec
+names the start time and the condition of each scheduled feature job.
 
 | Job                                                                            | Start                                                                               | Condition                                                          |
 | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------ |

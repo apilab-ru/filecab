@@ -8,7 +8,13 @@ import { DurationChart } from '../duration-chart/duration-chart';
 import { EntriesChart } from '../entries-chart/entries-chart';
 import { OutcomesChart } from '../outcomes-chart/outcomes-chart';
 import { RunsChart } from '../runs-chart/runs-chart';
-import { ALL_PROVIDERS, HISTORY_PROVIDERS, JOB_TYPE_LABELS } from './model-history-section';
+import {
+  ALL_PROVIDERS,
+  hasProviderLabel,
+  HISTORY_PROVIDER_LABELS,
+  HISTORY_PROVIDERS,
+  JOB_TYPE_LABELS,
+} from './model-history-section';
 
 /** Shows the history charts of one job type, of one or all providers. */
 export function HistorySection() {
@@ -39,7 +45,10 @@ export function HistorySection() {
             value={provider}
             options={[
               { value: ALL_PROVIDERS, label: t('adminAllProviders') },
-              ...providers.map((value) => ({ value, label: value })),
+              ...providers.map((value) => ({
+                value,
+                label: hasProviderLabel(value) ? t(HISTORY_PROVIDER_LABELS[value]) : value,
+              })),
             ]}
             onValueChange={setProvider}
           />

@@ -1,0 +1,43 @@
+.mark-rating-title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+
+  &__poster {
+    width: min(180px, 45vw);
+    aspect-ratio: 2 / 3;
+    border-radius: 16px;
+    object-fit: cover;
+  }
+
+  &__placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: var(--fc-input);
+    color: var(--fc-muted);
+  }
+
+  &__name {
+    margin: 8px 0 0;
+    font-size: 24px;
+  }
+
+  &__meta {
+    margin: 0;
+    color: var(--fc-muted);
+  }
+
+  &__description {
+    display: -webkit-box;
+    overflow: hidden;
+    margin: 0;
+    line-height: 1.5;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+  }
+}

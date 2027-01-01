@@ -258,6 +258,37 @@ test('mockup library renders actual snapshot cards, filters, pagination and post
   await filters.getByRole('button', { name: 'Reset', exact: true }).click();
   await filters.getByRole('button', { name: 'Show 14 titles', exact: true }).click();
   await expect(page.locator('.filters-button__badge')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Library menu', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
+  await choose(page, 'Lowest rating', '6');
+  await filters.getByRole('button', { name: 'Unrated', exact: true }).click();
+  await expect(filters.getByRole('combobox', { name: 'Lowest rating' })).toBeDisabled();
+  await filters.getByRole('button', { name: 'Show 2 titles', exact: true }).click();
+  await expect(page.locator('.library-card__title')).toHaveText([
+    'Saved title 12',
+    'Saved title 1',
+  ]);
+  await expect(page.getByRole('button', { name: 'Filters', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+
+  await page.reload();
+  await expect(page.locator('.library-card__title')).toHaveText([
+    'Saved title 12',
+    'Saved title 1',
+  ]);
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
+  await expect(filters.getByRole('button', { name: 'Unrated', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await filters.getByRole('button', { name: 'Reset', exact: true }).click();
+  await filters.getByRole('button', { name: 'Show 14 titles', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Filters', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
   await page.getByRole('button', { name: 'Grid view', exact: true }).click();
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Account', exact: true })).toBeVisible();

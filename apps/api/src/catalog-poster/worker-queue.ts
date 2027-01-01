@@ -15,7 +15,7 @@ const TMDB_POSTER_PREFIX = `https://${TMDB_IMAGE_HOST}${IMAGE_PATH}`;
 const STORED_LINK = Prisma.sql`i."snapshot"->>'posterUrlRu' LIKE '/posters/%'`;
 
 /** Titles whose Russia link is on a Kinopoisk image host. */
-const KINOPOISK_LINK = Prisma.sql`i."snapshot"->>'posterUrlRu'
+export const KINOPOISK_LINK = Prisma.sql`i."snapshot"->>'posterUrlRu'
   ~ '^https://([^/]+\\.svc\\.cdn\\.yandex\\.net|avatars\\.mds\\.yandex\\.net)/'`;
 
 /** The catalog IDs that library entries link. It is a small set, read on its own. */
@@ -40,6 +40,17 @@ const LINKED_POPULARITY = Prisma.sql`i."popularity" + 0 DESC NULLS LAST, i."id"`
 
 /** Tells whether a title had a check, as the lookup index stores it. */
 const CHECKED = Prisma.sql`(i."posterCheckedAt" IS NOT NULL)::int`;
+
+/** Joins `t."tmdbId"`, the TMDB number of a film or TV series `i`. Without one, no row. */
+export const TMDB_NUMBER_JOIN = Prisma.sql`CROSS JOIN LATERAL (
+  SELECT split_part(r."externalId", '/', 2)::bigint::float8 AS "tmdbId"
+  FROM "CatalogReference" r
+  WHERE r."catalogId" = i."id" AND r."source" = 'tmdb'
+    AND r."externalId" ~ (CASE i."category"
+      WHEN ${Category.Films} THEN '^movie' ELSE '^tv'
+    END || '/[1-9][0-9]{0,8}$')
+  ORDER BY r."externalId" LIMIT 1
+) t`;
 
 /** A title of a Kinopoisk lookup. */
 export interface LookupTitle {
@@ -108,15 +119,7 @@ export async function selectLookupTitles(
   const candidates = (category: Prisma.Sql) => (group: QueueGroup, limit: number) => Prisma.sql`
     SELECT i."id" AS "catalogId", i."category", t."tmdbId"
     FROM "CatalogItem" i
-    CROSS JOIN LATERAL (
-      SELECT split_part(r."externalId", '/', 2)::bigint::float8 AS "tmdbId"
-      FROM "CatalogReference" r
-      WHERE r."catalogId" = i."id" AND r."source" = 'tmdb'
-        AND r."externalId" ~ (CASE i."category"
-          WHEN ${Category.Films} THEN '^movie' ELSE '^tv'
-        END || '/[1-9][0-9]{0,8}$')
-      ORDER BY r."externalId" LIMIT 1
-    ) t
+    ${TMDB_NUMBER_JOIN}
     WHERE ${STORED_LINK} AND NOT i."isAnime" AND ${group.where} AND ${category}
     ORDER BY ${group.order}
     LIMIT ${limit}`;

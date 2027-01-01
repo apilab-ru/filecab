@@ -9,7 +9,6 @@ import {
 } from '@filecab/contracts';
 import { Controller, Get, Inject, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { CATALOG_IMPORT_PROVIDERS } from '../catalog-import/catalog-import.dto';
 import { CatalogOperatorGuard } from '../catalog/catalog-operator';
 import { ApiErrorDto } from '../http/openapi.dto';
 import { RequestDtoPipe } from '../http/validation';
@@ -20,6 +19,7 @@ import {
   CatalogJobDailyQueryDto,
   CatalogJobHistoryDto,
   CatalogJobHistoryQueryDto,
+  JOB_PROVIDERS,
 } from './catalog-jobs.dto';
 import { CatalogJobsService } from './catalog-jobs.service';
 
@@ -51,7 +51,7 @@ export class CatalogJobsAdminController {
     summary: 'List catalog jobs, newest first (operator only; no sign-in in development)',
   })
   @ApiQuery({ name: 'type', enum: CatalogJobType, required: true })
-  @ApiQuery({ name: 'provider', enum: CATALOG_IMPORT_PROVIDERS, required: false })
+  @ApiQuery({ name: 'provider', enum: JOB_PROVIDERS, required: false })
   @ApiQuery({ name: 'kind', enum: CatalogImportJobKind, required: false })
   @ApiQuery({ name: 'state', enum: CatalogImportJobState, required: false })
   @ApiQuery({ name: 'limit', type: Number, required: false })
@@ -68,7 +68,7 @@ export class CatalogJobsAdminController {
     summary: 'Sum catalog jobs for each UTC day (operator only; no sign-in in development)',
   })
   @ApiQuery({ name: 'type', enum: CatalogJobType, required: true })
-  @ApiQuery({ name: 'provider', enum: CATALOG_IMPORT_PROVIDERS, required: false })
+  @ApiQuery({ name: 'provider', enum: JOB_PROVIDERS, required: false })
   @ApiQuery({ name: 'days', type: Number, required: false })
   @ApiResponse({ status: 200, type: CatalogJobDailyDto })
   daily(

@@ -1,0 +1,105 @@
+@use '../../../styles/bottom-sheet.scss' as *;
+@use '../../../styles/breakpoints.scss';
+
+.fc-dialog.mark-title-panel {
+  gap: 12px;
+  width: min(520px, calc(100vw - 32px));
+
+  @include bottom-sheet;
+  @include bottom-sheet-handle;
+
+  @media #{breakpoints.$mobile} {
+    padding: 24px 16px 16px;
+  }
+
+  > .fc-dialog__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    // The poster is at the left of the title.
+    padding-left: 116px;
+  }
+
+  > .fc-dialog__actions {
+    gap: 12px;
+  }
+}
+
+.mark-title-panel {
+  &__close {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  &__summary {
+    min-height: 100px;
+    padding-left: 116px;
+    color: var(--fc-muted);
+  }
+
+  &__swipe {
+    touch-action: none;
+  }
+
+  &__poster {
+    position: absolute;
+    top: 24px;
+    left: 24px;
+    width: 100px;
+    height: 150px;
+    overflow: hidden;
+    border-radius: var(--fc-radius);
+
+    @media #{breakpoints.$mobile} {
+      left: 16px;
+    }
+  }
+
+  &__original,
+  &__line {
+    margin: 0 0 4px;
+  }
+
+  &__description {
+    min-height: 60px;
+    max-height: 30dvh;
+    overflow: auto;
+  }
+
+  &__text {
+    margin: 0;
+    line-height: 1.5;
+  }
+
+  &__error {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0;
+    color: var(--fc-danger);
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &__action.fc-button {
+    flex: 1;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+  }
+}

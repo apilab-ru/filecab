@@ -1,0 +1,72 @@
+.franchise-member-details {
+  display: grid;
+  gap: 12px;
+
+  &__back {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--fc-accent);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  &__header {
+    display: flex;
+    align-items: start;
+    gap: 16px;
+
+    > .franchise-poster {
+      width: 96px;
+    }
+  }
+
+  &__heading {
+    display: grid;
+    justify-items: start;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 20px;
+    overflow-wrap: anywhere;
+  }
+
+  &__original {
+    margin: 0;
+    color: var(--fc-muted);
+    font-size: 14px;
+  }
+
+  &__text {
+    margin: 0;
+    line-height: 1.5;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  &__action.fc-button {
+    flex: 1;
+    justify-content: center;
+    min-height: 44px;
+
+    &[aria-pressed='true'] {
+      border-color: var(--fc-accent);
+      box-shadow: 0 0 0 2px var(--fc-accent);
+    }
+  }
+}

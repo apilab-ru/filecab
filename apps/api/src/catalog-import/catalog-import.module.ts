@@ -13,6 +13,7 @@ import { CatalogImportService } from './catalog-import.service';
 import type { ImportSource } from './model-import-source';
 import { SmotretImportSource } from './smotret-import-source';
 import { TmdbImportSource } from './tmdb-import-source';
+import { QUICK_MARKING_TMDB_JOB_PROVIDERS } from './quick-marking-tmdb-providers';
 
 /** Catalog import jobs and the daily job scheduler. CoreModule provides the shared services. */
 @Module({})
@@ -22,6 +23,7 @@ export class CatalogImportModule {
       module: CatalogImportModule,
       controllers: [CatalogImportAdminController],
       providers: [
+        ...QUICK_MARKING_TMDB_JOB_PROVIDERS,
         {
           provide: CATALOG_IMPORT_SOURCES,
           inject: [

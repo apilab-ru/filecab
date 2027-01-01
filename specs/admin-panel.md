@@ -40,27 +40,28 @@ When it returns `401`, the panel follows the normal session refresh of the websi
 All paths start with `/api/v1`. Each route uses `CatalogOperatorGuard`. "New" routes are part of
 this spec.
 
-| Route                                                        | Status   | Panel section                       |
-| ------------------------------------------------------------ | -------- | ----------------------------------- |
-| `GET catalog/admin/import?provider=`                         | Existing | [Imports](#imports)                 |
-| `POST catalog/admin/import`                                  | Existing | [Imports](#imports)                 |
-| `POST catalog/admin/import/stop`                             | New      | [Imports](#imports)                 |
-| `GET catalog/admin/import/queue?provider=tmdb`               | New      | [Imports](#imports)                 |
-| `GET catalog/admin/refresh?provider=`                        | Existing | [Detail refresh](#detail-refresh)   |
-| `POST catalog/admin/refresh`                                 | Existing | [Detail refresh](#detail-refresh)   |
-| `POST catalog/admin/refresh/stop`                            | New      | [Detail refresh](#detail-refresh)   |
-| `POST catalog/admin/refresh/entries`                         | Existing | [Library entries](#library-entries) |
-| `GET catalog/admin/enrichment`                               | Existing | [Descriptions](#descriptions)       |
-| `POST catalog/admin/enrichment`                              | Existing | [Descriptions](#descriptions)       |
-| `POST catalog/admin/enrichment/stop`                         | New      | [Descriptions](#descriptions)       |
-| `GET catalog/admin/jobs`                                     | New      | [Job history](#job-history)         |
-| `GET catalog/admin/jobs/daily`                               | New      | [Job history](#job-history)         |
-| `GET catalog/admin/posters`                                  | New      | [Posters](#posters)                 |
-| `POST catalog/admin/genres/refresh`                          | Existing | [Genres](#genres)                   |
-| `GET catalog/admin/genres/review?provider=&includeVerified=` | Existing | [Genres](#genres)                   |
-| `POST catalog/admin/genres/conflicts/{conflictId}/resolve`   | New      | [Genres](#genres)                   |
-| `POST catalog/admin/genres/mappings/{provider}/{externalId}` | New      | [Genres](#genres)                   |
-| `DELETE catalog/admin/cache?provider=`                       | Existing | [Search cache](#search-cache)       |
+| Route                                                                                                      | Status   | Panel section                       |
+| ---------------------------------------------------------------------------------------------------------- | -------- | ----------------------------------- |
+| `GET catalog/admin/import?provider=`                                                                       | Existing | [Imports](#imports)                 |
+| `POST catalog/admin/import`                                                                                | Existing | [Imports](#imports)                 |
+| `POST catalog/admin/import/stop`                                                                           | New      | [Imports](#imports)                 |
+| `GET catalog/admin/import/queue?provider=tmdb`                                                             | New      | [Imports](#imports)                 |
+| `GET catalog/admin/refresh?provider=`                                                                      | Existing | [Detail refresh](#detail-refresh)   |
+| `POST catalog/admin/refresh`                                                                               | Existing | [Detail refresh](#detail-refresh)   |
+| `POST catalog/admin/refresh/stop`                                                                          | New      | [Detail refresh](#detail-refresh)   |
+| `POST catalog/admin/refresh/entries`                                                                       | Existing | [Library entries](#library-entries) |
+| `GET catalog/admin/enrichment`                                                                             | Existing | [Descriptions](#descriptions)       |
+| `POST catalog/admin/enrichment`                                                                            | Existing | [Descriptions](#descriptions)       |
+| `POST catalog/admin/enrichment/stop`                                                                       | New      | [Descriptions](#descriptions)       |
+| `GET catalog/admin/jobs`                                                                                   | New      | [Job history](#job-history)         |
+| `GET catalog/admin/jobs/daily`                                                                             | New      | [Job history](#job-history)         |
+| `GET catalog/admin/posters`                                                                                | New      | [Posters](#posters)                 |
+| `POST catalog/admin/genres/refresh`                                                                        | Existing | [Genres](#genres)                   |
+| `GET catalog/admin/genres/review?provider=&includeVerified=`                                               | Existing | [Genres](#genres)                   |
+| `POST catalog/admin/genres/conflicts/{conflictId}/resolve`                                                 | New      | [Genres](#genres)                   |
+| `POST catalog/admin/genres/mappings/{provider}/{externalId}`                                               | New      | [Genres](#genres)                   |
+| `DELETE catalog/admin/cache?provider=`                                                                     | Existing | [Search cache](#search-cache)       |
+| `GET catalog/admin/{feature}?job=`, `POST catalog/admin/{feature}` and `POST catalog/admin/{feature}/stop` | New      | [Feature jobs](#feature-jobs)       |
 
 - The panel does not use `POST diagnostics/admin/error-report`. That route is for the Sentry check only.
 - The panel does not show catalog match jobs or list sync jobs. They belong to each account.
@@ -70,11 +71,11 @@ this spec.
 
 ### Panel layout
 
-The panel has these sections: Overview, Imports, Detail refresh, Descriptions, Posters, Genres,
-Library entries and Search cache.
+The panel has these sections: Overview, Imports, Detail refresh, Descriptions, one section for each
+feature with [feature jobs](#feature-jobs), Posters, Genres, Library entries and Search cache.
 
 - Overview shows one job card for each job type and provider: the TMDB import, the Smotret import,
-  the Smotret detail refresh and the description job. It also shows the poster store meter.
+  the Smotret detail refresh, the description job and each feature job. It also shows the poster store meter.
 - Overview shows a warning for each failed latest job and for each active provider pause.
 
 ### Job card
@@ -115,6 +116,8 @@ Each action button calls one operator route. While the request runs, the button 
 | Stop the detail refresh             | `POST catalog/admin/refresh/stop`     | Yes                                                    |
 | Start the description job           | `POST catalog/admin/enrichment`       | No                                                     |
 | Stop the description job            | `POST catalog/admin/enrichment/stop`  | Yes                                                    |
+| Start a feature job                 | `POST catalog/admin/{feature}`        | Yes for a one-time job. No for the other jobs.         |
+| Stop a feature job                  | `POST catalog/admin/{feature}/stop`   | Yes                                                    |
 | Refresh a provider genre list       | `POST catalog/admin/genres/refresh`   | No                                                     |
 | Resolve a genre conflict or mapping | See [Genres](#genres)                 | No                                                     |
 | Publish catalog data to entries     | `POST catalog/admin/refresh/entries`  | Yes                                                    |
@@ -182,16 +185,26 @@ only Smotret.
 
 The Descriptions section has the job card of the English description job.
 
+### Feature jobs
+
+A feature spec can add catalog jobs to the panel. The feature spec lists its jobs, their `job` values, their start rules and its panel section. The panel applies these general rules:
+
+- Each feature job has a [job card](#job-card) in the feature section and in Overview.
+- The routes follow one pattern for each feature: `GET catalog/admin/{feature}?job=` returns the latest job with the job card fields and `nextRunAt` for a scheduled job. `POST catalog/admin/{feature}` with `{ "job": "…" }` starts the job, or returns the active job. `POST catalog/admin/{feature}/stop` with `{ "job": "…" }` follows the [stop routes](#stop-routes) rules. An unknown `job` value gets `400`.
+- The start and stop actions follow [Actions](#actions). A one-time job asks for confirmation before it starts.
+- [Job history](#job-history) takes the feature name as its `type` value.
+- A feature job can keep its own job table, with one durable row for each run and the job card fields. This is an exception to the "no tables and no columns" rule of Job history.
+
 ### Job history
 
-The panel shows the history of import, refresh and description jobs. Nothing deletes job rows, so
-the history uses the stored rows. This spec adds no tables and no columns.
+The panel shows the history of import, refresh, description and [feature](#feature-jobs) jobs. Nothing deletes job rows, so
+the history uses the stored rows. This spec adds no tables and no columns, except the feature job tables of [Feature jobs](#feature-jobs).
 
 `GET catalog/admin/jobs` lists jobs, newest first.
 
 | Parameter  | Rule                                                          |
 | ---------- | ------------------------------------------------------------- |
-| `type`     | Required: `import`, `refresh` or `enrichment`                 |
+| `type`     | Required: `import`, `refresh`, `enrichment` or a feature name |
 | `provider` | Optional. Without it, the route returns all providers.        |
 | `kind`     | Optional, import only: `full`, `new-series` or `daily-update` |
 | `state`    | Optional: one job state                                       |
@@ -204,11 +217,11 @@ the history uses the stored rows. This spec adds no tables and no columns.
 
 `GET catalog/admin/jobs/daily` returns `days`: one row for each UTC day, oldest first.
 
-| Parameter  | Rule                                          |
-| ---------- | --------------------------------------------- |
-| `type`     | Required: `import`, `refresh` or `enrichment` |
-| `provider` | Optional                                      |
-| `days`     | 1–90. Default 30. The last day is today.      |
+| Parameter  | Rule                                                          |
+| ---------- | ------------------------------------------------------------- |
+| `type`     | Required: `import`, `refresh`, `enrichment` or a feature name |
+| `provider` | Optional                                                      |
+| `days`     | 1–90. Default 30. The last day is today.                      |
 
 Each row has these values for the jobs that started on that day:
 
@@ -360,3 +373,4 @@ API tests:
 - A new import after a cancelled TMDB first scan continues from the queue.
 - `jobs` pages with `cursor` return each job one time, newest first.
 - `jobs/daily` returns one row for each day of the period, with zeros for days without jobs.
+- A feature start route starts each job one time and returns the active job on a second start. An unknown `job` gets `400`.

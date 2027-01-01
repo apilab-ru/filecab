@@ -19,4 +19,6 @@ export interface FullPageNavigationProps {
   adminMode?: boolean;
   /** The admin panel route. With it, the navigation shows Admin. */
   adminPath?: string;
+  /** The workspace screens before the separator, in their order. Settings follows the separator. */
+  modes: LibraryMode[];
 }

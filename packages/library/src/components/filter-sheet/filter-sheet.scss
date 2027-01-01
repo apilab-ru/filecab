@@ -1,23 +1,13 @@
+@use '../../styles/bottom-sheet.scss' as *;
 @use '../../styles/breakpoints.scss';
 
 .fc-dialog.filter-sheet {
-  display: flex;
-  flex-direction: column;
   width: min(520px, calc(100vw - 32px));
   padding: 0;
   overflow: hidden;
 
-  // The mobile layout shows the panel as a sheet at the bottom of the screen.
-  @media #{breakpoints.$mobile} {
-    top: auto;
-    bottom: 0;
-    left: 0;
-    width: 100%;
-    max-height: calc(100dvh - 48px);
-    transform: none;
-    border: 0;
-    border-radius: 20px 20px 0 0;
-  }
+  @include bottom-sheet;
+  @include bottom-sheet-handle;
 
   > .fc-dialog__title {
     margin: 0;
@@ -27,31 +17,6 @@
     @media #{breakpoints.$mobile} {
       padding-top: 28px;
     }
-  }
-
-  // The grab handle of the sheet.
-  &::before {
-    content: '';
-    display: none;
-    position: absolute;
-    top: 10px;
-    left: 50%;
-    width: 40px;
-    height: 4px;
-    margin-left: -20px;
-    border-radius: 2px;
-    background: var(--fc-border);
-
-    @media #{breakpoints.$mobile} {
-      display: block;
-    }
-  }
-
-  > .fc-dialog__actions {
-    display: flex;
-    flex-direction: column;
-    flex-wrap: nowrap;
-    min-height: 0;
   }
 }
 
@@ -141,6 +106,7 @@
   &__ranges {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
     gap: 16px;
   }
 

@@ -288,14 +288,24 @@ Use the [entry editor mockup](screens/entry-editor.png). Add and Edit use the sa
 - Offer card and list views. Keep the selected view when the query or page changes.
 - Use one result collection component and one result component for both views.
 
+## Feature additions
+
+A feature spec can add screens and controls to the library. The feature spec owns them. These general rules apply:
+
+- A feature screen uses the [full-page layout](#full-page-layout), the [mobile layout](#mobile-layout), the shared states and the shared controls.
+- A feature can add a section to the [library filters](#library-filters). The feature spec names the chip, the help text, the categories, the matching rule and the URL key. Omit the key when the chip is off.
+- A feature can add a variant of the shared [card](#cards). Keep one card component. The variant is not a copy.
+- A feature can add a library menu at the right end of the category row. The menu sets `aria-expanded`. Escape, a click outside and a selection close it.
+
 ## Library filters
 
 Use the [filter sheet mockup](screens/mobile-filters.png). The full page and the mobile layout use the same panel. On the full page, it is a dialog. In the mobile layout, it is a sheet at the bottom of the screen.
 
 - Status: one chip for each status, with its colored dot. A tap includes a status, a second tap excludes it, a third tap clears it, as for genres. Several statuses can be included or excluded. Below the chips, tell that hidden titles stay out unless Hidden is included.
-- Rating: From and To selects with the scores 1 to 10.
+- Rating: From and To selects with the scores 1 to 10. In the own library, show an Unrated chip in this section for all categories. It matches entries without a personal score, with any status that the other filters permit. When the chip is selected, clear and disable From and To. A second tap clears the chip. Use `unrated=1` in the library URL when the chip is selected. Omit this parameter when the chip is off. Apply the filter to local entries only.
 - Year: From and To number fields.
 - Genres: one chip for each genre of the category. A tap includes a genre, a second tap excludes it, a third tap clears it. An excluded genre is struck through. Show the first 6 genres and a "+ N more" chip that shows the others.
+- [Feature additions](#feature-additions) can add sections.
 - Sort by: one chip for each sort field, then a segmented control for the order.
 - The panel edits a draft. Show N titles applies it and shows the number of matches of the draft. Reset clears the draft filters and keeps the sort.
 - Escape and a tap outside the panel close it without a change.
@@ -305,7 +315,7 @@ Use the [filter sheet mockup](screens/mobile-filters.png). The full page and the
 
 A window width of 600 CSS px or less uses the mobile layout on the website and the extension full page. Use the mockups: [cards](screens/mobile-library-cards.png), [filters](screens/mobile-filters.png), [editor](screens/mobile-editor.png) and [Settings](screens/mobile-settings.png).
 
-- Replace the sidebar with a bottom tab bar: Library, Catalog and Settings, each with its icon and label. The current tab uses the accent color.
+- Replace the sidebar with a bottom tab bar, each tab with its icon and label. [NAV-07](functionality.md#2-surfaces-and-navigation) lists the tabs. The current tab uses the accent color.
 - At the top, show the logo icon without the Filecab name and the category segmented control in one row. In Settings, show the Settings title instead.
 - Below, show the search field and the Filters button with the number of active filter groups. The mobile layout has no list view. It shows cards also when the URL selects the list view.
 - Below the toolbar, show the number of matches and the included and excluded statuses and genres. Show an excluded value as "not" and its name. At the right, show the sort field and the order arrow. A tap on it opens the filter panel.
@@ -424,6 +434,8 @@ Library mode and saved catalog results use the same picker. Provider scores are 
 The entry editor shows the scores in a row instead of the picker. A score change updates the draft.
 Save the score when the user selects Save in the editor.
 
+A feature screen can open the same picker. A score from a feature screen saves with the current entry version, as in the picker.
+
 ## Pagination and loading
 
 Use the library pagination panel style for catalog results. Put Order in this panel.
@@ -462,6 +474,7 @@ These states replace the results in the result region. The search and filter con
 
 - Announce a load failure as an alert.
 - A visitor without an account binding sees the guest library.
+- A feature screen that needs an account shows a guest its sign-in message and Sign in with Google. [Website shared sign-in](#website-shared-sign-in) adds its button. The feature spec gives the message. The screen sends no request that needs an account.
 - When the website session expires, hide the bound library and show “Sign in again” with a link to Settings. Other library tabs show this message after manual sign-out or an account switch. Check the session before opening the library again.
 - When the user switches accounts on the website, tell them that the switch deletes the previous local library. Offer Switch account and Cancel. Never offer a merge with the previous account.
 - Before sign-out or a switch, warn about pending changes, unsaved input and recovery issues. If deletion is blocked, keep the library hidden and show the cleanup status. See [Website sign-out](local-storage.md#website-sign-out).

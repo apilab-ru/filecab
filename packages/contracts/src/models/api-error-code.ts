@@ -13,4 +13,6 @@ export enum ApiErrorCode {
   UnsupportedMediaType = 'UNSUPPORTED_MEDIA_TYPE',
   ServiceUnavailable = 'SERVICE_UNAVAILABLE',
   InternalError = 'INTERNAL_ERROR',
+  /** A quick marking decision write goes over the limit of decisions of an owner. */
+  MarkDecisionLimit = 'MARK_DECISION_LIMIT',
 }

@@ -42,7 +42,7 @@ export class AccountController {
   @ApiOperation({
     summary: 'Delete the account and all its data',
     description:
-      'Deletes the account with its sessions, library, change history, username, external list connections and catalog data jobs. Clears the website session cookies.',
+      'Deletes the account with its sessions, library, change history, username, external list connections, catalog data jobs, quick marking decisions and queue positions. Clears the website session cookies.',
   })
   @ApiResponse({ status: 204, description: 'Account deleted; website cookies cleared' })
   @ApiResponse({ status: 409, type: ApiErrorDto, description: 'A different account is signed in' })

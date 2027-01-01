@@ -61,7 +61,7 @@ only genre keys. Genre labels are `{ ru, en }` in the genre list.
 `User` owns account identity and sessions. A separate one-to-one `UserLibrary`, keyed by
 owner UUID, owns the revision, entries and change history. Account creation creates the
 library in the same transaction. Account deletion cascades through the library to entries,
-sources and history.
+sources, history and the [feature owner data](#feature-routes-and-owner-data).
 
 The Prisma schema documents each model, JSON payload shape, ownership relation and
 ordering rule. Describe SQL-only constraints next to their Prisma field or model and
@@ -165,6 +165,16 @@ catalog ID and optional chosen user fields. It can also accept a merge entry ID 
 `POST /library/catalog/apply` checks the same input, token and entry versions again.
 It applies the association or merge in one owner transaction. It publishes the donor
 tombstone before the survivor. The survivor keeps its UUID and creation time.
+
+## Feature routes and owner data
+
+A feature spec can add routes under `/library` and its own owner data. The feature spec owns the
+routes, the data and their rules. These general rules apply:
+
+- Feature routes follow [Ownership](#ownership): a signed-in session, the owner from the credential and the `X-Filecab-Owner` precondition.
+- Feature owner data is private unless the feature spec says otherwise. It is not in the public library, the change feed of [replication](replication.md) or the backup.
+- When a library write must keep feature data consistent, the feature spec names the rule. The [common owner transaction](#transactional-persistence) runs it. Create, update, delete, restore, merge, backup restore and the replication push all use this transaction.
+- Feature owner data belongs to the account. [Account deletion](auth.md#account-deletion) removes it.
 
 ## Public library
 

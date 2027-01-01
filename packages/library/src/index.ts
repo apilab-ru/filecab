@@ -7,6 +7,7 @@ export { SortDirection } from '@filecab/contracts';
 export type { InterfacePreferences, PreferenceStorage } from './models/preferences';
 export { browserLocale } from './i18n/browser-locale';
 export { LibraryBrowser } from './components/library-browser/library-browser';
+export type { LibraryBrowserFeatures } from './models/library-browser-features';
 export { SearchField } from './components/search-field/search-field';
 export { LibraryNoticeKind, type LibraryNotice } from './models/library-notice';
 export type {
@@ -42,6 +43,11 @@ export type {
 export { AccountDeletionError, AccountDeletionFailure } from './models/account-deletion';
 
 export { FullPage } from './pages/full-page/full-page';
+export type {
+  FullPageFeature,
+  FullPageMenuInput,
+  FullPageScreen,
+} from './pages/full-page/model-full-page';
 export { Popup } from './components/popup/popup';
 export { PopupLayout } from './components/popup-layout/popup-layout';
 export { useMobileLayout } from './hooks/use-mobile-layout';

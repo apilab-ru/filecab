@@ -11,3 +11,5 @@ export { FILECAB_ICON_URL } from './models/assets';
 
 export { RatingPicker } from './components/rating-picker/rating-picker';
 export { Tooltip } from './components/tooltip/tooltip';
+export { Menu } from './components/menu/menu';
+export type { MenuItem } from './components/menu/model-menu';

@@ -9,7 +9,11 @@ import { FULL_PAGE_PATTERNS, readFullPageRoute } from './full-page-route';
  * Reads the full-page screen, category, public library and layout from the route. Moves between
  * the screens and keeps the parameters that the next screen supports.
  */
-export function useFullPageRoute(publicEnabled: boolean, adminEnabled: boolean) {
+export function useFullPageRoute(
+  publicEnabled: boolean,
+  adminEnabled: boolean,
+  featureModes: readonly LibraryMode[] = [],
+) {
   const [parameters, setParameters] = useSearchParams();
   const routerNavigate = useNavigate();
   const { mode, category, username, publicLibraries, admin } = readFullPageRoute(
@@ -23,6 +27,7 @@ export function useFullPageRoute(publicEnabled: boolean, adminEnabled: boolean) 
     },
     publicEnabled,
     adminEnabled,
+    featureModes,
   );
   const publicMode = username !== undefined || publicLibraries;
   const layout =

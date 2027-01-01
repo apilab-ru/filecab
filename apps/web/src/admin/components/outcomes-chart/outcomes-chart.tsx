@@ -5,7 +5,7 @@ import { OUTCOME_COLORS } from '../../models/chart-palette';
 import { useJobDaily } from '../../use-admin';
 import { BarChart } from '../bar-chart/bar-chart';
 import { ChartFrame } from '../chart-frame/chart-frame';
-import { OUTCOME_LABELS } from '../job-card/model-job-card';
+import { NON_TITLE_OUTCOMES, OUTCOME_LABELS } from '../job-card/model-job-card';
 import type { HistoryChartProps } from './model-outcomes-chart';
 
 /** Charts the outcome counts of each day. */
@@ -15,7 +15,7 @@ export function OutcomesChart({ filter }: HistoryChartProps) {
   const daily = useJobDaily(filter, days);
   const data = daily.data?.days ?? [];
   const outcomes = (Object.keys(OUTCOME_LABELS) as (keyof typeof OUTCOME_LABELS)[]).filter(
-    (outcome) => data.some((day) => day.counts[outcome]),
+    (outcome) => !NON_TITLE_OUTCOMES.includes(outcome) && data.some((day) => day.counts[outcome]),
   );
   const series = outcomes.map((outcome) => ({
     key: outcome,

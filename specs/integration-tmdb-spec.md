@@ -43,7 +43,7 @@ Anime is not in scope. Anime comes only from [Smotret Anime](integration-smotret
 | Genre dictionary | `GET /3/genre/movie/list` and `GET /3/genre/tv/list`                                                        |
 
 - One detail request gives all the data of one record.
-- The detail response is the record. A discover or search row only selects IDs and gives the popularity.
+- The detail response is the record. A discover or search row only selects IDs and gives the popularity and the vote count.
 
 ### Identity and references
 
@@ -138,6 +138,7 @@ The `alternative_titles` part gives the [other names](catalog-spec.md#other-name
 
 - A `poster_path` must match `^/[A-Za-z0-9]+\.(jpg|png)$`. Otherwise the record has no TMDB poster.
 - The poster size is `w342`.
+- A [feature spec](catalog-spec.md#feature-fields) can read other fields of the detail response and of the discover rows, for example `vote_count`, `status`, `belongs_to_collection` and `production_countries`. The feature spec owns their use.
 
 ### Genres
 
@@ -167,6 +168,7 @@ The import selects titles through discover. It does not read the TMDB ID export.
 - The growth stops when the queue has no more titles from 1980 or later.
 - Adult records are not in scope. Reject a detail with `adult: true`.
 - The import is a [catalog import job](catalog-spec.md#import-jobs). It counts `matchedKinopoisk`, `created`, `skippedAnime`, `conflicts` and `failed`.
+- A feature job can add titles outside these limits, for example before 1980. Its feature spec names the conditions. The anime rule, the adult rule, the identity match, the partial updates and the age rule apply to these titles too.
 
 ### Match with stored Kinopoisk items
 
@@ -207,7 +209,7 @@ The [job schedule](catalog-spec.md#job-schedule) starts it.
 - Each queue puts the TMDB titles that library entries link first.
 - When the last changes run is more than 14 days ago, the age rule covers the missing period.
 - A detail response with HTTP 404 keeps the catalog item and its snapshot. Mark the item `upstreamMissing` and stop its refresh. When the item has another TMDB reference that TMDB still returns, mark only the missing reference and continue with the other one. See [Never delete catalog items](catalog-spec.md#details-and-safe-enrichment).
-- Each detail read and each discover row updates `popularity`.
+- Each detail read and each discover row updates `popularity` and the [feature fields](catalog-spec.md#feature-fields) that come from TMDB.
 - After each refreshed record, update the linked library entries. See [Details and safe enrichment](catalog-spec.md#details-and-safe-enrichment).
 
 ### Storage age

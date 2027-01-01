@@ -25,13 +25,37 @@ const HAS_LIVE_REFERENCE = Prisma.sql`EXISTS (
  */
 export const REFRESHED_REFERENCE = Prisma.sql`NOT (${isMissing('r')} AND ${HAS_LIVE_REFERENCE})`;
 
+/**
+ * Gives the popularity, vote count and release date of discover rows to the stored items. A
+ * missing value keeps the stored one. Returns the number of changed items.
+ */
+export function updateItemsFromRows(
+  database: Pick<Prisma.TransactionClient, '$executeRaw'>,
+  rows: TmdbDiscoverRow[],
+): Promise<number> {
+  const titles = JSON.stringify([...new Map(rows.map((row) => [row.id, row])).values()]);
+
+  return database.$executeRaw`
+    UPDATE "CatalogItem" c
+    SET "popularity" = v."popularity",
+      "tmdbVotes" = COALESCE(v."tmdbVotes", c."tmdbVotes"),
+      "releaseDate" = COALESCE(v."releaseDate"::date, c."releaseDate")
+    FROM jsonb_to_recordset(${titles}::jsonb)
+      AS v("id" text, "popularity" float8, "tmdbVotes" int, "releaseDate" text)
+    JOIN "CatalogReference" r ON r."source" = ${TMDB_PROVIDER} AND r."externalId" = v."id"
+    WHERE c."id" = r."catalogId" AND (
+      c."popularity" IS DISTINCT FROM v."popularity"
+      OR c."tmdbVotes" IS DISTINCT FROM COALESCE(v."tmdbVotes", c."tmdbVotes")
+      OR c."releaseDate" IS DISTINCT FROM COALESCE(v."releaseDate"::date, c."releaseDate"))`;
+}
+
 /** Stores the TMDB titles to import in `CatalogImportEntry`. */
 export class TmdbImportQueue {
   constructor(private readonly database: PrismaClient) {}
 
   /**
    * Adds the titles of discover pages. A known title keeps its state and gets the new popularity,
-   * also in the catalog. `newRelease` marks a title that does not count as growth, also a
+   * also in the catalog, as the vote count and release date do. `newRelease` marks a title that does not count as growth, also a
    * waiting title that is already in the queue.
    */
   async add(
@@ -55,18 +79,22 @@ export class TmdbImportQueue {
         "newRelease" = "CatalogImportEntry"."newRelease" OR (
           EXCLUDED."newRelease"
           AND "CatalogImportEntry"."state" = ${CatalogImportEntryState.Pending})`;
-    await transaction.$executeRaw`
-      UPDATE "CatalogItem" c
-      SET "popularity" = v."popularity"
-      FROM jsonb_to_recordset(${titles}::jsonb) AS v("id" text, "popularity" float8)
-      JOIN "CatalogReference" r ON r."source" = ${TMDB_PROVIDER} AND r."externalId" = v."id"
-      WHERE c."id" = r."catalogId" AND c."popularity" IS DISTINCT FROM v."popularity"`;
+    await updateItemsFromRows(transaction, rows);
   }
 
-  /** Counts the titles of a category in one state, with at least the given popularity. */
+  /**
+   * Counts the titles of a category in one state, with at least the given popularity. The titles
+   * outside the import limits do not count, here and in the growth selections.
+   */
   async count(category: Category, state: CatalogImportEntryState, popularity = 0): Promise<number> {
     return this.database.catalogImportEntry.count({
-      where: { source: TMDB_PROVIDER, category, state, popularity: { gte: popularity } },
+      where: {
+        source: TMDB_PROVIDER,
+        category,
+        state,
+        outsideLimits: false,
+        popularity: { gte: popularity },
+      },
     });
   }
 
@@ -77,6 +105,7 @@ export class TmdbImportQueue {
         source: TMDB_PROVIDER,
         category,
         state: CatalogImportEntryState.Pending,
+        outsideLimits: false,
         popularity: { gte: popularity },
       },
       select: { externalId: true, popularity: true },
@@ -127,6 +156,7 @@ export class TmdbImportQueue {
         category,
         state: CatalogImportEntryState.Pending,
         newRelease: false,
+        outsideLimits: false,
         popularity: { gte: popularity },
       },
     });
@@ -141,7 +171,7 @@ export class TmdbImportQueue {
       SELECT q."externalId", q."popularity"
       FROM "CatalogImportEntry" q
       WHERE q."source" = ${TMDB_PROVIDER} AND q."state" = ${CatalogImportEntryState.Pending}
-        AND q."category" = ${category}
+        AND q."category" = ${category} AND NOT q."outsideLimits"
         AND q."externalId" IN (
           SELECT r."externalId"
           FROM "LibraryEntry" e
@@ -157,6 +187,7 @@ export class TmdbImportQueue {
         category,
         state: CatalogImportEntryState.Pending,
         newRelease: false,
+        outsideLimits: false,
         popularity: { gte: popularity },
         externalId: { notIn: first },
       },

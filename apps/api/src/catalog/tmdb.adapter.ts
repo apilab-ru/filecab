@@ -17,7 +17,7 @@ import type { CatalogSearchAdapter } from './catalog-search.service';
 import type { ParallelLimit } from './parallel-limit';
 import { itemFailure } from './provider-pause';
 import { isTmdbRecordMissing, type TmdbClient } from './tmdb.client';
-import type { TmdbDetailDto } from './tmdb.dto';
+import type { TmdbDetailDto, TmdbRowDto } from './tmdb.dto';
 import {
   TMDB_ANIME_KEYWORD,
   TMDB_KINDS,
@@ -28,8 +28,10 @@ import {
   type TmdbChangesQuery,
   type TmdbDiscoverPage,
   type TmdbDiscoverQuery,
+  type TmdbDiscoverRow,
   type TmdbStoredTitle,
   type TmdbTitleResult,
+  type TmdbVotesQuery,
 } from './tmdb.models';
 import {
   TmdbRejectionError,
@@ -38,6 +40,7 @@ import {
   mergeTmdbSnapshot,
   normalizeTmdbDetail,
   tmdbReferenceId,
+  validTmdbDate,
   yearOfTmdbDate,
 } from './tmdb.normalization';
 
@@ -104,6 +107,19 @@ function discoverPeriod({ kind, year, month }: TmdbDiscoverQuery): Record<string
   return {
     [`${DATE_PARAMETERS[kind]}.gte`]: `${prefix}-01`,
     [`${DATE_PARAMETERS[kind]}.lte`]: `${prefix}-${lastDay}`,
+  };
+}
+
+/** Converts a discover row. `year` is the year of a row without a valid date. */
+function discoverRow(kind: TmdbKind, row: TmdbRowDto, year: number): TmdbDiscoverRow {
+  const date = kind === TmdbKind.Movie ? row.release_date : row.first_air_date;
+
+  return {
+    id: tmdbReferenceId(kind, row.id),
+    popularity: row.popularity ?? 0,
+    year: yearOfTmdbDate(date) ?? year,
+    tmdbVotes: row.vote_count ?? null,
+    releaseDate: validTmdbDate(date),
   };
 }
 
@@ -260,13 +276,29 @@ export class TmdbAdapter implements CatalogSearchAdapter {
     return {
       page: response.page,
       totalPages: response.total_pages,
-      rows: response.results.map((row) => ({
-        id: tmdbReferenceId(query.kind, row.id),
-        popularity: row.popularity ?? 0,
-        year:
-          yearOfTmdbDate(query.kind === TmdbKind.Movie ? row.release_date : row.first_air_date) ??
-          query.year,
-      })),
+      rows: response.results.map((row) => discoverRow(query.kind, row, query.year)),
+    };
+  }
+
+  /** Reads one discover page of titles with at least `minVotes` votes, most votes first. */
+  async votesPage(query: TmdbVotesQuery): Promise<TmdbDiscoverPage> {
+    const { kind, from, to, minVotes, originalLanguage, page } = query;
+    const response = await this.client.discover(kind, {
+      ...(from ? { [`${DATE_PARAMETERS[kind]}.gte`]: from } : {}),
+      [`${DATE_PARAMETERS[kind]}.lte`]: to,
+      'vote_count.gte': String(minVotes),
+      ...(originalLanguage ? { with_original_language: originalLanguage } : {}),
+      sort_by: 'vote_count.desc',
+      include_adult: 'false',
+      without_keywords: String(TMDB_ANIME_KEYWORD),
+      page: String(page),
+    });
+    const year = Number(to.slice(0, 4));
+
+    return {
+      page: response.page,
+      totalPages: response.total_pages,
+      rows: response.results.map((row) => discoverRow(kind, row, year)),
     };
   }
 
@@ -450,12 +482,8 @@ export class TmdbAdapter implements CatalogSearchAdapter {
    */
   private async store(kind: TmdbKind, detail: TmdbDetailDto): Promise<TmdbStoredTitle> {
     const fetchedAt = new Date();
-    const { category, granularity, snapshot, alternativeTitles, popularity } = normalizeTmdbDetail(
-      kind,
-      detail,
-      this.options.imageOrigin,
-      fetchedAt,
-    );
+    const { category, granularity, snapshot, alternativeTitles, popularity, features } =
+      normalizeTmdbDetail(kind, detail, this.options.imageOrigin, fetchedAt);
     let outcome: TmdbStoredTitle['outcome'] = CatalogImportOutcome.Created;
     let foreignReferences: ProviderReference[] = [];
 
@@ -481,6 +509,7 @@ export class TmdbAdapter implements CatalogSearchAdapter {
             return mergeTmdbSnapshot(stored, incoming, catalogId, context);
           },
           popularity: popularity ?? undefined,
+          features,
           fetchedAt,
         },
       );

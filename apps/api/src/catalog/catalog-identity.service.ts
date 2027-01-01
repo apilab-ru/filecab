@@ -203,6 +203,7 @@ export class CatalogIdentityService {
           const names = incomingNames.length ? incomingNames : otherNames(storedNames);
           const data = {
             ...(await catalogItemData(transaction, storedSnapshot, names)),
+            ...options.features,
             ...(options.popularity === undefined ? {} : { popularity: options.popularity }),
             ...(options.fetchedAt ? { fetchedAt: options.fetchedAt, upstreamMissing: false } : {}),
           };

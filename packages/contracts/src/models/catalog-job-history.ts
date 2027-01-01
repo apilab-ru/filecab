@@ -2,12 +2,15 @@ import type { Category } from './category';
 import type { CatalogEnrichmentJob } from './catalog-enrichment';
 import type { CatalogImportJob, CatalogImportJobState } from './catalog-import';
 import type { CatalogRefreshJob } from './catalog-refresh';
+import type { QuickMarkingJob } from './quick-marking-job';
 
 /** Names a type of catalog job that has a history. */
 export enum CatalogJobType {
   Import = 'import',
   Refresh = 'refresh',
   Enrichment = 'enrichment',
+  /** The quick marking feature jobs. Their `job` value takes the place of the provider. */
+  QuickMarking = 'quick-marking',
 }
 
 /** Adds the run time of a finished job to a job card. */
@@ -17,7 +20,9 @@ export interface CatalogJobDuration {
 }
 
 /** One job of the history. All items of a page have the requested type. */
-export type CatalogJobHistoryItem = (CatalogImportJob | CatalogRefreshJob | CatalogEnrichmentJob) &
+export type CatalogJobHistoryItem = (
+  CatalogImportJob | CatalogRefreshJob | CatalogEnrichmentJob | QuickMarkingJob
+) &
   CatalogJobDuration;
 
 /** Returns one page of the job history, newest first. */

@@ -5,10 +5,11 @@ import { useTranslation } from '@filecab/library';
 import { displayState, JOB_STATE_LABELS } from '../../models/job-state';
 import { JobFields } from '../job-fields/job-fields';
 import { NextStart } from '../next-start/next-start';
+import { RequestsToday } from '../requests-today/requests-today';
 import type { JobCardProps } from './model-job-card';
 
 /** Shows the latest job of one job type and one provider. */
-export function JobCard({ title, status, now, children }: JobCardProps) {
+export function JobCard({ title, status, now, oneTime = false, children }: JobCardProps) {
   const { t } = useTranslation();
   const titleId = useId();
   const job = status?.job;
@@ -28,7 +29,8 @@ export function JobCard({ title, status, now, children }: JobCardProps) {
       </header>
       {job && <JobFields job={job} now={now} />}
       {status && !job && <p className="job-card__empty">{t('adminNoJob')}</p>}
-      {status?.nextRunAt !== undefined && <NextStart nextRunAt={status.nextRunAt} />}
+      {typeof status?.requestsToday === 'number' && <RequestsToday total={status.requestsToday} />}
+      {!oneTime && status?.nextRunAt !== undefined && <NextStart nextRunAt={status.nextRunAt} />}
       {children}
     </article>
   );

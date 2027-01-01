@@ -1,0 +1,9 @@
+.franchise-poster {
+  display: block;
+  flex: none;
+  width: 48px;
+  aspect-ratio: 2 / 3;
+  border-radius: 6px;
+  background: var(--fc-input);
+  object-fit: cover;
+}

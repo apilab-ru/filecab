@@ -1,10 +1,12 @@
-import type { LibraryFilters, LibrarySort, SortDirection } from '@filecab/contracts';
+import type { LibrarySort, SortDirection } from '@filecab/contracts';
+import type { LibraryViewFilters } from '../../models/library-filters';
+import type { OfferedLibraryFilters } from '../../models/library-browser-features';
 
 /** Edits a draft of the library filters and sort, and applies it on Show. */
 export interface LibraryFilterPanelProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  filters: LibraryFilters;
+  filters: LibraryViewFilters;
   sort: LibrarySort;
   order: SortDirection;
   /** The genre keys of the entries of the category. */
@@ -12,8 +14,10 @@ export interface LibraryFilterPanelProps {
   /** The number of matches of the draft, for the Show button. Null while it is not known. */
   count: number | null;
   /** Reports each change of the draft filters, so that the owner can count their matches. */
-  onDraftChange: (filters: LibraryFilters) => void;
-  onApply: (filters: LibraryFilters, sort: LibrarySort, order: SortDirection) => void;
+  onDraftChange: (filters: LibraryViewFilters) => void;
+  onApply: (filters: LibraryViewFilters, sort: LibrarySort, order: SortDirection) => void;
+  /** The progress and franchise sections that the panel shows. */
+  offered: OfferedLibraryFilters;
 }
 
 /** The panel shows this many genre chips before "+ N more". */

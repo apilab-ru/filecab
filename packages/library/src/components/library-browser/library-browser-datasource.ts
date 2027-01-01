@@ -2,14 +2,13 @@ import { useContext, useEffect } from 'react';
 import { useInterfacePreferences } from '../../hooks/use-interface-preferences';
 import { useTranslation } from 'react-i18next';
 import {
-  filterLibraryEntries,
   libraryGenres,
   libraryPageBounds,
   sortLibraryEntries,
-  type LibraryFilters,
   type LibrarySort,
   type SortDirection,
 } from '@filecab/contracts';
+import type { LibraryViewFilters } from '../../models/library-filters';
 import { useSearchParams } from 'react-router-dom';
 import { LibraryLayout } from '../../models/library-layout';
 import { LibraryPageActiveContext } from '../../models/library-page-context';
@@ -18,6 +17,12 @@ import type { RemoteLibraryResults } from '../../models/remote-library';
 import { readLibraryRoute, writeLibraryRoute, type LibraryRoute } from '../../domain/library-route';
 import type { LibraryBrowserDatasourceInput } from './model-library-browser';
 import { selectPageSize } from '../../domain/page-size';
+import {
+  applicableLibraryFilters,
+  filterOwnLibraryEntries,
+  keepUnofferedFilters,
+  offeredLibraryFilters,
+} from '../../domain/library-filters';
 
 /** Gives no server results, for a local library. */
 function useNoResults(): RemoteLibraryResults | null {
@@ -37,13 +42,18 @@ export function useLibraryBrowserDatasource({
   pageSizes,
   pageSizeKnown = true,
   remote,
+  features,
 }: LibraryBrowserDatasourceInput) {
   const { t } = useTranslation();
   const { locale } = useInterfacePreferences();
   const active = useContext(LibraryPageActiveContext);
   const [parameters, setParameters] = useSearchParams();
   const route = readLibraryRoute(parameters);
-  const { query, filters, sort, order, page } = route;
+  const { query, sort, order, page } = route;
+  const offered = offeredLibraryFilters(category, features, Boolean(remote));
+  const incompleteEntryIds = features?.incompleteEntryIds ?? null;
+  // A filter that the browser does not offer stays in the URL, but has no effect.
+  const filters = applicableLibraryFilters(route.filters, offered);
   /** Writes the changed route values. A change of anything but the page returns to page one. */
   const update = (change: Partial<LibraryRoute>) =>
     setParameters(writeLibraryRoute(parameters, { ...route, page: 1, ...change }), {
@@ -74,10 +84,22 @@ export function useLibraryBrowserDatasource({
     ? []
     : entries.filter((entry) => !entry.deleted && entry.category === category);
   /** Counts the local matches of the draft filters of the filter panel. */
-  const countFor = (next: LibraryFilters) => filterLibraryEntries(rows, query, next, locale).length;
+  const countFor = (next: LibraryViewFilters) =>
+    filterOwnLibraryEntries(
+      rows,
+      query,
+      applicableLibraryFilters(next, offered),
+      locale,
+      incompleteEntryIds,
+    ).length;
   const matches = remote
     ? []
-    : sortLibraryEntries(filterLibraryEntries(rows, query, filters, locale), sort, order, locale);
+    : sortLibraryEntries(
+        filterOwnLibraryEntries(rows, query, filters, locale, incompleteEntryIds),
+        sort,
+        order,
+        locale,
+      );
   const local = libraryPageBounds(matches.length, page, size);
   const total = results ? results.total : matches.length;
   const current = results ? results.page : local.page;
@@ -105,7 +127,7 @@ export function useLibraryBrowserDatasource({
       writeLibraryRoute(parameters, {
         ...route,
         filters: {
-          ...filters,
+          ...route.filters,
           includedGenres: known(filters.includedGenres),
           excludedGenres: known(filters.excludedGenres),
         },
@@ -136,6 +158,7 @@ export function useLibraryBrowserDatasource({
     displayed,
     /** True when the category has no titles before search and filters. */
     empty: results ? results.empty : rows.length === 0,
+    /** The filters that have an effect. */
     filters,
     genres,
     // The mobile list loads the next page when its end becomes visible.
@@ -149,7 +172,7 @@ export function useLibraryBrowserDatasource({
     query,
     results,
     setGenre: (genre: string) =>
-      update({ filters: { ...filters, includedGenres: [genre], excludedGenres: [] } }),
+      update({ filters: { ...route.filters, includedGenres: [genre], excludedGenres: [] } }),
     setOrder: (value: SortDirection) => update({ order: value }),
     setPage: (value: number) => update({ page: value }),
     // The first option is the default, so the URL omits it.
@@ -157,7 +180,11 @@ export function useLibraryBrowserDatasource({
     setQuery: (value: string) => update({ query: value }),
     setSort: (value: LibrarySort) => update({ sort: value }),
     /** Applies the filter panel in one URL change, so that the values do not replace each other. */
-    setView: (value: Pick<LibraryRoute, 'filters' | 'sort' | 'order'>) => update(value),
+    setView: (value: Pick<LibraryRoute, 'filters' | 'sort' | 'order'>) =>
+      // A filter that the browser does not offer stays in the URL.
+      update({ ...value, filters: keepUnofferedFilters(value.filters, route.filters, offered) }),
+    /** The progress and franchise filters that the filter panel shows. */
+    offered,
     sort,
     start,
     t,

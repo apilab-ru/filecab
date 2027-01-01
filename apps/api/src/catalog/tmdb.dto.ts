@@ -94,6 +94,16 @@ export class TmdbKeywordsDto {
   results?: TmdbIdDto[];
 }
 
+/** Validates the film collection of a record. */
+export class TmdbCollectionDto extends TmdbIdDto {}
+
+/** Validates one production country. */
+export class TmdbProductionCountryDto {
+  @IsOptional()
+  @IsString()
+  iso_3166_1?: string | null;
+}
+
 /** Validates one other name of a record. */
 export class TmdbAlternativeTitleDto {
   @IsOptional()
@@ -185,6 +195,23 @@ export class TmdbDetailDto {
   @IsInt()
   number_of_episodes?: number | null;
 
+  /** The production state of a series, for example `Ended`. */
+  @IsOptional()
+  @IsString()
+  status?: string | null;
+
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => TmdbCollectionDto)
+  belongs_to_collection?: TmdbCollectionDto | null;
+
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => TmdbProductionCountryDto)
+  production_countries?: TmdbProductionCountryDto[] | null;
+
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => TmdbIdDto)
@@ -245,6 +272,11 @@ export class TmdbRowDto {
   @IsOptional()
   @IsString()
   first_air_date?: string | null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  vote_count?: number | null;
 }
 
 /** Validates the records that TMDB finds by an external ID. */

@@ -12,6 +12,7 @@ import { PosterClientLimitGuard } from './poster-client-limit.guard';
 import { PosterFileController } from './poster-file.controller';
 import { LibraryMutationService } from '../library/mutation.service';
 import { CatalogPosterWorker } from './worker-runner';
+import { QUICK_MARKING_KINOPOISK_VOTE_PROVIDER } from './quick-marking-kinopoisk-provider';
 
 /** Stored posters, the resolve route and the poster worker. CoreModule provides the shared services. */
 @Module({})
@@ -21,6 +22,7 @@ export class CatalogPosterModule {
       module: CatalogPosterModule,
       controllers: [CatalogPosterController, CatalogPosterAdminController, PosterFileController],
       providers: [
+        QUICK_MARKING_KINOPOISK_VOTE_PROVIDER,
         PosterClientLimitGuard,
         {
           provide: CatalogPosterAdminService,

@@ -1,0 +1,16 @@
+.mark-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--mark-grid-columns), minmax(0, 144px));
+  justify-content: space-between;
+  gap: 16px 15px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @media (max-width: 600px) {
+    justify-content: center;
+    gap: 14px 20px;
+    // Both rows stay above the action bar and the navigation.
+    grid-template-columns: repeat(2, minmax(0, max(110px, calc((100dvh - 522px) / 3))));
+  }
+}

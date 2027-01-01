@@ -20,6 +20,12 @@ import entrySchema from './entry.schema.json';
 import settingsSchema from './settings.schema.json';
 import bindingSchema from './binding.schema.json';
 import issueSchema from './issue.schema.json';
+import markDecisionSchema from './mark-decision.schema.json';
+import markSessionSchema from './mark-session.schema.json';
+import sentEntrySchema from './sent-entry.schema.json';
+import type { LocalSentEntry } from './models/local-sent-entry';
+import type { LocalMarkDecision } from './models/local-mark-decision';
+import type { LocalMarkSession } from './models/local-mark-session';
 import type { SyncBinding, SyncIssue } from './models/sync-models';
 import { libraryConflictHandler } from './sync-recovery';
 import { validatorBySchema } from './generated-validators.mjs';
@@ -60,9 +66,37 @@ type Collections = {
   settings: RxCollection<LocalSettings>;
   binding: RxCollection<SyncBinding>;
   issues: RxCollection<SyncIssue>;
+  sentEntries: RxCollection<LocalSentEntry>;
 };
 
 export type LocalDatabase = RxDatabase<Collections>;
+
+/**
+ * Feature collections of the website only. The extension never opens them. See
+ * specs/quick-marking.md#private-outcomes-and-local-state.
+ */
+type WebsiteCollections = {
+  markDecisions: RxCollection<LocalMarkDecision>;
+  markSessions: RxCollection<LocalMarkSession>;
+};
+
+/** The local database of the website, with its feature collections. */
+export type WebsiteLocalDatabase = RxDatabase<Collections & WebsiteCollections>;
+
+/** Databases whose website collections passed the record check. */
+const checkedWebsiteDatabases = new WeakSet<WebsiteLocalDatabase>();
+
+/** The collections that the storage validators check. */
+const VALIDATED_COLLECTIONS = [
+  'entries',
+  'settings',
+  'binding',
+  'issues',
+  'merges',
+  'sentEntries',
+  'markDecisions',
+  'markSessions',
+];
 
 addRxPlugin(RxDBMigrationSchemaPlugin);
 
@@ -121,6 +155,16 @@ function keepStoredProgress<T>(document: T): T {
   return document;
 }
 
+/**
+ * Adds the send state to a decision of schema 0. A pending write may have reached the server, so
+ * it counts as sent and cannot be discarded. Its acknowledged value is unknown until the next read.
+ */
+function addDecisionSendState(
+  decision: Omit<LocalMarkDecision, 'sent' | 'acknowledged' | 'replacedSent'>,
+): LocalMarkDecision {
+  return { ...decision, sent: true, acknowledged: null, replacedSent: null };
+}
+
 /** Validates user collections without compiling code under the extension CSP. */
 function validatedStorage<Internals, Options>(base: RxStorage<Internals, Options>) {
   const wrapped = wrappedValidateStorageFactory(
@@ -131,7 +175,7 @@ function validatedStorage<Internals, Options>(base: RxStorage<Internals, Options
   return {
     ...base,
     createStorageInstance: <T>(parameters: Parameters<typeof base.createStorageInstance<T>>[0]) =>
-      ['entries', 'settings', 'binding', 'issues', 'merges'].includes(parameters.collectionName)
+      VALIDATED_COLLECTIONS.includes(parameters.collectionName)
         ? wrapped.createStorageInstance(parameters)
         : base.createStorageInstance(parameters),
   };
@@ -189,6 +233,10 @@ export async function createLocalDatabase<Internals, Options>(
         },
       },
       settings: { schema: settingsSchema as RxJsonSchema<LocalSettings>, migrationStrategies: {} },
+      sentEntries: {
+        schema: sentEntrySchema as RxJsonSchema<LocalSentEntry>,
+        migrationStrategies: {},
+      },
     });
 
     return database;
@@ -196,6 +244,68 @@ export async function createLocalDatabase<Internals, Options>(
     await database.close();
     throw error;
   }
+}
+
+/**
+ * Adds the website feature collections to an open database when they are absent, and checks their
+ * stored records until a check passes. The library reads never read them, so a bad record fails
+ * only this call.
+ * The decision migration from schema 0 to 1 adds the send state.
+ */
+export async function addWebsiteCollections(
+  opened: LocalDatabase | WebsiteLocalDatabase,
+): Promise<WebsiteLocalDatabase> {
+  const database = opened as LocalDatabase;
+  const present = database.collections as Collections & Partial<WebsiteCollections>;
+  const missing = {
+    ...(present.markDecisions
+      ? {}
+      : {
+          markDecisions: {
+            schema: markDecisionSchema as RxJsonSchema<LocalMarkDecision>,
+            migrationStrategies: { 1: addDecisionSendState },
+          },
+        }),
+    ...(present.markSessions
+      ? {}
+      : {
+          markSessions: {
+            schema: markSessionSchema as RxJsonSchema<LocalMarkSession>,
+            migrationStrategies: {},
+          },
+        }),
+  };
+
+  if (Object.keys(missing).length) await database.addCollections(missing);
+
+  const website = database as unknown as WebsiteLocalDatabase;
+
+  // A failed check leaves the database out of the set, so each retry checks the records again.
+  if (!checkedWebsiteDatabases.has(website)) {
+    await readCollection(website.markDecisions);
+    await readCollection(website.markSessions);
+    checkedWebsiteDatabases.add(website);
+  }
+
+  return website;
+}
+
+/**
+ * Opens the shared local database of the website with its feature collections. The setup holds the
+ * connection lock, so a deletion waits for it.
+ */
+export async function openWebsiteLocalDatabase(): Promise<WebsiteLocalDatabase> {
+  const name = LOCAL_DATABASE_NAME;
+
+  return navigator.locks.request(`${name}:connection`, async () => {
+    const database = await acquireConnection(name);
+    try {
+      return await addWebsiteCollections(database);
+    } catch (error) {
+      await releaseConnection(name);
+      throw error;
+    }
+  });
 }
 
 /** Reads committed storage directly, without waiting for another surface's broadcast cache. */
@@ -217,44 +327,51 @@ export async function assertStoredRecords(database: LocalDatabase): Promise<void
   await readCollection(database.settings);
   await readCollection(database.binding);
   await readCollection(database.issues);
+  await readCollection(database.sentEntries);
 }
 
 /** Shares one connection per UI realm, including overlapping React StrictMode mounts. */
 export async function openLocalDatabase(): Promise<LocalDatabase> {
   const name = LOCAL_DATABASE_NAME;
 
-  return navigator.locks.request(`${name}:connection`, async () => {
-    const existing = connections.get(name);
+  return navigator.locks.request(`${name}:connection`, () => acquireConnection(name));
+}
 
-    if (existing) {
-      existing.references += 1;
+/** Opens the connection of this realm or adds a reference to it. The caller holds the lock. */
+async function acquireConnection(name: string): Promise<LocalDatabase> {
+  const existing = connections.get(name);
 
-      return existing.database;
-    }
+  if (existing) {
+    existing.references += 1;
 
-    const database = await createLocalDatabase(name, getRxStorageDexie());
-    connections.set(name, { database, references: 1 });
+    return existing.database;
+  }
 
-    return database;
-  });
+  const database = await createLocalDatabase(name, getRxStorageDexie());
+  connections.set(name, { database, references: 1 });
+
+  return database;
 }
 
 /** Releases a UI connection without racing an overlapping reopen or deleting saved data. */
 export async function closeLocalDatabase(): Promise<void> {
   const name = LOCAL_DATABASE_NAME;
 
-  await navigator.locks.request(`${name}:connection`, async () => {
-    const existing = connections.get(name);
+  await navigator.locks.request(`${name}:connection`, () => releaseConnection(name));
+}
 
-    if (!existing) return;
+/** Removes one reference and closes the connection after the last one. The caller holds the lock. */
+async function releaseConnection(name: string): Promise<void> {
+  const existing = connections.get(name);
 
-    existing.references -= 1;
+  if (!existing) return;
 
-    if (existing.references === 0) {
-      await existing.database.close();
-      connections.delete(name);
-    }
-  });
+  existing.references -= 1;
+
+  if (existing.references === 0) {
+    await existing.database.close();
+    connections.delete(name);
+  }
 }
 
 /**

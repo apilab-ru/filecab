@@ -163,14 +163,16 @@ in batches. This section defines the request and the day budget.
   - Its `isSeries` agrees with the category of the batch. A film and a series can have the same TMDB number.
   - No other result with that TMDB ID has a type of the category. The request returns only records with a poster, so a record without one is not in this check.
 - Validate the query before you send it. A 400 response also uses one request of the day.
+- A feature spec can add `selectFields` values to these requests. More fields add no requests. `selectFields=votes` gives `votes.kp`, the Kinopoisk vote count.
 
 Day budget:
 
-| Setting                    | Value                                                                            |
-| -------------------------- | -------------------------------------------------------------------------------- |
-| `KINOPOISK_DAILY_REQUESTS` | Default 200, the demo plan. A paid plan changes only this value.                 |
-| Reset                      | `resetAt` from `GET /v1.5/token`, 21:00 UTC (00:00 Moscow time)                  |
-| Poster share               | `KINOPOISK_POSTER_SHARE`. See [Poster worker](catalog-posters.md#poster-worker). |
+| Setting                    | Value                                                                                                             |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `KINOPOISK_DAILY_REQUESTS` | Default 200, the demo plan. A paid plan changes only this value.                                                  |
+| Reset                      | `resetAt` from `GET /v1.5/token`, 21:00 UTC (00:00 Moscow time)                                                   |
+| Poster share               | `KINOPOISK_POSTER_SHARE`. See [Poster worker](catalog-posters.md#poster-worker). The poster worker uses it first. |
+| Vote pass share            | 10% of the poster share. The poster worker uses the other 90%. See [Vote counts](quick-marking.md#vote-counts).   |
 
 - Before the first poster batch of the day, read `GET /v1.5/token`. It returns `requestsLimit`, `requestsRemaining` and `resetAt`. Then count each request.
 - Search and detail requests count against the same day budget.

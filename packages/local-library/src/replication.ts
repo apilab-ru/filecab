@@ -63,14 +63,26 @@ function rowProblems(issues: ValidationIssue[]): Map<number, ValidationIssue> {
 /**
  * Finds the conflicts that an earlier accepted push of this device caused. The server holds the
  * assumed state of the row with a newer version, because the client learns versions only by pull.
+ * A row without an assumed state whose entry a push carried, but whose answer was lost, compares
+ * the server copy with its own state as an active entry: only this device could have sent it.
  */
 function ownWriteConflicts(
   rows: RxReplicationWriteToMasterRow<LocalEntry>[],
   conflicts: Conflict[],
+  sent: Set<string>,
 ): { index: number; conflict: Conflict }[] {
   return conflicts.flatMap((conflict) => {
     const index = rows.findIndex((row) => row.newDocumentState.entryId === conflict.entryId);
-    const assumed = rows[index]?.assumedMasterState?.entry;
+    const row = rows[index];
+    const proposed = row?.newDocumentState.entry;
+    const unanswered =
+      row &&
+      !row.assumedMasterState &&
+      proposed?.serverVersion === null &&
+      sent.has(conflict.entryId)
+        ? { ...proposed, deleted: false }
+        : undefined;
+    const assumed = row?.assumedMasterState?.entry ?? unanswered;
     const server = conflict.serverDocument;
 
     if (!assumed || !server || server.serverVersion === assumed.serverVersion) return [];
@@ -79,6 +91,39 @@ function ownWriteConflicts(
       ? []
       : [{ index, conflict }];
   });
+}
+
+/** Reads the IDs of the given entries that a push request already carried. */
+async function sentEntryIds(database: LocalDatabase, entryIds: string[]): Promise<Set<string>> {
+  const records = await database.sentEntries.storageInstance.findDocumentsById(entryIds, false);
+
+  return new Set(records.map((record) => record.entryId));
+}
+
+/**
+ * Marks the entries without a server version that a push request is about to carry. A failed
+ * mark stops the push, so the device never loses track of an entry that the server may have.
+ */
+async function markSentEntries(
+  database: LocalDatabase,
+  rows: RxReplicationWriteToMasterRow<LocalEntry>[],
+  sent: Set<string>,
+): Promise<void> {
+  const marks = rows
+    .map((row) => row.newDocumentState.entryId)
+    .filter(
+      (entryId, index) =>
+        !sent.has(entryId) && rows[index]!.newDocumentState.entry.serverVersion === null,
+    )
+    .map((entryId) => ({ entryId }));
+
+  if (!marks.length) return;
+
+  const { error } = await database.sentEntries.bulkUpsert(marks);
+
+  if (error.length) throw new SyncError(SyncErrorCode.StorageUnavailable);
+
+  marks.forEach(({ entryId }) => sent.add(entryId));
 }
 
 /**
@@ -134,8 +179,9 @@ export function startLibraryReplication(
   const retryOwnWrites = async (
     rows: RxReplicationWriteToMasterRow<LocalEntry>[],
     result: ReplicationPushResponse,
+    sent: Set<string>,
   ): Promise<ReplicationPushResponse> => {
-    const own = ownWriteConflicts(rows, result.conflicts);
+    const own = ownWriteConflicts(rows, result.conflicts, sent);
 
     if (!own.length) return result;
 
@@ -211,11 +257,29 @@ export function startLibraryReplication(
       batchSize: 50,
       modifier: (row) =>
         row._deleted ||
-        (row.entry.deleted && row.entry.serverVersion === null) ||
         (row.entry.serverVersion !== null && row.localRevision === binding.seedRevision)
           ? null
           : row,
-      handler: async (rows) => {
+      handler: async (pushed) => {
+        const sent = await sentEntryIds(
+          database,
+          pushed.map((row) => row.newDocumentState.entryId),
+        );
+        // A deleted entry that no push request ever carried and no pull brought is not on the
+        // server, so it has nothing to delete. A deletion after a sent create goes, also when the
+        // create lost its answer: the server conflict of the own create leads to a retry with the
+        // server version. A deletion of an entry that the server does not have is accepted as a
+        // deleted entry, which changes nothing.
+        const rows = pushed.filter(
+          (row) =>
+            row.assumedMasterState ||
+            !row.newDocumentState.entry.deleted ||
+            row.newDocumentState.entry.serverVersion !== null ||
+            sent.has(row.newDocumentState.entryId),
+        );
+
+        if (!rows.length) return [];
+
         await navigator.locks.request(`${database.name}:write`, () => recoverLocalMerges(database));
         // Validate the persisted pull position before every upload, including retries
         // after long offline periods. Never upload first after history was pruned.
@@ -261,6 +325,8 @@ export function startLibraryReplication(
         };
         let result: ReplicationPushResponse;
 
+        await markSentEntries(database, orderedRows, sent);
+
         try {
           result = await call<ReplicationPushResponse>(SyncOperation.Push, {
             schemaVersion: 1,
@@ -278,7 +344,7 @@ export function startLibraryReplication(
               };
             }),
           });
-          result = await retryOwnWrites(orderedRows, result);
+          result = await retryOwnWrites(orderedRows, result, sent);
         } catch (error) {
           const diagnostic = syncDiagnostic(error);
 

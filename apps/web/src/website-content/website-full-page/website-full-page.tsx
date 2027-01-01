@@ -1,6 +1,12 @@
 import { lazy, Suspense } from 'react';
 import { useMatch } from 'react-router-dom';
-import { FullPage, LibraryBrowser, useAuth } from '@filecab/library';
+import {
+  FullPage,
+  LibraryBrowser,
+  LibraryMode,
+  useAuth,
+  type FullPageFeature,
+} from '@filecab/library';
 import { ADMIN_PATH } from '../../admin/models/admin-path';
 import { PUBLIC_LIBRARIES_PATH } from '../../home/models/home-links';
 import { PublicLibraries } from '../../public-library/components/public-libraries/public-libraries';
@@ -21,6 +27,11 @@ const AdminPage = lazy(() =>
   })),
 );
 
+/** Adds the quick marking screen. */
+const QUICK_MARKING_FEATURE: FullPageFeature = {
+  screens: [{ mode: LibraryMode.Mark, hidesViewActions: true }],
+};
+
 /** Shows the shared full page with the owner library or a public library. */
 export function WebsiteFullPage() {
   const publicRoute = useMatch('/u/:username/*');
@@ -30,6 +41,7 @@ export function WebsiteFullPage() {
 
   return (
     <FullPage
+      feature={QUICK_MARKING_FEATURE}
       homePath="/"
       publicLibrariesPath={PUBLIC_LIBRARIES_PATH}
       publicLibraries={<PublicLibraries />}

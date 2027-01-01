@@ -18,9 +18,12 @@ import { LibraryPage } from '../library-page/library-page';
 import { CatalogPage } from '../catalog-page/catalog-page';
 import { SettingsPage } from '../settings-page/settings-page';
 import { useFullPageRoute } from './use-full-page-route';
-import type { FullPageProps } from './model-full-page';
+import { FULL_SCREEN_MODES } from '../../components/application-shell/model-application-shell';
+import type { FullPageProps, FullPageScreen } from './model-full-page';
 
 const CATEGORIES = Object.values(Category);
+
+const NO_SCREENS: FullPageScreen[] = [];
 
 /** Renders full-page navigation and routes while retaining the library adapter. */
 export function FullPage({
@@ -34,10 +37,13 @@ export function FullPage({
   publicLibrariesPath,
   admin,
   adminPath,
+  feature,
 }: FullPageProps) {
   const { t } = useTranslation();
   const { state } = useWorkspace();
   const mobile = useMobileLayout();
+  const screens = feature?.screens ?? NO_SCREENS;
+  const featureModes = screens.map((screen) => screen.mode);
   const {
     mode,
     category,
@@ -49,7 +55,8 @@ export function FullPage({
     setLayout,
     navigate,
     open,
-  } = useFullPageRoute(Boolean(renderPublicLibrary), Boolean(admin));
+  } = useFullPageRoute(Boolean(renderPublicLibrary), Boolean(admin), featureModes);
+  const screen = screens.find((value) => value.mode === mode);
   const settings = mode === LibraryMode.Settings;
   // The tabs of the Library screen and of a public library show the title counts.
   const showCounts =
@@ -78,6 +85,7 @@ export function FullPage({
       publicLibrariesPath={publicLibrariesPath}
       adminMode={adminOpen}
       adminPath={adminPath}
+      modes={[...FULL_SCREEN_MODES, ...featureModes]}
     />
   );
   const categories = (
@@ -94,6 +102,11 @@ export function FullPage({
     />
   );
 
+  // A feature screen shows the library content in place of the library browser.
+  const libraryShown = mode === LibraryMode.Library || Boolean(screen);
+  const libraryMenu =
+    libraryShown && !publicMode && !adminOpen && feature?.renderMenu?.({ mode, category });
+
   return (
     <div className="full-page">
       {mobile ? (
@@ -102,6 +115,7 @@ export function FullPage({
           title={mobileTitle}
           heading={publicHeading}
           categories={categories}
+          menu={libraryMenu}
         />
       ) : (
         <FullPageSidebar iconUrl={iconUrl} navigation={navigation} />
@@ -111,12 +125,15 @@ export function FullPage({
           <nav className="full-page__categories" aria-label={t('categories')}>
             {publicHeading}
             {categories}
-            <FullPageViewActions layout={layout} onLayoutChange={setLayout} username={username} />
+            {!screen?.hidesViewActions && (
+              <FullPageViewActions layout={layout} onLayoutChange={setLayout} username={username} />
+            )}
+            {libraryMenu}
           </nav>
         )}
         {publicLibrariesOpen && publicLibraries}
         {username !== undefined && renderPublicLibrary?.(username, category)}
-        <LibraryPage hidden={mode !== LibraryMode.Library || publicMode || adminOpen}>
+        <LibraryPage hidden={!libraryShown || publicMode || adminOpen}>
           {renderLibrary?.(category)}
           {children}
         </LibraryPage>
@@ -128,6 +145,15 @@ export function FullPage({
               element={null}
             />
           ))}
+          {featureModes.flatMap((featureMode) =>
+            CATEGORIES.map((routeCategory) => (
+              <Route
+                key={`${featureMode}-${routeCategory}`}
+                path={`/${featureMode}/${routeCategory}`}
+                element={null}
+              />
+            )),
+          )}
           {CATEGORIES.map((routeCategory) => (
             <Route
               key={`catalog-${routeCategory}`}

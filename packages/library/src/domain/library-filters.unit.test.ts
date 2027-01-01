@@ -5,12 +5,19 @@ import {
   emptySnapshot,
   type Entry,
   EMPTY_LIBRARY_FILTERS,
+  LibraryFranchiseFilter,
+  LibraryProgressFilter,
+  Locale,
   matchesLibraryFilters,
 } from '@filecab/contracts';
 import { ChipFilterState } from '../models/library-filters';
 import {
   activeFilterGroups,
+  applicableLibraryFilters,
   cycleGenre,
+  filterOwnLibraryEntries,
+  keepUnofferedFilters,
+  offeredLibraryFilters,
   cycleStatus,
   genreFilterState,
   statusFilterState,
@@ -113,5 +120,109 @@ describe('library filters', () => {
         yearFrom: 2000,
       }),
     ).toBe(4);
+  });
+
+  it('matches unrated titles of any visible status and combines with status filters', () => {
+    const watched = entry({ status: Status.Complete }, 2020);
+    const planned = entry({ status: Status.Planned }, 2020);
+    const rated = entry({ status: Status.Complete, rating: 7 }, 2020);
+    const hidden = entry({ status: Status.Hide }, 2020);
+    const entries = [watched, planned, rated, hidden];
+    const filters = { ...EMPTY_LIBRARY_FILTERS, unrated: true as const };
+
+    expect(activeFilterGroups(filters)).toBe(1);
+    expect(filterOwnLibraryEntries(entries, '', filters, Locale.En, null)).toEqual([
+      watched,
+      planned,
+    ]);
+    expect(
+      filterOwnLibraryEntries(
+        entries,
+        '',
+        { ...filters, includedStatuses: [Status.Complete] },
+        Locale.En,
+        null,
+      ),
+    ).toEqual([watched]);
+  });
+
+  it('matches unknown progress only for Watching entries with no progress, not 0', () => {
+    const unknown = entry({ status: Status.Process, progress: null }, 2020);
+    const zero = entry({ status: Status.Process, progress: 0 }, 2020);
+    const planned = entry({ status: Status.Planned, progress: null }, 2020);
+    const filters = { ...EMPTY_LIBRARY_FILTERS, progress: LibraryProgressFilter.Unknown };
+
+    expect(filterOwnLibraryEntries([unknown, zero, planned], '', filters, Locale.En, null)).toEqual(
+      [unknown],
+    );
+  });
+
+  it('matches incomplete franchises from the given entries', () => {
+    const listed = entry({}, 2020);
+    const other = entry({}, 2020);
+    const filters = { ...EMPTY_LIBRARY_FILTERS, franchise: LibraryFranchiseFilter.Incomplete };
+
+    expect(
+      filterOwnLibraryEntries([listed, other], '', filters, Locale.En, new Set([listed.entryId])),
+    ).toEqual([listed]);
+  });
+
+  it('offers each filter only in its categories, for the own library and known franchises', () => {
+    const features = {
+      remoteLibraries: false,
+      progressFilter: true,
+      incompleteEntryIds: new Set<string>(),
+    };
+    const both = {
+      ...EMPTY_LIBRARY_FILTERS,
+      progress: LibraryProgressFilter.Unknown,
+      franchise: LibraryFranchiseFilter.Incomplete,
+    };
+
+    expect(offeredLibraryFilters(Category.Films, features, false)).toEqual({
+      unrated: true,
+      progress: false,
+      franchise: true,
+    });
+    expect(offeredLibraryFilters(Category.Tv, features, false)).toEqual({
+      unrated: true,
+      progress: true,
+      franchise: false,
+    });
+    expect(
+      offeredLibraryFilters(Category.Anime, { ...features, incompleteEntryIds: null }, false),
+    ).toEqual({ unrated: true, progress: true, franchise: false });
+    expect(offeredLibraryFilters(Category.Anime, features, true)).toEqual({
+      unrated: false,
+      progress: false,
+      franchise: false,
+    });
+    expect(offeredLibraryFilters(Category.Anime, undefined, false)).toEqual({
+      unrated: true,
+      progress: false,
+      franchise: false,
+    });
+    expect(
+      applicableLibraryFilters(both, { unrated: true, progress: false, franchise: true }),
+    ).toEqual({
+      ...both,
+      progress: null,
+    });
+  });
+
+  it('keeps the URL value of a filter that the browser does not offer', () => {
+    const current = {
+      ...EMPTY_LIBRARY_FILTERS,
+      progress: LibraryProgressFilter.Unknown,
+      franchise: LibraryFranchiseFilter.Incomplete,
+    };
+    const applied = { ...EMPTY_LIBRARY_FILTERS, ratingFrom: 7 };
+
+    expect(
+      keepUnofferedFilters(applied, current, { unrated: true, progress: false, franchise: true }),
+    ).toEqual({
+      ...applied,
+      progress: LibraryProgressFilter.Unknown,
+    });
   });
 });

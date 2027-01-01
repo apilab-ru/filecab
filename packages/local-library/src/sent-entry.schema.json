@@ -1,0 +1,15 @@
+{
+  "title": "Local entry sent by a push",
+  "version": 0,
+  "primaryKey": "entryId",
+  "type": "object",
+  "properties": {
+    "entryId": {
+      "type": "string",
+      "minLength": 36,
+      "maxLength": 36
+    }
+  },
+  "required": ["entryId"],
+  "additionalProperties": false
+}

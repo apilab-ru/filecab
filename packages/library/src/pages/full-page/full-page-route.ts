@@ -30,13 +30,15 @@ export interface FullPageRoute {
 const CATEGORIES: string[] = Object.values(Category);
 
 /**
- * Reads the full-page route from the pattern matches. Public library routes and the admin route
- * apply only when the page supports them. An unknown category selects Anime.
+ * Reads the full-page route from the pattern matches. Public library routes, the admin route and
+ * the screens of a feature apply only when the page supports them. An unknown category selects
+ * Anime.
  */
 export function readFullPageRoute(
   matches: FullPageMatches,
   publicEnabled: boolean,
   adminEnabled = false,
+  featureModes: readonly LibraryMode[] = [],
 ): FullPageRoute {
   const username = publicEnabled
     ? (matches.publicCategory ?? matches.publicLibrary)?.params.username
@@ -45,7 +47,13 @@ export function readFullPageRoute(
 
   if (matches.settings) mode = LibraryMode.Settings;
 
-  if (matches.screen?.params.mode === LibraryMode.Catalog) mode = LibraryMode.Catalog;
+  const screenMode = matches.screen?.params.mode;
+
+  if (screenMode === LibraryMode.Catalog) mode = LibraryMode.Catalog;
+
+  const featureMode = featureModes.find((value) => value === screenMode);
+
+  if (featureMode) mode = featureMode;
 
   const routeCategory =
     username === undefined

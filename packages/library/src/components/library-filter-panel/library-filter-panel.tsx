@@ -11,7 +11,7 @@ import {
 } from '../../domain/library-filters';
 import { useInterfacePreferences } from '../../hooks/use-interface-preferences';
 import { useGenreLabel } from '../../hooks/use-genre-label';
-import { ChipFilterState } from '../../models/library-filters';
+import { ChipFilterState, LIBRARY_VALUE_FILTER_SECTIONS } from '../../models/library-filters';
 import { SORT_FIELDS } from '../library-browser-pagination/model-library-browser-pagination';
 import { SORT_ORDER_LABELS } from '../library-browser/model-library-browser';
 import { StatusDot } from '../status-dot/status-dot';
@@ -42,6 +42,7 @@ export function LibraryFilterPanel({
   count,
   onDraftChange,
   onApply,
+  offered,
 }: LibraryFilterPanelProps) {
   const { t } = useTranslation();
   const { locale } = useInterfacePreferences();
@@ -111,6 +112,26 @@ export function LibraryFilterPanel({
         </div>
         <p className="filter-sheet__hint">{t('hiddenFilterHint')}</p>
       </section>
+      {LIBRARY_VALUE_FILTER_SECTIONS.filter(({ field }) => offered[field]).map(
+        ({ field, value, caption, chip, help }) => (
+          <section key={field} className="filter-sheet__section">
+            <h3 className="filter-sheet__caption">{t(caption)}</h3>
+            <div className="filter-sheet__chips" role="group" aria-label={t(caption)}>
+              <button
+                type="button"
+                className="filter-sheet__chip"
+                aria-pressed={draft[field] === value}
+                onClick={() =>
+                  setDraft({ ...draft, [field]: draft[field] === value ? null : value })
+                }
+              >
+                {t(chip)}
+              </button>
+            </div>
+            <p className="filter-sheet__hint">{t(help)}</p>
+          </section>
+        ),
+      )}
       <div className="filter-sheet__ranges">
         <section className="filter-sheet__section">
           <h3 className="filter-sheet__caption">{t('Rating')}</h3>
@@ -118,6 +139,7 @@ export function LibraryFilterPanel({
             <Select
               className="filter-sheet__select"
               aria-label={t('ratingFrom')}
+              disabled={draft.unrated}
               placeholder="—"
               value={draft.ratingFrom === null ? '' : String(draft.ratingFrom)}
               options={scores}
@@ -129,6 +151,7 @@ export function LibraryFilterPanel({
             <Select
               className="filter-sheet__select"
               aria-label={t('ratingTo')}
+              disabled={draft.unrated}
               placeholder="—"
               value={draft.ratingTo === null ? '' : String(draft.ratingTo)}
               options={scores}
@@ -137,6 +160,26 @@ export function LibraryFilterPanel({
               }
             />
           </div>
+          {offered.unrated && (
+            <div className="filter-sheet__chips">
+              <button
+                type="button"
+                className="filter-sheet__chip"
+                aria-label={t('unrated')}
+                aria-pressed={Boolean(draft.unrated)}
+                onClick={() =>
+                  setDraft({
+                    ...draft,
+                    unrated: draft.unrated ? undefined : true,
+                    ratingFrom: null,
+                    ratingTo: null,
+                  })
+                }
+              >
+                {t('unrated')}
+              </button>
+            </div>
+          )}
         </section>
         <section className="filter-sheet__section">
           <h3 className="filter-sheet__caption">{t('year')}</h3>

@@ -19,6 +19,8 @@ export function StoryProviders({ locale, theme, children }: StoryProvidersProps)
       stripDismissal: null,
       markWelcomeShown: () => {},
       dismissStrip: () => {},
+      isHintDismissed: () => true,
+      dismissHint: () => {},
     }),
     [locale, theme],
   );

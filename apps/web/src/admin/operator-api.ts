@@ -18,6 +18,7 @@ import {
   type GenreResponse,
   type GenreReviewResponse,
   type Locale,
+  type QuickMarkingJobStatus,
 } from '@filecab/contracts';
 import { API_ORIGIN, fetchOwnerRequest, queryClient } from '../auth/session';
 import type { AdminJobDefinition, AdminJobStatus } from './models/admin-job';
@@ -39,6 +40,7 @@ const JOB_PATHS: Record<CatalogJobType, string> = {
   [CatalogJobType.Import]: 'import',
   [CatalogJobType.Refresh]: 'refresh',
   [CatalogJobType.Enrichment]: 'enrichment',
+  [CatalogJobType.QuickMarking]: 'quick-marking',
 };
 
 /** Builds a query string from the defined values. */
@@ -102,14 +104,19 @@ async function readGenres(): Promise<GenreResponse> {
 /** Creates the client of the operator routes for one signed-in account. */
 export function createOperatorApi(ownerId: string) {
   const jobPath = ({ type }: AdminJobDefinition) => JOB_PATHS[type];
-  const jobBody = ({ provider }: AdminJobDefinition) => (provider ? { provider } : undefined);
+  // A quick marking route takes the `job` value in place of the provider.
+  const jobKey = ({ provider, job }: AdminJobDefinition) => (job ? { job } : { provider });
+  const jobBody = (definition: AdminJobDefinition) => {
+    const key = jobKey(definition);
+
+    return Object.values(key).some(Boolean) ? key : undefined;
+  };
 
   return {
     jobStatus: (job: AdminJobDefinition): Promise<AdminJobStatus> =>
-      send<CatalogImportStatus | CatalogRefreshStatus | CatalogEnrichmentStatus>(
-        ownerId,
-        `${jobPath(job)}${search({ provider: job.provider })}`,
-      ),
+      send<
+        CatalogImportStatus | CatalogRefreshStatus | CatalogEnrichmentStatus | QuickMarkingJobStatus
+      >(ownerId, `${jobPath(job)}${search(jobKey(job))}`),
     startJob: (job: AdminJobDefinition) =>
       send<AdminJobStatus>(ownerId, jobPath(job), 'POST', jobBody(job)),
     stopJob: (job: AdminJobDefinition) =>
