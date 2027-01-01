@@ -39,3 +39,17 @@ export function statusChange(
     ? { status, progress: total }
     : { status };
 }
+
+/**
+ * Returns the fields of a rating change. A score on a Planned entry also sets Watched, with the
+ * progress of that status change, because the owner rates a title after they have seen it.
+ */
+export function ratingChange(
+  status: Status | null,
+  rating: number,
+  total: number | null,
+): { rating: number; status?: Status | null; progress?: number } {
+  return rating > 0 && status === Status.Planned
+    ? { rating, ...statusChange(Status.Complete, total) }
+    : { rating };
+}

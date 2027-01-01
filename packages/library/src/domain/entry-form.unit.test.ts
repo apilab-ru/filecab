@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Status } from '@filecab/contracts';
-import { isViewingUrl, progressChange, statusChange } from './entry-form';
+import { isViewingUrl, progressChange, ratingChange, statusChange } from './entry-form';
 
 describe('entry form', () => {
   it('accepts only absolute HTTP and HTTPS viewing links', () => {
@@ -28,5 +28,19 @@ describe('entry form', () => {
     expect(statusChange(Status.Complete, 0)).toEqual({ status: Status.Complete });
     expect(statusChange(Status.Process, 12)).toEqual({ status: Status.Process });
     expect(statusChange(null, 12)).toEqual({ status: null });
+  });
+
+  it('sets Watched when a planned title gets a score', () => {
+    expect(ratingChange(Status.Planned, 8, null)).toEqual({ rating: 8, status: Status.Complete });
+    expect(ratingChange(Status.Planned, 8, 12)).toEqual({
+      rating: 8,
+      status: Status.Complete,
+      progress: 12,
+    });
+    // Clear and every other status keep the status and the progress.
+    expect(ratingChange(Status.Planned, 0, 12)).toEqual({ rating: 0 });
+    expect(ratingChange(Status.Process, 8, 12)).toEqual({ rating: 8 });
+    expect(ratingChange(Status.Drop, 8, 12)).toEqual({ rating: 8 });
+    expect(ratingChange(null, 8, 12)).toEqual({ rating: 8 });
   });
 });

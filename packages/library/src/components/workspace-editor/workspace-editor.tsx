@@ -21,7 +21,7 @@ import { useLocalStore } from '../../hooks/use-local-store';
 import { useMobileLayout } from '../../hooks/use-mobile-layout';
 import { WorkspaceConflictError, type WorkspacePreview } from '../../models/workspace';
 import { retainedFields } from '../../domain/catalog-selection';
-import { isViewingUrl, progressChange, statusChange } from '../../domain/entry-form';
+import { isViewingUrl, progressChange, ratingChange, statusChange } from '../../domain/entry-form';
 import { MERGE_FIELD_LABELS, type WorkspaceEditorProps } from './model-workspace-editor';
 import './workspace-editor.scss';
 import { usePosterSource } from '../../poster/use-poster-source';
@@ -80,6 +80,8 @@ export function WorkspaceEditor({ draft, fullScreen = false }: WorkspaceEditorPr
     error: failed ? 'catalogSaveFailed' : '',
     conflict: failed?.conflict ?? false,
     preview: null as WorkspacePreview | null,
+    // The status and progress that a score in this draft replaced with Watched.
+    beforeRating: null as Pick<ReturnType<typeof retainedFields>, 'status' | 'progress'> | null,
   }));
   const association = Boolean(draft.row && draft.catalog);
   const save = async (): Promise<boolean> => {
@@ -208,6 +210,7 @@ export function WorkspaceEditor({ draft, fullScreen = false }: WorkspaceEditorPr
 
     rebase();
     setters.fields(retainedFields(latest.entry));
+    setters.beforeRating(null);
     setters.category(latest.entry.category);
     setters.link(latest.entry.sources[0]?.originalUrl ?? '');
     setters.dirty(false);
@@ -219,6 +222,23 @@ export function WorkspaceEditor({ draft, fullScreen = false }: WorkspaceEditorPr
     setters.fields((current) => ({ ...current, ...patch }));
     setters.dirty(true);
     setters.preview(null);
+
+    // A later choice of the owner replaces the values that Clear can restore.
+    if ('status' in patch || 'progress' in patch) setters.beforeRating(null);
+  };
+  /** Changes the draft score. Clear also undoes the Watched status that a score set in this draft. */
+  const rate = (rating: number) => {
+    if (rating === 0 && values.beforeRating) {
+      change({ rating, ...values.beforeRating });
+
+      return;
+    }
+
+    const { status, progress } = values.fields;
+    const patch = ratingChange(status, rating, total);
+    change(patch);
+
+    if (patch.status) setters.beforeRating({ status, progress });
   };
   // Find match opens the full-page catalog, so the popup does not offer it.
   const canFindMatch =
@@ -385,11 +405,7 @@ export function WorkspaceEditor({ draft, fullScreen = false }: WorkspaceEditorPr
               onChange={(status) => change(statusChange(status, total))}
             />
           </div>
-          <RatingScale
-            value={values.fields.rating}
-            disabled={values.busy}
-            onChange={(rating) => change({ rating })}
-          />
+          <RatingScale value={values.fields.rating} disabled={values.busy} onChange={rate} />
           {mobile && (
             <div className="workspace-editor__progress-field">
               <span className="workspace-editor__label" aria-hidden="true">

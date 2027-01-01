@@ -532,6 +532,38 @@ test('selecting a result prepares an unsaved editor, changes the status and save
   expect(state.entries[0]).toMatchObject({ status: Status.Process, progress: 3, sources: [] });
 });
 
+test('an editor score marks a planned title as watched and Clear restores the draft', async ({
+  page,
+  context,
+}) => {
+  const entry = { ...saved(), status: Status.Planned, rating: 0, progress: 3 };
+  entry.snapshot = { ...entry.snapshot, episodeCount: 12 };
+  const state = await backend(context, [entry]);
+  await page.goto('/library/films');
+  await page.locator('.library-card:visible .library-card__artwork').click();
+  const editor = page.getByRole('dialog', { name: 'Edit entry', exact: true });
+  const status = editor
+    .getByRole('group', { name: 'Status', exact: true })
+    .getByRole('button', { pressed: true });
+  const progress = editor.getByRole('textbox', { name: 'Progress' });
+  const score = editor
+    .getByRole('group', { name: 'Rating', exact: true })
+    .getByRole('button', { name: '8', exact: true });
+  await expect(status).toHaveText('Planned');
+  await score.click();
+  await expect(status).toHaveText('Watched');
+  await expect(progress).toHaveValue('12');
+  // The second click clears the score, so a mistaken click loses nothing.
+  await score.click();
+  await expect(status).toHaveText('Planned');
+  await expect(progress).toHaveValue('3');
+  await score.click();
+  await editor.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect
+    .poll(() => state.entries[0])
+    .toMatchObject({ rating: 8, status: Status.Complete, progress: 12 });
+});
+
 test('direct Add saves on the device, switches the result to personal rating controls and uploads after a failure', async ({
   page,
   context,
@@ -555,7 +587,9 @@ test('direct Add saves on the device, switches the result to personal rating con
   await picker.getByRole('button', { name: '8', exact: true }).click();
   await expect(picker).toHaveCount(0);
   await expect(card.getByLabel('Rating', { exact: true })).toHaveText('8 / 10');
-  await expect.poll(() => state.entries[0].rating).toBe(8);
+  // A score on a planned title also marks it as watched.
+  await expect(card.getByRole('combobox', { name: 'Status' })).toContainText('Watched');
+  await expect.poll(() => state.entries[0]).toMatchObject({ rating: 8, status: Status.Complete });
   expect(state.entries).toHaveLength(1);
 });
 

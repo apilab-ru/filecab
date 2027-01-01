@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Status, entryTitleFor, normalizeSourceUrl, titleFor } from '@filecab/contracts';
 import { Button, Icon, IconName, RatingPicker } from '@filecab/ui';
 import { catalogResultState, useCatalogSelect } from '../../hooks/use-catalog-select';
-import { progressChange, statusChange } from '../../domain/entry-form';
+import { progressChange, ratingChange, statusChange } from '../../domain/entry-form';
 import { useEntryUpdate } from '../../hooks/use-entry-update';
 import { ProgressControl } from '../progress-control/progress-control';
 import { DetailsToggle } from '../details-toggle/details-toggle';
@@ -140,7 +140,7 @@ export function PopupCard({ record, row: givenRow, link }: PopupCardProps) {
                   disabled={changes.disabled}
                   busy={changes.busy}
                   error={changes.error}
-                  onChange={(rating) => changes.update({ rating })}
+                  onChange={(rating) => changes.update(ratingChange(entry.status, rating, total))}
                 />
               </span>
             </div>

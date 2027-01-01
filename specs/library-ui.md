@@ -331,7 +331,7 @@ Library entries and catalog results use the same card component. Follow the
 - Put the rating on the year row. Show personal values only for saved entries.
 - Films have no episodes. A film card, also in a list row and on mobile, has no episode controls and no progress text. The editor keeps the Progress field.
 - Put episode controls at the bottom of the card body: the minus button, the episode field, the total and, at the right end, the plus button. Put the progress bar below them across the card body. A card of a Watched title, also in a list row, in the popup and in a read-only card, does not show the episode controls, the progress bar or the progress text.
-- When the owner selects Watched on a card or in the editor and the episode total is known, set the progress to the total.
+- When the owner selects Watched on a card or in the editor and the episode total is known, set the progress to the total. Apply the same rule when a [rating](functionality.md#5-catalog-search-editing-and-saving) sets Watched.
 - Put Add at the bottom of an unsaved catalog card. Open a draft when the user clicks the card surface.
 - Start catalog association with Find catalog title in the manual entry editor. Show an association button on each result during association.
 - Use the same poster height, text sizes, status badge, rating row and progress track in both modes.
@@ -416,6 +416,7 @@ Use the rating popup from the light card mockup for saved cards and list rows.
 - Show Your rating, Clear and scores 1 to 10 in two rows of five buttons.
 - Highlight the saved score. Mark the active grid card with an accent outline.
 - A selected score saves immediately with the current entry version. Clear saves 0.
+- A new score on a Planned entry also saves the Watched status in the same write. A click on the saved score closes the popup without a write.
 - After a successful save, close the popup and return focus to the trigger.
 - After a failed save, keep the popup open with an error.
 - Escape and an outside click close the popup without a write.
